@@ -1,0 +1,22 @@
+{%- comment -%}
+  apiBase resolution mirrors the per-page bundles: ?api= override > localhost
+  dev > production. ga-auth exposes window.GAAuth; ga-feed mounts the bell
+  into the header; ga-chrome fills the account slot and runs the small-screen
+  menu.
+{%- endcomment -%}
+<script>
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var h = location.hostname;
+    var apiBase = params.get("api") || (h === "localhost" || h === "127.0.0.1"
+      ? "http://" + h + ":8787"
+      : "https://api.generatedart.com");
+    document.body.dataset.gaApiBase = apiBase;
+  })();
+</script>
+<script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/ga-feed.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/ga-chrome.js' | relative_url }}"></script>
+{%- for js in page.scripts %}
+<script type="module" src="{{ js | relative_url }}"></script>
+{%- endfor %}

@@ -1,0 +1,12 @@
+{%- comment -%}
+  The GA blob mark. Production geometry, used verbatim from the design system.
+  include.id gives the boot clip-path a unique id (the landing HUD animates it).
+{%- endcomment -%}
+<svg viewBox="0 0 500 500" aria-hidden="true" focusable="false">
+  {%- if include.id %}<defs><clipPath id="{{ include.id }}"><rect data-boot-rect="1" x="0" y="0" width="500" height="500"></rect></clipPath></defs>{% endif %}
+  <path data-blob="1" fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path>
+  <g data-glyphs="1"{% if include.id %} clip-path="url(#{{ include.id }})"{% endif %} transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)">
+    <path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path>
+    <path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path>
+  </g>
+</svg>

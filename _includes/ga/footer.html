@@ -1,0 +1,18 @@
+<footer class="ga-footer">
+  <div class="ga-wrap ga-footer-in">
+    <div>
+      <div>GeneratedArt · bio-AI art · ordered online, delivered</div>
+      <div style="margin-top:6px">No physical venue. Exhibitions are events, listed as they are announced.</div>
+    </div>
+    <div class="ga-footer-cols">
+      {%- for col in site.data.ga_nav.footer %}
+      <div class="ga-footer-col">
+        <span class="ga-label">{{ col.title }}</span>
+        {%- for l in col.links %}
+        <a href="{{ l.url }}">{{ l.label }}</a>
+        {%- endfor %}
+      </div>
+      {%- endfor %}
+    </div>
+  </div>
+</footer>

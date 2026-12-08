@@ -1,9 +1,9 @@
 title: "GeneratedArt"
 description: >-
-  Community-run platform for AI Art Creative Coding and NFT marketplace —
-  train custom AI art models with disclosed provenance, or hand-code p5.js,
-  three.js, WebGL, and GLSL sketches. A spiritual successor to fxhash and
-  Art Blocks, with a physical-digital bridge through the Geneva gallery.
+  GeneratedArt turns a moment from your life into bio-AI art. Bring a file
+  or your voice; our models encode its pulse as an artwork, made into
+  jewellery, cloth, a print or an optional on-chain edition. For makers:
+  train AI art models and code sketches with disclosed provenance.
 url: "https://generatedart.com"
 baseurl: ""
 permalink: "/:title"

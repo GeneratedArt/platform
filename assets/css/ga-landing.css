@@ -1,0 +1,109 @@
+/* Landing v4 + moments cards. Tokens from brand.css / ga-ui.css. */
+
+/* 01 · field */
+.gl-field { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: var(--ga-paper); }
+.gl-field-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gl-hud { position: absolute; inset: 0; min-height: 560px; display: flex; flex-direction: column; justify-content: space-between; padding: 20px var(--ga-gutter); pointer-events: none; }
+.gl-hud > * { pointer-events: auto; }
+.gl-chip { background: var(--ga-paper); border: 1px solid var(--ga-rule); padding: 6px 10px; font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.gl-ink { color: var(--ga-ink); }
+.gl-hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.gl-brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 4px 10px 4px 4px; color: var(--ga-ink); }
+.ga-page a.gl-brand:hover { text-decoration: none; }
+.gl-brand-mark { display: block; width: 32px; height: 32px; }
+.gl-brand-mark svg { width: 100%; height: 100%; display: block; }
+.gl-brand-word { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.gl-hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.gl-facts { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.gl-hudnav { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.ga-page .gl-hudnav a { color: var(--ga-ink); }
+.gl-hudnav .ga-account { padding: 2px 8px 2px 2px; }
+.gl-hudnav .ga-account-dot { width: 14px; height: 14px; }
+.gl-hudnav .ga-account-handle { font-size: 12px; }
+.gl-hud-mid { flex: 1; min-height: 0; display: flex; align-items: center; width: 100%; max-width: var(--ga-max); margin: 0 auto; padding: 24px 0; }
+.gl-card { background: var(--ga-paper); border: 1px solid var(--ga-rule); padding: clamp(18px, 3vw, 28px) clamp(20px, 3vw, 32px); max-width: 560px; }
+.gl-h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 14px; text-wrap: balance; }
+.gl-sub { font-size: 16px; color: var(--ga-mute); margin: 0 0 20px; max-width: 46ch; text-wrap: pretty; }
+.gl-hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.gl-hud-stack { display: flex; flex-direction: column; gap: 8px; max-width: min(560px, 100%); }
+.gl-record { background: var(--ga-paper); border: 1px solid var(--ga-ink); }
+.gl-record-head { padding: 8px 14px; border-bottom: 1px solid var(--ga-rule); }
+.gl-ledger { margin: 0; }
+.gl-ledger > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 8px 14px; border-bottom: 1px solid var(--ga-rule); font-family: var(--ga-font-mono); font-size: 12px; }
+.gl-ledger > div:last-child { border-bottom: 0; }
+.gl-ledger dt { color: var(--ga-mute); letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; padding-top: 2px; font-weight: 400; }
+.gl-ledger dd { margin: 0; word-break: break-word; }
+.gl-status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; align-self: flex-start; color: var(--ga-ink); padding: 8px 12px; }
+.gl-live { display: flex; align-items: center; gap: 7px; color: var(--ga-accent); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.gl-live-dot { width: 8px; height: 8px; background: var(--ga-accent); display: block; }
+.gl-field.is-still .gl-live { color: var(--ga-ink); } .gl-field.is-still .gl-live-dot { background: var(--ga-ink); }
+.gl-down { white-space: nowrap; padding: 5px 9px; }
+@media (max-width: 760px) {
+  .gl-hud-right { align-items: flex-start; }
+  .gl-field.has-record { height: auto; }
+  .gl-field.has-record .gl-hud { position: relative; }
+}
+
+/* 02 · turn */
+.gl-turn-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; border-top: 1px solid var(--ga-ink); padding-top: 12px; font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.gl-turn { width: 100%; height: 520px; display: block; }
+.gl-aside { font-size: 15px; color: var(--ga-mute); max-width: 46ch; margin: 0; text-wrap: pretty; }
+
+/* 03 · moments cards (shared with /moments/) */
+.gm-card { padding: 18px 18px 16px; display: flex; flex-direction: column; color: var(--ga-ink); }
+.ga-page a.gm-card:hover { text-decoration: none; }
+.gm-card:hover .gm-card-line { text-decoration: underline; text-decoration-color: var(--ga-rule); text-underline-offset: 4px; }
+.gm-card-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.gm-card-head .ga-num { font-size: 12px; }
+.gm-card-line { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.gm-card-sig { font-family: var(--ga-font-mono); font-size: 11px; color: var(--ga-mute); margin-bottom: 14px; }
+.gm-card-art { width: 100%; height: 440px; display: block; }
+@media (max-width: 600px) { .gm-card-art { height: 340px; } }
+.gm-card-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--ga-font-mono); font-size: 11px; color: var(--ga-mute); margin-top: 12px; }
+
+/* 04 · forms */
+.gl-rulebar { border-top: 1px solid var(--ga-ink); padding: 12px 0; font-family: var(--ga-font-mono); font-size: 12px; display: flex; gap: 18px; flex-wrap: wrap; color: var(--ga-mute); }
+.gl-subhead { margin: 20px 0 12px; }
+.gl-subhead + .ga-cells + .gl-subhead { margin-top: 28px; }
+.gl-obj { padding: 16px; }
+.gl-obj-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.gl-obj-title { font-size: 16px; font-weight: 600; }
+.gl-obj-spec { font-family: var(--ga-font-mono); font-size: 12px; margin-top: 10px; }
+
+/* 05 · collections */
+.gl-collection { border-top: 1px solid var(--ga-ink); padding: 22px 0 32px; }
+.gl-col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.gl-col-title { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.gl-col-sub { font-size: 15px; color: var(--ga-mute); margin-left: 12px; }
+@media (max-width: 600px) { .gl-col-title { font-size: 22px; display: block; } .gl-col-sub { margin-left: 0; } }
+.gl-pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.gl-piece-label { font-family: var(--ga-font-mono); font-size: 11px; color: var(--ga-mute); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-piece-seed { font-family: var(--ga-font-mono); font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-next { border: 1px dashed var(--ga-accent); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-family: var(--ga-font-mono); font-size: 11px; text-align: center; padding: 8px; }
+.ga-page a.gl-next { color: var(--ga-accent); text-decoration: none; }
+
+/* 06 · exhibitions */
+.gl-exhibitions { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 48px; align-items: start; }
+.gl-show { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 16px; padding: 14px 0; align-items: baseline; }
+@media (max-width: 600px) { .gl-show { grid-template-columns: 1fr; gap: 4px; } }
+.gl-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 28px; border: 1px solid var(--ga-rule); }
+
+/* 07 · guarantee */
+.gl-guarantees { list-style: none; margin: 0; padding: 0; }
+.gl-guarantees li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 22px 0; border-top: 1px solid var(--ga-rule); align-items: baseline; }
+.gl-guarantees li > :first-child { font-family: var(--ga-font-mono); font-size: 14px; font-weight: 700; color: var(--ga-accent); }
+.gl-guarantees li > :last-child { font-size: clamp(20px, 2.2vw, 28px); line-height: 1.3; letter-spacing: -0.01em; font-weight: 500; max-width: 36ch; text-wrap: pretty; }
+
+/* 08 · enter */
+.gl-enter-wrap { padding-bottom: 88px !important; }
+.gl-enter { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; }
+.gl-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 22px; width: 100%; }
+
+/* /moments/ detail */
+.gm-detail { padding-top: 40px; padding-bottom: 48px; }
+.gm-detail-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+.gm-detail-head .ga-num { font-size: 14px; }
+.gm-detail-art { width: 100%; height: min(720px, 80vh); display: block; border: 1px solid var(--ga-rule); }
+.gm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin: 18px 0 0; font-family: var(--ga-font-mono); font-size: 12px; }
+.gm-facts dt { margin-bottom: 4px; font-weight: 400; font-size: 10px; }
+.gm-facts dd { margin: 0; }

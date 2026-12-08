@@ -1,0 +1,56 @@
+---
+layout: ga
+title: Moments — GeneratedArt
+meta_title: Six moments, six pieces — GeneratedArt
+meta_description: >-
+  A marathon, a sleepless night, a heartbeat at a wedding, a Himalayan climb,
+  a dive to −50 m, a first song on stage. Six moments, six living bio-AI
+  pieces — each derived from different signals.
+styles: [/assets/css/ga-landing.css]
+scripts: [/assets/js/ga-moments.js]
+---
+{%- comment -%}
+  Six moments, and one detail view per moment. Without JavaScript the cards
+  are the page; with it, ?m=1..6 reveals that moment's detail above them.
+  The signals behind these pieces are synthesized examples.
+{%- endcomment -%}
+<div data-ga-moments>
+  {%- for m in site.data.moments %}
+  <section class="ga-wrap gm-detail" id="moment-{{ m.n }}" data-detail="{{ m.n }}" hidden aria-labelledby="moment-{{ m.n }}-h">
+    <p class="ga-eyebrow"><a href="/moments/">Moments</a> / {{ m.n }}</p>
+    <div class="gm-detail-head">
+      <span class="ga-num ga-mono">{{ m.n }}</span>
+      <h1 class="ga-h2" id="moment-{{ m.n }}-h">{{ m.line }}</h1>
+    </div>
+    <div class="ga-meta" style="margin-bottom:20px">{{ m.signals }}</div>
+    <canvas data-moment="{{ m.id }}" data-detail-art class="gm-detail-art" role="img" aria-label="{{ m.line }} — {{ m.form }}"></canvas>
+    <dl class="gm-facts">
+      <div><dt class="ga-label">form</dt><dd>{{ m.form }}</dd></div>
+      <div><dt class="ga-label">palette</dt><dd>{{ m.palette }}</dd></div>
+      <div><dt class="ga-label">motion</dt><dd>{{ m.motion }}</dd></div>
+      <div><dt class="ga-label">number</dt><dd><span data-moment-seed="{{ m.id }}">…</span> · one moment · one piece · never repeated</dd></div>
+    </dl>
+    <div class="ga-row" style="margin-top:24px">
+      <a class="ga-btn ga-btn--accent" href="/make/?style={{ m.id }}">Bring a moment like this</a>
+      <span class="ga-meta">The signals behind this piece are an example, synthesized for the page.</span>
+    </div>
+  </section>
+  {%- endfor %}
+
+  <section class="ga-section" id="moments" aria-labelledby="moments-h">
+    <div class="ga-wrap">
+      <div class="ga-head">
+        <div>
+          <p class="ga-eyebrow"><b>03</b> · Moments</p>
+          <h2 class="ga-h2" id="moments-h">Six moments. Six pieces. None of them could be swapped.</h2>
+        </div>
+        <p class="gl-aside">Each is derived from different signals, so each is a different kind of artwork — a different form, a different palette, a different motion. Every one is rendering now.</p>
+      </div>
+      {% include ga/moment-cards.html %}
+      <div class="ga-row" style="margin-top:32px">
+        <a class="ga-btn ga-btn--accent" href="/make/">Bring your moment</a>
+        <span class="ga-meta">Nothing you bring is uploaded. You see the piece before you decide anything.</span>
+      </div>
+    </div>
+  </section>
+</div>
