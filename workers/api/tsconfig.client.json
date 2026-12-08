@@ -22,6 +22,7 @@
     "client/make.ts",
     "client/art/mount.ts",
     "client/objects.ts",
-    "client/art/ridges.ts"
+    "client/art/ridges.ts",
+    "client/site.ts"
   ]
 }

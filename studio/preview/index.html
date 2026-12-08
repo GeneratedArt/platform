@@ -65,14 +65,19 @@ sitemap: false
       lastSeed = (typeof seed === "number" && isFinite(seed)) ? seed : 1;
       var userFn;
       try {
-        // Run user code in a fresh function scope so its `var` and
-        // function decls land on `window` (p5 global mode reads from
-        // window). `with` keeps `width`, `height`, etc. resolving
-        // through the active p5 instance once it exists.
+        // Run user code in a fresh function scope. Its function
+        // declarations stay local to that scope, so collect the p5
+        // handlers it defined and put them on `window`, where p5 global
+        // mode looks for them. `with` keeps `width`, `height`, etc.
+        // resolving through the active p5 instance once it exists.
+        var collect = GLOBAL_KEYS.map(function (k) {
+          return "if (typeof " + k + " === 'function') __ga[" + JSON.stringify(k) + "] = " + k + ";";
+        }).join("\n");
         userFn = new Function(
-          "with(this){\n" + code + "\n}\nreturn { setup: window.setup, draw: window.draw, preload: window.preload };"
+          "var __ga = {};\nwith(this){\n" + code + "\n}\n" + collect + "\nreturn __ga;"
         );
-        userFn.call(window);
+        var handlers = userFn.call(window) || {};
+        for (var h in handlers) window[h] = handlers[h];
       } catch (e) {
         showError("Compile error: " + (e && e.stack ? e.stack : e));
         return;

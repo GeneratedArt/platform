@@ -1,0 +1,46 @@
+---
+layout: ga
+title: Sandbox — GeneratedArt
+meta_title: Sandbox — write a p5.js sketch in your browser — GeneratedArt
+meta_description: A p5.js editor that runs as you type. No account, nothing saved. Keep the sketch by signing in and starting a project.
+scripts: [/assets/js/ga-site.js]
+---
+{%- capture starter %}{% include ga/sandbox-starter.js %}{% endcapture -%}
+<main class="ga-wrap ga-main" data-ga-sandbox>
+  <p class="ga-eyebrow">For makers · Sandbox</p>
+  <div class="ga-head" style="margin-bottom:18px">
+    <div><h1 class="ga-h1" style="margin:0">Write a sketch. Nothing is saved.</h1></div>
+    <div class="ga-row ga-row--tight">
+      <span class="ga-pill">p5.js</span>
+      <span class="ga-meta">three.js and GLSL run in the Studio</span>
+    </div>
+  </div>
+  <div class="gs-sandbox">
+    <div class="gs-editor">
+      <div class="ga-row" style="justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--ga-rule)"><span class="ga-label">sketch.js · runs as you type</span><button type="button" class="ga-link-btn" data-reset>Reset</button></div>
+      <textarea data-code spellcheck="false" aria-label="Sketch code">{{ starter | escape }}</textarea>
+    </div>
+    <div class="gs-stage">
+      <iframe data-preview src="/studio/preview/" sandbox="allow-scripts" title="Sketch preview"></iframe>
+      <div class="ga-row" style="justify-content:space-between;padding:10px 12px;border-top:1px solid var(--ga-rule)">
+        <span class="ga-meta" data-status>starting…</span>
+        <span class="ga-row ga-row--tight"><span class="ga-mono ga-small">seed <span data-seed>…</span></span><button type="button" class="ga-btn ga-btn--sm" data-newseed>New seed</button></span>
+      </div>
+    </div>
+  </div>
+  <template data-starter>{{ starter | escape }}</template>
+  <div class="ga-row" style="margin-top:22px">
+    <a class="ga-btn ga-btn--accent" href="/connect/">Keep it — sign in</a>
+    <span class="ga-meta">Signed in, a sketch becomes a project with its own repository, versions and a frozen, mintable bundle.</span>
+  </div>
+</main>
+<style>
+  .gs-sandbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--ga-ink); min-height: 560px; }
+  .gs-editor { display: flex; flex-direction: column; border-right: 1px solid var(--ga-rule); }
+  .gs-editor textarea { flex: 1; min-height: 480px; border: 0; resize: none; padding: 14px; font-family: var(--ga-font-mono); font-size: 13px; line-height: 1.55; background: var(--ga-paper); color: var(--ga-ink); tab-size: 2; }
+  .gs-editor textarea:focus { outline: none; }
+  .gs-stage { display: flex; flex-direction: column; background: #F5F3EE; }
+  .gs-stage iframe { flex: 1; width: 100%; min-height: 420px; border: 0; }
+  .go-err { color: var(--ga-err) !important; }
+  @media (max-width: 860px) { .gs-sandbox { grid-template-columns: 1fr; } .gs-editor { border-right: 0; border-bottom: 1px solid var(--ga-rule); } .gs-editor textarea { min-height: 320px; } }
+</style>

@@ -1,0 +1,38 @@
+---
+layout: ga
+title: Learn — GeneratedArt
+meta_title: Learn generative art, one running sketch at a time — GeneratedArt
+meta_description: Six short lessons. Each is a sketch that runs on the page, with two sliders that rewrite the line of code they control.
+scripts: [/assets/js/ga-site.js]
+---
+<main class="ga-wrap ga-main" data-ga-learn>
+  <p class="ga-eyebrow">For makers · Learn</p>
+  <h1 class="ga-h1">Learn by moving a number.</h1>
+  <p class="ga-lede">Six short lessons. Each is a sketch running on the page; the two sliders rewrite the line of code they control, so you read the change and see it at once.</p>
+  <div class="ga-list">
+    {%- for l in site.data.lessons %}
+    <section class="gs-lesson" data-lesson aria-labelledby="lesson-{{ l.n }}">
+      <div>
+        <p class="ga-eyebrow"><b>{{ l.n }}</b> · {{ l.meta }}</p>
+        <h2 class="ga-h3" id="lesson-{{ l.n }}">{{ l.title }}</h2>
+        <p class="ga-small" style="font-weight:500;margin:0 0 8px">{{ l.dek }}</p>
+        <p class="ga-small ga-muted" style="margin:0 0 18px">{{ l.body }}</p>
+        {%- for p in l.params %}
+        <label class="ga-field">
+          <span class="ga-label">{{ p.label }}</span>
+          <input type="range" class="ga-range" style="width:100%" min="{{ p.min }}" max="{{ p.max }}" step="{% if p.k == 'symmetry' %}1{% else %}0.01{% endif %}" value="{{ p.v }}" data-param="{{ p.k }}" />
+          <code class="gs-line" data-line="{{ p.k }}" data-tpl="{{ p.line | escape }}">{{ p.line | replace: "%v", p.v }}</code>
+        </label>
+        {%- endfor %}
+        <a class="ga-btn ga-btn--sm" href="/sandbox/">Open the sandbox</a>
+      </div>
+      <div class="ga-frame ga-square"><canvas data-sketch="{{ l.sketch }}" data-seed="{{ l.seed }}" data-palette="ink" role="img" aria-label="{{ l.title }}, running"></canvas></div>
+    </section>
+    {%- endfor %}
+  </div>
+</main>
+<style>
+  .gs-lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 32px 0; align-items: start; }
+  .gs-line { display: block; font-family: var(--ga-font-mono); font-size: 12px; background: rgba(10,10,10,0.04); padding: 6px 8px; margin-top: 6px; color: var(--ga-ink); white-space: pre-wrap; }
+  @media (max-width: 760px) { .gs-lesson { grid-template-columns: 1fr; } }
+</style>
