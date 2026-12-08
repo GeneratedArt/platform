@@ -1,0 +1,10 @@
+<div class="ga-cells ga-cells--380 gm-cards">
+  {%- for m in site.data.moments %}
+  <a class="gm-card" href="/moments/?m={{ m.n }}">
+    <span class="gm-card-head"><span class="ga-num ga-mono">{{ m.n }}</span><span class="gm-card-line">{{ m.line }}</span></span>
+    <span class="gm-card-sig">{{ m.signals }}</span>
+    <canvas data-moment="{{ m.id }}" class="gm-card-art" role="img" aria-label="{{ m.line }} — {{ m.form }}"></canvas>
+    <span class="gm-card-foot"><span>one moment · one piece · never repeated</span><span>{{ m.palette }}</span></span>
+  </a>
+  {%- endfor %}
+</div>

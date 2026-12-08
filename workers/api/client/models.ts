@@ -94,8 +94,8 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 const KIND_LABELS: Record<string, string> = { code: "Code", image: "Image" };
 const PROVIDER_LABELS: Record<string, string> = {
-  anthropic: "Claude",
-  workers_ai: "Workers AI",
+  anthropic: "Code model",
+  workers_ai: "Image model",
   fal_custom: "Custom-trained",
   mock: "Mock",
 };

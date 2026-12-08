@@ -1,154 +1,263 @@
 ---
-layout: default
-title: GeneratedArt — AI Art Creative Coding, owned by the people who train it
-meta_title: GeneratedArt — AI Art Creative Coding platform & NFT marketplace
+layout: ga
+header: false
+title: GeneratedArt — your moment, made into bio-AI art
+meta_title: GeneratedArt — your moment, made into bio-AI art
 meta_description: >-
-  GeneratedArt is where AI Creative Coders build the models that make the
-  art — train a custom AI model on your own dataset, or hand-code a p5.js /
-  three.js sketch. Every model and every sketch ships with full on-chain
-  provenance and a physical-digital bridge through the Geneva gallery.
-custom_color: red
+  Bring a moment from your life — a night, a race, a climb, a song. Our
+  models encode its pulse as bio-AI art, made into jewellery, cloth, a print
+  or an optional on-chain edition. Ordered online, delivered.
+styles: [/assets/css/ga-landing.css]
+scripts: [/assets/js/ga-landing.js]
 ---
-{% include layouts/nav/nav-1.html drop_search=false %}
+{%- comment -%}
+  Landing v4. Every canvas is painted by assets/js/ga-landing.js from a
+  synthesized example series. Nothing here is a real person's data, and the
+  copy says so where a number could be mistaken for a record.
+{%- endcomment -%}
+<div class="ga-landing" data-ga-landing>
 
-<section class="ga-hero">
-  <div class="container text-center">
-    <p class="ga-eyebrow">v0.1.0 · hackathon · base sepolia</p>
-    <h1>GeneratedArt is where AI Creative Coders build the models that make the art.</h1>
-    <p class="ga-sub">
-      Curate a dataset. Train a custom AI art model. Or hand-code a p5.js,
-      three.js, WebGL, or GLSL sketch. Either way the artifact is code with
-      disclosed provenance — pinned to IPFS, minted on Base, never a rented
-      aesthetic from a closed prompt box.
-    </p>
-    <div class="ga-cta-row">
-      <a href="/models/" class="btn btn-accent">Train a model</a>
-      <a href="/studio/" class="btn ga-cta-quiet">Code a sketch</a>
-    </div>
-  </div>
-</section>
+  <!-- 01 · The field -->
+  <section class="gl-field" aria-label="01 The field">
+    <canvas class="gl-field-art" data-art="field" aria-hidden="true"></canvas>
+    <div class="gl-hud">
+      <div class="gl-hud-top">
+        <a href="/" class="gl-chip gl-brand" aria-label="GeneratedArt — home">
+          <span class="gl-brand-mark" data-mark="hud">{% include ga/mark.html id="ga-boot-hud" %}</span>
+          <span class="gl-brand-word">GeneratedArt</span>
+        </a>
+        <div class="gl-hud-right">
+          <div class="gl-chip gl-facts">
+            <span><b class="ga-num">bio-AI</b> · example night</span>
+            <span class="gl-ink">a night · 7 h 41 m</span>
+            <span>pendant, silver, 26 mm</span>
+          </div>
+          <nav class="gl-chip gl-hudnav" aria-label="Main">
+            <a href="/moments/">Moments</a>
+            <a href="/make/">Make a piece</a>
+            <a href="/explore/">Explore</a>
+            <a href="/models/">For makers</a>
+            <a href="/connect/" data-ga-account>Sign in</a>
+          </nav>
+        </div>
+      </div>
 
-<section class="wrapper white-wrapper">
-  <div class="container inner">
-    <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: var(--ga-1);">The Code Sketch path</p>
-    <p style="max-width: 56ch; margin-bottom: var(--ga-4);">Hand-writing p5.js, three.js, or GLSL is still a fully respected craft here — the three steps below are how it works. Training a custom AI art model instead? <a href="/models/">See the Model path →</a></p>
-    <div class="row gutter-60">
-      <div class="col-md-4">
-        <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase;">01 — Repo as project</p>
-        <h3 style="font-size: var(--ga-type-xl);">Your GitHub repo is the canonical project.</h3>
-        <p>Sign in with your wallet, name a project, and GA spins up a real public repo from a template under <span class="ga-mono">GeneratedArt-artists/</span>. Source CID is pinned at mint time so the on-chain <span class="ga-mono">tokenURI</span> resolves to the exact code that produced the edition.</p>
+      <div class="gl-hud-mid">
+        <div class="gl-card">
+          <p class="ga-eyebrow"><b>01</b> · The field</p>
+          <h1 class="gl-h1">Your moment, made into bio-AI art.</h1>
+          <p class="gl-sub">Bring a moment from your life. Our models encode its pulse as bio‑AI art; that art becomes a unique piece you can own.</p>
+          <div class="ga-row ga-row--tight">
+            <a class="ga-btn ga-btn--accent" href="/make/">Bring your data</a>
+            <span class="ga-meta">Parsed on your device. Never uploaded.</span>
+          </div>
+        </div>
       </div>
-      <div class="col-md-4">
-        <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase;">02 — Studio in the browser</p>
-        <h3 style="font-size: var(--ga-type-xl);">Edit, capture, commit — in one tab.</h3>
-        <p>The on-site Studio runs your code in a sandboxed iframe with a deterministic <span class="ga-mono">seed</span>, captures the canvas to R2, and commits straight back to your repo. <span class="ga-mono">⌘S</span> to commit, <span class="ga-mono">⌘E</span> to export.</p>
-      </div>
-      <div class="col-md-4">
-        <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase;">03 — Mint on Base</p>
-        <h3 style="font-size: var(--ga-type-xl);">Open editions, on-chain royalties.</h3>
-        <p>Each project deploys its own ERC-721 (EIP-1167 minimal proxy) on Base Sepolia with EIP-2981 royalties. The Worker is a thin coordinator; the wallet sends every transaction. <span class="ga-mono">tokenURI</span> = <span class="ga-mono">ipfs://{cid}/?seed={hex}</span>.</p>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="wrapper" style="border-top: var(--ga-border);">
-  <div class="container inner">
-    <div class="row align-items-center">
-      <div class="col-lg-7">
-        <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase;">Manifesto · short version</p>
-        <h2 style="font-size: clamp(28px, 4vw, var(--ga-type-2xl)); line-height: 1.15; max-width: 22ch;">
-          Code is the artifact — a sketch, or the model that made it. The chain is the ledger. The community is the curator.
-        </h2>
-      </div>
-      <div class="col-lg-5">
-        <ul class="list-unstyled" style="font-size: var(--ga-type-md);">
-          <li style="border-top: var(--ga-border); padding: var(--ga-2) 0;">No closed plugins. Hand-written p5.js, three.js, WebGL, GLSL — readable in the repo.</li>
-          <li style="border-top: var(--ga-border); padding: var(--ga-2) 0;">No hidden middlemen. Stewards rotate; treasury splits are on-chain.</li>
-          <li style="border-top: var(--ga-border); padding: var(--ga-2) 0;">No undisclosed models. Every AI art model publishes its base model, training method, and dataset note.</li>
-          <li style="border-top: var(--ga-border); border-bottom: var(--ga-border); padding: var(--ga-2) 0;">Physical-digital bridge. Token holders can claim a print at the Geneva gallery.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="wrapper" style="border-top: var(--ga-border);">
-  <div class="container inner">
-    <div class="row">
-      <div class="col-md-7 mx-auto text-center">
-        <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em; text-transform: uppercase;">What's live · v0.1.0-hackathon</p>
-        <h2 style="font-size: var(--ga-type-2xl);">Nine surfaces, all shipped.</h2>
-        <p style="color: var(--ga-mute);">Every link below is a real, live surface backed by the Worker, D1, and Base Sepolia.</p>
+      <div class="gl-hud-bottom">
+        <div class="gl-hud-stack">
+          <div class="gl-record" data-record hidden>
+            <div class="gl-record-head ga-label">Example record · how a piece is documented</div>
+            <dl class="gl-ledger">
+              <div><dt>Category</dt><dd>bio-AI · sleep · one night</dd></div>
+              <div><dt>Source</dt><dd>one night · 461 minutes · the label is the owner's</dd></div>
+              <div><dt>Number</dt><dd><span data-seed="night">…</span> · one-way · cannot be reversed</dd></div>
+              <div><dt>Rendered by</dt><dd>our models · they rendered, they did not decide</dd></div>
+              <div><dt>Artwork</dt><dd>rendered again from the number, any time · pinned when ordered</dd></div>
+              <div><dt>On-chain</dt><dd>optional · minted only if the owner turns the edition on</dd></div>
+              <div><dt>Object</dt><dd>pendant · 26 mm · silver</dd></div>
+            </dl>
+          </div>
+          <div class="gl-chip gl-status">
+            <span class="gl-live"><span class="gl-live-dot" data-live-dot></span><span data-live-word>live</span></span>
+            <span class="ga-muted">an example night</span>
+            <span data-readout>reading 23:40</span>
+            <button type="button" class="ga-link-btn" data-toggle-record aria-expanded="false">The record</button>
+          </div>
+        </div>
+        <a class="gl-chip gl-down" href="#turn">↓ <b class="ga-num">02</b> · the turn</a>
       </div>
     </div>
-    <div class="space30"></div>
-    <div class="row gutter-60">
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>AI art models</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">Publish a code-writing or custom-trained model with disclosed provenance; earn tokens when others render it. <a href="/models/">Browse models →</a></p>
+  </section>
+
+  <!-- 02 · The turn -->
+  <section class="ga-section" id="turn" aria-labelledby="turn-h">
+    <div class="ga-wrap">
+      <div class="ga-head">
+        <div>
+          <p class="ga-eyebrow"><b>02</b> · The turn</p>
+          <h2 class="ga-h2" id="turn-h">Data → bio-AI art → object.</h2>
+        </div>
+        <div class="ga-row ga-row--tight" role="group" aria-label="Example source">
+          <button type="button" class="ga-chip ga-chip--lg" data-source="night" aria-pressed="true">A night of sleep</button>
+          <button type="button" class="ga-chip ga-chip--lg" data-source="run" aria-pressed="false">A year of running</button>
         </div>
       </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Token wallet</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">Prepaid render tokens, bought on-chain — no payment processor, no subscription. <a href="/wallet/">Open wallet →</a></p>
+      <div class="gl-turn-legend">
+        <span><span class="gl-ink">the signal</span> · <span data-src-trace>heart rate, once a minute</span> · <span data-src-axis>23:40 → 07:21</span></span>
+        <span><span class="gl-ink">the art</span> · our models paint from the series · its level sets the stroke, its variation the turbulence</span>
+        <span><span class="gl-ink">the object</span> · <span data-src-object>pendant · 26 mm · silver</span> · true scale</span>
+      </div>
+      <canvas class="gl-turn" data-art="turn" role="img" aria-label="The example series drawn as a trace, the artwork painted from it, and the object it becomes at true scale"></canvas>
+      <p class="ga-note">The series is an example, synthesized for this page. A real one is hashed once into a number; the art is rendered from that number, so it can be made again forever and the data never has to exist again.</p>
+    </div>
+  </section>
+
+  <!-- 03 · Moments -->
+  <section class="ga-section" id="moments" aria-labelledby="moments-h">
+    <div class="ga-wrap">
+      <div class="ga-head">
+        <div>
+          <p class="ga-eyebrow"><b>03</b> · Moments</p>
+          <h2 class="ga-h2" id="moments-h">Six moments. Six pieces. None of them could be swapped.</h2>
+        </div>
+        <p class="gl-aside">Each is derived from different signals, so each is a different kind of artwork — a different form, a different palette, a different motion. Every one is rendering now.</p>
+      </div>
+      {% include ga/moment-cards.html %}
+      <div class="ga-row" style="margin-top:32px">
+        <a class="ga-btn ga-btn--accent" href="/make/">Bring your moment</a>
+        <span class="ga-meta">Nothing you bring is uploaded. You see the piece before you decide anything.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · The forms -->
+  <section class="ga-section" id="forms" aria-labelledby="forms-h">
+    <div class="ga-wrap">
+      <div class="ga-head">
+        <div>
+          <p class="ga-eyebrow"><b>04</b> · The forms</p>
+          <h2 class="ga-h2" id="forms-h">Nothing here is pre-made.</h2>
+        </div>
+        <p class="gl-aside">One night, one number, one artwork — and every object below is made from exactly it. Jewellery and cloth are drawn at true scale.</p>
+      </div>
+      <div class="gl-rulebar">
+        <span><b class="ga-num">bio-AI</b> · example night</span><span>number <span class="gl-ink" data-seed="night">…</span></span><span>→ jewellery · fashion · print · edition</span>
+      </div>
+
+      <h3 class="ga-h4 gl-subhead">Jewellery · 1 : 1</h3>
+      <div class="ga-cells ga-cells--220">
+        {%- assign jewels = "pendant|Pendant|26 mm|925 silver · the artwork under glass;cuff|Cuff|58 mm|18k gold · the artwork as a band;ring|Ring|21 mm|316L steel · enamel inlay;earring|Earring|14 mm|925 silver · the pair · 14 mm drop" | split: ";" %}
+        {%- for j in jewels %}{% assign f = j | split: "|" %}
+        <div class="ga-cell gl-obj">
+          <div class="gl-obj-head"><span class="gl-obj-title">{{ f[1] }}</span><span class="ga-meta">{{ f[2] }}</span></div>
+          <div class="ga-frame ga-square"><canvas data-object="{{ f[0] }}" role="img" aria-label="{{ f[1] }} at true scale"></canvas></div>
+          <div class="gl-obj-spec">{{ f[3] }}</div>
+        </div>
+        {%- endfor %}
+      </div>
+
+      <h3 class="ga-h4 gl-subhead">Fashion</h3>
+      <div class="ga-cells ga-cells--220">
+        {%- assign cloth = "scarf|Scarf|1 : 20|jacquard merino · 200 × 70 cm · woven, not printed;garment|Printed garment|1 : 20|silk crêpe · the artwork across the front;knit|Knit|1 : 10|merino · 4 mm stitch · colours quantised to the yarn set;print|Print, framed|1 : 10|pigment on cotton rag · 50 × 70 cm · oak frame;token|Edition|on-chain|token · 1 of 1 · the artwork itself, owned · optional" | split: ";" %}
+        {%- for j in cloth %}{% assign f = j | split: "|" %}
+        <div class="ga-cell gl-obj">
+          <div class="gl-obj-head"><span class="gl-obj-title">{{ f[1] }}</span><span class="ga-meta">{{ f[2] }}</span></div>
+          <div class="ga-frame ga-square"><canvas data-object="{{ f[0] }}" role="img" aria-label="{{ f[1] }}"></canvas></div>
+          <div class="gl-obj-spec">{{ f[3] }}</div>
+        </div>
+        {%- endfor %}
+      </div>
+      <p class="ga-meta" style="margin:16px 0 0">Every object is ordered online and delivered. Casting takes weeks; we say which week before you pay. Ordering opens at launch — until then you can make the piece and see it on every form.</p>
+    </div>
+  </section>
+
+  <!-- 05 · Collections -->
+  <section class="ga-section" id="collections" aria-labelledby="collections-h">
+    <div class="ga-wrap">
+      <div style="max-width:60ch;margin-bottom:36px">
+        <p class="ga-eyebrow"><b>05</b> · Collections</p>
+        <h2 class="ga-h2" id="collections-h" style="margin-bottom:14px">Instead, make your own collection.</h2>
+        <p class="ga-lede" style="margin-bottom:22px">One moment makes one piece. Bring the same kind of moment again — every month, every race, every night that mattered — and the pieces sit together as a series from your life. The same models, the same mapping, so the through-line is yours. A collection stays open: the next piece joins when the next moment has happened.</p>
+        <a class="ga-btn ga-btn--accent" href="/make/">Start a collection</a>
+      </div>
+      {%- assign months = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug" | split: "," %}
+      <div class="gl-collection" data-collection="year">
+        <div class="gl-col-head">
+          <div><span class="gl-col-title">Your year in twelve</span><span class="gl-col-sub">one piece a month · 8 pieces · open · example</span></div>
+          <div class="ga-row ga-meta"><span>8 of 12 · Sep waits for September</span><button type="button" class="ga-link-btn" data-toggle-records aria-expanded="false">Records</button></div>
+        </div>
+        <div class="gl-pieces">
+          {%- for m in months %}
+          <div><div class="ga-frame ga-square"><canvas data-art="piece" data-key="year{{ forloop.index0 }}" aria-hidden="true"></canvas></div><div class="gl-piece-label">{{ m }}</div><div class="gl-piece-seed" data-piece-seed="year{{ forloop.index0 }}" hidden></div></div>
+          {%- endfor %}
+          <div><a class="gl-next" href="/make/">+ add September</a></div>
         </div>
       </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Studio Copilot</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">Generate, edit, and explain sketch code from the editor — the code stays what's frozen and minted. <a href="/studio/">Open studio →</a></p>
+      <div class="gl-collection" data-collection="block">
+        <div class="gl-col-head">
+          <div><span class="gl-col-title">Your sixteen weeks to a marathon</span><span class="gl-col-sub">one piece a week, race day last · 16 pieces · example</span></div>
+          <div class="ga-row ga-meta"><span>16 of 16 · complete</span><button type="button" class="ga-link-btn" data-toggle-records aria-expanded="false">Records</button></div>
         </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Wallet sign-in</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">SIWE on a Hono Worker, sessions in KV, rate-limited at the edge. <a href="/connect/">Connect wallet →</a></p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Repo-as-project</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">A real GitHub repo per project, created from a template via the central PAT. <a href="/dashboard/">Your dashboard →</a></p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Sketch Studio</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">CodeMirror 6 editor, sandboxed p5 preview, deterministic seed, canvas capture to R2. <a href="/studio/">Open studio →</a></p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Profile + follow</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">Wallet-addressed pages at <span class="ga-mono">/@handle/</span>, hydrated from D1 and the static site. <a href="/@ga-smoke/">Visit a profile →</a></p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Mint on Base</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">ERC-721 + EIP-2981 on Base Sepolia, deployed per-project as an EIP-1167 clone. <a href="/dashboard/">Find a project →</a></p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <div style="border: var(--ga-border); padding: var(--ga-3);">
-          <p class="ga-mono" style="color: var(--ga-mute); font-size: var(--ga-type-xs); letter-spacing: 0.12em;">LIVE</p>
-          <h4>Briefs board</h4>
-          <p style="color: var(--ga-mute); font-size: var(--ga-type-sm);">Open commissions and collab calls. Filter by industry, post in markdown. <a href="/briefs/">See the board →</a></p>
+        <div class="gl-pieces">
+          {%- for w in (1..16) %}
+          <div><div class="ga-frame ga-square"><canvas data-art="piece" data-key="block{{ forloop.index0 }}" aria-hidden="true"></canvas></div><div class="gl-piece-label">wk {% if w < 10 %}0{% endif %}{{ w }}</div><div class="gl-piece-seed" data-piece-seed="block{{ forloop.index0 }}" hidden></div></div>
+          {%- endfor %}
+          <div><a class="gl-next" href="/make/">+ start the next block</a></div>
         </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-{% include layouts/footer/footer.html %}
+  <!-- 06 · Exhibitions -->
+  <section class="ga-section" id="exhibitions" aria-labelledby="exhibitions-h">
+    <div class="ga-wrap gl-exhibitions">
+      <div>
+        <p class="ga-eyebrow"><b>06</b> · Exhibitions</p>
+        <h2 class="ga-h2" id="exhibitions-h" style="margin-bottom:16px">Pieces from the platform, shown at events.</h2>
+        <p class="ga-lede" style="margin-bottom:24px;max-width:46ch">Listed here with dates and cities as they are announced. Every object you order is made for you and delivered; exhibitions are where the work meets a room.</p>
+        <div class="ga-list">
+          <div class="gl-show"><span class="ga-mono ga-small">—</span><span class="ga-muted">No exhibition is announced yet. The first one will be listed here, with its dates and city, before anywhere else.</span><span></span></div>
+        </div>
+      </div>
+      <div class="gl-wall" aria-hidden="true">
+        {%- assign wall = "year3,block11,year7,year0,block2,year10" | split: "," %}
+        {%- for k in wall %}<div class="ga-frame ga-square"><canvas data-art="piece" data-key="{{ k }}"></canvas></div>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · The guarantee -->
+  <section class="ga-section ga-section--strong" id="guarantee" aria-labelledby="guarantee-h">
+    <div class="ga-wrap">
+      <p class="ga-eyebrow" id="guarantee-h" style="margin-bottom:28px"><b>07</b> · The guarantee</p>
+      <ol class="gl-guarantees">
+        <li><span>01</span><span>Your file is parsed on your own device.</span></li>
+        <li><span>02</span><span>Your raw data is never uploaded or stored.</span></li>
+        <li><span>03</span><span>What reaches us is a one-way number that cannot be turned back into your data.</span></li>
+        <li><span>04</span><span>Nothing about your body is ever published or put on-chain.</span></li>
+      </ol>
+      <p class="ga-meta" style="margin:20px 0 0;max-width:80ch">The record a collector sees holds a number, an artwork, an object and a token. It holds nothing about a body, because nothing about a body ever reaches us.</p>
+    </div>
+  </section>
+
+  <!-- 08 · Enter -->
+  <section class="ga-section" id="enter" aria-label="08 Enter">
+    <div class="ga-wrap gl-enter-wrap">
+      <div class="ga-cells ga-cells--380">
+        <div class="gl-enter">
+          <p class="ga-eyebrow"><b>08</b> · Enter</p>
+          <h2 class="ga-h3">Bring your data.</h2>
+          <p class="ga-muted" style="margin:0 0 20px">A night, a week, a year — from a watch, a phone, or a file you export. You see the art before you decide anything.</p>
+          <div class="ga-row ga-row--tight" style="margin-bottom:12px">
+            <span class="ga-chip">a file you export</span>
+            <span class="ga-chip">your voice</span>
+            <span class="ga-chip">Apple Health</span><span class="ga-chip">Google Fit</span><span class="ga-chip">Oura</span><span class="ga-chip">Whoop</span><span class="ga-chip">Garmin</span>
+          </div>
+          <p class="ga-meta" style="margin:0 0 22px">Account connections are not open yet. A file you export or a voice recording works today.</p>
+          <a class="ga-btn ga-btn--accent" href="/make/">Bring your data</a>
+        </div>
+        <div class="gl-enter">
+          <p class="ga-eyebrow">or</p>
+          <h2 class="ga-h3">See what others have made.</h2>
+          <p class="ga-muted" style="margin:0 0 20px;flex:1">Work published on the platform, each piece with its record one click away. A wallet is only asked for by someone who wants the token.</p>
+          <div class="gl-strip" aria-hidden="true">
+            {%- assign strip = "year3,block11,year7,year0,block2,year10" | split: "," %}
+            {%- for k in strip %}<div class="ga-frame ga-square"><canvas data-art="piece" data-key="{{ k }}"></canvas></div>{% endfor %}
+          </div>
+          <a class="ga-btn" href="/explore/" style="align-self:flex-start">Explore</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -452,7 +452,7 @@ function formHtml(initial: Partial<FormState> & { coverPreview?: string | null }
         <legend class="h6">Physical show (optional)</legend>
         <div class="mb-3">
           <label class="form-label small" for="ga-gallery-location">Location</label>
-          <input type="text" id="ga-gallery-location" class="form-control rounded-0" maxlength="120" placeholder="Geneva, CH" value="${escapeHtml(initial.location || "")}" />
+          <input type="text" id="ga-gallery-location" class="form-control rounded-0" maxlength="120" placeholder="City, country — or Online" value="${escapeHtml(initial.location || "")}" />
         </div>
         <div class="row gx-3">
           <div class="col-6 col-md-3 mb-3">

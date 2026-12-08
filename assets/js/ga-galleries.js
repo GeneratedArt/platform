@@ -96,7 +96,7 @@ function s(e){return e.replace(/[&<>"']/g,r=>r==="&"?"&amp;":r==="<"?"&lt;":r===
         <legend class="h6">Physical show (optional)</legend>
         <div class="mb-3">
           <label class="form-label small" for="ga-gallery-location">Location</label>
-          <input type="text" id="ga-gallery-location" class="form-control rounded-0" maxlength="120" placeholder="Geneva, CH" value="${s(e.location||"")}" />
+          <input type="text" id="ga-gallery-location" class="form-control rounded-0" maxlength="120" placeholder="City, country \u2014 or Online" value="${s(e.location||"")}" />
         </div>
         <div class="row gx-3">
           <div class="col-6 col-md-3 mb-3">

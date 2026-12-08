@@ -1,0 +1,37 @@
+{%- comment -%}
+  Site header. Consumer side first (moments → make → objects), the maker
+  tools behind "For makers". The bell from ga-feed mounts into
+  .navbar-other .navbar-nav; ga-chrome fills the account slot.
+{%- endcomment -%}
+{%- assign here = page.url -%}
+{%- assign items = site.data.ga_nav.main -%}
+<header class="ga-header" data-ga-header>
+  <div class="ga-wrap ga-header-in">
+    <div class="ga-header-left">
+      <a href="/" class="ga-markicon" aria-label="GeneratedArt — home">{% include ga/mark.html %}</a>
+      <nav class="ga-nav" aria-label="Main">
+        {%- for item in items %}
+        {%- assign active = false -%}
+        {%- for p in item.match -%}{%- if here contains p -%}{%- assign active = true -%}{%- endif -%}{%- endfor %}
+        <a href="{{ item.url }}"{% if active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {%- endfor %}
+      </nav>
+    </div>
+    <div class="ga-header-right navbar-other">
+      <a class="ga-search-link" href="/search/"><span>Search artists, pieces</span><kbd>⌘K</kbd></a>
+      <ul class="navbar-nav"></ul>
+      <a class="ga-btn ga-btn--ink ga-btn--sm" href="/connect/" data-ga-account>Sign in</a>
+      <button type="button" class="ga-menu-btn" data-ga-menu aria-expanded="false" aria-controls="ga-drawer">Menu</button>
+    </div>
+  </div>
+  <div class="ga-drawer" id="ga-drawer">
+    <nav class="ga-wrap" aria-label="Main, small screens">
+      {%- for item in items %}
+      {%- assign active = false -%}
+      {%- for p in item.match -%}{%- if here contains p -%}{%- assign active = true -%}{%- endif -%}{%- endfor %}
+      <a href="{{ item.url }}"{% if active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {%- endfor %}
+      <a href="/search/">Search</a>
+    </nav>
+  </div>
+</header>

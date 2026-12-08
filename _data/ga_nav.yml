@@ -1,0 +1,40 @@
+# Site navigation for the `ga` layout. Every url here must resolve to a page
+# in the build (the link crawl in verification checks it).
+main:
+  - label: Moments
+    url: /moments/
+    match: [/moments/]
+  - label: Make a piece
+    url: /make/
+    match: [/make/]
+  - label: Explore
+    url: /explore/
+    match: [/explore/, /p/, /t/]
+  - label: Galleries
+    url: /galleries/
+    match: [/galleries/]
+  - label: For makers
+    url: /models/
+    match: [/models/, /datasets/, /studio/, /dashboard/, /wallet/]
+footer:
+  - title: Bio-AI art
+    links:
+      - { label: Make a piece, url: /make/ }
+      - { label: Moments, url: /moments/ }
+      - { label: How a piece is made, url: /make/how/ }
+      - { label: Your data, url: "/#guarantee" }
+  - title: Collect
+    links:
+      - { label: Explore, url: /explore/ }
+      - { label: Galleries, url: /galleries/ }
+      - { label: Search, url: /search/ }
+  - title: For makers
+    links:
+      - { label: Models, url: /models/ }
+      - { label: Datasets, url: /datasets/ }
+      - { label: Studio, url: /dashboard/projects/ }
+      - { label: Wallet, url: /wallet/ }
+  - title: GeneratedArt
+    links:
+      - { label: About, url: /about/ }
+      - { label: Contact, url: /contact/ }

@@ -1,0 +1,44 @@
+{%- comment -%}
+  GeneratedArt page shell for the current design system.
+  Front matter:
+    chrome: full (default) | none   — `none` skips header and footer (tools
+                                       that own the viewport)
+    header: false                    — skip only the header (the landing's
+                                       HUD carries the mark and navigation)
+    legacy_grid: true                — also load Bootstrap's grid/utilities for
+                                       pages whose clients still toggle d-none etc.
+{%- endcomment -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include core/head/meta-seo-tags.html %}
+  {% include core/head/meta-og-tags.html %}
+  <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  {%- if page.legacy_grid %}
+  <link rel="stylesheet" href="{{ '/assets/css/bootstrap.min.css' | relative_url }}" />
+  {%- endif %}
+  <link rel="stylesheet" href="{{ '/assets/css/brand.css' | relative_url }}" />
+  <link rel="stylesheet" href="{{ '/assets/css/ga-ui.css' | relative_url }}" />
+  <link rel="stylesheet" href="{{ '/assets/css/ga-bell.css' | relative_url }}" />
+  {%- for css in page.styles %}
+  <link rel="stylesheet" href="{{ css | relative_url }}" />
+  {%- endfor %}
+  {% include utilities/analytics.html %}
+</head>
+<body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}">
+  <a class="ga-sr" href="#ga-content">Skip to content</a>
+  {%- unless page.chrome == "none" or page.header == false %}
+  {% include ga/nav.html %}
+  {%- endunless %}
+  <div id="ga-content">
+    {{ content }}
+  </div>
+  {%- unless page.chrome == "none" or page.footer == false %}
+  {% include ga/footer.html %}
+  {%- endunless %}
+  {% include ga/scripts.html %}
+</body>
+</html>
