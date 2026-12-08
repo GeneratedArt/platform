@@ -13,10 +13,10 @@ email: "hello@generatedart.com"
 theme_color: "#0A0A0A"
 github_url: "https://github.com/generatedart"
 
-plugins:
-  - jekyll-feed
-  - jekyll-paginate-v2
-  - jekyll-archives
+# No plugins are enabled. jekyll-feed, jekyll-paginate-v2 and jekyll-archives
+# stay in the Gemfile (Bundler's :jekyll_plugins group still loads them) but
+# have nothing to do: the template's demo posts, tag/category archives and
+# pagination were retired with the design integration.
 
 # Files and directories Jekyll must NOT process.
 # Workers, contracts and CI live alongside the Jekyll source in this monorepo.
@@ -31,7 +31,6 @@ exclude:
   - .config
   - .cache
   - .wrangler
-  - .git.broken
   - vendor
   - Gemfile
   - Gemfile.lock
@@ -40,47 +39,13 @@ exclude:
   - AUDIT.md
   - attached_assets
   - .verify-deploy
-  # Audit F-09 fix: exclude unbranded template demo carcasses from being routable
-  # on generatedart.com. They render Lorem-ipsum under the new GA brand and
-  # damage SEO + trust if indexed. Code-review follow-up: also exclude the
-  # about-N / contact-N variants — only about/index.html and contact/index.html
-  # are kept and rewritten in GA voice.
-  - home-pages
-  - elements
-  - features
-  - services
-  - about/about.html
-  - about/about-2.html
-  - about/about-3.html
-  - about/about-4.html
-  - contact/contact-1.html
-  - contact/contact-2.html
-  - contact/contact-3.html
-  - contact/contact-4.html
-  # Blog landing variants — only blogs/index.html is GA-rewritten and routable.
-  - blogs/index-boxed-classic.html
-  - blogs/index-boxed-classic-sidebar.html
-  - blogs/index-boxed-grid.html
-  - blogs/index-boxed-grid-sidebar.html
-  - blogs/index-classic.html
-  - blogs/index-classic-grid.html
-  - blogs/index-classic-grid-sidebar.html
-  - blogs/index-classic-sidebar.html
 
 collections:
   authors:
     output: true
-    # Task #5: artist profile pages live at the pretty `/@{handle}/`
-    # route. Each `_authors/{handle}.md` is rendered by `_layouts/profile.html`.
-    # The legacy template's `_authors/sarah-wanderlust.md` doesn't carry a
-    # layout and gets the default below; its content is just a stub bio.
+    # Artist profile pages live at the pretty `/@{handle}/` route. Each
+    # `_authors/{handle}.md` is rendered by `_layouts/profile.html`.
     permalink: /@:slug/
-  shop_items:
-    output: true
-    permalink: /shop/:name
-  portfolio:
-    output: true
-    permalink: /portfolio/:name
 
 defaults:
   - scope:
@@ -88,40 +53,6 @@ defaults:
       type: authors
     values:
       layout: profile
-
-# Pagination (jekyll-paginate-v2)
-pagination:
-  enabled: true
-  debug: false
-  collection: 'posts'
-  per_page: 9
-  permalink: '/page/:num/'
-  title: ':title - page :num'
-  limit: 0
-  sort_field: 'date'
-  sort_reverse: true
-  category: 'posts'
-  trail:
-    before: 2
-    after: 2
-  extension: html
-  indexpage: 'index'
-
-# Archives
-jekyll-archives:
-  enabled:
-    - tags
-    - categories
-  layouts:
-    tag: tag
-    category: category
-  permalinks:
-    tag: '/tag/:name/'
-    category: '/category/:name/'
-
-feed:
-  collections:
-    posts:
-      path: "/index.xml"
+      legacy_grid: true
 
 highlighter: rouge

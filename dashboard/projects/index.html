@@ -1,5 +1,7 @@
 ---
-layout: default
+layout: ga
+legacy_grid: true
+legacy_js: true
 permalink: /dashboard/projects/
 title: "Your projects — GeneratedArt"
 meta_title: "Your projects — GeneratedArt"
@@ -7,10 +9,8 @@ meta_description: |
   Your GeneratedArt project workspace: every project is a real GitHub repo
   in the GeneratedArt-artists org, owned by you.
 sub_title: "Your projects."
-header_image: "/assets/images/art/bg31.webp"
 ---
 
-{% include layouts/nav/nav-10.html default_logo="black" drop_search=true %}
 
 <section class="wrapper">
   <div class="container py-12 py-md-14">
@@ -57,7 +57,6 @@ header_image: "/assets/images/art/bg31.webp"
   </div>
 </section>
 
-{% include layouts/footer/footer-1.html %}
 
 <style>
   .ga-project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }

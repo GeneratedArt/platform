@@ -1,0 +1,5 @@
+{%- comment -%} Simple page heading for pages that had the template's page-title banner. {%- endcomment -%}
+<header class="ga-wrap" style="padding-top:48px;padding-bottom:8px">
+  <h1 class="ga-h1">{{ page.heading | default: page.title | remove: " — GeneratedArt" | remove: "GeneratedArt — " }}</h1>
+  {%- if page.sub_title %}<p class="ga-lede" style="margin-bottom:0">{{ page.sub_title }}</p>{% endif %}
+</header>
