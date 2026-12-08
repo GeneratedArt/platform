@@ -22,7 +22,9 @@ footer:
       - { label: Make a piece, url: /make/ }
       - { label: Moments, url: /moments/ }
       - { label: How a piece is made, url: /make/how/ }
-      - { label: Your data, url: "/#guarantee" }
+      - { label: Objects, url: /objects/ }
+      - { label: Verify a certificate, url: /verify/ }
+      - { label: Your data, url: /privacy/ }
   - title: Collect
     links:
       - { label: Explore, url: /explore/ }

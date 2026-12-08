@@ -1,12 +1,12 @@
 ---
-layout: default
+layout: ga
+legacy_grid: true
 permalink: /p/
 title: "Project — GeneratedArt"
 meta_title: "Project — GeneratedArt"
 meta_description: |
   A generative-art project on GeneratedArt. Each project is a real GitHub
   repo in the GeneratedArt-artists org, owned by the artist.
-header_image: "/assets/images/art/bg31.webp"
 ---
 
 {% comment %}
@@ -17,7 +17,6 @@ header_image: "/assets/images/art/bg31.webp"
   `/v1/og/projects/:id/data` and rewrites this page's <head>.
 {% endcomment %}
 
-{% include layouts/nav/nav-10.html default_logo="black" drop_search=true %}
 
 <section class="wrapper" style="border-top: 1px solid var(--ga-rule);">
   <div class="container py-10 py-md-12">
@@ -112,4 +111,3 @@ header_image: "/assets/images/art/bg31.webp"
 })();
 </script>
 
-{% include layouts/footer/footer-1.html %}

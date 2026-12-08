@@ -1,15 +1,14 @@
 ---
-layout: default
+layout: ga
+legacy_grid: true
 permalink: /404.html
 title: "404 — GeneratedArt"
-header_image: "/assets/images/art/bg31.webp"
 ---
 
 <!-- 404 doubles as an SPA fallback for `/p/{id}`: GH Pages serves this
      file for unknown paths while preserving location.pathname, so the
      inline script can detect the project-id shape and hydrate. -->
 
-{% include layouts/nav/nav-10.html default_logo="black" drop_search=true %}
 
 <section class="wrapper" style="border-top: 1px solid var(--ga-rule);">
   <div class="container py-10 py-md-12">
@@ -141,4 +140,3 @@ header_image: "/assets/images/art/bg31.webp"
   .ga-badge-draft { color: var(--ga-mute); }
 </style>
 
-{% include layouts/footer/footer-1.html %}

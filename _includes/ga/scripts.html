@@ -14,6 +14,10 @@
     document.body.dataset.gaApiBase = apiBase;
   })();
 </script>
+{%- if page.legacy_js %}
+<script src="{{ '/assets/js/popper.min.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/bootstrap.min.js' | relative_url }}"></script>
+{%- endif %}
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-feed.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-chrome.js' | relative_url }}"></script>

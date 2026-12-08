@@ -1,0 +1,30 @@
+/* Objects configurators, certificate, orders, privacy (Wearables design). */
+.go-group { margin-bottom: 18px; }
+.go-group > .ga-label { margin-bottom: 8px; display: block; }
+.go-sub { opacity: 0.6; }
+.go-panel { border: 1px solid var(--ga-ink); }
+.go-panel.is-bad { border-color: var(--ga-err); }
+.go-panel > * + * { border-top: 1px solid var(--ga-rule); }
+.go-ok { color: var(--ga-ok) !important; } .go-bad { color: var(--ga-err) !important; }
+.go-check { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 18px; font-size: 14px; }
+.go-check + .go-check { border-top: 1px solid var(--ga-rule); }
+.go-mark { font-family: var(--ga-font-mono); font-weight: 700; }
+.go-mark.is-ok { color: var(--ga-ok); } .go-mark.is-bad { color: var(--ga-err); }
+.go-fix { margin-top: 4px; text-wrap: pretty; }
+.go-form { width: 100%; aspect-ratio: 1 / 1; display: block; }
+.go-body { width: 100%; height: 260px; display: block; border: 1px solid var(--ga-rule); }
+.go-trace { width: 100%; height: 56px; display: block; border: 1px solid var(--ga-rule); }
+.go-repeat { width: 100%; height: 320px; display: block; border: 1px solid var(--ga-rule); }
+.go-cardhead { display: flex; justify-content: space-between; gap: 12px; font-family: var(--ga-font-mono); font-size: 11px; color: var(--ga-mute); margin-bottom: 8px; }
+.gk-total { font-weight: 700; border-top: 1px solid var(--ga-rule); padding-top: 8px; color: var(--ga-ink) !important; }
+.go-stage { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--ga-rule); }
+.go-dot { width: 10px; height: 10px; border: 1px solid var(--ga-ink); margin-top: 6px; }
+.go-dot.is-done { background: var(--ga-ink); } .go-dot.is-now { background: var(--ga-warn); border-color: var(--ga-warn); }
+.go-held { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) auto; gap: 16px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--ga-rule); }
+@media (max-width: 760px) { .go-held { grid-template-columns: 1fr auto; } .go-held > :nth-child(2), .go-held > :nth-child(3) { grid-column: 1; } }
+.go-reach { border: 1px solid currentColor; padding: 3px 10px; font-family: var(--ga-font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.go-cert { border: 1px solid var(--ga-ink); max-width: 840px; }
+.go-cert-head { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 24px; padding: 24px; border-bottom: 1px solid var(--ga-rule); }
+.go-cert-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 9px 24px; border-bottom: 1px solid var(--ga-rule); font-family: var(--ga-font-mono); font-size: 12px; }
+.go-cert-row > :first-child { color: var(--ga-mute); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; padding-top: 2px; }
+@media (max-width: 600px) { .go-cert-head { grid-template-columns: 1fr; } .go-cert-row { grid-template-columns: 1fr; gap: 2px; } }

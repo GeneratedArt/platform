@@ -5,8 +5,10 @@
                                        that own the viewport)
     header: false                    — skip only the header (the landing's
                                        HUD carries the mark and navigation)
-    legacy_grid: true                — also load Bootstrap's grid/utilities for
-                                       pages whose clients still toggle d-none etc.
+    legacy_grid: true                — also load Bootstrap's grid/utilities and
+                                       ga-legacy.css, for pages whose clients
+                                       still render Bootstrap markup
+    legacy_js: true                  — also load Bootstrap's JS (modals)
 {%- endcomment -%}
 <!DOCTYPE html>
 <html lang="en">
@@ -23,6 +25,9 @@
   <link rel="stylesheet" href="{{ '/assets/css/brand.css' | relative_url }}" />
   <link rel="stylesheet" href="{{ '/assets/css/ga-ui.css' | relative_url }}" />
   <link rel="stylesheet" href="{{ '/assets/css/ga-bell.css' | relative_url }}" />
+  {%- if page.legacy_grid %}
+  <link rel="stylesheet" href="{{ '/assets/css/ga-legacy.css' | relative_url }}" />
+  {%- endif %}
   {%- for css in page.styles %}
   <link rel="stylesheet" href="{{ css | relative_url }}" />
   {%- endfor %}

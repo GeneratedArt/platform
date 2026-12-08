@@ -77,7 +77,7 @@ graph LR
 
 ```
 platform/
-├── _config.yml, _layouts/, _includes/, _data/, _posts/    Jekyll site (root)
+├── _config.yml, _layouts/, _includes/, _data/            Jekyll site (root, `ga` layout)
 ├── _authors/                                              /@{handle}/ static front-matter
 ├── briefs/, mint/, p/, studio/, dashboard/, @/            Surface pages (Jekyll)
 ├── assets/{css,js,img,images}/                            Brand CSS + bundled TS
