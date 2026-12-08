@@ -1,0 +1,25 @@
+---
+layout: ga
+title: Make a model — GeneratedArt
+meta_title: What kind of model are you making? — GeneratedArt
+meta_description: Choose how your AI art model is built — code, custom-trained weights, a recipe or a pipeline — and see what each path supports today.
+styles: [/assets/css/ga-makers.css]
+---
+<main class="ga-wrap ga-main">
+  <p class="ga-eyebrow"><a href="/models/">Models</a> / New</p>
+  <h1 class="ga-h1">What kind of model are you making?</h1>
+  <p class="ga-lede">Each kind publishes an immutable version with its provenance. Two kinds can be published today; two are designed and not yet built.</p>
+  <div class="ga-cells ga-cells--300">
+    <div class="ga-cell" style="padding:22px"><span class="ga-label">Code · live</span><span class="ga-h3" style="margin:8px 0 6px">Code model</span><p class="ga-small ga-muted" style="flex:1">A model that writes deterministic sketch code from a prompt. Renders come from code and seed only.</p><a class="ga-btn ga-btn--accent" href="/models/publish/?kind=code">Publish a code model</a></div>
+    <div class="ga-cell" style="padding:22px"><span class="ga-label">Weights · live</span><span class="ga-h3" style="margin:8px 0 6px">Custom-trained</span><p class="ga-small ga-muted" style="flex:1">Weights trained on your own private dataset. Base model, method and dataset counts are part of the record.</p><a class="ga-btn ga-btn--accent" href="/datasets/">Train from a dataset</a></div>
+    <div class="ga-cell" style="padding:22px"><span class="ga-label">Recipe · not yet</span><span class="ga-h3" style="margin:8px 0 6px">Recipe</span><p class="ga-small ga-muted" style="flex:1">A catalogue base model with a locked prompt and a parameter schema, priced from its compute.</p><div class="ga-unavail">Recipes need a manifest format and a validator that don't exist yet.</div></div>
+    <div class="ga-cell" style="padding:22px"><span class="ga-label">Pipeline · not yet</span><span class="ga-h3" style="margin:8px 0 6px">Pipeline</span><p class="ga-small ga-muted" style="flex:1">Several models chained as typed nodes, tested per node, synced from a repository and published at a commit.</p><div class="ga-unavail">Pipelines, node tests and repository sync are designed, not built.</div></div>
+  </div>
+  <div class="ga-example" data-label="Example · how a pipeline will read" style="margin-top:28px;max-width:860px">
+    <pre class="ga-mono ga-small" style="margin:0;white-space:pre-wrap">manifest.yaml
+├─ node 1 · prompt template      → text
+├─ node 2 · image model          text → image
+└─ node 3 · post-processing code image → image
+cost per run = sum of the nodes · published version pinned to a commit and a content hash</pre>
+  </div>
+</main>

@@ -1,0 +1,50 @@
+---
+layout: ga
+title: Dashboard — GeneratedArt
+meta_title: Dashboard — GeneratedArt
+meta_description: Your projects, render tokens, datasets, models and notifications.
+styles: [/assets/css/ga-makers.css]
+scripts: [/assets/js/ga-makers.js]
+---
+<main class="ga-wrap ga-main" data-ga-dashboard>
+  <p class="ga-eyebrow">For makers · Dashboard <span data-fill="handle"></span></p>
+  <div class="mk-shell">
+    <nav class="mk-rail" aria-label="Dashboard sections">
+      <a href="#overview">Overview</a>
+      <a href="/dashboard/projects/">Projects</a>
+      <a href="/workspace/">Workspace</a>
+      <a href="/galleries/">Galleries</a>
+      <a href="/briefs/">Briefs</a>
+      <a href="/feed/">Notifications</a>
+      <a href="/dashboard/profile/">Settings</a>
+      <span>Collected <small>not yet</small></span>
+      <span>Certificates <small>not yet</small></span>
+      <span>Licensing <small>not yet</small></span>
+      <span>Royalties <small>not yet</small></span>
+    </nav>
+    <div>
+      <div data-signed-out hidden class="ga-notice"><span class="ga-label">Sign in to see your dashboard</span><p>The dashboard reads your own projects, tokens and datasets. <a href="/connect/">Sign in with your wallet</a>.</p></div>
+      <section id="overview" data-auth>
+        <h1 class="ga-h1">Overview</h1>
+        <div class="mk-tiles">
+          <div><span class="ga-label">Projects</span><div class="mk-tile-v" data-fill="t-projects">…</div></div>
+          <div><span class="ga-label">Render tokens</span><div class="mk-tile-v" data-fill="t-balance">…</div></div>
+          <div><span class="ga-label">Earned</span><div class="mk-tile-v" data-fill="t-earned">…</div></div>
+          <div><span class="ga-label">Datasets</span><div class="mk-tile-v" data-fill="t-datasets">…</div></div>
+          <div><span class="ga-label">Models</span><div class="mk-tile-v" data-fill="t-models">…</div></div>
+          <div><span class="ga-label">Unread</span><div class="mk-tile-v" data-fill="t-unread">…</div></div>
+        </div>
+        <div class="mk-sec"><div class="ga-row"><h2 class="ga-h4">Projects</h2><span class="ga-row ga-row--tight"><a class="ga-btn ga-btn--sm" href="/studio/new/">Start from a prompt</a><a class="ga-btn ga-btn--ink ga-btn--sm" href="/dashboard/projects/">All projects</a></span></div><div class="mk-list" data-fill="projects"><p class="ga-meta">Loading…</p></div></div>
+        <div class="mk-sec"><div class="ga-row"><h2 class="ga-h4">Notifications</h2><a class="ga-btn ga-btn--sm" href="/feed/">Feed</a></div><div class="mk-list" data-fill="notifs"><p class="ga-meta">Loading…</p></div></div>
+        <div class="mk-sec"><h2 class="ga-h4" style="margin-bottom:10px">Not available yet</h2>
+          <div class="ga-cells ga-cells--220">
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Collected</span>Needs an index of tokens you hold across contracts. Each token's own page works today.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Certificates</span>Issued with the first physical object. See <a href="/verify/">certificates</a>.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Licensing</span>Each project carries its licence; licence requests and grants are not built yet.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Royalties</span>Paid on-chain by each contract; a statement needs a chain indexer.</div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>

@@ -1,0 +1,41 @@
+---
+layout: ga
+title: Workspace — GeneratedArt
+meta_title: Workspace — GeneratedArt
+meta_description: The maker pipeline in one place — datasets, models, training runs, renders and repositories.
+styles: [/assets/css/ga-makers.css]
+scripts: [/assets/js/ga-makers.js]
+---
+<main class="ga-wrap ga-main" data-ga-workspace>
+  <p class="ga-eyebrow">For makers · Workspace</p>
+  <div class="mk-shell">
+    <nav class="mk-rail" aria-label="Workspace sections">
+      <a href="#overview">Overview</a><a href="#training">Training</a><a href="#renders">Renders</a><a href="#models">Models</a><a href="#datasets">Datasets</a><a href="#integrations">Integrations</a>
+      <a href="/dashboard/projects/">Studio</a><a href="/wallet/">Wallet</a><a href="/dashboard/profile/">Settings</a>
+    </nav>
+    <div>
+      <div data-signed-out hidden class="ga-notice"><span class="ga-label">Sign in to open your workspace</span><p>It reads your own runs, renders, models and datasets. <a href="/connect/">Sign in with your wallet</a>.</p></div>
+      <div data-auth>
+        <h1 class="ga-h1" id="overview">The pipeline, right now.</h1>
+        <div class="mk-tiles">
+          <div><span class="ga-label">Training now</span><div class="mk-tile-v" data-fill="t-active">…</div></div>
+          <div><span class="ga-label">Recent renders</span><div class="mk-tile-v" data-fill="t-renders">…</div></div>
+          <div><span class="ga-label">Models</span><div class="mk-tile-v" data-fill="t-models">…</div></div>
+        </div>
+        <section class="mk-sec" id="training"><div class="ga-row"><h2 class="ga-h4">Training runs</h2><a class="ga-btn ga-btn--sm" href="/datasets/">Train from a dataset</a></div><p class="ga-meta" style="margin:0 0 8px">Tokens are debited when a run is queued and refunded if it fails.</p><div class="mk-list" data-fill="training"><p class="ga-meta">Loading…</p></div></section>
+        <section class="mk-sec" id="renders"><div class="ga-row"><h2 class="ga-h4">Renders</h2></div><div class="mk-list" data-fill="renders"><p class="ga-meta">Loading…</p></div></section>
+        <section class="mk-sec" id="models"><div class="ga-row"><h2 class="ga-h4">Models</h2><a class="ga-btn ga-btn--sm" href="/models/new/">New model</a></div><div class="mk-list" data-fill="models"><p class="ga-meta">Loading…</p></div></section>
+        <section class="mk-sec" id="datasets"><div class="ga-row"><h2 class="ga-h4">Datasets</h2><a class="ga-btn ga-btn--sm" href="/datasets/">Library</a></div><div class="mk-list" data-fill="datasets"><p class="ga-meta">Loading…</p></div></section>
+        <section class="mk-sec" id="integrations"><div class="ga-row"><h2 class="ga-h4">Repositories</h2></div><div class="mk-list" data-fill="repos"><p class="ga-meta">Loading…</p></div></section>
+        <section class="mk-sec"><h2 class="ga-h4" style="margin-bottom:10px">Not available yet</h2>
+          <div class="ga-cells ga-cells--220">
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">API keys</span>Scoped keys for render and read access are not issued yet. The API is used through your signed-in session.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Webhooks</span>Signed delivery of job and mint events is not built yet.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Live data feeds</span>Scheduled imports into a dataset's review queue are not built yet; upload or import URLs on the dataset page.</div></div>
+            <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Collaboration</span>Shared models with earn-out splits, shared datasets and anchored critique are not built yet.</div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>

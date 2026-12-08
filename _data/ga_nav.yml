@@ -15,7 +15,7 @@ main:
     match: [/galleries/]
   - label: For makers
     url: /models/
-    match: [/models/, /datasets/, /studio/, /dashboard/, /wallet/]
+    match: [/models/, /datasets/, /studio/, /dashboard/, /wallet/, /workspace/, /ai/, /learn/, /sandbox/]
 footer:
   - title: Bio-AI art
     links:
@@ -41,6 +41,9 @@ footer:
       - { label: Sandbox, url: /sandbox/ }
       - { label: Briefs, url: /briefs/ }
       - { label: Embed, url: /embed/ }
+      - { label: Dashboard, url: /dashboard/ }
+      - { label: Workspace, url: /workspace/ }
+      - { label: AI on the platform, url: /ai/ }
       - { label: Wallet, url: /wallet/ }
   - title: GeneratedArt
     links:
@@ -48,4 +51,5 @@ footer:
       - { label: About, url: /about/ }
       - { label: Journal, url: /journal/ }
       - { label: Design system, url: /system/ }
+      - { label: White-label, url: /infrastructure/ }
       - { label: Contact, url: /contact/ }
