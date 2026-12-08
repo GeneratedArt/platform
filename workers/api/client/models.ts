@@ -152,6 +152,14 @@ class CataloguePage {
     await this.loadCatalogue();
     if (this.isAuthed) await this.loadMine();
     this.attachEvents();
+    // /models/publish/ lands here with ?new=1: open the publish form for
+    // signed-in makers; everyone else is sent to sign in first.
+    if (new URLSearchParams(window.location.search).get("new") === "1") {
+      if (!this.isAuthed) { window.location.href = "/connect/"; return; }
+      const modalEl = cfg.rootEl.querySelector<HTMLElement>("#ga-new-model-modal");
+      const bs = (window as unknown as { bootstrap?: { Modal: { getOrCreateInstance(el: Element): { show(): void } } } }).bootstrap;
+      if (modalEl && bs) bs.Modal.getOrCreateInstance(modalEl).show();
+    }
   }
 
   private async loadCatalogue(kind?: string): Promise<void> {
@@ -294,8 +302,8 @@ class DetailPage {
         m.provider === "fal_custom"
           ? "This is a custom-trained model — base model, training method, and weights_ref are required."
           : m.provider === "anthropic"
-            ? "Provider model id, e.g. claude-opus-5."
-            : "Provider model id from the Workers AI catalogue, e.g. @cf/black-forest-labs/flux-1-schnell.";
+            ? "Provider model id for the code model."
+            : "Provider model id from the image-model catalogue.";
     }
     root.querySelectorAll<HTMLElement>(".ga-fal-only").forEach((el) =>
       el.classList.toggle("d-none", m.provider !== "fal_custom"),

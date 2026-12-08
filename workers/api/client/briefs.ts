@@ -203,7 +203,14 @@ function renderMarkdown(src: string): string {
 // API helpers
 // ---------------------------------------------------------------------------
 async function apiGet<T>(apiBase: string, path: string): Promise<T | { __status: number }> {
-  const res = await fetch(`${apiBase}${path}`, { credentials: "include" });
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}${path}`, { credentials: "include" });
+  } catch {
+    // Network failure (API unreachable): report it like an HTTP error so the
+    // page shows its error state instead of throwing.
+    return { __status: 0 };
+  }
   if (!res.ok) return { __status: res.status };
   return (await res.json()) as T;
 }
@@ -465,8 +472,8 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
       <div class="ga-brief-body"></div>
       <hr>
       <div class="ga-brief-apply">
-        <button type="button" class="btn btn-accent rounded-0" id="ga-brief-apply">Apply</button>
-        <span id="ga-brief-apply-msg" class="small text-muted ms-3 d-none">Application flow coming soon.</span>
+        <button type="button" class="btn btn-accent rounded-0" id="ga-brief-apply" disabled aria-disabled="true">Respond</button>
+        <span id="ga-brief-apply-msg" class="small text-muted ms-3">Responses aren't open yet — the commissioner can't be notified, so nothing would be sent.</span>
       </div>
     </article>
   `;

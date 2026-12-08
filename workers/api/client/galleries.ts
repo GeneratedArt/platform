@@ -162,7 +162,14 @@ function renderMarkdown(src: string): string {
 }
 
 async function apiGet<T>(apiBase: string, path: string): Promise<T | { __status: number }> {
-  const res = await fetch(`${apiBase}${path}`, { credentials: "include" });
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}${path}`, { credentials: "include" });
+  } catch {
+    // Network failure (API unreachable): report it like an HTTP error so the
+    // page shows its error state instead of throwing.
+    return { __status: 0 };
+  }
   if (!res.ok) return { __status: res.status };
   return (await res.json()) as T;
 }

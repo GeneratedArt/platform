@@ -36,7 +36,7 @@ async function account(): Promise<void> {
   if (!me?.user) return;
   const a = document.createElement("a");
   a.className = "ga-account";
-  a.href = "/dashboard/projects/";
+  a.href = "/dashboard/";
   a.innerHTML =
     '<span class="ga-account-dot" aria-hidden="true"></span>' +
     '<span class="ga-account-handle"></span>' +
