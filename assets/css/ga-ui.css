@@ -41,6 +41,11 @@
 .ga-page a:hover { color: var(--ga-ink); text-decoration: underline; text-decoration-color: rgba(10,10,10,0.25); text-underline-offset: 3px; }
 .ga-page h1, .ga-page h2, .ga-page h3, .ga-page h4 { color: var(--ga-ink); font-family: var(--ga-font-sans); }
 .ga-page :focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
+/* The `hidden` attribute must always win. Components such as the
+   notifications drawer give themselves a display value and toggle
+   `hidden`; Bootstrap's reboot used to provide this rule, and the ga layout
+   does not load Bootstrap on most pages. */
+[hidden] { display: none !important; }
 .ga-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── Layout ─────────────────────────────────────────────────────────── */
