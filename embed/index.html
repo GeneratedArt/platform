@@ -1,0 +1,31 @@
+---
+layout: ga
+title: Embed — GeneratedArt
+meta_title: Embed a piece on your own site — GeneratedArt
+meta_description: Put a project's frozen, seeded render on any web page with one iframe.
+scripts: [/assets/js/ga-site.js]
+---
+<main class="ga-wrap ga-main" data-ga-embed>
+  <p class="ga-eyebrow">Embed</p>
+  <h1 class="ga-h1">Put a piece on your own page.</h1>
+  <p class="ga-lede">The embed runs the project's active frozen version — the same content-addressed bundle that is minted — at the seed you choose. It cannot change after it is frozen, so what you embed is what everyone sees.</p>
+  <form class="gs-embed-form" data-embed-form>
+    <label class="ga-field"><span class="ga-label">Project number</span><input class="ga-input" name="id" inputmode="numeric" placeholder="e.g. 12" required /></label>
+    <label class="ga-field"><span class="ga-label">Seed</span><input class="ga-input" name="seed" inputmode="numeric" value="0" /></label>
+    <label class="ga-field"><span class="ga-label">Size</span><select class="ga-input" name="size"><option>400</option><option selected>600</option><option>800</option></select></label>
+    <button class="ga-btn ga-btn--ink" type="submit" style="align-self:end;margin-bottom:16px">Build the embed</button>
+  </form>
+  <p class="ga-meta" data-embed-note></p>
+  <div class="ga-split" data-embed-out hidden>
+    <div class="ga-split-main"><iframe data-embed-preview class="gs-embed-preview" title="Embed preview" loading="lazy"></iframe></div>
+    <aside class="ga-split-side">
+      <div class="ga-label" style="margin-bottom:8px">Snippet</div>
+      <textarea class="ga-input ga-mono" data-snippet rows="6" readonly style="font-size:12px"></textarea>
+      <div class="ga-row" style="margin-top:10px"><button type="button" class="ga-btn ga-btn--accent ga-btn--sm" data-copy>Copy</button><span class="ga-meta">A project without a frozen version shows a note instead of a render.</span></div>
+    </aside>
+  </div>
+</main>
+<style>
+  .gs-embed-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 16px; max-width: 820px; }
+  .gs-embed-preview { width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--ga-rule); background: #F5F3EE; }
+</style>

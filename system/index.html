@@ -1,0 +1,78 @@
+---
+layout: ga
+title: Design system — GeneratedArt
+meta_title: Design system — GeneratedArt
+meta_description: The GeneratedArt design system — colour, type, the mark, components and states — rendered from the live stylesheet.
+---
+<main class="ga-wrap ga-main">
+  <p class="ga-eyebrow">Design system</p>
+  <h1 class="ga-h1">Paper, ink, one red.</h1>
+  <p class="ga-lede">Everything on this page is rendered from the live stylesheet (<code>brand.css</code> and <code>ga-ui.css</code>), so it cannot drift from the site. The artwork carries all the colour; the chrome carries three.</p>
+
+  <section class="sy-sec"><h2 class="ga-h4">Colour</h2>
+    <div class="ga-cells ga-cells--220">
+      <div class="ga-cell"><div class="sy-sw" style="background:var(--ga-paper);border:1px solid var(--ga-rule)"></div><b>Paper</b><span class="ga-meta">#FAFAF7 · every ground</span></div>
+      <div class="ga-cell"><div class="sy-sw" style="background:var(--ga-ink)"></div><b>Ink</b><span class="ga-meta">#0A0A0A · type, rules, secondary actions</span></div>
+      <div class="ga-cell"><div class="sy-sw" style="background:var(--ga-accent)"></div><b>Red</b><span class="ga-meta">#E63946 · primary CTA and active state only</span></div>
+      <div class="ga-cell"><div class="sy-sw" style="background:var(--ga-rule)"></div><b>Rule · Mute</b><span class="ga-meta">ink at 12% · ink at 55%</span></div>
+    </div>
+    <p class="ga-meta" style="margin-top:10px">State colours are for state only, never decoration: <span style="color:var(--ga-ok)">ok #1F6F4A</span> · <span style="color:var(--ga-warn)">warning #A76A00</span> · <span style="color:var(--ga-err)">error #8C1D18</span>.</p>
+  </section>
+
+  <section class="sy-sec"><h2 class="ga-h4">Type</h2>
+    <div class="ga-list">
+      <div class="sy-type"><span class="ga-meta">64</span><span style="font-size:64px;font-weight:600;letter-spacing:-0.02em;line-height:1">Aa</span></div>
+      <div class="sy-type"><span class="ga-meta">40 · h1/h2</span><span class="ga-h2">Your moment, made into bio-AI art.</span></div>
+      <div class="sy-type"><span class="ga-meta">28 · h3</span><span class="ga-h3" style="margin:0">Bring the moment.</span></div>
+      <div class="sy-type"><span class="ga-meta">20 · h4</span><span class="ga-h4">Pendant 26 mm</span></div>
+      <div class="sy-type"><span class="ga-meta">16 · body</span><span>Files and recordings are read on your own device and never uploaded.</span></div>
+      <div class="sy-type"><span class="ga-meta">12 · mono</span><span class="ga-eyebrow" style="margin:0"><b>01</b> · The field</span></div>
+    </div>
+    <p class="ga-meta" style="margin-top:10px">Inter for reading; JetBrains Mono for labels, numbers, hashes and anything that aligns. Tabular numerals wherever digits stack.</p>
+  </section>
+
+  <section class="sy-sec"><h2 class="ga-h4">The mark</h2>
+    <div class="ga-row" style="gap:28px">
+      <span class="ga-markicon" style="width:96px;height:96px">{% include ga/mark.html %}</span>
+      <span class="ga-markicon" style="width:48px;height:48px">{% include ga/mark.html %}</span>
+      <span class="ga-markicon" style="width:24px;height:24px">{% include ga/mark.html %}</span>
+      <span class="ga-meta" style="max-width:52ch">The blob and the glyphs are fixed geometry. On the landing the mark settles in 820 ms by a seeded scan-line, then never moves again; with reduced motion it appears complete.</span>
+    </div>
+  </section>
+
+  <section class="sy-sec"><h2 class="ga-h4">Actions</h2>
+    <div class="ga-row ga-row--tight">
+      <button class="ga-btn ga-btn--accent" type="button">Primary</button>
+      <button class="ga-btn ga-btn--ink" type="button">Secondary</button>
+      <button class="ga-btn" type="button">Quiet</button>
+      <button class="ga-btn" type="button" disabled>Not available</button>
+      <button class="ga-btn ga-btn--sm" type="button">Small</button>
+      <button class="ga-link-btn" type="button">Inline</button>
+    </div>
+    <div class="ga-row ga-row--tight" style="margin-top:14px">
+      <button class="ga-chip ga-chip--lg" type="button" aria-pressed="true">Selected</button>
+      <button class="ga-chip ga-chip--lg" type="button" aria-pressed="false">Filter</button>
+      <button class="ga-seg" type="button" aria-pressed="true">option</button><button class="ga-seg" type="button" aria-pressed="false">option</button>
+      <button class="ga-switch" type="button" role="switch" aria-checked="true" aria-label="On"></button>
+      <button class="ga-switch" type="button" role="switch" aria-checked="false" aria-label="Off"></button>
+      <span class="ga-pill">human-coded</span><span class="ga-pill ga-pill--fill">pipeline</span>
+    </div>
+    <p class="ga-meta" style="margin-top:10px">No shadows. No rounded corners, except avatars and pill chips. Red appears once per view, on the action that moves you forward.</p>
+  </section>
+
+  <section class="sy-sec"><h2 class="ga-h4">States</h2>
+    <div class="ga-cells ga-cells--300">
+      <div class="ga-cell"><div class="ga-notice ga-notice--ok"><span class="ga-label">Read in this tab</span><p>A calm confirmation, specific about what happened.</p></div></div>
+      <div class="ga-cell"><div class="ga-notice ga-notice--warn"><span class="ga-label">Ordering opens at launch</span><p>Something that will work, but not yet — with what you can do now.</p></div></div>
+      <div class="ga-cell"><div class="ga-notice ga-notice--err"><span class="ga-label">No signal in this window</span><p>A failure, its cause, and the way out. Never a toast.</p></div></div>
+      <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Not open yet</span>A capability the platform does not have. Shown, not simulated.</div></div>
+      <div class="ga-cell"><div class="ga-example"><p class="ga-small" style="margin:0">Synthetic data, labelled and hatched. Never mixed into lists of real rows.</p></div></div>
+    </div>
+  </section>
+</main>
+<style>
+  .sy-sec { padding: 28px 0; border-top: 1px solid var(--ga-rule); }
+  .sy-sec > .ga-h4 { margin-bottom: 14px; }
+  .sy-sw { height: 64px; margin-bottom: 10px; }
+  .sy-type { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; }
+</style>

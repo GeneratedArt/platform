@@ -47,3 +47,16 @@
   .ga-page .ga-studio-bar { flex-wrap: wrap; gap: 8px; height: auto; }
   .ga-page .ga-studio-bar-right { flex-wrap: wrap; }
 }
+
+/* Headings and components rendered by the API-backed clients, mapped onto
+   the design system: hairline cells, mono labels, pill badges, no radius. */
+.ga-page .wrapper h1.h2, .ga-page .wrapper h1.display-7, .ga-page .wrapper h1.display-4 { font-size: clamp(30px, 4vw, 40px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; }
+.ga-page .wrapper h2.h4, .ga-page .wrapper h2.h5 { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ga-mute); font-weight: 400; }
+.ga-page .card { border: 1px solid var(--ga-rule); border-radius: 0; background: var(--ga-paper); }
+.ga-page .card:hover { border-color: var(--ga-ink); }
+.ga-page .badge { border-radius: 9999px; font-family: var(--ga-font-mono); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; background: transparent !important; color: var(--ga-ink) !important; border: 1px solid var(--ga-ink); }
+.ga-page .table { --bs-table-bg: transparent; font-size: 14px; }
+.ga-page .table th { font-family: var(--ga-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; border-bottom-color: var(--ga-ink); }
+.ga-page .alert { border: 1px solid var(--ga-ink); border-left-width: 3px; background: transparent; color: var(--ga-ink); }
+.ga-page .alert-danger { border-color: var(--ga-err); } .ga-page .alert-success { border-color: var(--ga-ok); } .ga-page .alert-warning { border-color: var(--ga-warn); }
+.ga-page .btn-accent[disabled] { background: var(--ga-mute-2) !important; border-color: transparent !important; opacity: 1; }

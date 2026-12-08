@@ -1,0 +1,19 @@
+---
+layout: ga
+chrome: none
+title: GeneratedArt embed
+meta_title: GeneratedArt
+meta_description: A frozen, seeded render from GeneratedArt.
+scripts: [/assets/js/ga-site.js]
+body_class: gs-embedview
+---
+<div data-ga-embedview class="gs-ev">
+  <div data-embed-stage class="gs-ev-stage"><p data-embed-msg class="ga-meta">Loading the frozen version…</p></div>
+  <a data-embed-link class="gs-ev-link" href="/" target="_blank" rel="noopener" hidden>GeneratedArt ↗</a>
+</div>
+<style>
+  html, body.gs-embedview { height: 100%; }
+  .gs-ev { position: fixed; inset: 0; background: #F5F3EE; }
+  .gs-ev-stage, .gs-ev-stage iframe { width: 100%; height: 100%; border: 0; display: flex; align-items: center; justify-content: center; }
+  .gs-ev-link { position: absolute; right: 8px; bottom: 8px; background: var(--ga-paper); border: 1px solid var(--ga-rule); padding: 3px 8px; font-family: var(--ga-font-mono); font-size: 11px; }
+</style>

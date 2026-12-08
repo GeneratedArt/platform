@@ -46,7 +46,13 @@ function escapeHtml(s: string): string {
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | { __status: number; __body: unknown }> {
-  const res = await fetch(url, { credentials: "include", ...init });
+  let res: Response;
+  try {
+    res = await fetch(url, { credentials: "include", ...init });
+  } catch {
+    // Network failure (API unreachable): surface it as an error result.
+    return { __status: 0, __body: null };
+  }
   if (!res.ok) {
     let body: unknown = null;
     try { body = await res.json(); } catch {}
