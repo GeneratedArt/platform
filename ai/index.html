@@ -1,0 +1,26 @@
+---
+layout: ga
+title: AI on GeneratedArt — GeneratedArt
+meta_title: How AI is used on GeneratedArt
+meta_description: Where our models help makers, what they may and may not touch, and what is disclosed on every piece.
+styles: [/assets/css/ga-makers.css]
+---
+<main class="ga-wrap ga-main">
+  <p class="ga-eyebrow">For makers · AI</p>
+  <h1 class="ga-h1">AI edits code. The render comes only from code and seed.</h1>
+  <p class="ga-lede">Our models can write and revise a sketch's source. They cannot touch the render, the seed, or a frozen bundle — so a piece is always reproducible from what is in its repository.</p>
+  <div class="mk-list">
+    {%- assign rows = "Copilot|Suggests edits to your sketch in the Studio; you accept or reject each change.|/studio/|In the Studio|live;Start from a prompt|Describe a sketch; get working code; same seed, same image.|/studio/new/|Start a project|live;Model registry|Code and image models with immutable versions and provenance.|/models/|Models|live;Provenance|Each project's frozen versions — content addresses, pinning, activation — and its mints.|/explore/|Any project page|live;Render tokens|Every AI run is paid in prepaid render tokens, charged only when the run returns.|/wallet/|Wallet|live;Pipelines|A published, forkable unit of model + prompt template + post-processing, with lineage.|/models/new/|Not built|no;Your own key|Run the copilot on your own provider key, held for the session only.||Not built|no;Disclosure badges|Human-coded, AI-assisted or AI-pipeline, assigned from accepted-edit history.||Not recorded yet|no" | split: ";" %}
+    {%- for r in rows %}{% assign f = r | split: "|" %}
+    <div class="mk-row" style="grid-template-columns:minmax(0,0.5fr) minmax(0,1fr) auto">
+      <b>{{ f[0] }}</b>
+      <span class="ga-small ga-muted">{{ f[1] }}</span>
+      {%- if f[4] == "live" %}<a class="ga-btn ga-btn--sm" href="{{ f[2] }}">{{ f[3] }}</a>{% else %}<span class="ga-pill" style="border-color:var(--ga-mute-2);color:var(--ga-mute)">{{ f[3] }}</span>{% endif %}
+    </div>
+    {%- endfor %}
+  </div>
+  <div class="ga-cells ga-cells--300" style="margin-top:28px">
+    <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Why disclosure is not shown yet</span>Badges must be derived from which edits were accepted, and that history is not recorded. Showing a badge before it can be computed would be a guess presented as a fact.</div></div>
+    <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Authorship share</span>The human-vs-AI share of lines on a provenance panel needs the same accepted-edit history.</div></div>
+  </div>
+</main>

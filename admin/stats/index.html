@@ -1,0 +1,36 @@
+---
+layout: ga
+title: Operations — GeneratedArt
+meta_title: Operations — GeneratedArt
+meta_description: Operational metrics for the GeneratedArt API. Admins only.
+styles: [/assets/css/ga-makers.css]
+scripts: [/assets/js/ga-makers.js]
+---
+<main class="ga-wrap ga-main" data-ga-admin>
+  <p class="ga-eyebrow">Operations · generatedart-api · production</p>
+  <div class="ga-head"><div><h1 class="ga-h1" style="margin:0">The last hour.</h1></div><span class="ga-meta" data-fill="refreshed">…</span></div>
+  <div class="ga-notice ga-notice--warn" data-admin-msg hidden><span class="ga-label">Admins only</span><p></p></div>
+  <div data-auth>
+    <div class="mk-tiles">
+      <div><span class="ga-label">Requests</span><div class="mk-tile-v" data-fill="k-req">…</div></div>
+      <div><span class="ga-label">Error rate</span><div class="mk-tile-v" data-fill="k-err">…</div></div>
+      <div><span class="ga-label">p50</span><div class="mk-tile-v" data-fill="k-p50">…</div></div>
+      <div><span class="ga-label">p95</span><div class="mk-tile-v" data-fill="k-p95">…</div></div>
+      <div><span class="ga-label">Commits / h</span><div class="mk-tile-v" data-fill="k-commits">…</div></div>
+      <div><span class="ga-label">Mints / h</span><div class="mk-tile-v" data-fill="k-mints">…</div></div>
+      <div><span class="ga-label">Freezes / h</span><div class="mk-tile-v" data-fill="k-freezes">…</div></div>
+      <div><span class="ga-label">Rate-limited IPs now</span><div class="mk-tile-v" data-fill="k-rl">…</div></div>
+    </div>
+    <section class="mk-sec"><h2 class="ga-h4" style="margin-bottom:10px">Routes</h2><div style="overflow-x:auto" data-fill="routes"></div></section>
+    <section class="mk-sec"><h2 class="ga-h4" style="margin-bottom:10px">Configuration</h2><div class="ga-kv" style="max-width:520px" data-fill="env"></div></section>
+    <section class="mk-sec"><h2 class="ga-h4" style="margin-bottom:10px">Not instrumented yet</h2>
+      <div class="ga-cells ga-cells--220">
+        <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Uptime history</span>The cron probe runs every minute but its results are not stored as a series.</div></div>
+        <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Pipelines &amp; queues</span>Training and render job depth are visible per user, not yet aggregated here.</div></div>
+        <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Quotas &amp; spend</span>Binding quotas and model-provider spend are not collected.</div></div>
+        <div class="ga-cell"><div class="ga-unavail"><span class="ga-label">Grouped errors</span>Errors go to the error tracker; there is no grouped view here.</div></div>
+      </div>
+      <p class="ga-meta" style="margin-top:10px">This page is read-only by design; there are no admin actions.</p>
+    </section>
+  </div>
+</main>

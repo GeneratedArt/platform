@@ -1,0 +1,43 @@
+---
+layout: ga
+title: Start from a prompt — GeneratedArt
+meta_title: Start a sketch from a prompt — GeneratedArt
+meta_description: Describe a sketch; our models write the code; the render comes only from code and seed.
+styles: [/assets/css/ga-makers.css]
+scripts: [/assets/js/ga-makers.js]
+---
+<main class="ga-wrap ga-main" data-ga-prompt>
+  <p class="ga-eyebrow"><a href="/dashboard/">Dashboard</a> / New project</p>
+  <h1 class="ga-h1">Start from a prompt — or start blank.</h1>
+  <p class="ga-lede">Our models write code; the render comes only from code and seed. Same seed, same image, every time.</p>
+  <div data-signed-out hidden class="ga-notice"><span class="ga-label">Sign in to start a project</span><p>A project is a repository you own. <a href="/connect/">Sign in with your wallet</a>, or try code without an account in the <a href="/sandbox/">sandbox</a>.</p></div>
+  <div class="ga-cells ga-cells--380" data-auth>
+    <div class="ga-cell" style="padding:24px">
+      <div class="ga-row" style="justify-content:space-between"><span class="ga-label">Start from a prompt</span><span class="ga-pill">AI-assisted</span></div>
+      <form data-prompt-form style="margin-top:14px">
+        <label class="ga-field"><span class="ga-label">Title</span><input class="ga-input" name="title" maxlength="100" required placeholder="Tide study" /></label>
+        <label class="ga-field"><span class="ga-label">Describe the sketch</span><textarea class="ga-input" name="prompt" rows="4" maxlength="2000" required placeholder="A slow field of lines that bends around three quiet points"></textarea></label>
+        <div class="ga-row"><button class="ga-btn ga-btn--ink" type="submit">Generate · p5.js</button><span class="ga-meta">Billed in render tokens only when the code returns.</span></div>
+      </form>
+      <p class="ga-meta" data-status style="margin-top:10px"></p>
+    </div>
+    <div class="ga-cell" style="padding:24px">
+      <div class="ga-row" style="justify-content:space-between"><span class="ga-label">Start blank</span><span class="ga-pill">human-coded</span></div>
+      <p class="ga-small" style="margin:14px 0">An empty sketch in a new repository, written by hand. Create it from the projects pipeline.</p>
+      <a class="ga-btn" href="/dashboard/projects/">New blank project</a>
+    </div>
+  </div>
+  <div class="ga-split" style="margin-top:28px" data-auth>
+    <div class="ga-split-main"><iframe data-preview src="/studio/preview/" sandbox="allow-scripts" title="Generated sketch preview" style="width:100%;aspect-ratio:1/1;border:1px solid var(--ga-rule);background:#F5F3EE"></iframe></div>
+    <aside class="ga-split-side">
+      <div class="ga-panel">
+        <div class="ga-panel-pad ga-row" style="justify-content:space-between"><span class="ga-label">Seed</span><span class="ga-mono" style="font-size:20px" data-seed>4821</span></div>
+        <div class="ga-panel-pad ga-row ga-row--tight"><button type="button" class="ga-btn ga-btn--sm" data-reseed>Re-run · same seed</button><button type="button" class="ga-btn ga-btn--sm" data-newseed>New seed</button></div>
+        <div class="ga-panel-pad"><p class="ga-meta" style="margin:0">Re-run gives the identical image: that is the determinism contract freezing and minting depend on.</p></div>
+        <div class="ga-panel-pad"><button type="button" class="ga-btn ga-btn--accent ga-btn--block" data-keep disabled>Keep it — open in studio</button></div>
+      </div>
+      <pre class="mk-code" data-code>no partial renders — the code appears when it is complete</pre>
+    </aside>
+  </div>
+</main>
+<style>.mk-code { margin-top: 14px; max-height: 320px; overflow: auto; font-family: var(--ga-font-mono); font-size: 11px; background: rgba(10,10,10,0.04); padding: 12px; white-space: pre-wrap; } .ga-meta.mk-bad { color: var(--ga-err); } .ga-meta.mk-ok { color: var(--ga-ok); }</style>
