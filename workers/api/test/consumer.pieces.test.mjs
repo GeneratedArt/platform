@@ -251,3 +251,19 @@ test("merge rule: pieces is registered to repoint guest rows to the member", asy
   const all = await loadModule("test/helpers/merge-rules.ts", "merge-rules");
   assert.ok(all.rules().some((r) => r.table === "pieces" && r.mode === "repoint"));
 });
+
+test("body size: a Keep body over the 1 MiB maker limit and under REL-305's 3 MB is accepted; over 3 MB is 413", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const a = await member(env, call);
+  // a real 600×800 engine capture can be well over 750 kB of PNG, i.e. over 1 MiB once base64 in JSON
+  const big = (n) => makePng(600, 800, { extra: [chunk("prVt", randomBytes(n))] }).toString("base64");
+  const mid = body({ preview: { png_base64: big(1_200_000), width: 600, height: 800 } });
+  assert.ok(JSON.stringify(mid).length > 1024 * 1024 && JSON.stringify(mid).length < 3 * 1024 * 1024);
+  const k = await keep(call, a.cookie, mid);
+  assert.equal(k.status, 201, `${k.status} ${k.text.slice(0, 120)}`);
+  const over = body({ preview: { png_base64: big(2_400_000), width: 600, height: 800 } });
+  assert.ok(JSON.stringify(over).length > 3 * 1024 * 1024);
+  const r = await keep(call, a.cookie, over);
+  assert.equal(r.status, 413);
+  assert.equal(rows(env, "pieces").length, 1);
+});
