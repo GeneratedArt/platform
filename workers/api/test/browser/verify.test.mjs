@@ -309,7 +309,7 @@ for (const name of BROWSERS) {
     });
   }
 
-  test(`${name}: order page: a grant reader sees the certificate but no title control; the email link's one-order session sees no certificate (#219: owner or grant); before the first shipment there is no panel`, async (t) => {
+  test(`${name}: order page: a grant reader sees the certificate but no title control; the email link's one-order session sees it read-only too (#219 @ 4eac5f7); before the first shipment there is no panel`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await shipped();
     // a grant (#78 lookup) for a second member session
@@ -330,7 +330,13 @@ for (const name of BROWSERS) {
     await p.waitForSelector('[data-view="order"]');
     await p.waitForFunction(() => document.getElementById("ga-ord-receipt") && !document.getElementById("ga-ord-receipt").hidden);
     assert.ok(requests.some((r) => r.url?.endsWith(`/v1/orders/${s.orderId}/certificate`)), "asked");
-    assert.equal(await p.isVisible("#ga-ord-cert"), false, "no certificate for the link session");
+    // #219 @ 4eac5f7: the email link is the order's grant, so it reads the certificate; title writes stay owner-only
+    await p.waitForSelector("#ga-ord-cert:not([hidden])");
+    assert.equal(await p.textContent("#ga-ord-cert-id"), s.cert.id);
+    assert.equal(await p.isVisible("#ga-ord-cert-form"), false, "no title control for the link session");
+    assert.match(await p.textContent("#ga-ord-cert-ro"), /Only the person who placed the order can set or remove the title/);
+    assert.equal(requests.filter((r) => r.method === "PATCH").length, 0);
+    if (AXE) assert.deepEqual(await axe(p), [], "axe: status link reader");
     await ctx.close();
 
     const pre = await quietly(() => paidOrder({ env: { SITE_ORIGIN: ORIGIN, CERTIFICATES_ENABLED: "1" } }));
