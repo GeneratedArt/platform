@@ -26,6 +26,7 @@
     "client/art/ridges.ts",
     "client/site.ts",
     "client/makers.ts",
+    "client/notfound.ts",
     "client/mount.ts",
     "client/connect.ts",
     "client/boot.ts",

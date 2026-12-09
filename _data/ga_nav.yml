@@ -50,7 +50,7 @@ footer:
     links:
       - { label: Models, url: /models/ }
       - { label: Datasets, url: /datasets/ }
-      - { label: Studio, url: /dashboard/projects/ }
+      - { label: Projects, url: /dashboard/projects/ }
       - { label: Learn, url: /learn/ }
       - { label: Sandbox, url: /sandbox/ }
       - { label: Briefs, url: /briefs/ }
