@@ -18,6 +18,14 @@ export const SUMMARIES = {
   uptime_failed: "Uptime probe failed",
   cron_failed: "Scheduled job failed",
   drill: "Alert drill (expected)",
+  // REL-407a (#64) sweeper; runbook docs/release/runbooks/sweeper.md.
+  sweeper_repaired_claim: "Sweeper claimed a paid order the webhook missed",
+  paid_without_job: "Paid order has no production job",
+  job_not_started: "Order workflow not started",
+  supplier_duplicate_order: "More than one supplier order for one job",
+  refund_stuck: "Refund still pending",
+  refund_failed: "Refund failed at the payment provider",
+  sweeper_failed: "Sweeper check failed",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 

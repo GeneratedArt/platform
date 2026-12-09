@@ -27,7 +27,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   alert: [...BASE, "alert", "severity", "result", "sink"],
   alert_unrouted: [...BASE, "alert", "severity", "reason", "error_code"],
   // What an alert may carry to the webhook (not a log line of its own).
-  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code"],
+  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code", "check", "order_id", "job_id", "refund_id"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
   // Commerce (#55-#68), via src/lib/commerceLog.ts: ids, states, codes.
   commerce: [...BASE, "event", "order_id", "refund_id", "dispute_id", "job_id", "quote_id", "attempt_id", "event_id", "type",

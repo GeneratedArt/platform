@@ -27,7 +27,7 @@ test("staging declares every binding the release needs", () => {
   assert.deepEqual(r2, ["CAPTURES", "CONSUMER_BUCKET"]);
   assert.equal(s.vars.ENVIRONMENT, "staging");
   assert.ok(s.vars.COOKIE_DOMAIN && s.vars.ALLOWED_ORIGINS);
-  assert.deepEqual(s.triggers.crons.map((c) => (typeof c === "string" ? c : c.cron)).sort(), ["* * * * *", "0 4 * * *"]);
+  assert.deepEqual(s.triggers.crons.map((c) => (typeof c === "string" ? c : c.cron)).sort(), ["* * * * *", "*/5 * * * *", "0 4 * * *"]);
   // Staging alerts never reach production channels.
   assert.ok(!s.vars.UPTIME_PUBLIC_BASE && !s.vars.UPTIME_PROJECT_PROBE_URL);
 });

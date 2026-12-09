@@ -90,8 +90,9 @@ test("0 4 * * *: a throwing frozen audit raises exactly one cron:frozen_audit al
   assert.ok(!lines.join("\n").includes("pin gateway down"), "the error message is not logged");
 });
 
-test("the real job table covers both crons", () => {
-  assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "0 4 * * *"]);
-  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["frozen_audit", "prune_metrics", "prune_views", "quote_purge", "supplier_availability"]);
+test("the real job table covers every cron", () => {
+  assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "*/5 * * * *", "0 4 * * *"]);
+  assert.deepEqual(Object.keys(C.JOBS["*/5 * * * *"]), ["sweeper"]);
+  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["frozen_audit", "prune_metrics", "prune_views", "quote_purge", "supplier_availability", "sweeper_prune"]);
   assert.deepEqual(Object.keys(C.JOBS["* * * * *"]).sort(), ["receipt_drain", "training_dispatch", "training_poll", "uptime_probe"]);
 });

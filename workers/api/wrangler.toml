@@ -276,12 +276,14 @@ SENTRY_ENVIRONMENT   = "production"
 cron = "0 4 * * *"
 [[env.production.triggers.crons]]
 cron = "* * * * *"
+[[env.production.triggers.crons]]
+cron = "*/5 * * * *"
 
 # Local-dev cron trigger (matches the production schedule). Wrangler
 # dev with --test-scheduled lets you trigger this manually for
 # integration testing.
 [triggers]
-crons = ["0 4 * * *", "* * * * *"]
+crons = ["0 4 * * *", "* * * * *", "*/5 * * * *"]
 
 # Zone bound at the route level above (zone_name = "generatedart.com").
 # CLOUDFLARE_ZONE_ID = "5f16e1194f7d4b9f508b955e49c7c6ad" lives in the
@@ -368,3 +370,5 @@ PINNING_MOCK         = "1"
 cron = "0 4 * * *"
 [[env.staging.triggers.crons]]
 cron = "* * * * *"
+[[env.staging.triggers.crons]]
+cron = "*/5 * * * *"
