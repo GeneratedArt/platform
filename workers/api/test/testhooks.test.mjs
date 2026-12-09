@@ -206,7 +206,8 @@ test("fault: a kill between the supplier response and the persist ends with exac
 });
 
 test("captures (#82 2a-2c): guarded like every hook; after a delivered journey the payment, supplier and mail captures pass the commerce scan", async () => {
-  const t = await openOrder();
+  // The REL-110 adapter (when the tree registers it) sends through the mock transport.
+  const t = await openOrder({ MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "synthetic-mail-hmac-key-0123456789abcdef", MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.com,example.test" });
   assert.equal((await capturesOf(t, null)).status, 401);
   assert.equal((await capturesOf(t, "wrong-key-0123456789abcdefgh")).status, 401);
   await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
@@ -214,7 +215,10 @@ test("captures (#82 2a-2c): guarded like every hook; after a delivered journey t
   const r = await capturesOf(t);
   assert.equal(r.status, 200, r.text);
   assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.match(r.json.mail_transport, /^capture \(no mail adapter/);
+  assert.match(r.json.mail_transport, /^(capture \(no mail adapter|adapter \(REL-110 #33\), captured)/);
+  assert.equal(r.json.mail_results.length, r.json.mail.length, "one adapter answer per captured mail");
+  assert.deepEqual(r.json.mail_results.filter((m) => !m.ok), [], "the adapter sent every order mail");
+  delete r.json.mail_results;
   const scan = checkCommerce(r.json, { sitePrefixes: ["https://generatedart.com/"], apiPrefixes: ["https://api.example.test/"] });
   assert.deepEqual(scan.problems, []);
   assert.deepEqual(scan.findings, []);

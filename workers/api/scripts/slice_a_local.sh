@@ -41,6 +41,12 @@ OPS="$(rnd 24)"
   echo "TEST_HOOKS_KEY=$KEY"
   # Ops queue (#67) for the journey's exception-artifact scan; random per run.
   echo "OPS_ACTION_TOKEN=$OPS"
+  # Order mail through the REL-110 adapter (#33) when the tree registers it:
+  # the mock transport writes to the local mail_mock_outbox; synthetic
+  # recipients only.
+  echo "MAIL_TRANSPORT=mock"
+  echo "MAIL_HMAC_KEY=$(rnd 32)"
+  echo "MAIL_ALLOWED_RECIPIENT_DOMAINS=example.com,example.test"
 } >> .dev.vars
 printf '%s' "$KEY" > "$STATE/hooks.key"
 printf '%s' "$OPS" > "$STATE/ops.key"
