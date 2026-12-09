@@ -45,3 +45,18 @@ not_found_handling = "404-page"
 
 [observability]
 enabled = true
+
+# ---------------------------------------------------------------------------
+# Staging site (REL-002, GeneratedArt/platform#23): staging.generatedart.com
+# Built with the staging overlay so every page is noindex and talks to
+# api.staging.generatedart.com. Deploy with:
+#   npx wrangler deploy --env staging
+# The route is added by OPS once DNS for the staging host exists
+# (docs/release/environments.md).
+# ---------------------------------------------------------------------------
+[env.staging]
+name = "generatedart-staging"
+workers_dev = false
+
+[env.staging.build]
+command = "JEKYLL_CONFIG_EXTRA=_config.staging.yml bash ./scripts/cf-build.sh"

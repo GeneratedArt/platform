@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GeneratedArt/platform/docs/release/schemas/provider-matrix.schema.json",
+  "title": "Provider capability matrix (REL-201)",
+  "description": "Source of docs/release/provider-matrix.md. The executable check is scripts/lib/provider-matrix.mjs (validateMatrix); this schema documents the same rules for editors.",
+  "type": "object",
+  "required": ["schema_version", "matrix_version", "stale_after_days", "grades", "fields", "path_classes", "references", "groups"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "matrix_version": { "type": "string", "minLength": 1 },
+    "stale_after_days": { "type": "integer", "minimum": 1 },
+    "grades": { "type": "object", "required": ["A", "B", "C"] },
+    "fields": {
+      "const": ["access_model", "web_flow", "approvals", "signals", "scopes", "limits", "history", "native_vs_web", "raw_data_path", "export_fallback", "terms"]
+    },
+    "path_classes": { "type": "object", "required": ["demo", "import", "invite_only", "verified_live"] },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "url", "kind", "publisher", "link_checked_on", "reachable_from_ci_session"],
+        "properties": {
+          "url": { "type": "string", "pattern": "^https://" },
+          "kind": { "enum": ["first_party", "third_party", "research_record", "repository"] },
+          "link_checked_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "reachable_from_ci_session": { "type": "boolean" }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "providers"],
+        "properties": { "providers": { "type": "array", "items": { "$ref": "#/$defs/provider" } } }
+      }
+    }
+  },
+  "$defs": {
+    "cell": {
+      "type": "object",
+      "required": ["text", "grade", "sources"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "grade": { "enum": ["A", "B", "C"] },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      },
+      "if": { "properties": { "grade": { "enum": ["A", "B"] } } },
+      "then": { "properties": { "sources": { "minItems": 1 } } }
+    },
+    "provider": {
+      "type": "object",
+      "required": ["id", "name", "evidence_summary", "fields", "feasibility", "open_questions", "last_verified", "verified_by", "reviewed_by_owner", "change_log", "paths_possible_under_d3"],
+      "properties": {
+        "fields": {
+          "type": "object",
+          "required": ["access_model", "web_flow", "approvals", "signals", "scopes", "limits", "history", "native_vs_web", "raw_data_path", "export_fallback", "terms"],
+          "additionalProperties": { "$ref": "#/$defs/cell" }
+        },
+        "last_verified": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reviewed_by_owner": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["date", "matrix_version", "by"] }
+          ]
+        },
+        "change_log": { "type": "array", "items": { "type": "object", "required": ["date", "change"] } },
+        "paths_possible_under_d3": { "type": "array", "items": { "enum": ["demo", "import", "invite_only", "verified_live"] } }
+      }
+    }
+  }
+}

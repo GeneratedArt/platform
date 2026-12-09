@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Applies workers/api/migrations-consumer/ to a throwaway local D1 through
+# wrangler (the real D1/SQLite engine, not the node:sqlite shim used by the
+# unit tests), checks the constraints REL-101 (#32) relies on, runs every
+# down file in reverse order, and checks that no table is left.
+#
+# Local only: a temporary wrangler config with a placeholder database id
+# and --persist-to a temp directory. No Cloudflare account is touched and
+# workers/api/wrangler.toml (owned by REL-002 #23) is not read or edited.
+#
+# Usage: bash scripts/consumer_migrations_check.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+cp -r migrations-consumer "$TMP/migrations-consumer"
+cat > "$TMP/wrangler.toml" <<TOML
+name = "consumer-migrations-check"
+main = "noop.js"
+compatibility_date = "2026-04-01"
+[[d1_databases]]
+binding = "CONSUMER_DB"
+database_name = "consumer-check"
+database_id = "local-consumer-check"
+migrations_dir = "migrations-consumer"
+TOML
+echo "export default {}" > "$TMP/noop.js"
+W="$(pwd)/node_modules/.bin/wrangler"
+run() { (cd "$TMP" && CI=1 "$W" d1 "$@" --local --persist-to "$TMP/state" 2>&1); }
+sql() { run execute CONSUMER_DB --json --command "$1"; }
+
+run migrations apply CONSUMER_DB | tail -n 5
+fail=0
+expect_fail() {
+  local label="$1" stmt="$2" pat="$3"
+  if out="$(sql "$stmt")"; then
+    echo "FAIL  $label: statement succeeded"; fail=1
+  elif grep -qi "$pat" <<<"$out"; then
+    echo "PASS  $label"
+  else
+    echo "FAIL  $label: unexpected error"; echo "$out" | tail -n 3; fail=1
+  fi
+}
+expect_ok() {
+  local label="$1" stmt="$2"
+  if sql "$stmt" >/dev/null; then echo "PASS  $label"; else echo "FAIL  $label"; fail=1; fi
+}
+
+expect_ok   "seed account" "INSERT INTO accounts VALUES ('a1','member',1,1); INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i1','a1','email','visitor@example.com',1); INSERT INTO sessions VALUES ('h1','a1',1,1,9999999999,NULL);"
+expect_fail "identities (type, subject) unique" "INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i2','a1','email','visitor@example.com',1);" "UNIQUE"
+expect_fail "accounts.kind CHECK" "INSERT INTO accounts VALUES ('a2','admin',1,1);" "CHECK"
+expect_ok   "delete account" "DELETE FROM accounts WHERE id='a1';"
+left="$(sql "SELECT (SELECT COUNT(*) FROM identities) + (SELECT COUNT(*) FROM sessions) AS n;")"
+if grep -q '"n": 0' <<<"$left"; then echo "PASS  cascade removes identities and sessions"; else echo "FAIL  cascade"; echo "$left"; fail=1; fi
+
+# Down files, newest first.
+for f in $(ls migrations-consumer/down/*.down.sql | sort -r); do
+  run execute CONSUMER_DB --file "$f" >/dev/null
+done
+tables="$(sql "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations';")"
+if grep -q '"name"' <<<"$tables"; then echo "FAIL  down files leave tables:"; echo "$tables"; fail=1; else echo "PASS  down files leave no table"; fi
+exit $fail
