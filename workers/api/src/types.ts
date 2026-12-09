@@ -228,6 +228,11 @@ export interface Env {
   ADMIN_WORKBENCH_ENABLED?: string;
   // REL-407b (#79): "1" runs the daily ledger match (read-only).
   LEDGER_MATCH_ENABLED?: string;
+  // REL-505 (#84): order notices. NOTIFY_KINDS_DISABLED is a comma list of
+  // notice kinds the drain marks suppressed; DELIVERY_CHECK_DELAY_DAYS
+  // (default 3) is added to the latest delivery estimate.
+  NOTIFY_KINDS_DISABLED?: string;
+  DELIVERY_CHECK_DELAY_DAYS?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------

@@ -237,6 +237,8 @@ export { mockDatapoints } from ${src("analytics/sinks")};
 export { resetAccessKeyCache } from ${src("admin/access")};
 export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
+export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
+export { renderNotice } from ${src("notify/templates")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,

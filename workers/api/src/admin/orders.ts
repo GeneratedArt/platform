@@ -11,6 +11,8 @@
 // (note, open_issue, resolve_issue) write one `applied` row in the same batch
 // as their change. before/after carry statuses, amounts, ids and field names.
 
+import { NOTICE_KINDS, type NoticeKind } from "../notify/kinds";
+import { notificationStatement, drainOutbox } from "../notify/outbox";
 import { findOrder, findSnapshot, type OrderRow } from "../db/orders";
 import { auditStatement, auditByKey, newAuditId, type AuditRow } from "../db/audit";
 import { requestRefund, RefundError } from "../orders/refunds";
@@ -241,7 +243,7 @@ export async function adminActionHandler(c: AdminCtx) {
     address = a.value;
   }
   if (action === "refund" && params.amount_minor !== undefined && (!Number.isInteger(params.amount_minor) || (params.amount_minor as number) <= 0)) return c.json({ error: "invalid_params", field: "amount_minor" }, 422, NO_STORE);
-  if (action === "resend_mail" && params.mail_kind !== "receipt" && params.mail_kind !== "cancelled") return c.json({ error: "invalid_params", field: "mail_kind" }, 422, NO_STORE);
+  if (action === "resend_mail" && params.mail_kind !== "receipt" && params.mail_kind !== "cancelled" && !(NOTICE_KINDS as readonly unknown[]).includes(params.mail_kind)) return c.json({ error: "invalid_params", field: "mail_kind" }, 422, NO_STORE);
 
   const auditId = newAuditId();
   const requestedRow = (extraBefore: Record<string, string | number | null | boolean> = {}) =>
@@ -330,7 +332,15 @@ export async function adminActionHandler(c: AdminCtx) {
       }
       default: {
         // resend_mail: re-drive undelivered mail; the adapter dedupes.
-        if (params.mail_kind === "receipt") {
+        if ((NOTICE_KINDS as readonly unknown[]).includes(params.mail_kind)) {
+          // #84: a fresh outbox row per audited resend; the drain sends it.
+          const kind = params.mail_kind as NoticeKind;
+          await db.batch([notificationStatement(db, { orderId: id, kind, dedupeKey: `${id}:${kind}:resend:${auditId}`, now })]);
+          await drainOutbox(env, now);
+          const row = await db.prepare(`SELECT state FROM notifications WHERE dedupe_key = ?`).bind(`${id}:${kind}:resend:${auditId}`).first<{ state: string }>();
+          const st = row?.state ?? "pending";
+          r = await finish(st === "failed" ? "failed" : "applied", { result: `${kind}_${st}` }, 200);
+        } else if (params.mail_kind === "receipt") {
           await db.prepare(`UPDATE order_mail SET state = 'pending', attempts = 0, last_attempt_at = NULL WHERE order_id = ? AND kind = 'receipt' AND state <> 'sent'`).bind(id).run();
           const s = await sendReceiptMail(env, id, now);
           r = await finish(s === "sent" || s === "already" ? "applied" : "failed", { result: `receipt_${s}` }, s === "not_paid" ? 409 : 200, s === "not_paid" ? { error: "invalid_state" } : {});
