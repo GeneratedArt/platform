@@ -77,6 +77,12 @@ Also:
   - S03's `snapshot()` includes it, and `restore()` recreates that capture with the same id.
   - This is what keeps the key across a reload and across the sign-in round trip (`/account/?return_to=/make/?d=…`), because captures otherwise live only in memory.
   - Version 1 records are still read unchanged and become version 2 on their next save. The IndexedDB store (`DB_VERSION` 1) is unchanged, so existing drafts are kept.
+- **`provenance.signal_kind`** (version 2 only, optional) is the server's closed list: `heart_rate | sleep_stage | workout_heart_rate | other` (`DRAFT_SIGNAL_KINDS`, pinned by a test to `CONNECT_KINDS` + `other`). It is never a column name, unit, device, date or reading; anything else is refused (`draft_signal_kind`). An import column outside the list is `other`. A draft without it is still valid, and Keep then sends `other` for an import.
+- **Final interface, for S03 and S05:**
+  - `LocalDraft` v2: `{ ..., schema_version: 2, capture_id?: string, provenance: { source_class?, signal_kind?, duration_band?, coverage_band? } }`. `DraftSnapshot` takes the same optional fields.
+  - `validateDraft(d)` throws one of `draft_unknown_field:*`, `draft_schema_version`, `draft_capture_id`, `draft_signal_kind`, `draft_unknown_provenance:*`, or the recipe errors.
+  - `bindKeepKeys(session | null): Promise<"none" | "kept" | "adopted" | "forgot">`, `forgetKeepKeys(): number`, `KEEP_KEY_PREFIX = "ga.keep."`, `KEEP_OWNER_KEY = "ga.keep-owner"`.
+  - S05 passes `bindKeys: () => bindKeepKeys(await getSession())` to `mountKeep` (adopted in #232 @ 13704ef). S03 carries `capture_id` and `signal_kind` through `draftSnapshot()` and `restore()`.
 - **Owner binding** (`client/consumer/keep-scope.ts`):
   - `bindKeepKeys(session)` runs when `/make/` loads and after the guest session is created. S05 should also call it right before `keyFor`.
   - A member's key is tagged with a truncated SHA-256 of the account id.
