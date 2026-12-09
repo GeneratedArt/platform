@@ -77,8 +77,16 @@ export async function loadCatalog(db: D1Database): Promise<CatalogData> {
         WHERE v.active = 1 AND p.active = 1
         ORDER BY v.sort, v.id`,
     ),
+    // A region is sellable only if the reviewed file says so AND the latest
+    // supplier check (REL-502a #55) has not found the SKU missing or unavailable.
     db.prepare(
-      "SELECT variant_id, region, supplier, supplier_sku, size_label, available FROM variant_regions ORDER BY variant_id, region",
+      `SELECT vr.variant_id, vr.region, vr.supplier, vr.supplier_sku, vr.size_label,
+              CASE WHEN vr.available = 1 AND COALESCE(sc.sku_exists, 1) = 1 AND COALESCE(sc.available, 1) = 1
+                   THEN 1 ELSE 0 END AS available
+         FROM variant_regions vr
+         LEFT JOIN supplier_sku_checks sc
+           ON sc.supplier = vr.supplier AND sc.sku = vr.supplier_sku AND sc.region = vr.region
+        ORDER BY vr.variant_id, vr.region`,
     ),
     db.prepare(
       "SELECT country, region, postal_code_pattern, region_required FROM shippable_countries WHERE active = 1 ORDER BY country",
