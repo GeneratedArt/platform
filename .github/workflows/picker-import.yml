@@ -36,11 +36,11 @@ jobs:
           cache: npm
           cache-dependency-path: workers/api/package-lock.json
       - run: npm ci
-      - name: Install Playwright (Chromium only, not saved to the repo)
+      - name: Install Playwright and axe-core (Chromium only, not saved to the repo)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1.63.0
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
           npx playwright install --with-deps chromium
       - name: Built worker matches the source
         run: |
