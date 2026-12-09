@@ -21,6 +21,7 @@ import { findSession } from "../db/consumer";
 import { checkConsents } from "../consent/service";
 import { latestEventForAccount } from "../db/consents";
 import { checkRateLimit } from "../lib/rateLimit";
+import { logEvent } from "../lib/log";
 import {
   createAttempt,
   getAttempt,
@@ -66,7 +67,7 @@ const RESULT_PARAM = ["returned", "denied", "error", "expired"] as const;
 type ResultParam = (typeof RESULT_PARAM)[number];
 
 function log(fields: { attempt_id?: string; provider: string; status: string; error_code?: string; scopes?: string[]; upstream_status?: number }) {
-  console.log(JSON.stringify({ level: "info", evt: "connect", ...fields }));
+  logEvent("connect", fields);
 }
 
 function returnUrl(env: Env, to: ReturnTo, result: ResultParam): string {

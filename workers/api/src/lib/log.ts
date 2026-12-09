@@ -31,6 +31,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
   // Consumer mail (REL-110 #33): never the address, subject or body.
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
+  // One-shot wearable connection (REL-203 #70): never a code, state, verifier, token or provider text.
+  connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
   // Maker Origin check in report mode (REL-606 #97).
   maker_origin_check_report: [...BASE, "route", "error_code"],
 };
