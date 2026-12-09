@@ -57,6 +57,12 @@
     "client/make/import-panel.ts",
     "client/connections.ts",
     "client/connect/flow.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts",
+    "client/connect/mockAdapter.ts",
+    "client/connect/candidates.ts",
+    "client/connect/panel.ts",
     "client/order-lookup.ts",
     "client/consumer/passkeys.ts"
   ]

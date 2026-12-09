@@ -1,0 +1,81 @@
+{
+  "dataPoints": [
+    {
+      "name": "users/me/dataTypes/exercise/dataPoints/synthetic-exercise-2",
+      "exercise": {
+        "interval": {
+          "startTime": "2027-03-23T08:00:00Z",
+          "endTime": "2027-03-23T08:45:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "3600s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 23
+            },
+            "time": {
+              "hours": 9,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 23
+            },
+            "time": {
+              "hours": 9,
+              "minutes": 45,
+              "seconds": 0
+            }
+          }
+        },
+        "exerciseType": "RUNNING",
+        "displayName": "Running",
+        "exerciseMetadata": {
+          "hasGps": true
+        }
+      }
+    },
+    {
+      "name": "users/me/dataTypes/exercise/dataPoints/synthetic-exercise-1",
+      "exercise": {
+        "interval": {
+          "startTime": "2027-03-21T16:00:00Z",
+          "endTime": "2027-03-21T16:30:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "3600s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 21
+            },
+            "time": {
+              "hours": 17,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 21
+            },
+            "time": {
+              "hours": 17,
+              "minutes": 30,
+              "seconds": 0
+            }
+          }
+        },
+        "exerciseType": "STRENGTH_TRAINING",
+        "displayName": "Strength training"
+      }
+    }
+  ]
+}
