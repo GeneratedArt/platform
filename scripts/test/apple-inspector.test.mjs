@@ -124,5 +124,6 @@ test("tool: one self-contained file whose CSP forbids every connection", () => {
   const h = readFileSync(html, "utf8");
   assert.match(h, /connect-src 'none'/);
   assert.match(h, /default-src 'none'/);
-  assert.ok(!/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3\.org)/.test(h.replace(/<!--[\s\S]*?-->/g, "")), "no external resource");
+  // Checked on the raw file (comments included): no script or stylesheet by URL, no absolute URL at all.
+  assert.ok(!/<script[^>]+src=|<link[^>]+href=|https?:\/\//.test(h), "no external resource");
 });
