@@ -115,7 +115,10 @@ export interface DraftSnapshotShape {
  * normalised to 0..1 (the picker's recipe or an example's points); anything else is refused here
  * so a raw value can never reach storage.
  */
-export function draftSnapshot(s: MakeState, recipe: number[], provenance: DraftSnapshotShape["provenance"], engineVersion: string): DraftSnapshotShape | null {
+/** The provenance keys S06's LocalDraft accepts (validateDraft refuses any other). */
+export const DRAFT_PROVENANCE_KEYS = ["source_class", "duration_band", "coverage_band"] as const;
+
+export function draftSnapshot(s: MakeState, recipe: number[], provenance: DraftSnapshotShape["provenance"] & Record<string, unknown>, engineVersion: string): DraftSnapshotShape | null {
   if (!s.path || !s.windowId || s.windowPath !== s.path || !s.style) return null;
   if (!recipe.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1)) return null;
   const cap = s.captures[s.useCap];
@@ -124,7 +127,9 @@ export function draftSnapshot(s: MakeState, recipe: number[], provenance: DraftS
     is_sample: s.path === "example",
     style_id: s.style,
     recipe: [...recipe],
-    provenance: { ...provenance },
+    // Only the keys the draft accepts: a wider object (e.g. with signal_kind for Keep) would make
+    // every save throw draft_unknown_provenance, and saves fail silently by design.
+    provenance: Object.fromEntries(DRAFT_PROVENANCE_KEYS.filter((k) => typeof provenance[k] === "string").map((k) => [k, provenance[k] as string])),
     capture_time: cap ? cap.t_ms : null,
     engine_version: engineVersion,
   };

@@ -209,6 +209,9 @@ function syncExample() {
   const ex = hasWin() && isExampleWindow(M);
   ($("[data-example-band]", root!) as HTMLElement).hidden = !ex;
   ($("[data-example-guard]", root!) as HTMLElement).hidden = !ex;
+  // One Keep control at a time: the refused one for an example, the own-data mount site otherwise.
+  const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (keepHost) keepHost.hidden = ex;
 }
 
 let importMounted = false;
@@ -224,7 +227,7 @@ function mountImport() {
   });
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
-let ownProvenance: { source_class?: string; duration_band?: string; coverage_band?: string } = {};
+let ownProvenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string } = {};
 function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
   const ok = points.length >= 8;
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
@@ -235,7 +238,7 @@ let ownSource: { series: Series; line: string; path: Path; candidates: WindowCan
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }
@@ -468,7 +471,9 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, curWin()) }) });
+    const w = curWin();
+    const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
     renderCaptures();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
