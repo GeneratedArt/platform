@@ -1,3 +1,4 @@
+import { briefUrl, profileUrl } from "./lib/links";
 // Client bundle for the Briefs board (Task #7).
 //
 // Exposes three named entry points on `window.GABriefs`:
@@ -303,11 +304,11 @@ async function mountList(cfg: BaseConfig): Promise<void> {
       <article class="ga-brief-card">
         <p class="ga-brief-meta">
           <span class="ga-brief-industry">${ind}</span>
-          · <a href="/@${handle}/">@${handle}</a>
+          · <a href="${escapeHtml(profileUrl(b.author.handle))}">@${handle}</a>
           · ${escapeHtml(fmtDate(b.created_at))}
           ${budget} ${deadline}
         </p>
-        <h2 class="h5 mb-1"><a href="/briefs/${b.id}/">${escapeHtml(b.title)}</a></h2>
+        <h2 class="h5 mb-1"><a href="${briefUrl(b.id)}">${escapeHtml(b.title)}</a></h2>
         <p class="text-muted small mb-0">${escapeHtml(b.body_snippet)}</p>
       </article>
     `;
@@ -340,7 +341,7 @@ async function mountNew(cfg: BaseConfig): Promise<void> {
     <header class="mb-4">
       <h1 class="h2 mb-1">Post a brief</h1>
       <p class="small text-muted mb-0">
-        Posting as <a href="/@${escapeHtml(me.user.handle)}/" class="ga-mono">@${escapeHtml(me.user.handle)}</a>.
+        Posting as <a href="${escapeHtml(profileUrl(me.user.handle))}" class="ga-mono">@${escapeHtml(me.user.handle)}</a>.
         5 briefs per day. Markdown is supported in the body.
       </p>
     </header>
@@ -421,7 +422,7 @@ async function mountNew(cfg: BaseConfig): Promise<void> {
       submit.disabled = false;
       return;
     }
-    window.location.href = `/briefs/${res.data.brief.id}/`;
+    window.location.href = briefUrl(res.data.brief.id);
   });
 }
 
@@ -464,7 +465,7 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
     <article class="ga-brief-detail">
       <p class="ga-brief-meta">
         <span class="ga-brief-industry">${ind}</span>
-        · By <a href="/@${handle}/">${name}</a>
+        · By <a href="${escapeHtml(profileUrl(b.author.handle))}">${name}</a>
         · ${escapeHtml(fmtDate(b.created_at))}
       </p>
       <h1 class="h2 mb-3">${escapeHtml(b.title)}</h1>

@@ -22,14 +22,6 @@ meta_description: |
 </section>
 
 <script type="module" src="{{ '/assets/js/ga-galleries.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAGalleries) return setTimeout(tryMount, 50);
-    window.GAGalleries.mountEdit({ apiBase: apiBase, rootEl: document.getElementById("ga-galleries-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAGalleries" data-ga-mount-fn="mountEdit" data-ga-mount-target="ga-galleries-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

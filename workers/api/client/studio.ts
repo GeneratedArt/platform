@@ -233,7 +233,15 @@ class StudioController {
 
   async start(): Promise<void> {
     if (!this.cfg.projectId) {
-      toast("Missing ?project=ID in the URL.", { tone: "error", ms: 5000 });
+      // Bare /studio/ (REL-601, #95): point at the project list instead of
+      // an error about a missing query parameter.
+      const meta = document.getElementById("ga-studio-meta");
+      if (meta) {
+        meta.innerHTML = 'No project open. <a href="/dashboard/projects/">Choose one of your projects</a> or <a href="/studio/new/">start a new one</a>.';
+        meta.setAttribute("role", "status");
+      }
+      const title = document.getElementById("ga-studio-title");
+      if (title) title.textContent = "Studio";
       return;
     }
 
