@@ -13,6 +13,7 @@ import { mountCodeEntry } from "./consumer/code-entry";
 import { mountConsentList } from "./consumer/consent-receipt";
 import { mountExportBlock } from "./consumer/export-block";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
+import { forgetKeepKeys } from "./consumer/keep-scope";
 import { turnstileToken } from "./consumer/turnstile";
 import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
 
@@ -83,6 +84,7 @@ async function signOutButton(): Promise<HTMLElement> {
   const b = h("button", { type: "button", class: "ga-btn" }, "Sign out");
   b.addEventListener("click", async () => {
     await api("POST", "/v1/session/logout");
+    forgetKeepKeys();
     renderSignIn();
     announce(status, "Signed out.");
   });
@@ -200,6 +202,7 @@ async function renderPrivacy(s: SessionView): Promise<void> {
   const clear = h("button", { type: "button", class: "ga-btn" }, "Clear this device");
   clear.addEventListener("click", async () => {
     await clearLocalDraft().catch(() => undefined);
+    forgetKeepKeys();
     await api("DELETE", "/v1/drafts/current");
     announce(status, "This device is cleared. No draft is left in this browser.");
     status?.focus();
@@ -338,6 +341,7 @@ function renderDeleteIntro(section: HTMLElement): void {
       const r = await api<{ deletion_ref?: string; state?: string; error?: string }>("DELETE", "/v1/account", { confirm: "DELETE", idempotency_key: key });
       if (r.status === 202 && r.data.deletion_ref) {
         await clearLocalDraft().catch(() => undefined);
+        forgetKeepKeys();
         renderDeleted(r.data.deletion_ref, p.tails, live.length);
         return;
       }
