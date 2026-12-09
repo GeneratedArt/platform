@@ -275,6 +275,15 @@ let projectId = null;
     JSON.stringify(r.data),
   );
 }
+{
+  // REL-610 (#99): render outputs are read through an owner-checked route.
+  const r = await api("GET", "/v1/jobs/999999999/output");
+  record(
+    "GET /v1/jobs/:id/output for a job that is not yours → 404",
+    r.status === 404,
+    JSON.stringify(r.data),
+  );
+}
 
 let modelSlug = null;
 {

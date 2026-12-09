@@ -90,6 +90,7 @@ import {
   renderHandler,
   myJobsHandler,
   getJobHandler,
+  jobOutputHandler,
 } from "./render/handlers";
 import { accessMiddleware } from "./middleware/access";
 import { logError } from "./lib/log";
@@ -278,6 +279,7 @@ v1.post("/models/:slug{[a-z0-9-]+}/render", requireAuth, renderHandler);
 
 v1.get("/jobs", requireAuth, myJobsHandler);
 v1.get("/jobs/:id{[0-9]+}", requireAuth, getJobHandler);
+v1.get("/jobs/:id{[0-9]+}/output", requireAuth, jobOutputHandler);
 
 // Dataset Library. Everything here is owner-scoped for now (see
 // datasets/handlers.ts — datasets are private by default and there's
