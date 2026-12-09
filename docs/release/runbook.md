@@ -81,17 +81,28 @@ Production adds a confirmation flag:
 ```bash
 cd workers/api && MIGRATE_APPROVED_BY="<name>" bash scripts/migrate_with_bookmark.sh DB production --yes
 ```
-The consumer database uses `npm run migrate:consumer:staging` and `npm run migrate:consumer:prod`.
+The consumer database uses the same wrapper. Staging:
+```bash
+cd workers/api && npm run migrate:consumer:staging
+```
+Production needs the same confirmation. `npm run migrate:consumer:prod` on its own stops with "production apply needs --yes", because npm passes `--yes` to the script only after `--`:
+```bash
+cd workers/api && MIGRATE_APPROVED_BY="<name>" npm run migrate:consumer:prod -- --yes
+```
 - Rehearse the production ledger repair first:
   ```bash
-  npm run ledger:rehearse
+  cd workers/api && npm run ledger:rehearse
   ```
 - The procedure is in `docs/release/runbooks/d1-migrations.md`.
 
 ## Restore
-See `docs/release/restore-runbook.md` (#80): Time Travel first, the nightly export second. The drill runs on staging only:
+See `docs/release/restore-runbook.md` (#80): Time Travel first, the nightly export second. The drill runs on staging only. Without `--execute` it is a dry run that prints the steps and writes no record:
 ```bash
 bash workers/api/scripts/restore_drill.sh --env staging --t1 <ISO>
+```
+To run it, name the person running it:
+```bash
+DRILL_OPERATOR="<name>" bash workers/api/scripts/restore_drill.sh --env staging --t1 <ISO> --execute
 ```
 
 ## Re-check production state (read-only, production only)
