@@ -12,7 +12,7 @@ export const CATALOG = JSON.parse(readFileSync(join(apiDir, "catalog", "catalog.
 delete CATALOG._comment;
 export const VARIANT_ID = CATALOG.variants[0].id;
 
-const PROOFS_SQL = readFileSync(join(apiDir, "test", "fixtures", "consumer", "proofs_pieces.sql"), "utf8");
+import { PROOFS_SQL } from "../consumer/proofs_pieces.mjs";
 
 export const ADDRESSES = {
   DE: { name: "Test Käuferin", line1: "Musterstraße 1", line2: "", city: "Berlin", region: "", postal_code: "10115", country: "DE" },
