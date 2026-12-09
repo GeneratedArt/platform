@@ -69,6 +69,21 @@ Also:
 - A piece row must not reference `consent_events`. Consent proof outlives the account; read state only through `requireConsent` or `checkConsents(db, accountId, purposes)`.
 - Mail: register a template in `src/mail/templates/registry.ts` with closed `paramKeys`. The registry test refuses any key that looks like an artwork input (recipe, point, sample, window, device, style, preview, kept, piece, image, value, unit, …). Send with `sendMail(env, {template, to, params, idempotencyKey})` inside `waitUntil`.
 
+**Keep Idempotency-Key (REL-306 #52, S06 decision for S03 and S05).**
+
+- **One key per capture.** S05 mints a random UUIDv4 and keeps it in this tab's `sessionStorage` under `ga.keep.<capture_id>` (`client/make/keep-model.ts` `keyFor`). Once the piece is kept, S05 forgets it. The key never goes into `LocalDraft` or IndexedDB: `validateDraft` refuses a `keep_key` field.
+- **`capture_id` is S03's.** It is a random UUIDv4 minted by `newCapture`, never sequential and never derived from data. A new capture always gets a new id.
+- **`LocalDraft` schema version 2** adds an optional `capture_id` (UUIDv4, or S03's 32-hex fallback) for the capture chosen for Keep.
+  - S03's `snapshot()` includes it, and `restore()` recreates that capture with the same id.
+  - This is what keeps the key across a reload and across the sign-in round trip (`/account/?return_to=/make/?d=…`), because captures otherwise live only in memory.
+  - Version 1 records are still read unchanged and become version 2 on their next save. The IndexedDB store (`DB_VERSION` 1) is unchanged, so existing drafts are kept.
+- **Owner binding** (`client/consumer/keep-scope.ts`):
+  - `bindKeepKeys(session)` runs when `/make/` loads and after the guest session is created. S05 should also call it right before `keyFor`.
+  - A member's key is tagged with a truncated SHA-256 of the account id.
+  - If a different member signs in, the tab forgets every `ga.keep.*` key. Signing out, a session that has ended, "Clear this device" and account deletion also forget them.
+  - A guest has no owner tag. Guests cannot keep (403 `member_required`), so a key minted as a guest has no piece behind it and moves with the guest's upgrade or merge.
+- **Server.** `UNIQUE (account_id, idempotency_key)` plus the kept-number check: a key replayed by another account can never return or attach to that account's piece, and a key replayed with a changed body answers 409 `idempotency_conflict`. S05 then mints a new key.
+
 ## 3. Signed-in navigation, for S03 (REL-107 #49, REL-601 #95)
 
 The header decides its state from one call, `GET /v1/session` with credentials, made after first paint:
