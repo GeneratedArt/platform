@@ -12,6 +12,7 @@
  * Nothing leaves the tab: no file bytes, no audio, no derived values. The
  * only network call is the signed-in viewer's render-token balance.
  */
+import { fetchCatalog, formatMoney, printVariant, type CatalogResult } from "./lib/catalog";
 import { BioArt } from "./art/bioart";
 import { Moments } from "./art/moments";
 import { prefersStill } from "./art/mount";
@@ -54,15 +55,14 @@ const DATA_STYLES: Style[] = [
 ];
 const DATA_PERIOD = 20;
 const FORM_DEFS = [
-  { id: "garment", title: "Garment", scale: "1 : 10", spec: "printed panel · 30 × 40 cm · organic cotton", price: 180, lead: "4 weeks", groups: [["size", ["XS", "S", "M", "L", "XL"]], ["cut", ["tee", "shirt"]]] as [string, string[]][] },
-  { id: "scarf", title: "Scarf", scale: "1 : 20", spec: "jacquard · 200 × 70 cm · merino", price: 560, lead: "6 weeks", groups: [["cloth", ["merino jacquard", "silk twill"]]] as [string, string[]][] },
-  { id: "pendant", title: "Pendant", scale: "1 : 1", spec: "26 mm · enamel on 925 silver", price: 550, lead: "5 weeks", groups: [["alloy", ["925 silver", "18k gold", "steel"]], ["size", ["26 mm", "18 mm"]], ["finish", ["matte", "polished"]]] as [string, string[]][] },
-  { id: "cuff", title: "Cuff", scale: "1 : 1", spec: "58 mm · enamel on 316L steel", price: 780, lead: "5 weeks", groups: [["alloy", ["steel", "925 silver"]], ["width", ["18 mm", "24 mm"]]] as [string, string[]][] },
-  { id: "ring", title: "Ring", scale: "1 : 1", spec: "6 mm band · EU 54", price: 390, lead: "5 weeks", groups: [["alloy", ["925 silver", "18k gold"]], ["size", ["EU 52", "EU 54", "EU 56"]]] as [string, string[]][] },
-  { id: "print", title: "Framed print", scale: "1 : 10", spec: "pigment on cotton rag · 50 × 70 cm · oak frame", price: 320, lead: "10 days", groups: [["size", ["50 × 70", "70 × 100"]], ["frame", ["oak", "black", "none"]]] as [string, string[]][] },
-  { id: "edition", title: "Edition", scale: "1 : 1 px", spec: "token · 1 of 1 · on Base", price: 0, lead: "at launch", groups: [] as [string, string[]][] },
+  { id: "garment", title: "Garment", scale: "1 : 10", spec: "printed panel · 30 × 40 cm · organic cotton", lead: "4 weeks", groups: [["size", ["XS", "S", "M", "L", "XL"]], ["cut", ["tee", "shirt"]]] as [string, string[]][] },
+  { id: "scarf", title: "Scarf", scale: "1 : 20", spec: "jacquard · 200 × 70 cm · merino", lead: "6 weeks", groups: [["cloth", ["merino jacquard", "silk twill"]]] as [string, string[]][] },
+  { id: "pendant", title: "Pendant", scale: "1 : 1", spec: "26 mm · enamel on 925 silver", lead: "5 weeks", groups: [["alloy", ["925 silver", "18k gold", "steel"]], ["size", ["26 mm", "18 mm"]], ["finish", ["matte", "polished"]]] as [string, string[]][] },
+  { id: "cuff", title: "Cuff", scale: "1 : 1", spec: "58 mm · enamel on 316L steel", lead: "5 weeks", groups: [["alloy", ["steel", "925 silver"]], ["width", ["18 mm", "24 mm"]]] as [string, string[]][] },
+  { id: "ring", title: "Ring", scale: "1 : 1", spec: "6 mm band · EU 54", lead: "5 weeks", groups: [["alloy", ["925 silver", "18k gold"]], ["size", ["EU 52", "EU 54", "EU 56"]]] as [string, string[]][] },
+  { id: "print", title: "Print", scale: "1 : 10", spec: "giclée on cotton rag · 30 × 40 cm · unframed", lead: "set at the quote", groups: [] as [string, string[]][] },
+  { id: "edition", title: "Edition", scale: "1 : 1 px", spec: "token · 1 of 1 · on Base", lead: "at launch", groups: [] as [string, string[]][] },
 ];
-const GOLD_SURCHARGE = 930;
 
 // ── series from your own samples (mirrors BioArt.series' binning) ─────────
 function hash32(arr: number[]) { let h = 2166136261 >>> 0; for (let i = 0; i < arr.length; i++) { h ^= Math.round(arr[i] * 4096) & 0xffff; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
@@ -516,27 +516,51 @@ function drawForm(cv: HTMLCanvasElement, img: HTMLImageElement) {
   else if (id === "ring") { const D = 20 * PX_MM, cx = w / 2, cy = h / 2 - 8, band = 6 * PX_MM; c.save(); c.beginPath(); c.arc(cx, cy, D / 2 + band / 2, 0, 6.29); c.arc(cx, cy, D / 2 - band / 2, 0, 6.29, true); c.clip(); c.fillStyle = "#C9C9C4"; c.fillRect(0, 0, w, h); c.save(); c.beginPath(); c.arc(cx, cy, D / 2 + band / 2 - 1.5, 0, 6.29); c.arc(cx, cy, D / 2 - band / 2 + 1.5, 0, 6.29, true); c.clip(); cover(cx - D / 2 - band, cy - D / 2 - band, D + band * 2, D + band * 2); c.restore(); c.restore(); ruler(cx - D / 2 - band / 2, cy + D / 2 + band / 2 + 22, 30); }
   else if (id === "scarf") { const W = (200 * PX_MM) / 20 * 2.2, H = (70 * PX_MM) / 20 * 2.2, x = (w - W) / 2, y = (h - H) / 2 - 10; for (let i = 0; i < 3; i++) cover(x + (i * W) / 3, y, W / 3, H); c.strokeStyle = RULE; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(x + (i * W) / 3, y); c.lineTo(x + (i * W) / 3, y + H); c.stroke(); } c.strokeStyle = "rgba(10,10,10,0.35)"; c.strokeRect(x, y, W, H); c.fillStyle = MUTE; c.fillText("200 × 70 cm · repeat joins ruled", x, y + H + 16); }
   else if (id === "garment") { const Sz = 22, cx = w / 2, top = 30; c.strokeStyle = "rgba(10,10,10,0.35)"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 3.5 * Sz, top + Sz); c.lineTo(cx - 2.2 * Sz, top); c.lineTo(cx - 0.8 * Sz, top); c.quadraticCurveTo(cx, top + 0.8 * Sz, cx + 0.8 * Sz, top); c.lineTo(cx + 2.2 * Sz, top); c.lineTo(cx + 3.5 * Sz, top + Sz); c.lineTo(cx + 2.6 * Sz, top + 2.4 * Sz); c.lineTo(cx + 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx + 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx - 2.6 * Sz, top + 2.4 * Sz); c.closePath(); c.stroke(); cover(cx - (((30 * PX_MM) / 20) * 2.2) / 2 * 1.7, top + 2.8 * Sz, (30 * PX_MM) / 10, (40 * PX_MM) / 10); c.fillStyle = MUTE; c.fillText("panel 30 × 40 cm · 1:10", cx - 2.1 * Sz, top + 9 * Sz + 16); }
-  else if (id === "print") { const W = (50 * PX_MM) / 10 * 1.15, H = (70 * PX_MM) / 10 * 1.15, x = (w - W) / 2, y = (h - H) / 2 - 8; c.fillStyle = "#8A6B4A"; c.fillRect(x - 8, y - 8, W + 16, H + 16); c.fillStyle = "#F6F5F0"; c.fillRect(x, y, W, H); cover(x + 12, y + 12, W - 24, H - 40); c.fillStyle = MUTE; c.font = "8px 'JetBrains Mono', monospace"; c.fillText("1 / 1", x + 12, y + H - 12); c.font = "10px 'JetBrains Mono', monospace"; c.fillText("50 × 70 cm · 1:10", x - 8, y + H + 24); }
+  else if (id === "print") { const W = (30 * PX_MM) / 10 * 1.6, H = (40 * PX_MM) / 10 * 1.6, x = (w - W) / 2, y = (h - H) / 2 - 8; c.fillStyle = "#F6F5F0"; c.fillRect(x, y, W, H); c.strokeStyle = RULE; c.strokeRect(x, y, W, H); cover(x + 10, y + 10, W - 20, H - 20); c.fillStyle = MUTE; c.font = "10px 'JetBrains Mono', monospace"; c.fillText("30 × 40 cm · unframed · 1:10", x, y + H + 18); }
   else if (id === "edition") { const Sq = Math.min(w, h) - 56, x = (w - Sq) / 2, y = 10; c.strokeStyle = INK; c.strokeRect(x, y, Sq, Sq); cover(x + 1, y + 1, Sq - 2, Sq - 2); c.fillStyle = MUTE; c.fillText("token · 1 of 1 · 1:1 px", x, y + Sq + 18); }
 }
 
 // ── step 5 ────────────────────────────────────────────────────────────────
-const chf = (n: number) => "CHF " + n.toLocaleString("en-US");
-const priceOf = (f: (typeof FORM_DEFS)[number]) => f.price + (S.opts[f.id + ":alloy"] === "18k gold" ? GOLD_SURCHARGE : 0);
+// Prices come only from GET /v1/catalog (REL-401 #36). The print is the one
+// catalogue item; every other form is a preview with no price. Shipping and
+// the total are set by the quote, never computed here.
+let catalogState: { state: "idle" | "loading" } | { state: "done"; result: CatalogResult } = { state: "idle" };
+function loadCatalogOnce() {
+  if (catalogState.state !== "idle") return;
+  catalogState = { state: "loading" };
+  const api = (document.body.dataset.gaApiBase || "").trim();
+  fetchCatalog(api).then((result) => { catalogState = { state: "done", result }; if (S.step === 5) renderOrder(); });
+}
+function printPrice(): string {
+  if (catalogState.state !== "done") return "loading price…";
+  const r = catalogState.result;
+  const pv = r.ok ? printVariant(r.catalog) : null;
+  return pv ? formatMoney(pv.variant.price) + " · tax included" : "Price unavailable";
+}
+function printName(f: (typeof FORM_DEFS)[number]): string {
+  if (catalogState.state === "done" && catalogState.result.ok) {
+    const pv = printVariant(catalogState.result.catalog);
+    if (pv) return pv.product.name + " · " + pv.variant.name;
+  }
+  return f.title;
+}
 function renderOrder() {
+  loadCatalogOnce();
   const items = FORM_DEFS.filter((f) => S.sel.includes(f.id) && f.id !== "edition");
-  $("[data-items]", root!)!.innerHTML = items.length ? items.map((f) => `
+  $("[data-items]", root!)!.innerHTML = items.length ? items.map((f) => {
+    const isPrint = f.id === "print";
+    return `
     <div class="ga-box" style="margin-bottom:14px">
-      <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(f.title)}</span><span class="ga-mono">${chf(priceOf(f))} · indicative</span></div>
-      <div class="ga-meta" style="margin:4px 0 12px">${esc(f.lead)} · ${esc(f.spec)}</div>
+      <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(isPrint ? printName(f) : f.title)}</span><span class="ga-mono" ${isPrint ? "data-print-price" : ""}>${isPrint ? esc(printPrice()) : "Preview · cannot be ordered"}</span></div>
+      <div class="ga-meta" style="margin:4px 0 12px">${esc(f.spec)}${isPrint ? "" : " · not in our catalogue"}</div>
       ${f.groups.map(([label, opts]) => `<div class="ga-row ga-row--tight" style="margin-bottom:8px"><span class="ga-label" style="width:64px">${esc(label)}</span>${opts.map((o, k) => { const cur = S.opts[f.id + ":" + label] ?? opts[0]; return `<button type="button" class="ga-seg" data-opt="${f.id}:${esc(label)}" data-val="${esc(o)}" aria-pressed="${cur === o || (!S.opts[f.id + ":" + label] && k === 0)}">${esc(o)}</button>`; }).join("")}</div>`).join("")}
-    </div>`).join("") : `<div class="ga-unavail" style="margin-bottom:14px"><span class="ga-label">No objects chosen</span>Go back a step and pick the forms you want to see more of.</div>`;
+    </div>`;
+  }).join("") : `<div class="ga-unavail" style="margin-bottom:14px"><span class="ga-label">No objects chosen</span>Go back a step and pick the forms you want to see more of.</div>`;
   $$<HTMLButtonElement>("[data-opt]", root!).forEach((b) => b.addEventListener("click", () => { S.opts[b.dataset.opt!] = b.dataset.val!; renderOrder(); }));
-  const total = items.reduce((a, f) => a + priceOf(f), 0);
-  $("[data-lines]", root!)!.innerHTML = items.map((f) => `<span>${esc(f.title.toLowerCase())} · ${esc(f.lead)}</span><span>${chf(priceOf(f))}</span>`).join("")
-    + `<span class="gk-total">card · delivered</span><span class="gk-total">${chf(total)}</span>`
+  const hasPrint = items.some((f) => f.id === "print");
+  $("[data-lines]", root!)!.innerHTML = items.map((f) => `<span>${esc(f.title.toLowerCase())}</span><span>${f.id === "print" ? esc(printPrice()) : "preview"}</span>`).join("")
     + (S.nft ? `<span>edition · wallet</span><span>at launch</span>` : "")
-    + `<span>delivery</span><span>insured · tracked · CHF 0</span>`;
+    + (hasPrint ? `<span>shipping</span><span>set at the quote</span><span class="gk-total">total</span><span class="gk-total">set at the quote</span>` : "");
   const sw = $<HTMLButtonElement>("[data-nft]", root!)!; sw.setAttribute("aria-checked", String(S.nft));
   $("[data-nft-more]", root!)!.hidden = !S.nft;
 }

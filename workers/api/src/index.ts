@@ -119,6 +119,7 @@ import {
 import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
+import { catalogHandler } from "./catalog/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -262,6 +263,8 @@ v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 v1.get("/tokens/account", requireAuth, tokenAccountHandler);
 v1.get("/tokens/ledger", requireAuth, tokenLedgerHandler);
 v1.get("/tokens/packs", listPacksHandler);
+// Server catalogue (REL-401 #36): public, no cookie read, the one price source.
+v1.get("/catalog", catalogHandler);
 v1.post("/tokens/purchase/confirm", requireAuth, confirmPurchaseHandler);
 
 v1.get("/models", listModelsHandler);
