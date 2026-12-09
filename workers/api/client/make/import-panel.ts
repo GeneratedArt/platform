@@ -37,7 +37,7 @@ export function errorCopy(code: ImportErrorCode, phone: boolean, kind?: FileKind
     case "too_large":
       return { title: "This file is larger than the limit.", body: `The limit for this kind of file on this ${phone ? "phone" : "computer"} is ${limit}. The file was refused before any reading started, so nothing was read.`, tries: ["Export a shorter date range, or a single night or workout.", phone ? "Use a computer: the limit there is higher." : "Save the readings you need as CSV, which has the highest limit."] };
     case "too_many_rows":
-      return { title: "This file has too many rows.", body: "We stop at 5 million rows so this tab stays responsive. Nothing was kept.", tries: ["Export a shorter date range."] };
+      return { title: "This file has too many rows.", body: `We stop at ${phone ? "1 million rows on a phone" : "5 million rows"} so this tab stays responsive. Nothing was kept.`, tries: ["Export a shorter date range.", ...(phone ? ["Use a computer: the limit there is higher."] : [])] };
     case "unsupported_type":
       return { title: "We cannot read this kind of file.", body: "Accepted files are .csv, .json, .gpx and .tcx.", tries: ["Export the data again as CSV.", "Choose a different file."] };
     case "health_export_unsupported":
