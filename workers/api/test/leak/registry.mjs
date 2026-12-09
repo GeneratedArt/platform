@@ -9,16 +9,17 @@
 // `file` is read from the capture directory the CI job fills
 // (scripts/leak_capture.sh); `select` optionally narrows the text.
 
-// Only what the Worker itself writes: wrangler dev adds its own request lines
-// ("[wrangler:info] GET /path ...") that do not exist in production.
+// Everything the Worker prints (structured JSON lines and the legacy
+// console.error("name", err) lines alike), minus what wrangler dev adds on its
+// own: its request lines ("[wrangler:info] GET /path 404") and its start-up
+// banner, neither of which exists in production.
+const ANSI = /\x1b\[[0-9;]*m/g;
+const WRANGLER_OWN = /^\s*(\[wrangler:|⛅️|─+$|Your Worker has access|Binding\s|env\.|Using vars|Ready on|⎔|▲ \[WARNING\]|\[mf:|Upload: |Total Upload:|No bindings found)/;
 export function workerLines(text) {
   return text
+    .replace(ANSI, "")
     .split("\n")
-    .map((l) => {
-      const i = l.indexOf('{"ts"');
-      return i >= 0 ? l.slice(i) : null;
-    })
-    .filter(Boolean)
+    .filter((l) => l.trim() && !WRANGLER_OWN.test(l))
     .join("\n");
 }
 
