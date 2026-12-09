@@ -50,3 +50,11 @@ Before dropping, export `audit_log` with `wrangler d1 export` to the private buc
 ## Interim route
 
 `/v1/internal/orders/*`, with a bearer token and `order_actions`, is from #67 and stays until the pages ship. New work uses `/v1/admin/*`.
+
+## Retries and replays
+
+Every action carries an `idempotency_key`. Sending the same key again with the same operator, reason and params returns the first result and writes nothing, even when the copies arrive in parallel.
+
+The same key with a different operator, reason or params is refused with 409 `idempotency_key_reused`. Use a new key for a new decision.
+
+A replay goes through the role check again, so an operator whose role was revoked gets the 404 that any non-operator gets.
