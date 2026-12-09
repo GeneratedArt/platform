@@ -13,6 +13,7 @@ import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { settleCancellation } from "./cancel";
 import { onJobFailed } from "./failsafe";
+import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
 
 // An open cancellation (#66) for this order, if any.
 async function openCancellationId(env: Env, orderId: string): Promise<string | null> {
@@ -97,6 +98,7 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
     if (o.status === "in_hold") stmts.push(...transitionStatements(db, { orderId: o.id, from: "in_hold", to: "needs_attention", version: o.version, actor: { kind: "workflow", ref: p.job_id }, detail: { code, failure_class: "asset" }, now }));
     await db.batch(stmts);
     alert("master_unavailable", { order_id: p.order_id, job_id: p.job_id, code });
+    await openAttention(env, p.order_id, p.job_id, "master_unavailable", code); // #67: deadline, then refund
     return end("master_unavailable");
   };
   if (!bucket || !dest.startsWith(`masters/ordered/${p.order_id}/`) || !snap.master_key) return fail("master_unavailable");
@@ -146,6 +148,9 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
   }
   if (r.state === "cancelled") return end("job_cancelled");
   await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "supplier", ref: p.job_id }, { failure_class: r.failure_class ?? "other" });
+  const cls = r.failure_class ?? "other";
+  const reason: AttentionReason = cls === "address" || cls === "asset" ? cls : "other";
+  await openAttention(env, p.order_id, p.job_id, reason, `rejected_${cls}`); // #67
   return end(`job_${r.state}`);
 }
 
@@ -162,7 +167,10 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
     else await onJobFailed(env, p.job_id, "supplier_cancelled");
     return end("supplier_cancelled");
   }
-  if (r.has_issue) await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+  if (r.has_issue) {
+    await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+    await openAttention(env, p.order_id, p.job_id, "supplier_hold", "supplier_issue"); // #67; a second call changes nothing
+  } else await clearSupplierHold(env, p.order_id);
   if (r.stage === "in_production") await advanceOrderStatus(env, p.order_id, "in_production", actor);
   if (r.stage === "shipped" || r.stage === "delivered") {
     await advanceOrderStatus(env, p.order_id, "in_production", actor);

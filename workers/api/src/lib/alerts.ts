@@ -26,6 +26,9 @@ export const SUMMARIES = {
   refund_stuck: "Refund still pending",
   refund_failed: "Refund failed at the payment provider",
   sweeper_failed: "Sweeper check failed",
+  // REL-506a (#67); runbook docs/release/runbooks/order-exceptions.md.
+  order_needs_attention: "Order needs an action",
+  attention_deadline_blocked: "Attention deadline passed but the supplier refused the cancel",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 
