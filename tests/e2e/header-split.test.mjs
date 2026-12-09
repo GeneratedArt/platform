@@ -128,10 +128,14 @@ test("member signs out from the drawer: POST /v1/session/logout, signed-out head
   await page.goto(origin() + "/orders/");
   await page.waitForFunction(() => document.body.dataset.gaSignedIn === "member");
   await page.click("[data-ga-menu]");
-  await page.click("[data-ga-member-drawer] button");
+  // Under a loaded runner the drawer can still be opening: wait for the
+  // button itself, then for each outcome, rather than reading at once.
+  const signOut = page.locator("[data-ga-member-drawer] button");
+  await signOut.waitFor({ state: "visible" });
+  await signOut.click();
   await page.waitForFunction(() => !document.body.dataset.gaSignedIn);
-  assert.equal(await page.locator("[data-ga-account]").textContent(), "Sign in");
-  assert.match(await page.locator("#ga-status").textContent(), /Signed out/);
+  await page.waitForFunction(() => document.querySelector("[data-ga-account]")?.textContent === "Sign in");
+  await page.waitForFunction(() => /Signed out/.test(document.getElementById("ga-status")?.textContent || ""));
   const post = log.find((r) => r.method === "POST" && r.path === "/v1/session/logout");
   assert.ok(post && post.headers.origin, "logout carries Origin");
   await context.close();
