@@ -18,7 +18,7 @@ if (!playwright) {
   test("slice-b e2e", { skip: "playwright not installed" }, () => {});
 } else {
   let chromium;
-  before(async () => { chromium = await playwright.chromium.launch(); });
+  before(async () => { chromium = await playwright[process.env.GA_BROWSER || "chromium"].launch(); }); // GA_BROWSER=webkit in connect.yml's WebKit job
   after(async () => { await chromium?.close(); });
   const { mockProvider, connectApp, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = await connectHarness(() => chromium);
   const { expireOpenAttempts } = await loadModule("src/db/connect.ts", "slice-b-db");

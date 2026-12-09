@@ -34,7 +34,7 @@ if (!playwright) {
   test("make-connect e2e", { skip: "_site/make/ without the connect mount: run `npm run build:make` then `bundle exec jekyll build`" }, () => {});
 } else {
   let chromium;
-  before(async () => { chromium = await playwright.chromium.launch(); });
+  before(async () => { chromium = await playwright[process.env.GA_BROWSER || "chromium"].launch(); }); // GA_BROWSER=webkit in connect.yml's WebKit job
   after(async () => { await chromium?.close(); });
   const google = { GOOGLE_HEALTH_CLIENT_ID: "synthetic-client.apps.example", GOOGLE_HEALTH_CLIENT_SECRET: "synthetic-secret" };
   const h = await connectHarness(() => chromium, {}, { site: true });

@@ -25,7 +25,8 @@ const LAYOUT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 let chromium = null;
 try {
-  ({ chromium } = createRequire(import.meta.url)("playwright"));
+  // GA_BROWSER=webkit in connect.yml's WebKit job; the variable keeps its old name.
+  chromium = createRequire(import.meta.url)("playwright")[process.env.GA_BROWSER || "chromium"];
 } catch {}
 
 if (!chromium) {

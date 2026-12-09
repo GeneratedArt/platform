@@ -115,3 +115,50 @@ jobs:
       - name: Slice B matrix completeness and live-run record lint tests
         working-directory: workers/api
         run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
+
+  # REL-608b (#74) asks for Chromium and WebKit. The same four connect specs, in Playwright WebKit
+  # (GA_BROWSER=webkit). This is CI WebKit on Linux, not Safari on a physical iPhone; that stays a
+  # manual device run. Each step is bounded so a hung WebKit page cannot hold the runner.
+  connect-webkit:
+    name: connect specs · webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GA_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Install
+        working-directory: workers/api
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps webkit
+      - name: Build the page bundle, then the site
+        run: |
+          (cd workers/api && npm run build:connections && npm run build:make)
+          bundle exec jekyll build
+      - name: Connections page e2e (WebKit)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/connections.e2e.mjs
+      - name: Connect panel e2e, harness shell (WebKit)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/connect-make.e2e.mjs
+      - name: Slice B connect acceptance e2e (WebKit)
+        working-directory: workers/api
+        timeout-minutes: 8
+        run: node --test --test-timeout=120000 test/e2e/slice-b.e2e.mjs
+      - name: Connect panel on the real /make/ shell (WebKit)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/make-connect.e2e.mjs
