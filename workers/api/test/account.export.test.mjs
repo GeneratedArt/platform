@@ -97,7 +97,7 @@ test("reauth: a member session without a code in the last 10 minutes gets 403 re
 
 // ---------------------------------------------------------------- full flow
 
-test("unregistered sections are reported as unavailable, not as empty", async () => {
+test("sections not yet registered are reported as unavailable, not as empty", async () => {
   const env = envFor();
   const call = caller(worker, env);
   const m = await freshMember(call);
@@ -105,7 +105,9 @@ test("unregistered sections are reported as unavailable, not as empty", async ()
   assert.equal(r.status, 202);
   const man = await get(call, m.cookie, `/v1/account/exports/${r.json.id}/manifest`);
   assert.equal(man.status, 200, man.text);
-  assert.deepEqual(man.json.section_status, { pieces: "unavailable", proofs: "unavailable", orders: "unavailable" });
+  // Orders are registered by src/index.ts (account/orderParticipant.ts);
+  // pieces and proofs wait for REL-305/308.
+  assert.deepEqual(man.json.section_status, { pieces: "unavailable", proofs: "unavailable", orders: "included" });
   assert.deepEqual(validate(schema, man.json), []);
 });
 

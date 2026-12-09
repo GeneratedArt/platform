@@ -103,7 +103,15 @@ for (const p of PROJECTS) {
       if (blank === "no 2d canvas") notes.push("render canvas is not 2d-readable; blank check skipped");
       else assert.equal(blank, false, "the rendered frame is a single flat colour");
 
-      await page.locator('[data-next="4"]:not([disabled])').click();
+      const next4 = page.locator('[data-next="4"]:not([disabled])');
+      try {
+        await next4.waitFor({ timeout: 5000 });
+      } catch {
+        // A click that lands while the button label is rewritten can be dropped.
+        await page.locator("[data-capture]:not([disabled])").click();
+        await next4.waitFor({ timeout: 15000 });
+      }
+      await next4.click();
       await page.locator("[data-form-toggle]:not([disabled])").first().click();
       await page.locator('[data-next="5"]:not([disabled])').click();
       await page.locator('[data-step="5"]').waitFor({ state: "visible" });
