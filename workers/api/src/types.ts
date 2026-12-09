@@ -122,6 +122,9 @@ export interface Env {
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
+  // "dev" | "staging" | "production" (REL-002 #23). Supplier mock refusals
+  // and mail also treat SENTRY_ENVIRONMENT = "production" as production.
+  ENVIRONMENT?: string;
   // --- Supplier (REL-502a #55) ---------------------------------------------
   // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
   // SUPPLIER_API_KEY is a secret (`wrangler secret put SUPPLIER_API_KEY
@@ -131,9 +134,6 @@ export interface Env {
   SUPPLIER_API_BASE?: string;
   SUPPLIER_API_VERSION?: string;
   SUPPLIER_API_KEY?: string;
-  // "dev" | "staging" | "production" (REL-002 #23). Mock refusals also
-  // treat SENTRY_ENVIRONMENT = "production" as production.
-  ENVIRONMENT?: string;
   // --- Quotes and checkout (REL-402 #57) ------------------------------------
   // CHECKOUT_ENABLED must be exactly "1" to issue quotes (else 503
   // checkout_closed). TERMS_VERSION is the published terms version a quote
@@ -141,6 +141,33 @@ export interface Env {
   CHECKOUT_ENABLED?: string;
   TERMS_VERSION?: string;
   QUOTE_TTL_MIN?: string;
+  // --- Transactional mail (REL-110 #33) ------------------------------------
+  // Cloudflare Email Sending binding (beta; shape grade B, see
+  // src/mail/transports/cloudflare.ts).
+  EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
+  // mock | cloudflare | http. `mock` is refused in production by sendMail
+  // and by scripts/check_prod_config.mjs.
+  MAIL_TRANSPORT?: string;
+  // http | none.
+  MAIL_FALLBACK_TRANSPORT?: string;
+  MAIL_FROM?: string;
+  MAIL_REPLY_TO?: string;
+  // Non-production only: comma-separated domains mail may be sent to, so
+  // staging cannot mail a real person. Unset outside production = only
+  // example.com / example.org / example.net.
+  MAIL_ALLOWED_RECIPIENT_DOMAINS?: string;
+  MAIL_HTTP_ENDPOINT?: string;
+  // Secrets.
+  MAIL_HMAC_KEY?: string;
+  MAIL_HTTP_API_KEY?: string;
+  MAIL_WEBHOOK_SECRET?: string;
+  // --- Guest sessions and drafts (REL-102 #42) ------------------------------
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  // OPT-IN ONLY, dev and CI. Refused in production by check_prod_config.
+  TURNSTILE_MOCK?: string;
+  // "0" turns POST /v1/session/guest off (503 guest_unavailable).
+  CONSUMER_GUEST_ENABLED?: string;
 }
 
 

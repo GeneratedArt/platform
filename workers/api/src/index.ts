@@ -124,6 +124,10 @@ import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { catalogHandler } from "./catalog/handlers";
 import { getSupplierClient } from "./suppliers";
 import { refreshSupplierAvailability } from "./suppliers/availability";
+import { mailWebhookHandler } from "./mail/events";
+import { createGuestSessionHandler } from "./consumer/guest";
+import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -137,7 +141,8 @@ app.use("*", async (c, next) => {
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
     allowHeaders: ["Content-Type"],
-    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    // PUT: /v1/drafts/current (REL-102 #42).
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
 });
 
@@ -159,6 +164,18 @@ v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandle
 // REL-402 (#57): single-use quotes over an approved proof.
 v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+
+// Guest session and server draft pointer (REL-102 #42).
+v1.post("/session/guest", requireAllowedOrigin, createGuestSessionHandler);
+v1.put("/drafts/current", requireAllowedOrigin, requireConsumer, putDraftHandler);
+v1.get("/drafts/current", requireConsumer, getDraftHandler);
+v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftHandler);
+
+// Transactional mail (REL-110 #33). The webhook is authenticated by an
+// HMAC over the raw body (no cookie, no Origin check). The mock outbox
+// reader answers 404 unless MAIL_TRANSPORT=mock outside production.
+v1.post("/webhooks/mail/:transport", mailWebhookHandler);
+v1.get("/internal/mail-mock", mailMockReadHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
