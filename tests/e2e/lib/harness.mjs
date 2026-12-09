@@ -1,0 +1,91 @@
+// Shared Playwright harness for site tests (session 03: REL-001 #21,
+// REL-602 #38, REL-607a #39). Serves a built Jekyll `_site` from a local
+// HTTP server and opens it under a production-like hostname (`site.test`,
+// mapped to 127.0.0.1 by a Chromium host-resolver rule) or under localhost.
+// Every request that is not for the site itself is intercepted, recorded and
+// answered by a mock API, so no test reaches the network.
+import { createServer } from "node:http";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { extname, join, resolve } from "node:path";
+
+const require = createRequire(import.meta.url);
+export const { chromium } = require("playwright");
+
+export const ROOT = resolve(new URL("../../..", import.meta.url).pathname);
+export const SITE_DIR = process.env.SITE_DIR || join(ROOT, "_site");
+export const PROD_HOST = "site.test";
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
+  ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+  ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".map": "application/json",
+  ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".csv": "text/csv",
+};
+
+/** Static server with the same pretty-URL and 404 fallback rules as the Worker's assets. */
+export function serveSite(dir = SITE_DIR) {
+  if (!existsSync(join(dir, "index.html"))) throw new Error(`${dir} has no index.html; run jekyll build first`);
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, "http://x");
+    let p = decodeURIComponent(url.pathname);
+    let file = join(dir, p);
+    if (!file.startsWith(dir)) { res.writeHead(400).end(); return; }
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
+    else if (!existsSync(file) && existsSync(file + ".html")) file += ".html";
+    let status = 200;
+    if (!existsSync(file)) { file = join(dir, "404.html"); status = 404; }
+    res.writeHead(status, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
+    createReadStream(file).pipe(res);
+  });
+  return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok({ server, port: server.address().port, close: () => new Promise((r) => server.close(r)) })));
+}
+
+export async function launch() {
+  return chromium.launch({ args: [`--host-resolver-rules=MAP ${PROD_HOST} 127.0.0.1`] });
+}
+
+/** Default mock API: signed out, empty lists. Override per path with `routes`. */
+export function mockApi(routes = {}) {
+  return (url, method) => {
+    const key = `${method} ${url.pathname}`;
+    if (routes[key]) return routes[key];
+    if (routes[url.pathname]) return routes[url.pathname];
+    if (url.pathname === "/v1/me") return { status: 401, json: { error: "unauthenticated" } };
+    return { status: 200, json: {} };
+  };
+}
+
+/**
+ * New page whose every off-site request is recorded in `log` and answered by
+ * `api`. Requests for the site origin go to the real static server.
+ */
+export async function openPage(browser, { siteOrigin, api = mockApi(), viewport, reducedMotion, hasTouch } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion, hasTouch, isMobile: !!hasTouch });
+  const page = await context.newPage();
+  const log = [];
+  await context.route("**/*", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin === siteOrigin) return route.continue();
+    log.push({ url: req.url(), origin: url.origin, method: req.method(), path: url.pathname, body: req.postData() });
+    if (url.hostname === "fonts.googleapis.com") return route.fulfill({ status: 200, contentType: "text/css", body: "" });
+    if (url.hostname === "fonts.gstatic.com") return route.fulfill({ status: 404, body: "" });
+    const reply = api(url, req.method()) || { status: 404, json: {} };
+    const origin = siteOrigin;
+    return route.fulfill({
+      status: reply.status ?? 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": origin, "access-control-allow-credentials": "true",
+        "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS" },
+      body: JSON.stringify(reply.json ?? {}),
+    });
+  });
+  return { context, page, log };
+}
+
+/** Wait until the network has been quiet for `ms` (pages mount on timers). */
+export async function settle(page, ms = 400) {
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(ms);
+}
