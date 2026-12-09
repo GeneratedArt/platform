@@ -257,6 +257,8 @@ async function orderPage(root: HTMLElement) {
     const sec = $("ga-ord-report")!;
     sec.hidden = !o.actions?.can_report && !(o.timeline ?? []).some((t) => t.key === "issue" && t.label === "Problem reported");
     $<HTMLFormElement>("ga-ord-rp-form")!.hidden = !o.actions?.can_report;
+    // #85: photos of damage and return questions go through /support/, which reads the same order
+    $<HTMLAnchorElement>("ga-ord-support")!.href = "/support/?o=" + encodeURIComponent(id);
     if (!sec.hidden) await loadIssues();
 
     views(root, "order");

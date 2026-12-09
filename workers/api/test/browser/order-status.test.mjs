@@ -314,6 +314,7 @@ for (const name of BROWSERS) {
     const { page: p, ctx, requests } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.isVisible("#ga-ord-rp-form"), true);
+    assert.equal(await p.getAttribute("#ga-ord-support", "href"), `/support/?o=${s.orderId}`, "photos and returns go to /support/ for this order");
     // nothing chosen: the error says so and takes focus
     await p.focus("#ga-ord-rp-send"); await p.keyboard.press("Enter");
     await p.waitForSelector("#ga-ord-rp-err:not([hidden])");
