@@ -24,6 +24,19 @@
     "client/objects.ts",
     "client/art/ridges.ts",
     "client/site.ts",
-    "client/makers.ts"
+    "client/makers.ts",
+    "src/signals/schema.ts",
+    "client/import/csv.ts",
+    "client/import/time.ts",
+    "client/import/xml.ts",
+    "client/import/json.ts",
+    "client/import/limits.ts",
+    "client/import/engine.ts",
+    "client/import/client.ts",
+    "client/make/window-types.ts",
+    "client/make/window-segment.ts",
+    "client/make/window-recipe.ts",
+    "client/make/window-picker.ts",
+    "client/make/import-panel.ts"
   ]
 }
