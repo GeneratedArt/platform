@@ -23,7 +23,7 @@ export interface CodeEntryOptions {
   onVerified: (r: VerifiedResult) => void;
   // Turnstile token provider for callers without a session (optional).
   turnstile?: () => Promise<string | null>;
-  headingLevel?: "h1" | "h2";
+  headingLevel?: "h1" | "h2" | "h3";
 }
 
 const STORE_KEY = "ga.signin";

@@ -7,7 +7,7 @@
  *   1 mark the account 'requested', revoke every session
  *   2 order participants (cancel/refund before production, keep after)
  *   3 piece participants (recipes, previews, draft masters, proofs)
- *   4 server draft
+ *   4 server draft, data exports (rows and objects, REL-310)
  *   5 confirmation mail, while the address still exists
  *   6 identities, pending email codes; consent principals are unlinked
  *     (events stay under the random principal id, D12)
@@ -20,6 +20,7 @@
 import type { Env } from "../types";
 import { randomId, nowSeconds } from "../consumer/session";
 import { sendMail } from "../mail";
+import { purgeAccountExports } from "./export";
 
 export const TAILS = { backups_days: 30, logs_days: 7 } as const;
 export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "sign_in_identities", "sessions"] as const;
@@ -126,6 +127,10 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
         await db.prepare("DELETE FROM drafts WHERE account_id = ?").bind(accountId).run();
         await recordLedger(env, req.id, [{ kind: "draft", id: d.draft_id }], now);
       }
+      // REL-310 (#94): export rows and their objects go with the drafts.
+      const ex = await env.CONSUMER_DB!.prepare("SELECT id FROM data_exports WHERE account_id = ?").bind(accountId).all<{ id: string }>();
+      await purgeAccountExports(env, accountId);
+      await recordLedger(env, req.id, (ex.results ?? []).map((r) => ({ kind: "r2_object" as const, id: `export:${r.id}` })), now);
       await setStep((step = 4));
       faultAfter(4);
     }
