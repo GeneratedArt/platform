@@ -323,7 +323,7 @@ for (const name of BROWSERS) {
     });
   }
 
-  test(`${name}: order page: a grant reader sees the certificate but no title control; the email link's one-order session sees it read-only too (#219 @ 4eac5f7); before the first shipment there is no panel`, async (t) => {
+  test(`${name}: order page: a grant reader sees the certificate but no title control; the email link's one-order session reads exactly one certificate, read-only (#219 @ 8ce3c61); before the first shipment there is no panel`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await shipped();
     // a grant (#78 lookup) for a second member session
@@ -344,10 +344,17 @@ for (const name of BROWSERS) {
     await p.waitForSelector('[data-view="order"]');
     await p.waitForFunction(() => document.getElementById("ga-ord-receipt") && !document.getElementById("ga-ord-receipt").hidden);
     assert.ok(requests.some((r) => r.url?.endsWith(`/v1/orders/${s.orderId}/certificate`)), "asked");
-    // #219 @ 4eac5f7: the email link is the order's grant, so it reads the certificate; title writes stay owner-only
+    // #219 @ 8ce3c61: the email link is the order's grant, so it reads the certificate; title writes stay owner-only
     await p.waitForSelector("#ga-ord-cert:not([hidden])");
     assert.equal(await p.textContent("#ga-ord-cert-id"), s.cert.id);
+    const certReads = requests.filter((r) => r.kind === "api" && /\/certificate$/.test(new URL(r.url).pathname));
+    assert.equal(certReads.length, 1, "one certificate read");
+    assert.equal(new URL(certReads[0].url).pathname, `/v1/orders/${s.orderId}/certificate`, "for this order only");
+    assert.equal(await p.locator("#ga-ord-cert-id").count(), 1, "one certificate number shown");
     assert.equal(await p.isVisible("#ga-ord-cert-form"), false, "no title control for the link session");
+    assert.equal(await p.locator("#ga-ord-cert input:visible, #ga-ord-cert textarea:visible, #ga-ord-cert button:visible").count(), 0, "no title input, Save or Remove");
+    // the only non-GET is the link exchange that opens the one-order session; nothing touches the certificate
+    assert.deepEqual(requests.filter((r) => r.kind === "api" && r.method !== "GET").map((r) => `${r.method} ${new URL(r.url).pathname}`), ["POST /v1/orders/link/exchange"], "nothing written");
     assert.match(await p.textContent("#ga-ord-cert-ro"), /Only the person who placed the order can set or remove the title/);
     assert.equal(requests.filter((r) => r.method === "PATCH").length, 0);
     if (AXE) assert.deepEqual(await axe(p), [], "axe: status link reader");
