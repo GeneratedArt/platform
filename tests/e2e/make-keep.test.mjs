@@ -91,9 +91,13 @@ async function capture(page) {
   await page.waitForFunction((n) => document.querySelectorAll(".gk-cap").length === n + 1, n);
 }
 
+// Each case opens its own browser context (own storage, routes and IndexedDB), so cases run three
+// at a time per engine and the two engines side by side: the file stays inside the CI step's
+// per-file --test-timeout (120 s) with both engines.
+describe("make-keep", { concurrency: true }, () => {
 for (const engine of ["chromium", "webkit"]) {
   const skip = engineUnavailable(engine);
-  describe(`${engine} · 320 px`, { skip: skip ?? false }, () => {
+  describe(`${engine} · 320 px`, { skip: skip ?? false, concurrency: 3 }, () => {
     let browser, site;
     before(async () => {
       parseKeepRequest ??= await serverKeepParser();
@@ -415,3 +419,4 @@ for (const engine of ["chromium", "webkit"]) {
     });
   });
 }
+});
