@@ -245,7 +245,7 @@ export interface Env {
   GOOGLE_HEALTH_CLIENT_SECRET?: string;
   // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
   CONNECT_GOOGLE_HEALTH_MODE?: string;
-  // dev | staging | production (declared by REL-002 #23). Mail also treats
+  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------
   // SUPPLIER is "mock" (refused in production) or the D7 adapter name.

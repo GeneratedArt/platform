@@ -155,4 +155,26 @@ for (const name of BROWSERS) {
     await page.waitForSelector('[data-state="notfound"]:not([hidden])');
     await ctx.close();
   });
+  test(`${name}: delete deferred by a paid order (409 deferred_live_order): nothing deleted, the reason is announced as an alert, controls come back, a retry then deletes`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    let attempts = 0;
+    const { page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => {
+      if (m === "DELETE") return ++attempts === 1 ? { status: 409, json: { error: "deferred_live_order" } } : { status: 204 };
+      if (p.endsWith("/preview")) return { bytes: png };
+      if (p.startsWith("/v1/pieces?") || p === "/v1/pieces") return { json: { pieces: [], next_cursor: null } };
+      return { json: { piece: detail(1) } };
+    });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    await page.focus("#ga-piece-delete"); await page.keyboard.press("Enter");
+    await page.focus("#ga-delete-confirm"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /paid order we are still preparing to print/.test(document.getElementById("ga-alert")?.textContent ?? ""));
+    assert.match(await page.textContent("#ga-delete-status"), /Nothing was deleted/);
+    assert.equal(new URL(page.url()).pathname, "/pieces/view/", "the page stays on the piece");
+    assert.equal(await page.isDisabled("#ga-delete-confirm"), false, "the owner can try again");
+    assert.equal(await page.isDisabled("#ga-delete-cancel"), false);
+    await Promise.all([page.waitForURL("https://site.test/pieces/"), page.click("#ga-delete-confirm")]);
+    assert.equal(attempts, 2);
+    await ctx.close();
+  });
 }
