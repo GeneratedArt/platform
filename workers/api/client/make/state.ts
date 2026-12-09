@@ -112,8 +112,13 @@ export interface DraftSnapshotShape {
   capture_id?: string;
 }
 
-/** Which optional draft fields the draft store accepts (S06's validateDraft decides; probed at load). */
-export interface DraftFields { captureId: boolean; signalKind: boolean }
+/**
+ * Which optional draft fields the draft store accepts (S06's validateDraft decides; probed at
+ * load). `signalKind` is asked per value: the store takes only its closed list (#243), so a kind
+ * it would refuse is left out rather than failing the whole save.
+ */
+export interface DraftFields { captureId: boolean; signalKind: (kind: string) => boolean }
+const NO_FIELDS: DraftFields = { captureId: false, signalKind: () => false };
 
 export const DRAFT_PROVENANCE_KEYS = ["source_class", "duration_band", "coverage_band"] as const;
 
@@ -132,12 +137,13 @@ const sameRecipe = (a: number[], b: number[]) => a.length === b.length && a.ever
  */
 export function draftSnapshot(
   s: MakeState, recipe: number[], provenance: DraftSnapshotShape["provenance"] & Record<string, unknown>, engineVersion: string,
-  fields: DraftFields = { captureId: false, signalKind: false }, rebuildEngine?: string,
+  fields: DraftFields = NO_FIELDS, rebuildEngine?: string,
 ): DraftSnapshotShape | null {
   if (!s.path || !s.windowId || s.windowPath !== s.path || !s.style) return null;
   if (!recipe.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1)) return null;
   const cap = s.captures[s.useCap];
-  const keys: readonly string[] = fields.signalKind ? [...DRAFT_PROVENANCE_KEYS, "signal_kind"] : DRAFT_PROVENANCE_KEYS;
+  const kind = provenance.signal_kind;
+  const keys: readonly string[] = typeof kind === "string" && fields.signalKind(kind) ? [...DRAFT_PROVENANCE_KEYS, "signal_kind"] : DRAFT_PROVENANCE_KEYS;
   const snap: DraftSnapshotShape = {
     entry_path: toDraftPath(s.path),
     is_sample: s.path === "example",
