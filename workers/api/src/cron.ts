@@ -11,6 +11,7 @@ import { pruneOldMetrics } from "./lib/metrics";
 import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
+import { reapStuck as reapStuckMasters } from "./masters/service";
 import { alertEvalTick } from "./jobs/alertRules";
 import { pruneCounters } from "./db/ops";
 import { startBackup } from "./backup/run";
@@ -35,6 +36,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
+    master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
     alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)

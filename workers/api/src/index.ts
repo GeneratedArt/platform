@@ -150,6 +150,16 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { requireConsent } from "./consent/gate";
+import {
+  createPieceHandler,
+  listPiecesHandler,
+  getPieceHandler,
+  getPiecePreviewHandler,
+  deletePieceHandler,
+} from "./consumer/pieces/handlers";
+import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
+import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 import { cancelOrderHandler } from "./orders/cancel";
@@ -185,8 +195,11 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
-    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
+    // Idempotency-Key: POST /v1/pieces (REL-305 #46). Authorization only where
+    // the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/")
+      ? ["Content-Type", "Idempotency-Key", "Authorization"]
+      : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -255,6 +268,24 @@ v1.post("/consents", requireAllowedOrigin, requireConsumer, createConsentHandler
 v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
+
+// Kept pieces (REL-305 #46). Keep needs a member with both consents
+// (contract: docs/contracts/consumer-identity-consent.md section 2).
+v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
+v1.get("/pieces", requireConsumer, listPiecesHandler);
+v1.get("/pieces/:id", requireConsumer, getPieceHandler);
+v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
+v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
+// Print masters (REL-307 #53): own-data kept pieces of a member only.
+v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
+v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
+v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
+// Proofs (REL-308 #54): numbered per piece and variant, immutable once approved.
+v1.post("/pieces/:id/proofs", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createProofHandler);
+v1.get("/pieces/:id/proofs", requireConsumer, listProofsHandler);
+v1.get("/pieces/:id/proofs/:pid", requireConsumer, getProofHandler);
+v1.get("/pieces/:id/proofs/:pid/preview", requireConsumer, getProofPreviewHandler);
+v1.post("/pieces/:id/proofs/:pid/approve", requireAllowedOrigin, requireConsumer, requireMember, approveProofHandler);
 
 // Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
 v1.route("/connect", connectRoutes());

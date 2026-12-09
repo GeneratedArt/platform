@@ -165,6 +165,7 @@ binding = "AI"
 
 # --- Production env vars (non-secret). JWT_SECRET is set via:
 #       wrangler secret put JWT_SECRET --env production
+#     wrangler secret put SIGNAL_SALT --env production   (REL-303 #45, ≥ 32 chars, backed up by OPS)
 # --- Consumer data (REL-002 #23) --------------------------------------------
 # Kept commented until OPS creates the EU resources; a binding to an id that
 # does not exist would make `wrangler deploy --env production` fail.
