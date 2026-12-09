@@ -1,0 +1,18 @@
+{
+  "_comment": "Example only. Every path, header and body below is a GRADE B placeholder from the research and must be replaced from the first-party API reference before reference_read_on is set. The probe refuses to run while reference_read_on is empty.",
+  "api_version": "UNVERIFIED",
+  "reference_read_on": "",
+  "base_url": "https://api.sandbox.example-supplier.invalid",
+  "auth_header": "X-API-Key",
+  "sku": "SYN-GICLEE-30X40-EU",
+  "country": "DE",
+  "image_url": "https://staging.invalid/probe/gradient-3600x4800.png",
+  "lookup_ids_path": "orders",
+  "steps": {
+    "quote": { "method": "POST", "path": "/UNVERIFIED/quotes", "body": { "shippingMethod": "Standard", "destinationCountryCode": "{{country}}", "items": [{ "sku": "{{sku}}", "copies": 1 }] } },
+    "create": { "method": "POST", "path": "/UNVERIFIED/orders", "headers": { "Idempotency-Key": "{{idempotency_key}}" }, "body": { "merchantReference": "{{reference}}", "recipient": { "name": "Test Recipient", "address": { "line1": "1 Example Street", "postalOrZipCode": "10115", "countryCode": "{{country}}", "townOrCity": "Example City" } }, "items": [{ "sku": "{{sku}}", "copies": 1, "assets": [{ "printArea": "default", "url": "{{image_url}}" }] }] } },
+    "lookup": { "method": "GET", "path": "/UNVERIFIED/orders?merchantReference={{reference}}" },
+    "get": { "method": "GET", "path": "/UNVERIFIED/orders/{{order_id}}" },
+    "cancel": { "method": "POST", "path": "/UNVERIFIED/orders/{{order_id}}/actions/cancel" }
+  }
+}

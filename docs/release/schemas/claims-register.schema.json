@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "claims-register.schema.json",
+  "title": "Release claims register (REL-004a #25)",
+  "type": "object",
+  "required": ["version", "owner", "updated_on", "claims"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "owner": { "type": "string" },
+    "updated_on": { "type": "string", "format": "date" },
+    "note": { "type": "string" },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "statement", "used_by", "prior_grade", "new_grade", "source_url", "quote_or_field", "read_on", "reader", "fallback", "blocks", "settled_by"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(SUP|PAY|PRV|CF|LEG)-[0-9]+$" },
+          "category": { "enum": ["supplier", "payment", "provider", "platform", "legal", "terms"] },
+          "statement": { "type": "string", "minLength": 10 },
+          "used_by": { "type": "array", "items": { "type": "integer" }, "minItems": 1 },
+          "prior_grade": { "enum": ["A", "B", "C"] },
+          "new_grade": { "enum": ["A", "B", "C"] },
+          "source_url": { "type": ["string", "null"] },
+          "quote_or_field": { "type": ["string", "null"] },
+          "read_on": { "type": ["string", "null"] },
+          "reader": { "type": ["string", "null"] },
+          "fallback": { "type": ["string", "null"] },
+          "blocks": { "type": "array", "items": { "type": "integer" } },
+          "settled_by": { "type": "array", "items": { "type": "integer" } },
+          "hosts_to_allow": { "type": "array", "items": { "type": "string" } },
+          "counsel_disposition": { "enum": [null, "confirmed", "corrected", "not_applicable"] },
+          "see": { "type": "string" },
+          "note": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "new_grade": { "const": "A" } } },
+            "then": { "properties": { "source_url": { "type": "string" }, "quote_or_field": { "type": "string" }, "read_on": { "type": "string" }, "reader": { "type": "string" } } },
+            "else": { "properties": { "fallback": { "type": "string", "minLength": 10 }, "blocks": { "minItems": 1 } } }
+          }
+        ]
+      }
+    }
+  }
+}

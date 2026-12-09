@@ -1,0 +1,1323 @@
+{
+  "$schema": "./schemas/claims-register.schema.json",
+  "version": 1,
+  "owner": "REL-004a (#25)",
+  "updated_on": "2026-12-09",
+  "note": "Consolidated register of grade B and C claims that issues rely on. Provider rows point at the REL-201 provider matrix and are re-graded there; this register keeps the id, fallback and blocking issue. A claim moves to grade A only with source_url, quote_or_field, read_on and reader filled.",
+  "claims": [
+    {
+      "id": "SUP-1",
+      "category": "supplier",
+      "statement": "One Prodigi API version offers a sandbox, a quote call, per-order callbacks or polling, and either working idempotency or lookup by merchant reference.",
+      "used_by": [
+        25,
+        55,
+        62
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "D7 rule: the runner-up (Gelato, SUP-10) is assessed; if neither qualifies the owner chooses another supplier or a manual submission step in REL-004b (#26).",
+      "blocks": [
+        55,
+        62
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com",
+        "api.sandbox.prodigi.com"
+      ],
+      "note": "The research review refuted that one version has all four: idempotency header cited for v5 only, callbacks for v4 only."
+    },
+    {
+      "id": "SUP-2",
+      "category": "supplier",
+      "statement": "The idempotency mechanism in the chosen version (v4 `idempotencyKey` body field with an AlreadyExists outcome, or `merchantReference` only) and what a repeated create returns.",
+      "used_by": [
+        62
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "REL-502b always looks the order up by our reference before any create and keeps write-ahead job states, so a missing idempotency key cannot double-create while lookup-by-reference works.",
+      "blocks": [
+        62
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com",
+        "api.sandbox.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-3",
+      "category": "supplier",
+      "statement": "Supplier callbacks are signed, carry an event id and may repeat.",
+      "used_by": [
+        62,
+        63
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Callbacks are treated as unauthenticated pokes behind an unguessable per-job callback token; every callback is followed by a re-fetch of the order; REL-503 polls when no callback arrives.",
+      "blocks": [
+        62,
+        63
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-4",
+      "category": "supplier",
+      "statement": "Exact supplier SKU for an unframed giclée 30 × 40 cm and its 12 × 16 in form for US and AU orders.",
+      "used_by": [
+        36,
+        53,
+        55
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Catalogue seeds use synthetic SKUs (`SYN-GICLEE-30X40-*`); no production `variant_regions` row is written until a sandbox product lookup confirms the code.",
+      "blocks": [
+        36,
+        53
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com",
+        "api.sandbox.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-5",
+      "category": "supplier",
+      "statement": "File rules for the D6 product: formats, automatic bleed, sizing mode, colour profile, size limit, artwork pulled by URL and when it is re-downloaded.",
+      "used_by": [
+        53,
+        62,
+        83
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "REL-307 default master: 3600 × 4800 px, 8-bit, sRGB embedded, no baked bleed, 5 mm safe area; per-job asset token lives until delivery plus the reprint window; the physical sample (REL-411) confirms trim and colour.",
+      "blocks": [
+        53,
+        83
+      ],
+      "settled_by": [
+        25,
+        83
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-6",
+      "category": "supplier",
+      "statement": "The supplier sandbox advances orders through production and shipment and fires shipment callbacks.",
+      "used_by": [
+        62,
+        63,
+        69
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "CI scripts the full order timeline on the mock supplier; the staging sandbox suite asserts only create, lookup, read and cancel and records shipment as a manual step.",
+      "blocks": [
+        69
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "api.sandbox.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-7",
+      "category": "supplier",
+      "statement": "Supplier quote fields: one quote per shipping method, tax and validity fields, which methods are tracked, production and delivery times per country (72 h production reported).",
+      "used_by": [
+        55,
+        57
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "REL-402 prices shipping from server table rates; the supplier quote is optional and recorded with `supplier_quote_status='unavailable'` when it cannot be read; untracked methods are filtered out.",
+      "blocks": [
+        55,
+        57
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com",
+        "api.sandbox.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-8",
+      "category": "supplier",
+      "statement": "Cancel behaviour once an order is submitted or in production, reprint window (14 days in terms vs 30 in help centre), artwork deleted 45 days after dispatch.",
+      "used_by": [
+        66,
+        56,
+        27,
+        77
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Assume the shorter 14-day reprint window and no cancel after submission: cancellation is clean only inside the D16 hold; customer-facing windows are set by counsel in REL-408/REL-004c.",
+      "blocks": [
+        66,
+        56
+      ],
+      "settled_by": [
+        25,
+        27
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com",
+        "support.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-9",
+      "category": "supplier",
+      "statement": "Supplier API rate limits.",
+      "used_by": [
+        55,
+        62
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Adapter keeps one retry on 5xx/network only and treats 429 as `rate_limited` without retry; the daily availability job is the only batch caller.",
+      "blocks": [
+        55,
+        62
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com"
+      ]
+    },
+    {
+      "id": "SUP-10",
+      "category": "supplier",
+      "statement": "Gelato (runner-up): any sandbox beyond draft orders, whether `orderReferenceId` deduplicates, delivered status and cancel endpoint, correct status list.",
+      "used_by": [
+        25,
+        26
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "If Gelato also fails the D7 rule the owner decides between another supplier and a manual release step.",
+      "blocks": [
+        26
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "dashboard.gelato.com",
+        "support.gelato.com",
+        "www.gelato.com"
+      ]
+    },
+    {
+      "id": "PAY-1",
+      "category": "payment",
+      "statement": "Webhook retry windows: up to three days in live mode, three attempts in a sandbox.",
+      "used_by": [
+        60,
+        64
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Delivery is not relied upon: the 5-minute sweeper (REL-407a) re-fetches every open checkout attempt past its expiry and claims paid sessions.",
+      "blocks": [
+        60,
+        64
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-2",
+      "category": "payment",
+      "statement": "Idempotency keys are retained for at least 24 hours.",
+      "used_by": [
+        59
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Our `checkout_attempts` row keyed `checkout:{order}:{attempt}` is the primary dedupe; the provider key is a second layer only.",
+      "blocks": [
+        59
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-3",
+      "category": "payment",
+      "statement": "A hosted session locked to one country with one shipping option cannot be changed by the customer.",
+      "used_by": [
+        59,
+        60
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "The paid claim compares the re-fetched session's shipping country, currency and amount_total with the quote; any mismatch ends in `paid_unfulfillable` and a refund.",
+      "blocks": [
+        59,
+        60
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-4",
+      "category": "payment",
+      "statement": "The `{CHECKOUT_SESSION_ID}` placeholder works in `success_url` on the hosted page.",
+      "used_by": [
+        59
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "`success_url` carries our order id only; the return page reads server state by order id and never trusts query parameters.",
+      "blocks": [
+        59
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-5",
+      "category": "payment",
+      "statement": "Adaptive Pricing can be turned off per session with `adaptive_pricing.enabled = false`.",
+      "used_by": [
+        59,
+        60
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Currency and amount equality is checked at the paid claim; a converted payment is refunded as `paid_unfulfillable`.",
+      "blocks": [
+        59,
+        60
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ],
+      "note": "Field existence is grade A (SDK source and OpenAPI spec); behaviour is grade B."
+    },
+    {
+      "id": "PAY-6",
+      "category": "payment",
+      "statement": "With tax-inclusive prices, tax is calculated only where a registration is active; exports and EU consignments up to 150 EUR; duties never calculated.",
+      "used_by": [
+        56,
+        57,
+        27
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Launch prices are tax-inclusive table amounts; automatic tax stays off until registrations are confirmed in REL-408; duties are described as the buyer's responsibility pending counsel.",
+      "blocks": [
+        56
+      ],
+      "settled_by": [
+        25,
+        56,
+        27
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-7",
+      "category": "payment",
+      "statement": "Cards and wallets can be enforced as the only methods now that `payment_method_types` is gone from the SDK types; wallets work on the hosted page without domain registration, including in a sandbox.",
+      "used_by": [
+        59
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Restrict methods in the account's payment-method configuration; the paid claim rejects any other payment method type and refunds.",
+      "blocks": [
+        59
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ],
+      "note": "Removal from SDK types is grade A; wallet behaviour sources conflict."
+    },
+    {
+      "id": "PAY-8",
+      "category": "payment",
+      "statement": "The hosted payment page may be driven by browser automation in a sandbox.",
+      "used_by": [
+        69
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Gate G3a payment step is a recorded manual run per release, with automation up to the redirect and from the (signed fixture) webhook onward.",
+      "blocks": [
+        69
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-9",
+      "category": "payment",
+      "statement": "One sandbox can be opened per environment (CI and staging).",
+      "used_by": [
+        26
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "One shared sandbox with an `env` metadata tag and one webhook endpoint per environment; staging ignores events tagged for CI.",
+      "blocks": [
+        26
+      ],
+      "settled_by": [
+        25,
+        26
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-10",
+      "category": "payment",
+      "statement": "Refund pending and failed semantics, dispute response window (7–21 days reported) and which evidence fields to store per order.",
+      "used_by": [
+        61
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Refund rows expose pending and failed states to customer and operator; a dispute blocks refunds and unsubmitted jobs (REL-410 design) whatever the window.",
+      "blocks": [
+        61
+      ],
+      "settled_by": [
+        25
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com"
+      ],
+      "note": "Evidence field names are grade A (OpenAPI spec)."
+    },
+    {
+      "id": "PAY-11",
+      "category": "payment",
+      "statement": "Merchant-of-record options still exclude physical goods, so the owner is the seller and owns tax.",
+      "used_by": [
+        26
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Owner is the seller (D8 default) and tax registrations go through REL-408.",
+      "blocks": [
+        26
+      ],
+      "settled_by": [
+        25,
+        26
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com",
+        "www.paddle.com",
+        "docs.lemonsqueezy.com"
+      ]
+    },
+    {
+      "id": "PAY-12",
+      "category": "payment",
+      "statement": "The payment account's country can be changed later; the activation category review for prints made from personal data.",
+      "used_by": [
+        26
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Choose legal entity and account country before opening the sandbox; treat country as fixed.",
+      "blocks": [
+        26
+      ],
+      "settled_by": [
+        26
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com",
+        "support.stripe.com"
+      ]
+    },
+    {
+      "id": "PAY-13",
+      "category": "payment",
+      "statement": "Accessibility conformance stated for the hosted payment page.",
+      "used_by": [
+        38,
+        69
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "G4 tests our pages; the hosted page is recorded as a third-party step with a manual keyboard pass in the G4 run.",
+      "blocks": [
+        38,
+        69
+      ],
+      "settled_by": [
+        25,
+        38
+      ],
+      "hosts_to_allow": [
+        "docs.stripe.com",
+        "stripe.com"
+      ]
+    },
+    {
+      "id": "PRV-1",
+      "category": "provider",
+      "statement": "Which Google Health API scopes are Restricted (all or most).",
+      "used_by": [
+        31,
+        71
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "See provider matrix; if all three are Restricted, connect ships invite-only until REL-213.",
+      "blocks": [
+        87
+      ],
+      "settled_by": [
+        31
+      ],
+      "hosts_to_allow": [
+        "developers.google.com",
+        "support.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-2",
+      "category": "provider",
+      "statement": "Testing-status cap of 100 manually listed accounts, whether removal frees a slot, what a non-listed account sees.",
+      "used_by": [
+        31,
+        72,
+        74
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Invite-only notice (B2) for every non-listed account; staff test list kept under the cap with a running count.",
+      "blocks": [
+        31,
+        72,
+        74
+      ],
+      "settled_by": [
+        31
+      ],
+      "hosts_to_allow": [
+        "developers.google.com",
+        "support.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-3",
+      "category": "provider",
+      "statement": "Security assessment tiers, fee (500–4,500 USD), lead time and whether it applies when raw data stays in the browser.",
+      "used_by": [
+        31,
+        87
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Release with import plus invite-only connect (owner choice in REL-004b) if the assessment is not done.",
+      "blocks": [
+        87
+      ],
+      "settled_by": [
+        31
+      ],
+      "hosts_to_allow": [
+        "developers.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-4",
+      "category": "provider",
+      "statement": "The literal Google token revoke endpoint.",
+      "used_by": [
+        70,
+        73
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Revoke via the endpoint listed in the OAuth discovery document at implementation time; disconnect still deletes local state if revoke fails and says so.",
+      "blocks": [
+        73
+      ],
+      "settled_by": [
+        70,
+        73
+      ],
+      "hosts_to_allow": [
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "developers.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-5",
+      "category": "provider",
+      "statement": "Per-user and per-project rate limits (300 requests a minute per user reported).",
+      "used_by": [
+        71,
+        28
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "The browser reads one window through aggregated calls with backoff on 429.",
+      "blocks": [
+        71,
+        28
+      ],
+      "settled_by": [
+        25,
+        28
+      ],
+      "hosts_to_allow": [
+        "developers.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-6",
+      "category": "provider",
+      "statement": "PKCE support for the Health API flow (S256 listed by the authorization server).",
+      "used_by": [
+        70
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Always send S256 PKCE; the authorization server metadata lists it (grade A for the listing).",
+      "blocks": [
+        70
+      ],
+      "settled_by": [
+        70
+      ],
+      "hosts_to_allow": [
+        "accounts.google.com",
+        "developers.google.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-7",
+      "category": "provider",
+      "statement": "The legacy Fitbit Web API was switched off on 2 Nov 2026 with HTTP 410 (pages give 30 Sep, 30 Oct, 2 Nov).",
+      "used_by": [
+        28
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "No code targets the legacy API; the matrix marks it unavailable.",
+      "blocks": [
+        28
+      ],
+      "settled_by": [
+        28
+      ],
+      "hosts_to_allow": [
+        "developers.google.com",
+        "dev.fitbit.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "PRV-8",
+      "category": "provider",
+      "statement": "Apple's own description of the Health export (structure, names, size).",
+      "used_by": [
+        30,
+        75
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "REL-209a reads the owner's own export (structure only) before any parser is written; import-only path stays generic CSV until then.",
+      "blocks": [
+        75
+      ],
+      "settled_by": [
+        30
+      ],
+      "hosts_to_allow": [
+        "support.apple.com",
+        "developer.apple.com"
+      ],
+      "see": "docs/release/provider-matrix.json (REL-201 #28, session 04)"
+    },
+    {
+      "id": "CF-1",
+      "category": "platform",
+      "statement": "Cloudflare Email Sending status (beta?), new-account daily quota, need for Workers Paid and Cloudflare DNS, and the DMARC `p=reject` record added at onboarding.",
+      "used_by": [
+        33
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "The mail adapter (REL-110) ships with the fallback provider path; DNS changes are staged after the sender audit.",
+      "blocks": [
+        33
+      ],
+      "settled_by": [
+        25,
+        33
+      ],
+      "hosts_to_allow": [
+        "developers.cloudflare.com"
+      ]
+    },
+    {
+      "id": "CF-2",
+      "category": "platform",
+      "statement": "Browser Run limits not in the docs (maximum canvas, page memory).",
+      "used_by": [
+        29,
+        53
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Left to the REL-005 spike; fallback is Containers with a pinned browser image (D10).",
+      "blocks": [
+        29
+      ],
+      "settled_by": [
+        29
+      ],
+      "hosts_to_allow": [
+        "developers.cloudflare.com"
+      ]
+    },
+    {
+      "id": "CF-3",
+      "category": "platform",
+      "statement": "Workers Logs pricing after 2026-12-01 and whether the account is on Workers Paid.",
+      "used_by": [
+        22,
+        41
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Keep logging to the 7-day tail with the field allow-list; no Logpush until the price and plan are read.",
+      "blocks": [
+        22,
+        41
+      ],
+      "settled_by": [
+        22
+      ],
+      "hosts_to_allow": [
+        "developers.cloudflare.com",
+        "api.cloudflare.com"
+      ]
+    },
+    {
+      "id": "CF-4",
+      "category": "platform",
+      "statement": "The wrangler version needed for Workflows, Browser Run and D1/R2 jurisdiction settings.",
+      "used_by": [
+        23,
+        29,
+        63
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Repository pins wrangler ^4.172.1 (grade A, workers/api/package.json); the CI dry-run with the staging config proves the bindings parse.",
+      "blocks": [
+        23,
+        29,
+        63
+      ],
+      "settled_by": [
+        23
+      ],
+      "hosts_to_allow": [
+        "developers.cloudflare.com"
+      ]
+    },
+    {
+      "id": "LEG-1",
+      "category": "legal",
+      "statement": "Heart-rate and sleep series, the unitless recipe and the finished artwork are data concerning health requiring explicit consent; the three-purpose consent meets that.",
+      "used_by": [
+        27,
+        44
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Assume covered (regulatory stance default) and collect explicit, unbundled consent.",
+      "blocks": [
+        27,
+        44
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "eur-lex.europa.eu",
+        "www.edpb.europa.eu",
+        "ico.org.uk"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-2",
+      "category": "legal",
+      "statement": "Washington's My Health My Data Act applies (separate consumer health data policy linked from the homepage, separate consents, deletion from backups).",
+      "used_by": [
+        27,
+        37
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Build the separate policy page (REL-202) regardless.",
+      "blocks": [
+        27,
+        37
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "app.leg.wa.gov",
+        "www.atg.wa.gov"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-3",
+      "category": "legal",
+      "statement": "FTC Health Breach Notification Rule applies; breach runbook timings (60 days; 72 hours under GDPR).",
+      "used_by": [
+        27
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Breach runbook written to the shorter 72-hour clock.",
+      "blocks": [
+        27
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "www.ftc.gov"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-4",
+      "category": "legal",
+      "statement": "A server-side HMAC over the recipe is acceptable as an internal number (pseudonymisation, not anonymisation).",
+      "used_by": [
+        27,
+        45
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Treat the number as personal data: never in URLs, filenames, supplier references, mail or analytics.",
+      "blocks": [
+        27,
+        45
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "www.edpb.europa.eu",
+        "ico.org.uk"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-5",
+      "category": "legal",
+      "statement": "An 18+ self-declaration is sufficient and its required wording.",
+      "used_by": [
+        27,
+        44
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Ship the default wording marked draft; G2 blocks release until counsel approves.",
+      "blocks": [
+        27,
+        44
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "eur-lex.europa.eu",
+        "www.ftc.gov"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-6",
+      "category": "legal",
+      "statement": "Retention periods for order and tax records and consent events; disclosure of 30-day backups and 7-day logs.",
+      "used_by": [
+        27,
+        77
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "D12 defaults with statutory periods marked to be set by counsel.",
+      "blocks": [
+        77
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "eur-lex.europa.eu"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-7",
+      "category": "legal",
+      "statement": "DPIA requirement, processor agreements and representatives; payment provider partly an independent controller.",
+      "used_by": [
+        27
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Prepare DPIA and processor list drafts; release waits on G2.",
+      "blocks": [
+        27
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "www.cloudflare.com",
+        "stripe.com",
+        "www.prodigi.com"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-8",
+      "category": "legal",
+      "statement": "Made-to-order prints can be sold without a change-of-mind return; damage and refund terms per launch country.",
+      "used_by": [
+        27,
+        56,
+        85
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Draft terms offer damage and defect remedies only and are marked not approved; G2 blocks release.",
+      "blocks": [
+        56
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "eur-lex.europa.eu"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-9",
+      "category": "legal",
+      "statement": "Nevada, Connecticut and California rules add obligations beyond the Washington and GDPR baseline.",
+      "used_by": [
+        27
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Apply the strictest baseline (MHMDA + GDPR).",
+      "blocks": [
+        27
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "www.leg.state.nv.us",
+        "portal.ct.gov",
+        "oag.ca.gov"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-10",
+      "category": "legal",
+      "statement": "Server-side conversion events without identifier or cookie need no consent.",
+      "used_by": [
+        27,
+        41
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Keep the 14-event allow-list with no identifiers; switch off if counsel requires consent.",
+      "blocks": [
+        27,
+        41
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "www.edpb.europa.eu"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-11",
+      "category": "terms",
+      "statement": "Google Health API terms and Limited Use permit a paid print for the same user, sending the image to a printer, staff viewing artwork, keeping pieces after revocation, and handing a restricted-scope token to page script (D3).",
+      "used_by": [
+        31,
+        27,
+        71
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Slice B stays invite-only; if not permitted the release ships import-only (D1 fallback).",
+      "blocks": [
+        71,
+        87
+      ],
+      "settled_by": [
+        31,
+        27
+      ],
+      "hosts_to_allow": [
+        "developers.google.com"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-12",
+      "category": "terms",
+      "statement": "Previously imported or derived data must be deleted when a user revokes provider access, or the user may choose to keep it.",
+      "used_by": [
+        73,
+        27
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "REL-207 offers keep-or-delete with a per-provider override that forces deletion.",
+      "blocks": [
+        73,
+        27
+      ],
+      "settled_by": [
+        31,
+        27
+      ],
+      "hosts_to_allow": [
+        "developers.google.com"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-13",
+      "category": "terms",
+      "statement": "How Apple's Health app may be named in the import path.",
+      "used_by": [
+        27,
+        37
+      ],
+      "prior_grade": "C",
+      "new_grade": "C",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Word it as 'an export from the Health app' with no badge.",
+      "blocks": [
+        27,
+        37
+      ],
+      "settled_by": [
+        27
+      ],
+      "hosts_to_allow": [
+        "developer.apple.com"
+      ],
+      "counsel_disposition": null
+    },
+    {
+      "id": "LEG-14",
+      "category": "terms",
+      "statement": "The supplier's data processing agreement makes it a processor, deletes artwork 45 days after dispatch and requires only name, address and file.",
+      "used_by": [
+        27,
+        62
+      ],
+      "prior_grade": "B",
+      "new_grade": "B",
+      "source_url": null,
+      "quote_or_field": null,
+      "read_on": null,
+      "reader": null,
+      "fallback": "Send only file, spec, name, address and reference (REL-502b); no email or phone until counsel decides.",
+      "blocks": [
+        27,
+        62
+      ],
+      "settled_by": [
+        25,
+        27
+      ],
+      "hosts_to_allow": [
+        "www.prodigi.com"
+      ],
+      "counsel_disposition": null
+    }
+  ]
+}
