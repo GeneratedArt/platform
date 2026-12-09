@@ -703,7 +703,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   if (why) announce(why, "alert");
   // A step change is a history entry and a draft save (REL-102 #42), except when it came from
   // Back/Forward or a restore. A failed save never blocks the flow.
-  if (!opts.history && !restoring && draft) void saveStep(draft, step);
+  if (!opts.history && !restoring && draft) queueSave(draft, step);
 }
 
 // ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
@@ -713,6 +713,13 @@ let restoring = false;
  * S06's first save replaces the current history entry. Moving past step 1 for the first time,
  * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
  */
+/**
+ * Saves run one after another, in the order the steps changed. Run side by side, a later step's
+ * save could finish first, and the earlier one would then push its own URL last: the address
+ * would say #step-2 while step 3 is shown, and a reload or the sign-in return would go back.
+ */
+let saveChain: Promise<void> = Promise.resolve();
+function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
 async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
