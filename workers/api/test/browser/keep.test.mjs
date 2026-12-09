@@ -24,7 +24,7 @@ const site = resolve(api, "..", "..");
 const API = "https://api.generatedart.com";
 const pw = await loadPlaywright();
 const worker = await loadWorker();
-const entry = `import { mountKeep } from "./client/make/keep.ts"; import { saveDraft } from "./client/consumer/draft-store.ts"; window.__mountKeep = mountKeep; window.__saveDraft = saveDraft;`;
+const entry = `import { mountKeep } from "./client/make/keep.ts"; import { saveDraft } from "./client/consumer/draft-store.ts"; import { renderKeepCapture } from "./client/make/keep-capture.ts"; import { render } from "./client/engine/v1/index.ts"; window.__mountKeep = mountKeep; window.__saveDraft = saveDraft; window.__renderKeepCapture = renderKeepCapture; window.__renderV1 = render;`;
 const bundle = (await build({ stdin: { contents: entry, resolveDir: api, loader: "ts" }, bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
 const css = ["assets/css/ga-ui.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make · Keep</title><style>${css}</style>
@@ -174,6 +174,40 @@ for (const name of BROWSERS) {
     assert.equal(new Set(keys).size, 1, "the key outlives the reload");
     assert.equal(s.pieces().length, 1);
     assert.equal(await page.evaluate(() => window.__kept), s.pieces()[0].id);
+    await ctx.close();
+  });
+
+  test(`${name}: the kept capture is engine v1 and versioned: the same (recipe, style, time) redraws the same PNG; the server keeps it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member();
+    const { page, ctx, sent } = await open(l.browser, s);
+    const r = await page.evaluate((RECIPE) => {
+      const a = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 33000.4 });
+      const b = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 33000 });
+      const later = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 34000 });
+      const cv = document.createElement("canvas"); cv.width = 600; cv.height = 800;
+      window.__renderV1(cv.getContext("2d"), { recipe: { v: 1, points: RECIPE }, style: "flow", captureT: 33000 }, { width: 600, height: 800 });
+      return { a, same: a.src === b.src, direct: a.src === cv.toDataURL("image/png"), later: later.src !== a.src, none: window.__renderKeepCapture({ recipe: RECIPE, style: "make-preview", tMs: 0 }), short: window.__renderKeepCapture({ recipe: [0.5], style: "flow", tMs: 0 }) };
+    }, RECIPE);
+    assert.equal(r.a.engine_version, "1.0.0");
+    assert.equal(r.a.t_ms, 33000);
+    assert.ok(r.same, "a redraw from the same inputs is byte-identical (restore after a reload)");
+    assert.ok(r.direct, "it is the engine's own render at 600×800");
+    assert.ok(r.later, "control: another capture time draws another image");
+    assert.equal(r.none, null); assert.equal(r.short, null);
+    // Keep it: the server accepts the engine and the preview
+    await page.evaluate(async ({ RECIPE, a }) => {
+      const input = { capture: { capture_id: "cap-v1", source_class: "file_import", is_example: false, style: a.style, engine_version: a.engine_version, t_ms: a.t_ms, src: a.src }, recipe: RECIPE, provenance: { signal_kind: "value", duration_band: "7–8 h", coverage_band: "most" } };
+      const view = window.__mountKeep(document.getElementById("keep-box"), input, { ensureConsent: async () => true, onKept: (id) => { window.__kept = id; } });
+      document.getElementById("keep-btn").onclick = () => view.start();
+    }, { RECIPE, a: r.a });
+    await pressKeep(page);
+    await state(page, "kept");
+    const body = JSON.parse(sent.find((x) => x.method === "POST" && x.path === "/v1/pieces").body);
+    assert.equal(body.engine_version, "1.0.0");
+    assert.equal(body.provenance.signal_kind, "other", "an imported column of another kind is sent as other");
+    assert.deepEqual([body.preview.width, body.preview.height], [600, 800]);
+    assert.equal(s.pieces().length, 1);
     await ctx.close();
   });
 
