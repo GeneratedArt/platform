@@ -89,3 +89,60 @@ jobs:
             fi
             echo "ok: $f ($(wc -c < "$f") bytes)"
           done
+
+  # REL-003 (#24): boot the Worker locally with mocks and drive the real HTTP
+  # surface. No Cloudflare credential: everything is Miniflare-local and the
+  # .dev.vars file is generated with a random secret and mocks on.
+  smoke:
+    name: migrations · wrangler dev smoke (mocks)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Migration gate (frozen 0001-0021, down twins)
+        run: node ../../scripts/check_migrations.mjs
+
+      - name: Consumer migrations up -> down -> up (local D1)
+        run: bash scripts/consumer_updown_local.sh
+
+      # Owned by Session 06 (REL-101 #32); run when present.
+      - name: Consumer constraint checks (REL-101)
+        run: |
+          if [ -f scripts/consumer_migrations_check.sh ]; then bash scripts/consumer_migrations_check.sh; else echo "not present yet"; fi
+
+      - name: Generate CI .dev.vars (random secret, mocks on)
+        run: bash ../../scripts/ci_dev_vars.sh .dev.vars
+
+      - name: Apply migrations to local D1
+        run: |
+          npx wrangler d1 migrations apply DB --local
+          npx wrangler d1 migrations apply CONSUMER_DB --local
+
+      - name: Boot wrangler dev
+        run: |
+          nohup npx wrangler dev --port 8787 --ip 127.0.0.1 > "$RUNNER_TEMP/wrangler-dev.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8787/health > "$RUNNER_TEMP/health.json" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/health.json"
+          node -e 'const h=require(process.argv[1]); if(!h.ok||h.env!=="dev"||!h.consumer.db||!h.consumer.bucket){console.error("unexpected /health", h);process.exit(1)}' "$RUNNER_TEMP/health.json"
+
+      - name: Smoke (npm run smoke)
+        run: npm run smoke
+
+      - name: wrangler dev log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"
