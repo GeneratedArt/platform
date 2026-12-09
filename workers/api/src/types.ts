@@ -122,6 +122,25 @@ export interface Env {
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
+  // "dev" | "staging" | "production" (REL-002 #23). Supplier mock refusals
+  // and mail also treat SENTRY_ENVIRONMENT = "production" as production.
+  ENVIRONMENT?: string;
+  // --- Supplier (REL-502a #55) ---------------------------------------------
+  // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
+  // SUPPLIER_API_KEY is a secret (`wrangler secret put SUPPLIER_API_KEY
+  // --env <env>`). Any missing value makes getSupplierClient throw
+  // supplier_unconfigured; nothing falls back.
+  SUPPLIER?: string;
+  SUPPLIER_API_BASE?: string;
+  SUPPLIER_API_VERSION?: string;
+  SUPPLIER_API_KEY?: string;
+  // --- Quotes and checkout (REL-402 #57) ------------------------------------
+  // CHECKOUT_ENABLED must be exactly "1" to issue quotes (else 503
+  // checkout_closed). TERMS_VERSION is the published terms version a quote
+  // records; unset keeps checkout closed. QUOTE_TTL_MIN: 5..120, default 30.
+  CHECKOUT_ENABLED?: string;
+  TERMS_VERSION?: string;
+  QUOTE_TTL_MIN?: string;
   // --- Transactional mail (REL-110 #33) ------------------------------------
   // Cloudflare Email Sending binding (beta; shape grade B, see
   // src/mail/transports/cloudflare.ts).
@@ -149,10 +168,8 @@ export interface Env {
   TURNSTILE_MOCK?: string;
   // "0" turns POST /v1/session/guest off (503 guest_unavailable).
   CONSUMER_GUEST_ENABLED?: string;
-  // dev | staging | production (declared by REL-002 #23). Mail also treats
-  // SENTRY_ENVIRONMENT=production as production.
-  ENVIRONMENT?: string;
 }
+
 
 export interface ProjectMintState {
   contract_address: string | null;
