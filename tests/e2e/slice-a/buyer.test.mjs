@@ -180,6 +180,16 @@ for (const [i, p] of PROJECTS.entries()) {
         // by keep-step.ts). Without the mount this fails; it never falls back.
         const flow = await import("../lib/make-flow.mjs").catch(() => null);
         assert.ok(flow?.importOwn, "S03's /make/ mount is not on this tree (tests/e2e/lib/make-flow.mjs, #201); SLICE_A_KEEP=api runs the recorded API stand-in");
+        // Consent through the page: the account starts with the Keep purposes withdrawn
+        // (the seed gives them for the API cases), so the Keep prompt must ask.
+        const auth = { origin: ALLOWED_ORIGIN, cookie: acct.cookie };
+        const listed = await (await fetch(`${API}/v1/consents`, { headers: auth })).json();
+        for (const c of listed.consents ?? []) {
+          if (c.state === "given" && ["make_artwork", "keep_recipe"].includes(c.purpose)) {
+            const w = await fetch(`${API}/v1/consents/${encodeURIComponent(c.id)}/withdraw`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: "{}" });
+            assert.equal(w.status, 200, `withdraw ${c.purpose} before the run: ${w.status} ${await w.text()}`);
+          }
+        }
         await page.goto(`${origin}/make/`);
         await flow.importOwn(page, FIXTURE);
         await page.locator('[data-next="3"]:visible').click();
@@ -187,9 +197,18 @@ for (const [i, p] of PROJECTS.entries()) {
         await page.locator("[data-capture]").click();
         const keepBtn = page.locator("[data-keep-own]");
         await keepBtn.waitFor({ state: "attached", timeout: 10000 }).catch(() => assert.fail("no Keep control on /make/ ([data-keep-own], #52 via #201 + #232)"));
-        await page.locator("[data-keep-own]:not([disabled])").waitFor({ timeout: 20000 });
+        const keepText = () => page.evaluate(() => (document.querySelector("[data-keep-step]")?.textContent ?? "(no keep step)").replace(/\s+/g, " ").trim().slice(0, 300));
         assert.ok(await keepBtn.isVisible(), "Keep is visible");
         if (p.hasTouch) await keepBtn.scrollIntoViewIfNeeded();
+        // The prompt shows the server's texts unticked; tick them and the age statement.
+        const purposes = page.locator("[data-keep-consent-purpose]");
+        await purposes.first().waitFor({ timeout: 15000 }).catch(async () => assert.fail(`no consent prompt at Keep (keep_recipe withdrawn): ${await keepText()}`));
+        const shown = await purposes.evaluateAll((els) => els.map((e) => `${e.getAttribute("data-keep-consent-purpose")}:${e.checked ? "ticked" : "unticked"}`));
+        assert.ok(shown.some((x) => x.startsWith("keep_recipe:")), `keep_recipe offered (${shown})`);
+        assert.ok(shown.every((x) => x.endsWith(":unticked")), `boxes start unticked (${shown})`);
+        for (const cb of await purposes.all()) await cb.check();
+        await page.locator("[data-keep-consent-age]").check();
+        await page.locator("[data-keep-own]:not([disabled])").waitFor({ timeout: 20000 }).catch(async () => assert.fail(`Keep stays disabled: ${await keepText()}`));
         const answered = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/v1/pieces", { timeout: 30000 });
         await keepBtn.click();
         const kr = await answered;
@@ -200,12 +219,17 @@ for (const [i, p] of PROJECTS.entries()) {
         // The saved piece: the piece page renders it, and the server has it.
         const print = page.locator(`#ga-piece-print[href="/pieces/proof/?id=${encodeURIComponent(pieceId)}"]`);
         await print.waitFor({ timeout: 20000 });
+        // The visible save: the piece page says Kept (#232 sets ga_just_kept on success).
         const banner = await page.locator("#ga-piece-kept").isVisible();
+        assert.ok(banner, "the piece page shows Kept after the Keep click");
+        const consentPosts = apiLog.filter((l) => /^POST \/v1\/consents [0-9]/.test(l));
+        assert.ok(consentPosts.length >= 1 && consentPosts.every((l) => / 20[01]$/.test(l)), `consent given from the page (${consentPosts})`);
+        assert.ok(apiLog.findIndex((l) => l.startsWith("POST /v1/consents ")) < apiLog.findIndex((l) => l.startsWith("POST /v1/pieces ")), "consent before Keep");
         const got = await fetch(`${API}/v1/pieces/${encodeURIComponent(pieceId)}`, { headers: { origin: ALLOWED_ORIGIN, cookie: acct.cookie } });
         assert.equal(got.status, 200, "GET /v1/pieces/:id after Keep");
         const posts = apiLog.filter((l) => l.startsWith("POST /v1/pieces ")).length;
         assert.equal(posts, 1, `one Keep request from the page (${apiLog.filter((l) => l.includes("/v1/pieces")).join(", ")})`);
-        notes.push(`make: import panel -> window -> capture -> Keep click (UI) -> /pieces/view/ (kept banner ${banner ? "shown" : "not shown"})`);
+        notes.push(`make: import panel -> window -> capture -> consent (${shown.map((x) => x.split(":")[0]).join("+")}, ${consentPosts.length} POST) -> Keep click (UI) -> /pieces/view/ "Kept" shown`);
         if (p.viewport.width <= 390) {
           const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           assert.ok(over <= 1, `piece page overflows by ${over}px at ${p.viewport.width}`);

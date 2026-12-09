@@ -231,10 +231,11 @@ jobs:
           SLICE_A_KEEP: api
         run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs
 
-      # The same journey from a visible Keep click on /make/ (#52: S03's mount,
-      # #232's keep.ts). No fallback: it fails while the page's Keep body is
-      # refused (engine_version #35, signal_kind) or the mount is missing.
-      - name: Buyer journey from a visible Keep click (6 projects)
+      # The positive journey from the page: import -> consent ticked in the Keep
+      # prompt -> visible Keep click -> "Kept" -> proof -> checkout -> order
+      # (#52: S03's #241 mount, #232's keep.ts, #243). No fallback: it fails when
+      # the mount is missing or the Keep body is refused.
+      - name: Buyer journey from import, consent and a visible Keep click (6 projects)
         if: success() || failure()
         working-directory: tests
         env:
