@@ -19,6 +19,8 @@
   "files": [
     "client/chrome.ts",
     "client/pieces.ts",
+    "client/proof.ts",
+    "client/proof/model.ts",
     "client/pieces/model.ts",
     "client/lib/consumerApi.ts",
     "client/art/preview-match.ts",
