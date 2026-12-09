@@ -252,7 +252,11 @@ test("GET /v1/orders/:id: same 404 body for unknown id, other account and no ses
   assert.deepEqual(o.destination_masked, { country: "DE", postal_code: "10•••" });
   assert.deepEqual(o.items, [{ title: "Giclée print", size_label: "30 × 40 cm", qty: 1, unit_minor: 1234 }].map((x) => ({ ...x, title: o.items[0].title })));
   assert.equal(o.can_resume, true);
-  for (const leak of ["Musterstra", "10115", t.email, "pay.example.test"]) assert.ok(!r.text.includes(leak), leak);
+  // #68: the owner's own destination carries the full postal code; the
+  // street, email and provider hosts never appear.
+  assert.equal(o.destination.postal_code, "10115");
+  for (const leak of ["Musterstra", t.email, "pay.example.test"]) assert.ok(!r.text.includes(leak), leak);
+  assert.equal(r.text.split("10115").length - 1, 1, "postal code only in destination");
 });
 
 test("display states from server state: abandoned, declined, expired, pending (complete, not yet paid), paid via the refresh claim", async () => {

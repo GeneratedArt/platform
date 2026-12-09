@@ -91,7 +91,12 @@ order {
   under_review,                       // dispute open: neutral copy only
   actions { can_cancel, cancel_until, can_fix_address },
   attention { reason, deadline_at } | null,
-  cancellation { state, refusal_reason } | null
+  cancellation { state, refusal_reason } | null,
+  timeline [{ key: placed|paid|production|shipped|delivered|issue|cancelled|refund,
+              state: done|current|upcoming|problem, at, label, detail, until? }],
+  shipments [{ carrier, tracking_number, tracking_url (https or null), shipped_at }],
+  delivery { estimate {from, to} | null, delivered_at, basis: carrier|supplier|estimate|null },
+  destination { name, city, postal_code, country }   // name and postal_code null unless owner
 }
 ```
 
@@ -101,6 +106,19 @@ order {
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.
+
+Timeline (#68, `src/orders/timeline.ts`):
+
+- Exactly one entry is `current`, and every entry has a text label.
+- `paid.until` is the end of the cancel window.
+- `delivered` with basis `estimate` is labelled "Estimated delivered", and its `detail` explains the basis.
+- Render `tracking_url` as a link only when it is non-null. Otherwise show the carrier and number as text.
+
+### Order list (#68): `GET /v1/orders[?cursor=]`
+
+This needs a member session. It returns
+`{ orders: [{id, status, status_label, placed_at, item {name, size_label}, total {amount_minor, currency}}], next_cursor }`,
+newest first, 20 per page. A malformed cursor answers `400 invalid_cursor`.
 
 ### Cancel (#66): `POST /v1/orders/:id/cancel`
 
