@@ -240,6 +240,15 @@ for (const [i, p] of PROJECTS.entries()) {
         // /make/: the synthetic file, its window, a render and a capture.
         // With S03's shell (#201) on the tree its import panel is used; before it, the old one.
         const flow = await import("../lib/make-flow.mjs").catch(() => null);
+        // Draft saves (PUT /v1/drafts/current, best effort) in flight: this mode leaves /make/
+        // straight after the capture, and a save cancelled by that navigation is reported by
+        // WebKit as an uncaught "access control checks" error. Count them to let them settle.
+        const drafts = { open: 0, done: [] };
+        const isDraft = (r) => r.url().endsWith("/v1/drafts/current") && r.method() !== "OPTIONS";
+        page.on("request", (r) => { if (isDraft(r)) drafts.open++; });
+        const settle = (how) => (r) => { if (isDraft(r)) { drafts.open--; drafts.done.push(`${r.method()} ${how}`); } };
+        page.on("requestfinished", settle("ok"));
+        page.on("requestfailed", settle("failed"));
         await page.goto(`${origin}/make/`);
         if (flow?.importOwn) {
           await flow.importOwn(page, FIXTURE);
@@ -252,10 +261,6 @@ for (const [i, p] of PROJECTS.entries()) {
         }
         await page.locator('[data-next="3"]:visible').click();
         await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
-        // The capture saves the draft in place (#241 saveInPlace -> PUT /v1/drafts/current).
-        // Let that save settle before this mode leaves the page: navigating away mid-request
-        // cancels it, which WebKit reports as an uncaught "access control checks" error.
-        const draftPut = page.waitForResponse((r) => r.url().endsWith("/v1/drafts/current") && r.request().method() === "PUT", { timeout: 15000 }).catch(() => null);
         await page.locator("[data-capture]").click();
         const frame = await page.evaluate(() => {
           const c = document.querySelector("[data-gen]");
@@ -265,8 +270,14 @@ for (const [i, p] of PROJECTS.entries()) {
           o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
           return { png: o.toDataURL("image/png").split(",")[1], width: o.width, height: o.height };
         });
-        const put = await draftPut;
-        notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}; draft save ${put ? `PUT ${put.status()}` : "not seen"}`);
+        // The capture saves the draft in place (#241 saveInPlace): wait until no save is open
+        // (and stays so for 1 s), at most 15 s.
+        for (let quiet = 0, t = Date.now(); quiet < 10 && Date.now() - t < 15000; ) {
+          await page.waitForTimeout(100);
+          quiet = drafts.open > 0 ? 0 : quiet + 1;
+        }
+        assert.equal(drafts.open, 0, `draft saves still open after 15 s: ${drafts.done.join(", ")}`);
+        notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}; draft saves settled (${drafts.done.join(", ") || "none"})`);
 
         // Keep: the real route, from the test (the recorded stand-in for the Keep click).
         keepBody = {
