@@ -1,0 +1,80 @@
+name: Render comparison across browsers
+
+# REL-005 (#29), the local half of the "Playwright comparison" and "Device
+# independence" rows: the same synthetic recipe and style rendered at
+# 900x1200 in Chromium, Firefox and WebKit against the full-size Chromium
+# master (box-downscaled), and the synthetic-01 / synthetic-02 must-fail
+# pair; then the engine's own browser tests (sizes, DPR 1 and 2, replay) in
+# all three. Synthetic fixtures only; nothing is deployed. A browser that
+# cannot launch is a skip in the harness, so the job fails on any skip.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "workers/render-spike/**"
+      - "workers/api/client/engine/**"
+      - "workers/api/client/engine-ref.ts"
+      - "workers/api/test/browser/engine.test.mjs"
+      - "workers/api/test/browser/harness.mjs"
+      - ".github/workflows/render-compare.yml"
+
+concurrency:
+  group: render-compare-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: render comparison · chromium + firefox + webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - run: npm ci
+      - name: Install Playwright with Chromium, Firefox and WebKit (not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          for i in 1 2 3; do npx playwright install --with-deps chromium firefox webkit && break; sleep $((i*20)); done
+      - name: Engine tests in three browsers (sizes, DPR, replay, series differ)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,firefox,webkit
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 test/browser/engine.test.mjs | tee "$RUNNER_TEMP/engine.tap"
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/engine.tap" || { echo "::error::a browser did not launch"; exit 1; }
+      - name: Comparison against the full-size master (6 styles)
+        working-directory: workers/render-spike
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,firefox,webkit
+          COMPARE_OUT: ${{ runner.temp }}/rel005-compare.json
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 --test-timeout=3000000 test/compare.browser.test.mjs | tee "$RUNNER_TEMP/compare.tap"
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/compare.tap" || { echo "::error::a browser did not launch"; exit 1; }
+          node -e 'const r=require(process.env.COMPARE_OUT); console.log("| browser | style | 900px diff_ratio (max_diff) | 300px diff_ratio | 01 vs 02 at 300px |\n|---|---|---|---|---|"); for (const x of r) console.log(`| ${x.browser} | ${x.style} | ${x.vs_master_900?.diff_ratio ?? "-"} (${x.vs_master_900?.max_diff ?? "-"}) | ${x.vs_master_300?.diff_ratio ?? "-"} | ${x.pair_01_02_300?.diff_ratio ?? "-"} |`)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rel005-compare
+          path: |
+            ${{ runner.temp }}/rel005-compare.json
+            ${{ runner.temp }}/compare.tap
+            ${{ runner.temp }}/engine.tap
+          retention-days: 30
