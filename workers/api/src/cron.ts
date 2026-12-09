@@ -1,6 +1,6 @@
 // Scheduled jobs (REL-604a #41). Each job runs on its own; a failure is
-// logged as a `cron` line and raises one alert keyed `cron:{job}`, and never
-// stops the other jobs of the same tick.
+// logged as a `cron` line and raises one `cron_task_failed:{job}` alert
+// (REL-604b #81), and never stops the other jobs of the same tick.
 
 import type { Env } from "./types";
 import { runUptimeProbe } from "./lib/uptime";
@@ -12,6 +12,9 @@ import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { reapStuck as reapStuckMasters } from "./masters/service";
+import { alertEvalTick } from "./jobs/alertRules";
+import { pruneCounters } from "./db/ops";
+import { startBackup } from "./backup/run";
 import { errorCode, logEvent } from "./lib/log";
 
 export type Job = (env: Env) => Promise<unknown>;
@@ -25,6 +28,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
+    alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
@@ -32,6 +36,10 @@ export const JOBS: Record<string, Record<string, Job>> = {
     prune_metrics: (env) => pruneOldMetrics(env.DB),
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
     consumer_retention: runRetention,
+    backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
+    prune_ops_counters: async (env) => {
+      if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
+    },
   },
 };
 
@@ -43,7 +51,7 @@ export async function runJob(env: Env, cron: string, name: string, job: Job): Pr
     return true;
   } catch (err) {
     logEvent("cron", { cron, job: name, ok: false, ms: Date.now() - t0, error_code: errorCode(err) }, "error");
-    await alert(env, { key: `cron:${name}`, severity: "page", summary: "cron_failed", fields: { job: name, error_code: errorCode(err) } });
+    await alert(env, { key: `cron_task_failed:${name}`, severity: "page", summary: "cron_failed", fields: { job: name, error_code: errorCode(err) } });
     return false;
   }
 }

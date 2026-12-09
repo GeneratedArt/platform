@@ -1,0 +1,2 @@
+"use strict";(()=>{(function(){let e=location.hostname,t=document.querySelector('meta[name="ga-api-base"]')?.content||"";(e==="localhost"||e==="127.0.0.1")&&(t=new URLSearchParams(location.search).get("api")||"http://"+e+":8787");let a=t.replace(/\/+$/,"");window.GA_API_BASE=a;let n=()=>{document.body&&(document.body.dataset.gaApiBase=a)};document.body?n():document.addEventListener("readystatechange",n,{once:!0})})();})();
+//# sourceMappingURL=ga-boot.js.map

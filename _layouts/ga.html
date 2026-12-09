@@ -9,21 +9,26 @@
                                        ga-legacy.css, for pages whose clients
                                        still render Bootstrap markup
     legacy_js: true                  — also load Bootstrap's JS (modals)
+    surface: consumer                — consumer page (REL-607a): strict CSP and
+                                       no-referrer from _headers, no wallet or
+                                       notification bundles, no inline script
 {%- endcomment -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   {% if site.staging %}<meta name="robots" content="noindex, nofollow" />{% endif %}
   {% include ga/api-base.html %}
+  {%- if page.surface == "consumer" %}
+  {%- comment -%} Fallback if the _headers rule is not applied (REL-607a). {%- endcomment %}
+  <meta name="referrer" content="no-referrer" />
+  {%- endif %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
   {%- if page.robots %}
   <meta name="robots" content="{{ page.robots }}" />
   {%- endif %}
   <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   {%- if page.legacy_grid %}
   <link rel="stylesheet" href="{{ '/assets/css/bootstrap.min.css' | relative_url }}" />
   {%- endif %}
@@ -36,7 +41,9 @@
   {%- for css in page.styles %}
   <link rel="stylesheet" href="{{ css | relative_url }}" />
   {%- endfor %}
+  {%- unless page.surface == "consumer" %}
   {% include utilities/analytics.html %}
+  {%- endunless %}
 </head>
 <body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}">
   <a class="ga-skip" href="#ga-content">Skip to content</a>

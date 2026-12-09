@@ -78,10 +78,18 @@ jobs:
       - name: Build Worker (staging config)
         run: |
           npx wrangler deploy --env staging --dry-run --outdir "$RUNNER_TEMP/worker-build-staging" 2>&1 | tee "$RUNNER_TEMP/staging-bindings.txt"
-          for b in DB CONSUMER_DB SESSIONS RATE_LIMIT CAPTURES CONSUMER_BUCKET; do
+          for b in DB CONSUMER_DB SESSIONS RATE_LIMIT CAPTURES CONSUMER_BUCKET CONSUMER_BACKUPS BACKUP_WORKFLOW; do
             grep -q "env\.$b " "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::staging binding $b missing"; exit 1; }
           done
           grep -q "generatedart-consumer-staging (eu)" "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::CONSUMER_BUCKET is not EU"; exit 1; }
+          grep -q "generatedart-consumer-backups-staging (eu)" "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::CONSUMER_BACKUPS is not EU"; exit 1; }
+
+      # REL-604b (#81): no alert/analytics mock in deployed vars. The channel
+      # check needs the secret list (names only) and stays UNVERIFIED here.
+      - name: Alert deploy guard (production, staging)
+        run: |
+          node scripts/check_alert_config.mjs --env production
+          node scripts/check_alert_config.mjs --env staging
 
       # REL-002 (#23): the production ledger reconciliation reaches parity on a
       # disposable synthetic copy (also covered by npm test; this prints the plan).
