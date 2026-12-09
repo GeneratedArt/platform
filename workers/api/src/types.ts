@@ -142,6 +142,13 @@ export interface Env {
   MAIL_HMAC_KEY?: string;
   MAIL_HTTP_API_KEY?: string;
   MAIL_WEBHOOK_SECRET?: string;
+  // --- Guest sessions and drafts (REL-102 #42) ------------------------------
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  // OPT-IN ONLY, dev and CI. Refused in production by check_prod_config.
+  TURNSTILE_MOCK?: string;
+  // "0" turns POST /v1/session/guest off (503 guest_unavailable).
+  CONSUMER_GUEST_ENABLED?: string;
   // dev | staging | production (declared by REL-002 #23). Mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   ENVIRONMENT?: string;
