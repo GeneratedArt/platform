@@ -78,7 +78,7 @@ test("0047 on existing rows: data kept, foreign keys clean, old guards hold, the
   db.raw.prepare("INSERT INTO accounts (id, kind, created_at, updated_at) VALUES (?, 'member', 0, 0)").run(W.UNLINKED_ACCOUNT);
   assert.throws(() => db.raw.prepare("DELETE FROM accounts WHERE id = ?").run(W.UNLINKED_ACCOUNT), /reserved_account/);
   assert.throws(() => db.raw.prepare("INSERT INTO identities (id, account_id, type, subject, created_at) VALUES ('idn_x', ?, 'email', 'x@example.test', 1)").run(W.UNLINKED_ACCOUNT), /reserved_account/);
-  await assert.rejects(seedOrder(db, W.UNLINKED_ACCOUNT), /order_must_start_awaiting_payment/);
+  await assert.rejects(seedOrder(db, W.UNLINKED_ACCOUNT), /reserved_account/, "no quote, so no order");
   // Applying it twice is refused (one-shot, like every migration here), not silently doubled.
   assert.throws(() => db.raw.exec(readFileSync(join(consumerMigrationsDir, "0047_order_contact_erasure.sql"), "utf8")), /duplicate column|already exists/);
 });
