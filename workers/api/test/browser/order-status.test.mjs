@@ -33,7 +33,12 @@ const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createReq
 const browsers = [];
 after(async () => { for (const b of browsers) await b.close(); });
 let pay;
-beforeEach(() => { pay = new W.FakePayments(); W.resetFakePayments(pay); });
+let sup;
+beforeEach(() => { pay = new W.FakePayments(); W.resetFakePayments(pay); sup = new W.MockSupplier(); W.resetMockSupplier(sup); W.registerOrderMailer(null); });
+const PJ = (s) => ({ order_id: s.orderId, job_id: s.jobId });
+const holdUntil = (s) => s.db.raw.prepare("SELECT hold_until FROM job_fulfilment WHERE job_id = ?").get(s.jobId).hold_until;
+const SKU = "SYN-GICLEE-30X40-EU";
+const quietly = async (fn) => { const e = console.error, l = console.log; console.error = console.log = () => {}; try { return await fn(); } finally { console.error = e; console.log = l; } };
 
 let n = 0;
 /** An order awaiting payment, made through the real quote and order routes. */
@@ -71,11 +76,11 @@ async function open(browser, s, path, { owner = true, viewport = { width: 1440, 
   await ctx.route(PAY + "/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>Pay</title><h1>Payment page (stub)</h1>" }));
   await ctx.route(API + "/**", async (r) => {
     const req = r.request();
-    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, DELETE" };
+    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, DELETE" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     requests.push({ kind: "api", method: req.method(), url: req.url(), body: req.postData() ?? null, referer: req.headers().referer ?? null });
     const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
-    const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: { Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}), "content-type": "application/json" }, body: req.postData() ?? undefined }), s.env, wctx);
+    const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: { Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}), "content-type": "application/json", ...(req.headers()["idempotency-key"] ? { "Idempotency-Key": req.headers()["idempotency-key"] } : {}) }, body: req.postData() ?? undefined }), s.env, wctx);
     await wctx.flush();
     for (const sc of res.headers.getSetCookie?.() ?? []) {
       const [kv, ...attrs] = sc.split(";"); const [k, ...v] = kv.split("=");
@@ -234,5 +239,111 @@ for (const name of BROWSERS) {
     assert.equal(await p.textContent("#ga-ord-notice-h"), "This order is under review.");
     assert.ok(!(await p.textContent("main")).includes("fraudulent"));
     await ctx.close();
+  });
+
+  test(`${name}: delivery evidence: the server timeline follows the mock supplier; tracking link only over https; supplier-confirmed delivery says so`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const at = holdUntil(s) + 1;
+    await quietly(() => W.tick(s.env, PJ(s), at));
+    const soid = s.db.raw.prepare("SELECT supplier_order_id FROM production_jobs WHERE id = ?").get(s.jobId).supplier_order_id;
+    sup.advance(soid, "shipped", { id: "shp_b", tracking_url: "javascript:alert(1)" });
+    await quietly(() => W.tick(s.env, PJ(s), at + 60));
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+    await p.waitForSelector('[data-view="order"]');
+    assert.equal(await p.textContent("#ga-ord-timeline li[aria-current=step] span"), "Shipped ");
+    assert.equal(await p.$$eval("#ga-ord-ship a", (a) => a.length), 0, "javascript: tracking is text, not a link");
+    assert.match(await p.textContent("#ga-ord-ship"), /SynthPost · tracking number SYN/);
+    assert.equal(await p.$$eval("#ga-ord-timeline > li", (li) => li[0].querySelector("span").textContent), "Order placed ");
+    sup.advance(soid, "delivered");
+    await quietly(() => W.tick(s.env, PJ(s), at + 86400));
+    await p.click("#ga-ord-refresh");
+    await p.waitForFunction(() => /Status updated/.test(document.getElementById("ga-ord-live").textContent));
+    assert.match(await p.textContent("#ga-ord-delivery"), /^Delivered .*, as reported by our print partner\.$/);
+    assert.equal(await p.textContent("#ga-ord-timeline li[aria-current=step] span"), "Delivered ");
+    await p.reload();
+    await p.waitForSelector('[data-view="order"]');
+    assert.match(await p.textContent("#ga-ord-delivery"), /as reported by our print partner/, "re-entry after reload reads the same server state");
+    await ctx.close();
+  });
+
+  test(`${name}: attention: owner corrects the address by keyboard (errors summarised, country fixed); the attention row resolves once`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    sup.skus[SKU].countries = ["FR"];
+    await quietly(() => W.tick(s.env, PJ(s), holdUntil(s) + 1));
+    sup.skus[SKU].countries = ["DE", "FR"];
+    assert.equal(s.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(s.orderId).status, "needs_attention");
+
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 640 }, hasTouch: true });
+    await p.waitForSelector('[data-view="order"]');
+    assert.equal(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
+    assert.match(await p.textContent("#ga-ord-notice-b"), /We decide by .*full refund/);
+    assert.equal(await p.isVisible("#ga-ord-fix"), true);
+    assert.equal(await p.inputValue("#ga-ord-fix-country"), "Germany");
+    assert.equal(await p.getAttribute("#ga-ord-fix-country", "readonly"), "");
+    assert.ok(await noSideScroll(p), "320 px with the form");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe with the correction form");
+    // keyboard: submit empty → summary focused → first link moves focus to the field
+    await p.focus("#ga-ord-fix-send");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-fix-summary:not([hidden])");
+    assert.equal(await active(p), "ga-ord-fix-summary");
+    await p.keyboard.press("Tab"); await p.keyboard.press("Enter");
+    assert.equal(await active(p), "ga-ord-fix-name");
+    assert.equal(await p.getAttribute("#ga-ord-fix-name", "aria-invalid"), "true");
+    for (const [f, v] of [["name", "Test Käuferin"], ["line1", "Korrekturweg 2"], ["postal_code", "10117"], ["city", "Berlin"]]) await p.fill(`#ga-ord-fix-${f}`, v);
+    await p.focus("#ga-ord-fix-send");
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.getElementById("ga-ord-fix").hidden);
+    assert.ok((await p.evaluate(() => window.__said)).includes("Address saved. We are sending the order again."));
+    assert.notEqual(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
+    const att = s.db.raw.prepare("SELECT resolution, resolved_at FROM order_attention WHERE order_id = ?").get(s.orderId);
+    assert.equal(att.resolution, "resubmitted");
+    assert.ok(att.resolved_at);
+    const fixes = s.db.raw.prepare("SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND reason = 'address_fix'").all(s.orderId);
+    assert.equal(fixes.length, 1, "one revision for one press");
+    assert.equal(JSON.parse(fixes[0].ship_to_json).country, "DE");
+    await ctx.close();
+  });
+
+  test(`${name}: report a problem: keyboard, character count, one report for a double press, the list survives reload; a link reader sees the report but not its text`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const { page: p, ctx, requests } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true });
+    await p.waitForSelector('[data-view="order"]');
+    assert.equal(await p.isVisible("#ga-ord-rp-form"), true);
+    // nothing chosen: the error says so and takes focus
+    await p.focus("#ga-ord-rp-send"); await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-rp-err:not([hidden])");
+    assert.equal(await active(p), "ga-ord-rp-err");
+    assert.equal(await p.textContent("#ga-ord-rp-msg"), "Choose what went wrong.");
+    await p.focus("#ga-ord-rp-damage"); await p.keyboard.press("Space");
+    assert.equal(await p.isChecked("#ga-ord-rp-damage"), true);
+    await p.focus("#ga-ord-rp-text"); await p.keyboard.type("The corner is bent.");
+    assert.equal(await p.textContent("#ga-ord-rp-count"), "19 of 1000 characters");
+    await p.evaluate(() => { const b = document.getElementById("ga-ord-rp-send"); b.click(); b.click(); });
+    await p.waitForFunction(() => document.querySelectorAll("#ga-ord-issues li").length === 1);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ?").get(s.orderId).n, 1, "a double press makes one report");
+    assert.match(await p.textContent("#ga-ord-issues"), /Arrived damaged · Open, we reply by email/);
+    assert.match(await p.textContent("#ga-ord-issues"), /The corner is bent\./, "the owner sees their own text");
+    assert.equal(await active(p), "ga-ord-rp-h");
+    assert.ok(await p.$$eval("#ga-ord-timeline li", (li) => li.some((x) => x.textContent.includes("Problem reported"))));
+    assert.ok(!requests.some((r) => r.url.includes("corner")), "the text is never in a URL");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe with the report form and list");
+    await p.reload();
+    await p.waitForSelector('[data-view="order"]');
+    await p.waitForFunction(() => document.querySelectorAll("#ga-ord-issues li").length === 1);
+    await ctx.close();
+
+    // the same order by status link: a link reader may report (#202: order access), never sees the owner's text, never fixes the address
+    const link = await W.mintStatusLink(s.env, s.orderId);
+    const r = await open(l.browser, s, new URL(link).pathname + new URL(link).hash, { owner: false });
+    await r.page.waitForSelector('[data-view="order"]');
+    await r.page.waitForFunction(() => document.querySelectorAll("#ga-ord-issues li").length === 1);
+    assert.match(await r.page.textContent("#ga-ord-issues"), /Arrived damaged/);
+    assert.equal(await r.page.isVisible("#ga-ord-fix"), false);
+    assert.ok(!(await r.page.textContent("main")).includes("The corner is bent"), "a link reader never sees the description");
+    await r.ctx.close();
   });
 }

@@ -142,3 +142,51 @@ test("safeTrackingUrl: https only", () => {
   assert.equal(M.safeTrackingUrl("https://carrier.example/t/1"), "https://carrier.example/t/1");
   for (const u of ["http://carrier.example/t", "javascript:alert(1)", "data:text/html,x", "", null, "not a url"]) assert.equal(M.safeTrackingUrl(u), null, String(u));
 });
+
+// ── /orders/view/ against S07's #198/#200/#202 contract ──────────────────
+const ST = await loadModule("src/orders/state.ts", "checkout-model-state");
+const ord = (o = {}) => ({ id: "ord_x", public_number: "GA-1", status: "paid", display_state: null, total_minor: 1345, currency: "EUR", created_at: 1, items: [], shipping_minor: 111, destination_masked: { country: "DE", postal_code: "10•••" }, attempt: null, can_resume: false, ...o });
+
+test("every server order status has words; none falls back to 'In progress'", () => {
+  for (const s of ST.ORDER_STATUSES) assert.notEqual(M.statusWords(s), "In progress", s);
+});
+
+test("delivery evidence names its basis; an estimate says there is no carrier scan", () => {
+  assert.match(M.deliveryText(ord({ delivery: { estimate: null, delivered_at: 86400, basis: "carrier" } }), "UTC"), /Confirmed by the carrier's tracking\.$/);
+  assert.match(M.deliveryText(ord({ delivery: { estimate: null, delivered_at: 86400, basis: "supplier" } }), "UTC"), /as reported by our print partner\.$/);
+  assert.match(M.deliveryText(ord({ delivery: { estimate: null, delivered_at: 86400, basis: "estimate" } }), "UTC"), /^Estimated delivered .*no carrier scan/);
+  assert.match(M.deliveryText(ord({ delivery: { estimate: { from: 86400, to: 172800 }, delivered_at: null, basis: null } }), "UTC"), /^Expected between .* An estimate, not a promise\.$/);
+  assert.equal(M.deliveryText(ord({ delivery: { estimate: null, delivered_at: null, basis: null } })), null);
+});
+
+test("attention: only the owner of an address hold is asked to act; other reasons say nothing is needed; refunds and review come first", () => {
+  const a = { reason: "address", deadline_at: 172800 };
+  assert.equal(M.orderNotice(ord({ status: "needs_attention", attention: a, actions: { can_fix_address: true } })).heading, "Please check your delivery address.");
+  assert.equal(M.orderNotice(ord({ status: "needs_attention", attention: a, actions: { can_fix_address: false } })).heading, "We need a corrected delivery address.");
+  const other = M.orderNotice(ord({ status: "needs_attention", attention: { reason: "supplier_hold", deadline_at: 172800 } }));
+  assert.equal(other.heading, "We are looking into this order.");
+  assert.match(other.body, /Nothing is needed from you\. We decide by .*full refund\./);
+  assert.equal(M.orderNotice(ord({ attention: a, refunds: [{ amount_minor: 1, state: "failed", created_at: 1 }] })).heading, "The refund did not go through.");
+  assert.equal(M.orderNotice(ord({ attention: a, under_review: true })).heading, "This order is under review.");
+});
+
+test("deliver to: the #200 destination when present (owner sees name and postal code), else the masked one", () => {
+  assert.equal(M.deliverTo(ord({ destination: { name: "Test Käuferin", city: "Berlin", postal_code: "10117", country: "DE" } })), "Test Käuferin, 10117 Berlin, Germany");
+  assert.equal(M.deliverTo(ord({ destination: { name: null, city: "Berlin", postal_code: null, country: "DE" } })), "Berlin, Germany");
+  assert.equal(M.deliverTo(ord()), "10••• · Germany");
+});
+
+test("report a problem: local checks and every server refusal in words", () => {
+  assert.equal(M.issueLocalError("", "x"), "Choose what went wrong.");
+  assert.equal(M.issueLocalError("damage", "   "), "Describe the problem in a sentence or two.");
+  assert.match(M.issueLocalError("damage", "x".repeat(1001)), /1000 characters\. It is 1001 now\./);
+  assert.equal(M.issueLocalError("not_received", "Nothing yet."), null);
+  for (const [st, code, re] of [[409, "issue_limit", /three open reports/], [409, "order_not_paid", /once the order is paid/], [429, "rate_limited", /several reports today/], [422, "invalid_request", /could not read/], [404, "not_found", /could not find/]]) assert.match(M.issueFailure(st, code), re, code);
+  assert.deepEqual(M.ISSUE_TYPES.map((t) => t.type), ["damage", "not_received", "address", "other"]);
+});
+
+test("address fix refusals in words; a country change points to a refund", () => {
+  assert.match(M.addressFixFailure(422, "country_change_not_allowed"), /country cannot change.*refund/);
+  assert.match(M.addressFixFailure(409, "no_action_needed"), /no longer needs/);
+  assert.match(M.addressFixFailure(429, "rate_limited"), /Too many tries/);
+});

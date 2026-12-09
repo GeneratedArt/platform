@@ -6,14 +6,18 @@
  *   POST /v1/orders/link/exchange {token} status link → one-order session
  *   DELETE /v1/orders/link/session        end that session
  *   GET  /v1/orders/:id/receipt[?format=text]
+ *   POST /v1/orders/:id/address           #67 correction (owner, attention)
+ *   GET|POST /v1/orders/:id/issues        #68 report a problem
  * Nothing on these pages is read from the URL but the order id; the result
  * is always the server's.
  */
 import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import {
-  STEP_WORDS, dateWithZone, destinationText, formatPrice, fragmentToken, isOrderId, orderNotice, returnView, safeTrackingUrl, statusWords, timelineOf,
-  type Action, type OrderRead,
+  EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, countryName, dateWithZone, deliverTo, deliveryText,
+  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, returnView,
+  safeTrackingUrl, statusWords, timelineOf,
+  type Action, type Address, type FieldError, type OrderRead,
 } from "./checkout/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -96,7 +100,7 @@ async function returnPage(root: HTMLElement) {
     $("ga-ret-number")!.textContent = o.public_number;
     $("ga-ret-item")!.textContent = itemText(o);
     $("ga-ret-total")!.textContent = formatPrice(o.total_minor, o.currency);
-    $("ga-ret-to")!.textContent = destinationText(o.destination_masked);
+    $("ga-ret-to")!.textContent = deliverTo(o);
     const box = $("ga-ret-actions")!;
     box.textContent = "";
     for (const a of v.actions) box.append(actionControl(a, id, fail, () => void load(true)));
@@ -228,11 +232,8 @@ async function orderPage(root: HTMLElement) {
       } else p.textContent = `${s.carrier}${s.tracking_number ? ` · tracking number ${s.tracking_number}` : ""}`;
       ship.append(p);
     }
-    if (o.delivery?.basis === "estimate" && o.delivery.estimate) {
-      const p = document.createElement("p"); p.className = "ga-co-help";
-      p.textContent = `Estimated delivery ${dateWithZone(o.delivery.estimate.from, tz)} to ${dateWithZone(o.delivery.estimate.to, tz)}. An estimate, not a promise.`;
-      ship.append(p);
-    }
+    const dv = deliveryText(o, tz);
+    if (dv) { const p = document.createElement("p"); p.id = "ga-ord-delivery"; p.className = "ga-co-help"; p.textContent = dv; ship.append(p); }
 
     // order panel
     const dl = $("ga-ord-panel")!;
@@ -244,9 +245,19 @@ async function orderPage(root: HTMLElement) {
       ["Shipping · tracked", money(o.shipping_minor)],
       ["Tax", "Included"],
       ["Total", money(o.total_minor)],
-      ["Deliver to", destinationText(o.destination_masked)],
+      ["Deliver to", deliverTo(o)],
       ["Placed", dateWithZone(o.created_at, tz)],
     ] as const) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
+
+    // #67: the correction form only for the owner of an order held for its address
+    const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
+    $("ga-ord-fix")!.hidden = !fixing;
+    if (fixing && !fixBuilt) { buildFix(o.destination?.country ?? o.destination_masked?.country ?? ""); fixBuilt = true; }
+    // #68: report a problem, with the reports already made
+    const sec = $("ga-ord-report")!;
+    sec.hidden = !o.actions?.can_report && !(o.timeline ?? []).some((t) => t.key === "issue" && t.label === "Problem reported");
+    $<HTMLFormElement>("ga-ord-rp-form")!.hidden = !o.actions?.can_report;
+    if (!sec.hidden) await loadIssues();
 
     views(root, "order");
     if (o.status !== "awaiting_payment") await loadReceipt();
@@ -289,6 +300,136 @@ async function orderPage(root: HTMLElement) {
     }
     sec.hidden = false;
   }
+
+  // ── #67 address correction ─────────────────────────────────────────────
+  let fixBuilt = false;
+  function buildFix(country: string) {
+    const box = $("ga-ord-fix-fields")!;
+    box.textContent = "";
+    for (const f of FIELDS) {
+      const id = `ga-ord-fix-${f.field}`;
+      const wrap = document.createElement("div"); wrap.className = "ga-field";
+      const label = document.createElement("label"); label.className = "ga-label"; label.htmlFor = id;
+      label.textContent = f.label + (f.optional ? " (optional)" : "");
+      const input = document.createElement("input");
+      input.type = "text"; input.id = id; input.name = f.field; input.className = "ga-input"; input.maxLength = f.max;
+      input.autocomplete = `shipping ${f.autocomplete}` as AutoFill;
+      if (!f.optional) input.required = true;
+      const describe: string[] = [];
+      if (f.field === "country") { input.value = countryName(country); input.dataset.code = country; input.readOnly = true; }
+      if (f.help) { const hp = document.createElement("p"); hp.className = "ga-co-help"; hp.id = `${id}-help`; hp.textContent = f.field === "country" ? "The country cannot change on a paid order." : f.help; describe.push(hp.id); wrap.append(label, input, hp); }
+      else wrap.append(label, input);
+      const err = document.createElement("p"); err.className = "ga-co-error"; err.id = `${id}-error`; err.hidden = true; wrap.append(err);
+      if (describe.length) input.setAttribute("aria-describedby", describe.join(" "));
+      box.append(wrap);
+    }
+  }
+  function fixErrors(errors: FieldError[], message: string) {
+    const box = $("ga-ord-fix-summary")!, list = $("ga-ord-fix-list")!;
+    list.textContent = "";
+    for (const f of FIELDS) {
+      const input = $(`ga-ord-fix-${f.field}`)!, err = $(`ga-ord-fix-${f.field}-error`)!;
+      input.removeAttribute("aria-invalid"); err.hidden = true;
+      input.setAttribute("aria-describedby", (input.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && !x.endsWith("-error")).join(" "));
+    }
+    for (const it of errorSummary(errors)) {
+      const field = it.field === "ship_to" ? "name" : it.field;
+      const li = document.createElement("li"); const a = document.createElement("a");
+      a.href = `#ga-ord-fix-${field}`; a.textContent = `${it.label}: ${it.message}`;
+      a.addEventListener("click", (ev) => { ev.preventDefault(); $(`ga-ord-fix-${field}`)?.focus(); });
+      li.append(a); list.append(li);
+      const input = $(`ga-ord-fix-${field}`)!, err = $(`ga-ord-fix-${field}-error`)!;
+      err.textContent = it.message; err.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), err.id].filter(Boolean).join(" "));
+    }
+    $("ga-ord-fix-msg")!.textContent = message;
+    box.hidden = false; box.focus();
+  }
+  $<HTMLFormElement>("ga-ord-fix-form")!.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const a: Address = { ...EMPTY_ADDRESS };
+    for (const f of FIELDS) { const el = $<HTMLInputElement>(`ga-ord-fix-${f.field}`)!; a[f.field] = f.field === "country" ? (el.dataset.code ?? "") : el.value; }
+    const addr = normalise(a);
+    const local = localErrors(addr);
+    if (local.length) return fixErrors(local, "Check the highlighted fields.");
+    const btn = $<HTMLButtonElement>("ga-ord-fix-send")!;
+    btn.disabled = true;
+    const keyName = `ga.order.fix.key.${id}`;
+    const key = store.get(keyName) ?? `fix-${crypto.randomUUID()}`;
+    store.set(keyName, key);
+    try {
+      await consumerJson(`/v1/orders/${id}/address`, { method: "POST", body: addr, headers: { "Idempotency-Key": key } });
+      store.del(keyName);
+      $("ga-ord-fix-summary")!.hidden = true;
+      fixBuilt = false;
+      announce("Address saved. We are sending the order again.");
+      await load(false);
+      focusHeading($("ga-ord-notice")!);
+    } catch (e) {
+      const st = e instanceof ApiError ? e.status : 0, code = e instanceof ApiError ? e.code : "";
+      // a refused address is a new attempt next time; a network failure replays the same key
+      if (e instanceof ApiError && e.kind === "http") store.del(keyName);
+      const fields = e instanceof ApiError && Array.isArray(e.detail?.fields) ? (e.detail!.fields as FieldError[]) : [];
+      fixErrors(code === "invalid_address" ? (fields.length ? fields : [{ field: "ship_to", code: "invalid_format" }]) : [], addressFixFailure(st, code));
+    } finally { btn.disabled = false; }
+  });
+
+  // ── #68 report a problem ───────────────────────────────────────────────
+  const types = $("ga-ord-rp-types")!;
+  for (const t of ISSUE_TYPES) {
+    const wrap = document.createElement("div"); wrap.className = "ga-radio";
+    const r = document.createElement("input"); r.type = "radio"; r.name = "ga-ord-rp-type"; r.value = t.type; r.id = `ga-ord-rp-${t.type}`;
+    r.setAttribute("aria-describedby", `ga-ord-rp-${t.type}-help`);
+    const l = document.createElement("label"); l.htmlFor = r.id; l.textContent = t.label;
+    const hp = document.createElement("p"); hp.className = "ga-co-help"; hp.id = `ga-ord-rp-${t.type}-help`; hp.textContent = t.help;
+    wrap.append(r, l, hp); types.append(wrap);
+  }
+  const text = $<HTMLTextAreaElement>("ga-ord-rp-text")!;
+  const count = () => { $("ga-ord-rp-count")!.textContent = `${text.value.trim().length} of ${ISSUE_MAX} characters`; };
+  text.addEventListener("input", count); count();
+  async function loadIssues() {
+    const ul = $("ga-ord-issues")!;
+    let list: Array<{ id: string; type: string; state: string; created_at: number; closed_at: number | null; description?: string }>;
+    try { list = (await consumerJson<{ issues: typeof list }>(`/v1/orders/${id}/issues`)).issues; } catch { return; }
+    ul.textContent = "";
+    for (const it of list) {
+      const li = document.createElement("li");
+      const head = document.createElement("p"); head.className = "ga-co-strong";
+      head.textContent = `${ISSUE_WORDS[it.type] ?? "Report"} · ${it.state === "open" ? "Open, we reply by email" : "Closed"} · ${dateWithZone(it.created_at, tz)}`;
+      li.append(head);
+      if (it.description) { const d = document.createElement("p"); d.textContent = it.description; li.append(d); }
+      ul.append(li);
+    }
+  }
+  $<HTMLFormElement>("ga-ord-rp-form")!.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("ga-ord-rp-err")!;
+    const type = (document.querySelector<HTMLInputElement>('input[name="ga-ord-rp-type"]:checked')?.value) ?? "";
+    const description = text.value.trim();
+    const local = issueLocalError(type, description);
+    const fail = (m: string, focus: HTMLElement) => { $("ga-ord-rp-msg")!.textContent = m; err.hidden = false; err.focus(); if (focus !== err) focus.setAttribute("aria-invalid", "true"); };
+    text.removeAttribute("aria-invalid");
+    if (local) return fail(local, type ? text : err);
+    const btn = $<HTMLButtonElement>("ga-ord-rp-send")!;
+    btn.disabled = true;
+    // one key per report until it is answered, so a double press or a retry after a dropped reply sends one report
+    const keyName = `ga.order.issue.key.${id}`;
+    const key = store.get(keyName) ?? `iss-${crypto.randomUUID()}`;
+    store.set(keyName, key);
+    try {
+      await consumerJson(`/v1/orders/${id}/issues`, { method: "POST", body: { type, description }, headers: { "Idempotency-Key": key } });
+      store.del(keyName);
+      err.hidden = true; text.value = ""; count();
+      for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ga-ord-rp-type"]'))) r.checked = false;
+      announce("Report sent. We reply by email.");
+      await load(false);
+      $("ga-ord-rp-h")!.focus();
+    } catch (e) {
+      if (e instanceof ApiError && e.kind === "http") store.del(keyName);
+      fail(e instanceof ApiError ? (e.kind === "offline" ? "You are offline. The report was not sent." : issueFailure(e.status, e.code)) : issueFailure(0, ""), err);
+    } finally { btn.disabled = false; }
+  });
 
   $("ga-ord-refresh")!.addEventListener("click", () => void load(false));
   $("ga-ord-retry")!.addEventListener("click", () => void load(true));

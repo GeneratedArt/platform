@@ -55,6 +55,39 @@ scripts: [/assets/js/ga-order-status.js]
       </aside>
     </div>
 
+    <section id="ga-ord-fix" aria-labelledby="ga-ord-fix-h" hidden>
+      <h2 id="ga-ord-fix-h" class="ga-h3" tabindex="-1">Correct the delivery address</h2>
+      <p class="ga-co-help">The country stays the same. We send the order to our print partner again once it is saved.</p>
+      <div id="ga-ord-fix-summary" class="ga-notice ga-notice--err" tabindex="-1" hidden>
+        <span class="ga-label">Check the address</span>
+        <p id="ga-ord-fix-msg"></p>
+        <ul id="ga-ord-fix-list"></ul>
+      </div>
+      <form id="ga-ord-fix-form" novalidate>
+        <div id="ga-ord-fix-fields"></div>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-fix-send">Save the address</button></p>
+      </form>
+    </section>
+
+    <section id="ga-ord-report" aria-labelledby="ga-ord-rp-h" hidden>
+      <h2 id="ga-ord-rp-h" class="ga-h3" tabindex="-1">Report a problem</h2>
+      <ul id="ga-ord-issues" class="ga-ord-issues"></ul>
+      <div id="ga-ord-rp-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not sent</span><p id="ga-ord-rp-msg"></p></div>
+      <form id="ga-ord-rp-form" novalidate>
+        <fieldset class="ga-field">
+          <legend class="ga-label">What went wrong?</legend>
+          <div id="ga-ord-rp-types"></div>
+        </fieldset>
+        <div class="ga-field">
+          <label class="ga-label" for="ga-ord-rp-text">What happened</label>
+          <textarea id="ga-ord-rp-text" class="ga-input" rows="5" maxlength="1000" aria-describedby="ga-ord-rp-help ga-ord-rp-count"></textarea>
+          <p id="ga-ord-rp-help" class="ga-co-help">Up to 1000 characters. Do not include card details. Only you and our support team see this text.</p>
+          <p id="ga-ord-rp-count" class="ga-co-help" aria-live="polite"></p>
+        </div>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-rp-send">Send the report</button></p>
+      </form>
+    </section>
+
     <section id="ga-ord-receipt" aria-labelledby="ga-ord-rc-h" hidden>
       <h2 id="ga-ord-rc-h" class="ga-h3">Receipt</h2>
       <dl class="ga-co-dl" id="ga-ord-rc-head"></dl>
