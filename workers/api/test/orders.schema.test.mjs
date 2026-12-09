@@ -24,7 +24,9 @@ test("migrations apply; foreign_key_check is clean; the 0033 down leaves nothing
   const empty = commerceDb({ withProofs: false });
   const downs = readdirSync(join(consumerMigrationsDir, "down")).filter((f) => f >= "0033" && f.endsWith(".down.sql")).sort().reverse();
   for (const f of downs) empty.raw.exec(readFileSync(join(consumerMigrationsDir, "down", f), "utf8"));
-  const left = empty.q("SELECT name FROM sqlite_master WHERE name LIKE 'order%' OR name LIKE 'checkout%' OR name LIKE 'production%' OR name LIKE 'webhook%' OR name LIKE 'refund%'");
+  const left = empty.q("SELECT name FROM sqlite_master WHERE name LIKE 'order%' OR name LIKE 'checkout%' OR name LIKE 'production%' OR name LIKE 'webhook%' OR name LIKE 'refund%'")
+    // order_lookups* belongs to REL-105 (#78, consumer 0011), not to 0033.
+    .filter((r) => !r.name.startsWith("order_lookups"));
   assert.deepEqual(left, []);
   assert.ok(empty.q("SELECT name FROM sqlite_master WHERE name = 'quotes'").length === 1, "earlier tables untouched");
 });
