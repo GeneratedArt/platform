@@ -247,4 +247,4 @@ jobs:
         run: |
           set -o pipefail
           npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/e2e.tap" || { echo "::error::a consumer e2e suite was skipped"; grep '# SKIP' "$RUNNER_TEMP/e2e.tap"; exit 1; }
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/e2e.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/e2e.tap" || { echo "::error::a consumer e2e suite was skipped"; grep '# SKIP' "$RUNNER_TEMP/e2e.tap"; exit 1; }
