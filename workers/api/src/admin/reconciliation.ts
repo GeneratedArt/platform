@@ -28,7 +28,12 @@ export async function reconciliationListHandler(c: AdminCtx) {
   const list = rows.results ?? [];
   const page = list.slice(0, 50);
   const last = page[page.length - 1];
-  const run = await db.prepare(`SELECT finished_at, state, window_start, window_end, supplier_reverse FROM ledger_runs ORDER BY started_at DESC LIMIT 1`).first();
+  const run = await db
+    .prepare(`SELECT started_at, finished_at, state, window_start, window_end, supplier_reverse, payment_objects, supplier_objects, opened, cleared, error FROM ledger_runs ORDER BY started_at DESC LIMIT 1`)
+    .first();
+  // Report: open rows by kind and severity, and the last ok run.
+  const byKind = await db.prepare(`SELECT kind, severity, COUNT(*) AS n FROM ledger_mismatches WHERE state = 'open' GROUP BY kind, severity ORDER BY kind`).all<{ kind: string; severity: string; n: number }>();
+  const lastOk = await db.prepare(`SELECT MAX(finished_at) AS f FROM ledger_runs WHERE state = 'ok'`).first<{ f: number | null }>();
   return c.json(
     {
       items: page.map((m) => ({
@@ -48,6 +53,7 @@ export async function reconciliationListHandler(c: AdminCtx) {
       })),
       next_cursor: list.length > 50 && last ? `${last.last_seen_at}|${last.id}` : null,
       last_run: run ?? null,
+      report: { open: (byKind.results ?? []).map((r) => ({ kind: r.kind, severity: r.severity, count: r.n })), last_ok_at: lastOk?.f ?? null },
     },
     200,
     NO_STORE,

@@ -50,3 +50,18 @@ The supplier client exposes `listOrders`; the mock supplier implements it, and t
 ```bash
 npx wrangler d1 execute CONSUMER_DB --env production --remote --command "SELECT kind, severity, order_id, provider_ref, first_seen_at, last_seen_at FROM ledger_mismatches WHERE state = 'open' ORDER BY severity, last_seen_at DESC"
 ```
+
+## Report
+
+`GET /v1/admin/reconciliation` returns these fields:
+- `last_run`: the latest run, with its window, its object counts, how many rows it opened and cleared, the supplier reverse-check result and any error.
+- `report.open`: open rows counted by kind and severity.
+- `report.last_ok_at`: when the last run finished `ok`.
+
+## Outages
+
+A payment or supplier error on any page:
+- marks the run `partial`, keeping its cursor and the error code
+- raises one `ledger_match_failed` alert
+
+The `*/5` `ledger_resume` tick then continues from that page. Rows already opened are keyed by `dedupe_key`, so a resumed run never duplicates them.
