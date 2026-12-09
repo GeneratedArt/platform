@@ -47,6 +47,11 @@ export interface Env {
   // Defaults to w3s.link when unset.
   IPFS_GATEWAY?: string;
   JWT_SECRET: string;
+  // REL-303 (#45): HMAC key for the kept number, ≥ 32 random characters,
+  // per environment (wrangler secret put SIGNAL_SALT). Keep reads 503
+  // derivation_unconfigured without it. OPS backs it up; losing it loses
+  // the numbers, not the pictures.
+  SIGNAL_SALT?: string;
   /** Previous signing secret, accepted for verification only during a
    *  rotation window (REL-606 #97). Unset outside a rotation. */
   JWT_SECRET_PREVIOUS?: string;
@@ -152,6 +157,20 @@ export interface Env {
   // the binding is absent instead of throwing. Nothing in this database is
   // joined with `DB`.
   CONSUMER_DB?: D1Database;
+  // REL-305 (#46): 32 random bytes, base64. A rotation adds PIECE_KEY_V2
+  // and keeps V1 for reads. Keep is 503 storage_unconfigured without it.
+  PIECE_KEY_V1?: string;
+  PIECE_KEY_V2?: string;
+  // REL-305 (#46): "1" enables POST /v1/pieces; anything else gives 503
+  // keep_unavailable while list, read and delete keep working (rollback).
+  CONSUMER_KEEP_ENABLED?: string;
+  // REL-307 (#53): "1" selects the deterministic mock master renderer.
+  // Ignored when ENVIRONMENT is "production"; without a renderer, master
+  // requests get 503 renderer_unconfigured.
+  MASTER_RENDER_MOCK?: string;
+  // REL-308 (#54): "1" opens proof creation and approval; anything else is
+  // 503 proofs_closed (rollback switch). Reads keep working.
+  PROOFS_ENABLED?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
@@ -226,7 +245,7 @@ export interface Env {
   GOOGLE_HEALTH_CLIENT_SECRET?: string;
   // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
   CONNECT_GOOGLE_HEALTH_MODE?: string;
-  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
+  // dev | staging | production (declared by REL-002 #23). Mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------
   // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
