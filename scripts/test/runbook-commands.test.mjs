@@ -81,3 +81,31 @@ test("the restore drill line says it is a dry run, and --execute needs DRILL_OPE
   assert.ok(drill.some((c) => /--execute/.test(c.cmd) && /DRILL_OPERATOR=/.test(c.cmd)), "an executing drill line sets DRILL_OPERATOR");
   assert.match(read("workers/api/scripts/restore_drill.sh"), /set DRILL_OPERATOR/, "the script still requires it");
 });
+
+// #100 acceptance, link check row: README.md, AUDIT.md and every page under docs/release/
+// (docs.test.mjs covers the runbook and README only). Fenced code is not a link.
+test("relative links in README.md, AUDIT.md and docs/release/ resolve", async () => {
+  const { readdirSync } = await import("node:fs");
+  const pages = ["README.md", "AUDIT.md", ...readdirSync(join(ROOT, "docs/release"), { recursive: true }).filter((f) => String(f).endsWith(".md")).map((f) => `docs/release/${f}`)];
+  const missing = [];
+  let links = 0;
+  for (const f of pages) {
+    assert.ok(existsSync(join(ROOT, f)), `${f} exists`);
+    const text = readFileSync(join(ROOT, f), "utf8").replace(/```[\s\S]*?```/g, "");
+    for (const [, target] of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+      if (/^(https?:|mailto:|#)/.test(target)) continue;
+      links++;
+      const p = decodeURI(target.split("#")[0]);
+      if (p && !existsSync(p.startsWith("/") ? join(ROOT, p) : join(ROOT, dirname(f), p))) missing.push(`${f} -> ${target}`);
+    }
+  }
+  assert.ok(pages.length > 2 && links > 0, "the check read pages and links");
+  assert.deepEqual(missing, []);
+});
+
+// #100 acceptance, config row: grant_curator.sh (while present) names production for --remote.
+test("grant_curator.sh passes --env production for a remote run", () => {
+  const f = join(ROOT, "workers/api/scripts/grant_curator.sh");
+  if (!existsSync(f)) return;
+  assert.match(readFileSync(f, "utf8"), /--remote\)\s*TARGET="--env production --remote"/);
+});
