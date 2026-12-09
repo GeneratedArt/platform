@@ -1,8 +1,8 @@
 # Restore runbook: consumer D1 (REL-605, #80)
 
 Status on 2026-12-09:
-- **Not exercised.** No staging environment exists (#23), no backup bucket exists, and the nightly backup Workflow is not written yet (part 2 of #80).
-- What exists: the manifest and verify tooling, a local rehearsal of the export and import, the storage-rule check, and a staging-only drill script.
+- **Not exercised.** No staging environment exists (#23) and no backup bucket exists. The nightly backup Workflow (`BackupWorkflow`, part 2 of #80) is written and unit-tested against a fake D1 export API, but has not run against a real account.
+- What exists: the manifest and verify tooling, a local rehearsal of the export and import, the storage-rule check, a staging-only drill script, the backup Workflow (staging binding only), and the `backup_missing` alert (B1, #81).
 
 ## Which tool, when
 | Situation | Tool | Window |
@@ -29,6 +29,25 @@ Before any production migration, `scripts/migrate_with_bookmark.sh` records a bo
    ```bash
    npx wrangler d1 time-travel restore CONSUMER_DB --env <env> --bookmark <undo bookmark>
    ```
+
+## Switch on the nightly backup (staging first)
+The Workflow is bound in `[env.staging]` only. Production gets the same block after one green drill. Every step below is an OPS action against staging.
+1. Create the bucket (jurisdiction is fixed at creation) and its 30-day lifecycle rule. The rule is recorded in `docs/release/storage-rules.md`:
+   ```bash
+   npx wrangler r2 bucket create generatedart-consumer-backups-staging --jurisdiction eu
+   ```
+2. Create an API token that is limited to D1 export on the staging consumer database, then store it as a secret:
+   ```bash
+   npx wrangler secret put CF_API_TOKEN_D1_EXPORT --env staging
+   ```
+3. Set `CF_ACCOUNT_ID`, `BACKUP_D1_DATABASE_ID` (the staging consumer database id) and `BACKUP_ENABLED = "1"` in `[env.staging.vars]`, then deploy staging.
+4. The `0 4 * * *` cron job `backup_start` creates one instance a day, with the id `backup-YYYY-MM-DD`. To run one now:
+   ```bash
+   npx wrangler workflows trigger generatedart-consumer-backup-staging --env staging
+   ```
+5. Check the instance, then the objects `d1/consumer/{date}/export.sql` and `manifest.json`. Verify the export against its manifest with `scripts/backup_manifest.mjs verify` (below).
+
+A missing variable fails the instance with `backup_unconfigured:<names>`. Once `BACKUP_ENABLED=1`, B1 `backup_missing` fires whenever no backup has been stored for 26 hours.
 
 ## Restore from a nightly export
 1. Fetch `export.sql` and `manifest.json` for the chosen date. Never create a presigned URL for this bucket.

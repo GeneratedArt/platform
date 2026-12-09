@@ -2,6 +2,7 @@
 // data shape; the only difference is `tab` and how `next_cursor` is
 // interpreted (opaque blob for recent, numeric offset for the others).
 
+import { galleryUrl } from "./lib/links";
 interface ExploreCard {
   id: number;
   slug: string;
@@ -280,7 +281,7 @@ function renderGalleryCard(g: GalleryListItem): string {
   const projects = `${g.project_count} ${g.project_count === 1 ? "project" : "projects"}`;
   const meta = g.location ? escapeHtml(g.location) : "";
   return `
-    <a class="ga-explore-card" href="/galleries/${escapeHtml(g.slug)}/">
+    <a class="ga-explore-card" href="${escapeHtml(galleryUrl(g.slug))}">
       <div class="ga-explore-cover">${cover}</div>
       <div class="ga-explore-card-body">
         <h3>${escapeHtml(g.title)}</h3>

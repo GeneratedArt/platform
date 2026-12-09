@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -102,7 +103,9 @@ import {
   statsHandler,
   throwHandler,
   clientErrorHandler,
+  cspReportHandler,
 } from "./internal/stats";
+import { consumerHeaders } from "./lib/surface";
 import {
   createDatasetHandler,
   myDatasetsHandler,
@@ -138,6 +141,8 @@ const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // access log + request_id must run first so even preflight / 4xx
 // carry x-request-id and a single access log line per request.
 app.use("*", accessMiddleware);
+// REL-607a: no-referrer / nosniff / no-store on consumer API responses.
+app.use("*", consumerHeaders);
 
 app.use("*", async (c, next) => {
   const allowed = c.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
@@ -151,6 +156,8 @@ app.use("*", async (c, next) => {
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // REL-606 (#97): body cap before any handler, then the maker Origin check.
@@ -356,6 +363,7 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
 // REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.

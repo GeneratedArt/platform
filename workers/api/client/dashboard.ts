@@ -1,4 +1,5 @@
 import { installClientErrorReporter } from "./lib/clientErrors";
+import { projectUrl, studioUrl } from "./lib/links";
 
 interface ProjectSummary {
   id: number;
@@ -71,6 +72,9 @@ function renderProjectCard(p: ProjectSummary): string {
   const repoLink = p.repo_url
     ? `<a href="${escapeHtml(p.repo_url)}" target="_blank" rel="noopener" class="ga-card-link">View repo →</a>`
     : "";
+  // REL-601 (#95): the Studio and the project page are reachable from the card.
+  const studioLink = isArchived ? "" : `<a href="${escapeHtml(studioUrl(p.id))}" class="ga-card-link" data-open-studio>Open in Studio</a>`;
+  const pageLink = `<a href="${escapeHtml(projectUrl(p.id))}" class="ga-card-link">View page</a>`;
   const archiveBtn = isArchived
     ? ""
     : `<button class="btn btn-link p-0 text-danger ga-archive-btn" data-project-id="${p.id}">Archive</button>`;
@@ -84,6 +88,8 @@ function renderProjectCard(p: ProjectSummary): string {
       <footer class="d-flex justify-content-between align-items-center">
         <div>${statusBadge(p.status)}</div>
         <div class="d-flex gap-3 align-items-center">
+          ${studioLink}
+          ${pageLink}
           ${repoLink}
           ${archiveBtn}
         </div>

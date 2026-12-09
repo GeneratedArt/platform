@@ -119,13 +119,5 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-mint.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryStart() {
-    if (!window.GAMint) return setTimeout(tryStart, 50);
-    window.GAMint.start({ apiBase: apiBase });
-  }
-  tryStart();
-})();
-</script>
+<div hidden data-ga-mount="GAMint" data-ga-mount-fn="start" data-ga-mount-root="none"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
