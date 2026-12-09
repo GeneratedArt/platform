@@ -52,7 +52,7 @@ const quietly = async (fn) => { const o = [console.log, console.error, console.w
 let built = true;
 before(() => { built = existsSync(join(site, "make", "index.html")); });
 
-async function member({ consent = false } = {}) {
+async function member({ consent = false, purposes = ["make_artwork", "keep_recipe"] } = {}) {
   const env = makeEnv({
     CONSUMER_BUCKET: new R2Shim(), PIECE_KEY_V1: randomBytes(32).toString("base64"), SIGNAL_SALT: "s".repeat(40),
     CONSUMER_KEEP_ENABLED: "1", MASTER_RENDER_MOCK: "1", PROOFS_ENABLED: "1", SITE_ORIGIN: ORIGIN,
@@ -63,7 +63,7 @@ async function member({ consent = false } = {}) {
   const { cookie } = seedSession(env.CONSUMER_DB, acct);
   if (consent) {
     const t = (await call("GET", "/v1/consents/texts?locale=en", { origin: null })).json;
-    for (const purpose of ["make_artwork", "keep_recipe"]) {
+    for (const purpose of purposes) {
       const text = t.texts.find((x) => x.purpose === purpose);
       await quietly(() => call("POST", "/v1/consents", { cookie, body: { purpose, policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" } }));
     }
@@ -74,6 +74,7 @@ async function member({ consent = false } = {}) {
     pieces: () => db.prepare("SELECT * FROM pieces").all(),
     consents: async () => (await call("GET", "/v1/consents", { cookie })).json.consents.map((c) => ({ purpose: c.purpose, state: c.state })).sort((a, b) => a.purpose.localeCompare(b.purpose)),
     proofs: () => db.prepare("SELECT * FROM proofs").all(),
+    consentEvents: () => db.prepare("SELECT purpose, COUNT(*) AS n FROM consent_events GROUP BY purpose ORDER BY purpose").all(),
   };
 }
 
@@ -286,6 +287,25 @@ for (const name of BROWSERS) {
     await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored", null, { timeout: 20000 });
     assert.equal(new URL(page.url()).searchParams.get("d"), d);
     assert.equal(await page.isVisible('[data-step="3"]'), true, "step 3 is shown");
+    await ctx.close();
+  });
+
+  test(`${name} desktop: make_artwork already given (as #249's gate records it): Keep asks only for keep_recipe and writes one consent, not two`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true, purposes: ["make_artwork"] });
+    const before = s.consentEvents();
+    const { page, ctx } = await open(l.browser, s, "desktop");
+    await toKeep(page);
+    await page.waitForSelector("[data-keep-consent-purpose]", { timeout: 20000 });
+    assert.deepEqual(await page.$$eval("[data-keep-consent-purpose]", (e) => e.map((x) => x.getAttribute("data-keep-consent-purpose"))), ["keep_recipe"], "only the missing purpose is asked");
+    await tickPrompt(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    const after = Object.fromEntries(s.consentEvents().map((r) => [r.purpose, r.n]));
+    assert.equal(after.make_artwork, Object.fromEntries(before.map((r) => [r.purpose, r.n])).make_artwork, "make_artwork not written again");
+    assert.equal(after.keep_recipe, 1);
+    assert.equal(s.pieces().length, 1);
     await ctx.close();
   });
 
