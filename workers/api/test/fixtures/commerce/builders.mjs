@@ -85,3 +85,113 @@ export function insertQuoteRow(db, row) {
   db.raw.prepare(`INSERT INTO quotes (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).run(...cols.map((k) => row[k]));
   return row;
 }
+
+// ── orders (REL-400 #58) ────────────────────────────────────────────────────
+import { build } from "esbuild";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+
+let commerceModules;
+// Bundles the order/quote modules once, so tests share one copy.
+export async function loadCommerce() {
+  if (commerceModules) return commerceModules;
+  const tmp = mkdtempSync(join(tmpdir(), "ga-commerce-"));
+  const entry = join(tmp, "entry.ts");
+  const src = (p) => JSON.stringify(join(apiDir, "src", p));
+  writeFileSync(entry, ["orders/state", "db/orders", "db/quotes"].map((p) => `export * from ${src(p)};`).join("\n"));
+  await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node20", outfile: join(tmp, "c.mjs"), logLevel: "silent" });
+  commerceModules = await import(pathToFileURL(join(tmp, "c.mjs")).href);
+  return commerceModules;
+}
+
+export function snapshotFor(quote, over = {}) {
+  return {
+    variant_id: quote.variant_id,
+    product_title: "Giclée print",
+    size_label: quote.size_label,
+    supplier: "mock",
+    supplier_sku: quote.supplier_sku,
+    region: quote.region,
+    currency: quote.currency,
+    item_minor: quote.item_minor,
+    shipping_minor: quote.shipping_minor,
+    shipping_method: quote.shipping_method,
+    tax_behavior: "inclusive",
+    total_minor: quote.total_minor,
+    delivery_days_min: quote.delivery_days_min,
+    delivery_days_max: quote.delivery_days_max,
+    proof_id: quote.proof_id,
+    proof_version: 1,
+    crop_json: JSON.stringify({ x: 0, y: 0, w: 1, h: 1 }),
+    master_id: "mst_synthetic",
+    master_key: "masters/synthetic.png",
+    ordered_master_key: "ordered/synthetic.png",
+    master_sha256: "0".repeat(64),
+    master_width_px: 3600,
+    master_height_px: 4800,
+    master_format: "png",
+    renderer_version: "synthetic-1",
+    engine_version: "synthetic-1",
+    ship_to_json: quote.ship_to_json,
+    contact_email: "buyer@example.test",
+    terms_version: quote.terms_version,
+    terms_text_sha256: "1".repeat(64),
+    print_consent_event_id: "cev_synthetic",
+    supplier_cost_json: quote.supplier_cost_json,
+    ...over,
+  };
+}
+
+// An unpaid order over a fresh quote. Returns {orderId, quoteId, ...}.
+export async function seedOrder(db, accountId, { now = Math.floor(Date.now() / 1000), snapshot = {}, quote = {} } = {}) {
+  const C = await loadCommerce();
+  const q = insertQuoteRow(db, quoteRow(accountId, `pf_${randomBytes(4).toString("hex")}`, { now, ...quote }));
+  const orderId = C.newId("ord");
+  await db.batch(
+    C.createOrderStatements(db, {
+      id: orderId,
+      publicNumber: C.newPublicNumber(),
+      accountId,
+      pieceId: q.piece_id,
+      quoteId: q.id,
+      clientIdempotencyKey: `cik_${randomBytes(6).toString("hex")}`,
+      snapshot: snapshotFor(q, snapshot),
+      now,
+    }),
+  );
+  return { orderId, quoteId: q.id, quote: q };
+}
+
+// Moves an order along legal transitions (BFS over TRANSITIONS) to `target`.
+export async function driveTo(db, orderId, target, { captured = 1345 } = {}) {
+  const C = await loadCommerce();
+  const path = pathTo(C.TRANSITIONS, "awaiting_payment", target);
+  if (!path) throw new Error(`unreachable ${target}`);
+  db.raw.prepare("UPDATE orders SET captured_minor = ? WHERE id = ?").run(captured, orderId);
+  for (const to of path) {
+    const o = db.raw.prepare("SELECT status, version FROM orders WHERE id = ?").get(orderId);
+    await db.batch(C.transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor: { kind: "system" }, now: Math.floor(Date.now() / 1000) }));
+  }
+  return path;
+}
+
+export function pathTo(transitions, from, target) {
+  if (from === target) return [];
+  const prev = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length) {
+    const s = queue.shift();
+    for (const t of transitions) {
+      if (t.from !== s || prev.has(t.to)) continue;
+      prev.set(t.to, s);
+      if (t.to === target) {
+        const out = [];
+        for (let x = target; x !== from; x = prev.get(x)) out.unshift(x);
+        return out;
+      }
+      queue.push(t.to);
+    }
+  }
+  return null;
+}
