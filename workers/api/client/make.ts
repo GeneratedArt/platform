@@ -214,13 +214,12 @@ function syncExample() {
   if (keepHost) keepHost.hidden = ex;
 }
 
-let importMounted = false;
+let importPanel: { destroy(): void } | null = null;
 function mountImport() {
-  if (importMounted) return;
-  importMounted = true;
+  if (importPanel) return;
   const host = $<HTMLElement>("[data-import-host]", root!)!, pickHost = $<HTMLElement>("[data-picker-host]", root!)!;
   const client = new ImportClient("/assets/js/ga-import-worker.js");
-  mountImportPanel(host, {
+  importPanel = mountImportPanel(host, {
     client,
     phone: phoneFromDevice(),
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
@@ -323,10 +322,18 @@ function renderChosen() {
   });
   $("[data-change-window]", box)!.addEventListener("click", () => {
     if (M.path === "connect") { restartConnect(); return; }
-    (entry as Entry | null)?.set("import");
-    mountImport();
-    focusHeading($<HTMLElement>("[data-import-heading]", root!));
+    restartImport();
   });
+}
+
+/** "Choose another file": a fresh import panel with its file input; the chosen window stays until a new one is read. */
+function restartImport() {
+  (entry as Entry | null)?.set("import");
+  importPanel?.destroy();
+  importPanel = null;
+  $<HTMLElement>("[data-picker-host]", root!)!.replaceChildren();
+  mountImport();
+  focusHeading($<HTMLElement>("[data-import-heading]", root!));
 }
 
 let connectPanel: ConnectPanel | null = null;
