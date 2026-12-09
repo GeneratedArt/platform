@@ -26,6 +26,7 @@
     "client/art/ridges.ts",
     "client/site.ts",
     "client/makers.ts",
+    "client/notfound.ts",
     "client/mount.ts",
     "client/connect.ts",
     "client/boot.ts",
@@ -52,6 +53,9 @@
     "client/make/import-panel.ts",
     "client/make/state.ts",
     "client/make/captures.ts",
-    "client/make/entry.ts"
+    "client/make/entry.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts"
   ]
 }

@@ -240,3 +240,5 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 @keyframes ga-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .ga-pulse { animation: ga-pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ga-pulse { animation: none; } }
+/* Card actions on /dashboard/projects/ (REL-601, #95): 44 px targets. */
+.ga-card-link { display: inline-flex; align-items: center; min-height: 44px; }
