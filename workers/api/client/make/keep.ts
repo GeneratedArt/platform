@@ -14,7 +14,7 @@ import { consumerFetch, ApiError } from "../lib/consumerApi";
 import { announce } from "../lib/a11y";
 import { clearLocalDraft } from "../consumer/draft-store";
 import {
-  EXAMPLE_GUARD, OFFLINE, STEP_LABELS, STEP_WORDS, forgetKey, keepBody, keepFailure, keyFor,
+  EXAMPLE_GUARD, OFFLINE, STEP_LABELS, STEP_WORDS, forgetKey, keepBody, keepFailure, keepIdentity, keyFor,
   type KeepInput, type KeepState, type StepState, KeepInputError,
 } from "./keep-model";
 
@@ -50,7 +50,8 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   const store = hooks.storage !== undefined ? hooks.storage : (() => { try { return sessionStorage; } catch { return null; } })();
   let state: KeepState = { kind: "idle" };
   let busy = false;
-  let key = keyFor(store, input.capture.capture_id, () => crypto.randomUUID());
+  const identity = keepIdentity(input);
+  let key = keyFor(store, identity, () => crypto.randomUUID());
 
   const box = el("section", { class: "ga-keep", "aria-labelledby": "ga-keep-h", "data-keep": "idle" });
   const h = el("h3", { id: "ga-keep-h", class: "ga-label", tabindex: "-1" }, "Keeping your piece");
@@ -126,7 +127,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
       try {
         const r = await consumerFetch("/v1/pieces", { method: "POST", body, headers: { "Idempotency-Key": key }, timeoutMs: 60_000 });
         const j = (await r.json()) as { piece: { id: string; is_sample?: boolean } };
-        forgetKey(store, input.capture.capture_id);
+        forgetKey(store, identity);
         try { await clearLocalDraft(); } catch { /* nothing stored */ }
         show({ kind: "kept", pieceId: j.piece.id, sample: !!j.piece.is_sample });
         (hooks.onKept ?? ((id: string) => location.assign(`/pieces/view/?id=${encodeURIComponent(id)}`)))(j.piece.id);
@@ -136,7 +137,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
         // consumerFetch reports any transport failure as "offline"; only a browser that says so is offline.
         const dropped = a.kind === "timeout" || (a.kind === "offline" && navigator.onLine !== false);
         const s = dropped ? keepFailure(0, "dropped") : keepFailure(a.status, a.code, a.retryAfter);
-        if (s.kind === "failed" && s.newKey) { forgetKey(store, input.capture.capture_id); key = keyFor(store, input.capture.capture_id, () => crypto.randomUUID()); }
+        if (s.kind === "failed" && s.newKey) { forgetKey(store, identity); key = keyFor(store, identity, () => crypto.randomUUID()); }
         show(s);
       }
       return state;
