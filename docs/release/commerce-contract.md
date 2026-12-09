@@ -120,6 +120,22 @@ This needs a member session. It returns
 `{ orders: [{id, status, status_label, placed_at, item {name, size_label}, total {amount_minor, currency}}], next_cursor }`,
 newest first, 20 per page. A malformed cursor answers `400 invalid_cursor`.
 
+### Report a problem (#68): `POST /v1/orders/:id/issues`
+
+The request is `{ type: damage|not_received|address|other, description }`, with a description of 1 to 1000 characters. It needs an allowed Origin, order access and an `Idempotency-Key`.
+
+| Response | Meaning |
+|---|---|
+| `201 { issue: {id, type, state:"open", created_at} }` | Created; a replay returns `200` with the same issue |
+| `409 issue_limit` | 3 open issues per order |
+| `409 order_not_paid` | |
+| `422 invalid_request` | Bad body or missing key |
+| `429 rate_limited` | 5 a day per session |
+
+`GET /v1/orders/:id/issues` returns `{ issues: [{id, type, state, created_at, closed_at, description?}] }`. Only the owner gets `description`.
+
+The order read gains `actions.can_report`, and an open issue adds a "Problem reported" `issue` entry to the timeline.
+
 ### Cancel (#66): `POST /v1/orders/:id/cancel`
 
 This needs a member session and an `Idempotency-Key`. The body is `{ reason_code?: changed_mind|mistake|other }`.

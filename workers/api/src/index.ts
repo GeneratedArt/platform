@@ -123,6 +123,7 @@ import { cancelOrderHandler } from "./orders/cancel";
 import { fixAddressHandler } from "./orders/address";
 import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
 import { listOrdersHandler } from "./orders/list";
+import { reportIssueHandler, listIssuesHandler } from "./orders/issues";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -184,6 +185,8 @@ v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
 v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
 v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.post("/orders/:id/issues", requireAllowedOrigin, requireOrderAccess("401"), reportIssueHandler); // REL-504 #68
+v1.get("/orders/:id/issues", requireOrderAccess("401"), listIssuesHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);
