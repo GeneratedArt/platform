@@ -1,0 +1,4 @@
+# REL-607b (#98): pages that still carry inline script, with a count.
+# Shrink-only: scripts/check-inline.mjs fails on a new page, a higher count,
+# or an entry that is now cleaner than listed. Exempt: /studio/preview/.
+/404.html 1

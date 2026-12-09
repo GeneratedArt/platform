@@ -337,6 +337,21 @@ binding      = "CONSUMER_BUCKET"
 bucket_name  = "generatedart-consumer-staging"
 jurisdiction = "eu"
 
+# REL-605 (#80) part 2: nightly consumer D1 export. Private EU bucket, 30-day
+# lifecycle, no lock, no custom domain, no presigned URLs (storage-rules.md).
+# Created by OPS:  npx wrangler r2 bucket create generatedart-consumer-backups-staging --jurisdiction eu
+# Backup stays off until BACKUP_ENABLED = "1" and BACKUP_D1_DATABASE_ID, CF_ACCOUNT_ID
+# (vars) and CF_API_TOKEN_D1_EXPORT (secret) are set. Production follows one green drill.
+[[env.staging.r2_buckets]]
+binding      = "CONSUMER_BACKUPS"
+bucket_name  = "generatedart-consumer-backups-staging"
+jurisdiction = "eu"
+
+[[env.staging.workflows]]
+name       = "generatedart-consumer-backup-staging"
+binding    = "BACKUP_WORKFLOW"
+class_name = "BackupWorkflow"
+
 # REL-604a (#41): product events, Analytics Engine dataset ga_events (no
 # personal data by construction; see src/analytics/events.ts).
 [[env.staging.analytics_engine_datasets]]

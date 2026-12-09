@@ -1,0 +1,142 @@
+[
+  {
+    "file": "discovery-v4.subset.json",
+    "generator": "workers/api/scripts/pin_google_discovery.mjs",
+    "seed": null,
+    "sha256": "53a1724665570f07d80891436ada75f366a9f2a543040537bd238084b02683bc",
+    "synthetic": true,
+    "note": "a pinned subset of Google public Health API v4 discovery schema; holds no data about any person"
+  },
+  {
+    "file": "error-400-not-linked.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "011a21617c9a9f530632db27cecbdd32552392bddf1de6760f601daf4c5070b8",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "error-400-not-linked.json"
+    ]
+  },
+  {
+    "file": "error-401.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "96a124f534f3754a929e52fcc22d979daf28cbafda017eee448fea6e70101d50",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "error-401.json"
+    ]
+  },
+  {
+    "file": "error-403.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "4bed241bd814c59b7465bc0fed0d46f7263dc0f4ade48ece61b980c75199fef5",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "error-403.json"
+    ]
+  },
+  {
+    "file": "error-429.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "0db076ad1168f537099d9278b98c815f830aeb170ae104d52bdeb43664951828",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "error-429.json"
+    ]
+  },
+  {
+    "file": "exercise-list.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "3bab9b885297d53d12bf5cffc7f4303315844f1bdb1fd3e7c4d096d317c00587",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "exercise-list.json"
+    ]
+  },
+  {
+    "file": "hr-rollup-dst-page1.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "093b497a12f5d36df34aa1b06a37c49ac62e3d501708a9a61f228a426a187743",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "hr-rollup-dst-page1.json"
+    ]
+  },
+  {
+    "file": "hr-rollup-dst-page2.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "05d42cd3b66d567503ef1d82b3dd59b213ca3c027c2f112d63db87e4e822c6ed",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "hr-rollup-dst-page2.json"
+    ]
+  },
+  {
+    "file": "hr-rollup-night1-page1.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "65eba22f67d70a7793c1665b9a27dc2f16f205c3ebba5fd4889a58c287d7ddf0",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "hr-rollup-night1-page1.json"
+    ]
+  },
+  {
+    "file": "hr-rollup-night1-page2.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "380e30d10281552299c839ec5fd3463cb65256de40594fdbd802acd038fa1f88",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "hr-rollup-night1-page2.json"
+    ]
+  },
+  {
+    "file": "hr-rollup-workout1.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "03a762abdfd536f8834219745455ba7157348c98f4abca9f2c129fbb0e681abf",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "hr-rollup-workout1.json"
+    ]
+  },
+  {
+    "file": "sleep-list.json",
+    "generator": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "seed": "fixed mulberry32 seeds in the generator",
+    "sha256": "d9d912b8e563ea404bd45acd64fcc630d5542569d4f9194eddc644d49a35d525",
+    "synthetic": true,
+    "regenerate": "workers/api/scripts/gen_google_health_fixtures.mjs",
+    "args": [
+      "--print",
+      "sleep-list.json"
+    ]
+  }
+]

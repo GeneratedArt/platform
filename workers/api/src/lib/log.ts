@@ -27,8 +27,11 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   alert: [...BASE, "alert", "severity", "result", "sink"],
   alert_unrouted: [...BASE, "alert", "severity", "reason", "error_code"],
   // What an alert may carry to the webhook (not a log line of its own).
-  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code"],
+  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code",
+    "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s"],
+  alert_eval: [...BASE, "ok", "reason", "rule", "error_code", "ms", "fired", "reminded", "resolved", "firing", "unavailable", "disabled"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
+  backup: [...BASE, "ok", "reason", "bytes", "tables", "ms", "error_code"],
   maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
   // Consumer mail (REL-110 #33): never the address, subject or body.
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
