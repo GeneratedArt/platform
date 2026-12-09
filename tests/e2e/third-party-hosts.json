@@ -1,6 +1,6 @@
 {
-  "_comment": "REL-003 (#24): hosts other than the site and its API that the smoke pages may request. Starts with what pages load today; REL-202 (#37, self-hosted fonts) and REL-607a (#39, CSP) shorten it. Changing this list is a reviewed change.",
+  "_comment": "REL-003 (#24): hosts other than the site and its API that the smoke pages may request. REL-202 (#37) self-hosts the fonts and REL-607a (#39) keeps font-src 'self', so the smoke pages request no third-party host. Changing this list is a reviewed change.",
   "pages": ["/", "/make/", "/connect/", "/privacy/"],
   "first_party": ["api.generatedart.com"],
-  "third_party": ["fonts.googleapis.com"]
+  "third_party": []
 }

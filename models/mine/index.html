@@ -10,4 +10,5 @@ meta_description: The models you publish, their runs and earnings.
   <p class="ga-lede">Your models are listed on the models page when you are signed in, and in the <a href="/workspace/#models">workspace</a>.</p>
   <a class="ga-btn ga-btn--ink" href="/models/#ga-models-mine-section">Open my models</a>
 </main>
-<script>location.replace("/models/#ga-models-mine-section");</script>
+<div hidden data-ga-redirect="/models/#ga-models-mine-section"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>

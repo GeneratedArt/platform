@@ -78,7 +78,7 @@ test("asking for step 4 before any capture says why instead of clamping silently
 test("import: a generated CSV is announced in the status region; a file with no numbers in the alert region", async () => {
   const { context, page } = await open();
   await importText(page, "synthetic.csv", syntheticCsv());
-  assert.match(await waitLive(page, "status", /Read/), /Read synthetic\.csv in this tab; nothing uploaded/);
+  assert.match(await waitLive(page, "status", /Read/), /Read synthetic\.csv in this browser\. It is now the chosen window\. Your data stays in this browser\./);
   await importText(page, "no-numbers.csv", CSV_NO_NUMBERS);
   assert.match(await waitLive(page, "alert", /Cannot read/), /Cannot read a signal from no-numbers\.csv/);
   await context.close();
@@ -161,7 +161,7 @@ test("reduced motion with your own data: the description names style and colours
 });
 
 test("axe: no color-contrast violation on /make/ steps 1 to 5", { timeout: 90_000 }, async () => {
-  const { context, page } = await open({ reducedMotion: "reduce" });
+  const { context, page } = await open({ reducedMotion: "reduce", bypassCSP: true });
   const found = [];
   found.push(...await axeViolations(page, ["color-contrast"]));
   await page.click('[data-next="2"]'); await settle(page, 150);
