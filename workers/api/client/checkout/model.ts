@@ -221,7 +221,13 @@ export interface OrderRead {
   under_review?: boolean;
   timeline?: TimelineEntry[];
   shipments?: Array<{ carrier: string; tracking_url: string | null; tracking_number?: string | null; shipped_at: number }>;
-  delivery?: { estimate: { from: number; to: number } | null; delivered_at: number | null; basis: "carrier" | "supplier" | "estimate" } | null;
+  delivery?: { estimate: { from: number; to: number } | null; delivered_at: number | null; basis: "carrier" | "supplier" | "estimate" | null } | null;
+  /** #200: the latest #67 address revision; name and postal_code are null unless the owner reads. */
+  destination?: { name: string | null; city: string | null; postal_code: string | null; country: string } | null;
+  /** #198: every flag is false for a grant or status-link reader. */
+  actions?: { can_cancel?: boolean; cancel_until?: number | null; can_fix_address?: boolean; can_report?: boolean };
+  attention?: { reason: "address" | "supplier_hold" | "asset" | "master_unavailable" | "other"; deadline_at: number | null } | null;
+  cancellation?: { state: string; refusal_reason: string | null } | null;
 }
 
 export type Action = "receipt" | "track" | "check" | "retry" | "newpage" | "resume";
@@ -249,11 +255,18 @@ const STATUS_WORDS: Record<string, string> = {
   cancelled: "Cancelled.",
   refunded: "Refunded in full.",
   disputed: "Under review.",
+  // the rest of src/orders/state.ts (#58), in the words of S07's status_label
+  in_hold: "Paid. Production starts shortly.",
+  submitting: "Your print is being made.",
+  needs_attention: "Needs attention.",
+  cancel_requested: "Cancellation requested.",
+  refund_pending: "Refund in progress.",
+  refund_failed: "Refund delayed.",
 };
 export const statusWords = (s: string) => STATUS_WORDS[s] ?? "In progress";
 
 const RANK = ["placed", "paid", "production", "shipped", "delivered"];
-const STATUS_STEP: Record<string, number> = { awaiting_payment: 0, paid: 1, in_production: 2, shipped: 3, delivered: 4 };
+const STATUS_STEP: Record<string, number> = { awaiting_payment: 0, paid: 1, in_hold: 1, submitting: 2, in_production: 2, shipped: 3, delivered: 4 };
 
 /**
  * The server timeline (#68) when the read carries one. Until it does, a
@@ -286,6 +299,8 @@ export function orderNotice(o: OrderRead): Notice {
   if (refunds.some((r) => r.state === "failed")) return { tone: "error", heading: "The refund did not go through.", body: "This is ours to fix. You do not need to pay again or order again." };
   if (refunds.some((r) => r.state === "pending")) return { tone: "info", heading: "Your refund is on its way.", body: `${formatPrice(refunds.filter((r) => r.state === "pending").reduce((s, r) => s + r.amount_minor, 0), o.currency)} is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it.` };
   if (o.under_review) return { tone: "warn", heading: "This order is under review.", body: "Your bank has asked about this payment. Nothing is needed from you on this page; we write to you if anything changes." };
+  const att = attentionNotice(o);
+  if (att) return att;
   if (refunds.length && refunds.every((r) => r.state === "done")) {
     const sum = refunds.reduce((s, r) => s + r.amount_minor, 0);
     return { tone: "ok", heading: sum >= o.total_minor ? "Refunded in full." : "Partly refunded.", body: `${formatPrice(sum, o.currency)} was returned to the card you paid with.` };
@@ -304,4 +319,73 @@ export function safeTrackingUrl(u: string | null | undefined): string | null {
 export function destinationText(d: OrderRead["destination_masked"]): string {
   if (!d) return "Hidden";
   return [d.postal_code, countryName(d.country)].filter(Boolean).join(" · ");
+}
+
+/** #67 attention: only `address` asks the buyer for anything, and only the owner sees the form. */
+export function attentionNotice(o: OrderRead, tz?: string): Notice | null {
+  const a = o.attention;
+  if (!a) return null;
+  const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get a full refund.` : "";
+  if (a.reason === "address") {
+    return o.actions?.can_fix_address
+      ? { tone: "warn", heading: "Please check your delivery address.", body: `Our print partner could not use the address on this order. Correct it below and we send the order again.${by}` }
+      : { tone: "warn", heading: "We need a corrected delivery address.", body: `The person who placed the order can correct it after signing in.${by}` };
+  }
+  return { tone: "info", heading: "We are looking into this order.", body: `Nothing is needed from you.${by}` };
+}
+
+/** Delivery evidence (#68): what the delivery line rests on, said plainly. */
+export function deliveryText(o: OrderRead, tz?: string): string | null {
+  const d = o.delivery;
+  if (!d) return null;
+  if (d.delivered_at) {
+    const when = dateWithZone(d.delivered_at, tz);
+    if (d.basis === "carrier") return `Delivered ${when}. Confirmed by the carrier's tracking.`;
+    if (d.basis === "supplier") return `Delivered ${when}, as reported by our print partner.`;
+    return `Estimated delivered ${when}. There is no carrier scan for this; it is based on the usual delivery time. If it has not arrived, report it below.`;
+  }
+  if (d.estimate) return `Expected between ${dateWithZone(d.estimate.from, tz)} and ${dateWithZone(d.estimate.to, tz)}. An estimate, not a promise.`;
+  return null;
+}
+
+/** Where the order goes, from the #200 destination when present, else the masked one. */
+export function deliverTo(o: OrderRead): string {
+  const d = o.destination;
+  if (d) return [d.name, [d.postal_code, d.city].filter(Boolean).join(" "), countryName(d.country)].filter(Boolean).join(", ");
+  return destinationText(o.destination_masked);
+}
+
+// ── report a problem (#68, POST /v1/orders/:id/issues) ───────────────────
+export type IssueType = "damage" | "not_received" | "address" | "other";
+export const ISSUE_TYPES: ReadonlyArray<{ type: IssueType; label: string; help: string }> = [
+  { type: "damage", label: "It arrived damaged", help: "Say what is damaged. Keep the print and the packaging until we reply." },
+  { type: "not_received", label: "It has not arrived", help: "Tell us when you last checked the tracking, if you have it." },
+  { type: "address", label: "The delivery address is wrong", help: "Say what needs to change. Do not include card details." },
+  { type: "other", label: "Something else", help: "Tell us what happened." },
+];
+export const ISSUE_MAX = 1000;
+export function issueLocalError(type: string, description: string): string | null {
+  if (!ISSUE_TYPES.some((t) => t.type === type)) return "Choose what went wrong.";
+  const n = description.trim().length;
+  if (n === 0) return "Describe the problem in a sentence or two.";
+  if (n > ISSUE_MAX) return `Keep it to ${ISSUE_MAX} characters. It is ${n} now.`;
+  return null;
+}
+export function issueFailure(status: number, code: string): string {
+  if (code === "issue_limit") return "This order already has three open reports. We reply to those first; you can add more once one is closed.";
+  if (code === "order_not_paid") return "A problem can be reported once the order is paid.";
+  if (status === 429 || code === "rate_limited") return "You have sent several reports today. Try again tomorrow, or reply to our email.";
+  if (code === "invalid_request") return "We could not read the report. Check it and send it again.";
+  if (status === 404) return "We could not find this order.";
+  return "The report was not sent. Try again.";
+}
+export const ISSUE_WORDS: Record<string, string> = { damage: "Arrived damaged", not_received: "Not arrived", address: "Delivery address", other: "Something else" };
+
+// ── address fix (#67, POST /v1/orders/:id/address) ───────────────────────
+export function addressFixFailure(status: number, code: string): string {
+  if (code === "country_change_not_allowed") return "The country cannot change on a paid order. If it must, report a problem and we refund the order.";
+  if (code === "invalid_address") return "Check the highlighted fields.";
+  if (code === "no_action_needed" || code === "invalid_state") return "This order no longer needs an address change. Refresh the status.";
+  if (status === 429 || code === "rate_limited") return "Too many tries. Report a problem and we fix the address with you.";
+  return "The address was not saved. Try again.";
 }

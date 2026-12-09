@@ -52,3 +52,11 @@ input.ga-input { min-height: 44px; }
   .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps { display: none !important; }
 }
 .ga-co-strong { font-weight: 700; }
+/* /orders/view/ #67 address correction and #68 report a problem */
+.ga-radio { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: start; margin: 0 0 .5rem; }
+.ga-radio input { width: 24px; height: 24px; margin: 0; }
+.ga-radio label { min-height: 24px; font-weight: 600; }
+.ga-radio .ga-co-help { grid-column: 2; margin: 0; }
+.ga-ord-issues { list-style: none; padding: 0; margin: 0 0 1rem; }
+.ga-ord-issues li { border-top: 1px solid var(--ga-line); padding: .5rem 0; overflow-wrap: anywhere; }
+#ga-ord-fix, #ga-ord-report { margin-top: 2rem; }
