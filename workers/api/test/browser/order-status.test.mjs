@@ -228,7 +228,8 @@ for (const name of BROWSERS) {
     await p.click("#ga-ord-refresh");
     await p.waitForFunction(() => document.getElementById("ga-ord-notice-h").textContent === "The refund did not go through.");
     assert.match(await p.textContent("#ga-ord-notice-b"), /You do not need to pay again or order again/);
-    assert.match(await p.textContent("#ga-ord-live"), /Status updated: The refund did not go through\./);
+    // the live region is written on the next animation frame; WebKit can still read it empty here
+    await p.waitForFunction(() => /Status updated: The refund did not go through\./.test(document.getElementById("ga-ord-live").textContent));
     assert.ok(!(await p.textContent("main")).includes("expired_card"), "no provider reason code on the page");
     await ctx.close();
 
