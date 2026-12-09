@@ -15,6 +15,9 @@ import {
   type SupplierClient,
   type SupplierProduct,
   type SupplierQuote,
+  type SupplierOrder,
+  type SupplierShipment,
+  type SupplierStage,
 } from "./types";
 
 export const PRODIGI_API_VERSION = "v4.0";
@@ -82,6 +85,47 @@ export function mapQuotes(body: Json, currency: string): SupplierQuote[] {
   return out;
 }
 
+// Order status mapping (REL-502b #62). UNVERIFIED: field names come from
+// the public reference as summarised in the claims register (SUP rows,
+// grade B); MAPPING_VERIFIED stays false until REL-004a reads them in the
+// sandbox, and production refuses this adapter until then.
+export function mapOrder(o: Json): SupplierOrder {
+  if (!o || typeof o.id !== "string") throw new SupplierError("bad_response", "order id missing");
+  const st = o.status ?? {};
+  const d = st.details ?? {};
+  const shipments: SupplierShipment[] = (Array.isArray(o.shipments) ? o.shipments : []).map((x: Json) => ({
+    id: String(x.id),
+    carrier: x.carrier?.name ?? null,
+    tracking_number: x.tracking?.number ?? null,
+    tracking_url: x.tracking?.url ?? null,
+    shipped_at: x.dispatchDate ? Math.floor(Date.parse(x.dispatchDate) / 1000) : null,
+    delivered_at: null,
+  }));
+  const stage: SupplierStage =
+    st.stage === "Complete" ? (shipments.length ? "shipped" : "in_production")
+    : d.shipping === "Complete" || shipments.length ? "shipped"
+    : d.inProduction === "InProgress" || d.inProduction === "Complete" ? "in_production"
+    : "accepted";
+  const issues: Json[] = Array.isArray(st.issues) ? st.issues : [];
+  return {
+    id: o.id,
+    reference: String(o.merchantReference ?? ""),
+    stage,
+    cancelled: st.stage === "Cancelled",
+    has_issue: issues.length > 0,
+    failure: null,
+    shipments,
+  };
+}
+
+function failureClass(body: Json): "address" | "asset" | "sku" | "other" {
+  const text = JSON.stringify(body ?? {}).toLowerCase();
+  if (text.includes("recipient") || text.includes("address")) return "address";
+  if (text.includes("asset") || text.includes("url")) return "asset";
+  if (text.includes("sku")) return "sku";
+  return "other";
+}
+
 export function createProdigiClient(cfg: { base: string; key: string; version: string }, deps: HttpDeps): SupplierClient {
   const meta = (op: string) => ({ supplier: "prodigi", apiVersion: cfg.version, op });
   const url = (path: string) => `${cfg.base.replace(/\/$/, "")}/${cfg.version}${path}`;
@@ -117,6 +161,50 @@ export function createProdigiClient(cfg: { base: string; key: string; version: s
         body: JSON.stringify(body),
       })) as Json;
       return mapQuotes(res, input.currency);
+    },
+    async findOrdersByReference(reference) {
+      const res = (await supplierFetch(deps, meta("find_orders"), url(`/orders?merchantReference=${encodeURIComponent(reference)}`), { method: "GET", headers })) as Json;
+      const list: Json[] = Array.isArray(res?.orders) ? res.orders : [];
+      return list.map(mapOrder).filter((o) => o.reference === reference);
+    },
+    async createOrder(p, opts) {
+      const body = {
+        merchantReference: p.reference,
+        idempotencyKey: opts.idempotencyKey,
+        shippingMethod: p.shipping_method,
+        callbackUrl: p.callback_url,
+        recipient: {
+          name: p.recipient.name,
+          address: {
+            line1: p.recipient.line1,
+            line2: p.recipient.line2 || undefined,
+            postalOrZipCode: p.recipient.postal_code,
+            countryCode: p.recipient.country,
+            townOrCity: p.recipient.city,
+            stateOrCounty: p.recipient.region || undefined,
+          },
+        },
+        items: [{ sku: p.sku, copies: p.copies, sizing: p.sizing, assets: [{ printArea: "default", url: p.asset_url }] }],
+      };
+      try {
+        const res = (await supplierFetch(deps, meta("create_order"), url("/orders"), {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        })) as Json;
+        if (String(res?.outcome ?? "").toLowerCase().includes("alreadyexists")) throw new SupplierError("already_exists");
+        return mapOrder(res?.order);
+      } catch (e) {
+        if (e instanceof SupplierError && e.status === 409) throw new SupplierError("already_exists", "already_exists", 409);
+        if (e instanceof SupplierError && e.status !== null && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403 && e.status !== 404 && e.status !== 429) {
+          throw new SupplierError("rejected", failureClass((e as { body?: Json }).body ?? {}), e.status);
+        }
+        throw e;
+      }
+    },
+    async getOrder(id) {
+      const res = (await supplierFetch(deps, meta("get_order"), url(`/orders/${encodeURIComponent(id)}`), { method: "GET", headers })) as Json;
+      return mapOrder(res?.order);
     },
   };
 }

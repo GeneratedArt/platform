@@ -5,6 +5,9 @@
 
 import {
   SupplierError,
+  type SupplierOrder,
+  type SupplierOrderPayload,
+  type SupplierStage,
   type QuoteRequest,
   type SupplierAvailability,
   type SupplierClient,
@@ -20,7 +23,7 @@ export interface MockSku {
   quotes?: { method: string; tracked: boolean; items_minor: number; shipping_minor: number; days: [number, number] }[];
 }
 
-export type MockOp = "getProduct" | "checkAvailability" | "quote";
+export type MockOp = "getProduct" | "checkAvailability" | "quote" | "findOrdersByReference" | "createOrder" | "getOrder";
 export type MockScript = Partial<Record<MockOp, (input: any) => unknown | Promise<unknown>>>;
 
 export interface MockCall {
@@ -48,9 +51,17 @@ export class MockSupplier implements SupplierClient {
   skus: Record<string, MockSku>;
   script: MockScript;
 
-  constructor(opts: { skus?: Record<string, MockSku>; script?: MockScript } = {}) {
+  // Orders by id. `dedupe: false` (the default) means the mock does NOT
+  // dedupe creates by idempotency key: exactly-once must come from our
+  // lookup-by-reference, not from the supplier (#62).
+  readonly orders = new Map<string, SupplierOrder & { payload: SupplierOrderPayload }>();
+  dedupe: boolean;
+  private orderN = 0;
+
+  constructor(opts: { skus?: Record<string, MockSku>; script?: MockScript; dedupe?: boolean } = {}) {
     this.skus = structuredClone(opts.skus ?? DEFAULT_MOCK_SKUS);
     this.script = opts.script ?? {};
+    this.dedupe = opts.dedupe ?? false;
   }
 
   count(op?: MockOp): number {
@@ -99,5 +110,62 @@ export class MockSupplier implements SupplierClient {
           delivery_days_max: q.days[1],
         }));
     });
+  }
+
+  findOrdersByReference(reference: string): Promise<SupplierOrder[]> {
+    return this.run("findOrdersByReference", { reference }, () =>
+      [...this.orders.values()].filter((o) => o.reference === reference).map((o) => this.view(o)),
+    );
+  }
+
+  createOrder(payload: SupplierOrderPayload, opts: { idempotencyKey: string }): Promise<SupplierOrder> {
+    return this.run("createOrder", { payload, opts }, () => {
+      if (this.dedupe && [...this.orders.values()].some((o) => o.reference === payload.reference)) {
+        throw new SupplierError("already_exists", "reference exists", 409);
+      }
+      const sku = this.skus[payload.sku];
+      if (!sku?.exists) throw new SupplierError("rejected", "sku", 400);
+      if (!sku.countries.includes(payload.recipient.country)) throw new SupplierError("rejected", "address", 400);
+      const o = {
+        id: `so_mock_${++this.orderN}`,
+        reference: payload.reference,
+        stage: "accepted" as SupplierStage,
+        cancelled: false,
+        has_issue: false,
+        failure: null,
+        shipments: [],
+        payload: structuredClone(payload),
+      };
+      this.orders.set(o.id, o);
+      return this.view(o);
+    });
+  }
+
+  getOrder(id: string): Promise<SupplierOrder> {
+    return this.run("getOrder", { id }, () => {
+      const o = this.orders.get(id);
+      if (!o) throw new SupplierError("not_found", "no order", 404);
+      return this.view(o);
+    });
+  }
+
+  private view(o: SupplierOrder & { payload?: unknown }): SupplierOrder {
+    const { payload: _p, ...rest } = o as SupplierOrder & { payload?: unknown };
+    return structuredClone(rest);
+  }
+
+  // ── test controls ──
+  advance(id: string, stage: SupplierStage, shipment?: Partial<SupplierOrder["shipments"][number]>): void {
+    const o = this.orders.get(id)!;
+    o.stage = stage;
+    if (shipment) {
+      const sh = { id: shipment.id ?? `shp_${o.shipments.length + 1}`, carrier: "SynthPost", tracking_number: "SYN000000001", tracking_url: "https://track.example.test/SYN000000001", shipped_at: Math.floor(Date.now() / 1000), delivered_at: null, ...shipment };
+      const i = o.shipments.findIndex((x) => x.id === sh.id);
+      if (i >= 0) o.shipments[i] = sh;
+      else o.shipments.push(sh);
+    }
+  }
+  flag(id: string, patch: Partial<Pick<SupplierOrder, "cancelled" | "has_issue" | "failure">>): void {
+    Object.assign(this.orders.get(id)!, patch);
   }
 }
