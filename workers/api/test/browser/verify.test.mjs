@@ -22,12 +22,12 @@ const API = "https://api.generatedart.com";
 const pw = await loadPlaywright();
 const W = await loadCommerceWorker();
 const iife = async (f) => (await build({ entryPoints: [join(api, "client", f)], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
-const BUNDLES = { verify: await iife("verify.ts"), order: await iife("order-status.ts") };
+const BUNDLES = { verify: await iife("verify.ts"), order: await iife("order-status.ts"), support: await iife("support.ts") };
 const css = ["assets/css/ga-ui.css", "assets/css/ga-checkout.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const strip = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
 const page = (b, js) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate</title><style>${css}</style>
 <script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite" aria-atomic="true"></div><div id="ga-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>${b}<script>${js}</script></body></html>`;
-const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order) };
+const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order), "/support/": page(strip("support/index.html"), BUNDLES.support) };
 const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; } })();
 const SIZES = { 1440: { width: 1440, height: 1000 }, 390: { width: 390, height: 844 }, 320: { width: 320, height: 640 } };
 const SENT = "SENTINEL-K3";
@@ -176,6 +176,20 @@ for (const name of BROWSERS) {
       assert.doesNotMatch(await p.textContent("#ga-verify"), /This certificate is valid|was issued by GeneratedArt/);
       assert.ok(await noSideScroll(p));
       if (AXE) assert.deepEqual(await axe(p), [], "axe: example");
+
+      // not found → support: the general question form, which needs no order or session
+      for (let i = 0; i < 30 && (await active(p)) !== "ga-vf-again"; i++) await p.keyboard.press("Shift+Tab");
+      await p.keyboard.press("Enter");
+      await state(p, "default");
+      await typeAndCheck(p, unknown);
+      await state(p, "notfound");
+      assert.deepEqual(await p.$$eval("#ga-vf-problem a", (e) => e.map((a) => a.getAttribute("href"))), ["/support/", "/orders/"]);
+      for (let i = 0; i < 30 && (await active(p)) !== "Ask us a question"; i++) await p.keyboard.press("Tab");
+      assert.equal(await active(p), "Ask us a question", "the support link is reachable with Tab");
+      await p.keyboard.press("Enter");
+      await p.waitForURL((u) => u.pathname === "/support/");
+      await p.waitForFunction(() => document.querySelector("#ga-sp-h")?.textContent === "Ask us a question");
+      assert.ok(await noSideScroll(p));
       await ctx.close();
     });
   }
