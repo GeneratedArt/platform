@@ -164,8 +164,13 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       await keep.start();
     } finally {
       busy = false;
-      if (keep?.state.kind === "failed" && (keep.state as { consent?: boolean }).consent) await loadConsent();
+      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent;
+      if (refused) await loadConsent();
       sync();
+      // Consent given when the page loaded but withdrawn or expired since: keep.ts focused the
+      // consent control before the prompt existed (the Keep button, now disabled), so move focus
+      // to the first box of the prompt that has just reappeared.
+      if (refused) (boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age)?.focus();
     }
   });
 
