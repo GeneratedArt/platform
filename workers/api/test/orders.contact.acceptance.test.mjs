@@ -80,7 +80,9 @@ async function populated({ upTo } = {}) {
   const db = new D1Shim();
   applyMigrations(db, consumerMigrationsDir, upTo ? { upTo } : {});
   db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
-  db.raw.exec(PROOFS_SQL);
+  // The stand-in shapes only where the real pieces/proofs migrations are absent (as builders.mjs):
+  // main has them since #182, and creating them twice fails with "table pieces already exists".
+  if (!db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proofs'").get()) db.raw.exec(PROOFS_SQL);
   const A = seedMember(db, "tenant-a@example.test");
   const B = seedMember(db, "tenant-b@example.test");
   const states = ["delivered", "refunded", "cancelled", "in_hold", "needs_attention", "awaiting_payment"];

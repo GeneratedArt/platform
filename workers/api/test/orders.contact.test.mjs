@@ -51,7 +51,8 @@ async function preMigrated() {
   const db = new D1Shim();
   applyMigrations(db, consumerMigrationsDir, { upTo: "0046_zzz" });
   db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
-  db.raw.exec(PROOFS_SQL);
+  // Stand-in shapes only where the real pieces/proofs migrations are absent (as builders.mjs).
+  if (!db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proofs'").get()) db.raw.exec(PROOFS_SQL);
   const acct = seedMember(db, "rebuild@example.test");
   const ids = [];
   for (let i = 0; i < 3; i++) ids.push((await seedOrder(db, acct)).orderId);
