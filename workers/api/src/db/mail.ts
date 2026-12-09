@@ -33,6 +33,15 @@ export async function claimMessage(
   return (res.meta?.changes ?? 0) > 0;
 }
 
+/** Re-open a message whose last send failed, for a caller that retries on
+ *  its own schedule (order mail drain). Only one concurrent caller wins. */
+export async function reclaimFailedMessage(db: D1Database, idempotencyKey: string): Promise<string | null> {
+  const row = await getMessageByKey(db, idempotencyKey);
+  if (!row || row.status !== "failed") return null;
+  const res = await db.prepare("UPDATE mail_messages SET status = 'queued' WHERE id = ? AND status = 'failed'").bind(row.id).run();
+  return (res.meta?.changes ?? 0) > 0 ? row.id : null;
+}
+
 export async function getMessageByKey(db: D1Database, key: string): Promise<MailMessageRow | null> {
   return db.prepare("SELECT * FROM mail_messages WHERE idempotency_key = ?").bind(key).first<MailMessageRow>();
 }
