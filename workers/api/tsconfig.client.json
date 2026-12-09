@@ -24,6 +24,7 @@
     "client/objects.ts",
     "client/art/ridges.ts",
     "client/site.ts",
-    "client/makers.ts"
+    "client/makers.ts",
+    "src/signals/schema.ts"
   ]
 }
