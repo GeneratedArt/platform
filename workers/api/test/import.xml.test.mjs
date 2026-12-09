@@ -48,3 +48,20 @@ test("malformed or foreign XML is not_xml", () => {
   b.push("just text, no tags");
   assert.throws(() => b.end(), (e) => e.code === "not_xml");
 });
+
+test("a file cut off before its root closes is not_xml, not a shorter workout (#51)", () => {
+  const pt = (i) => `<trkpt lat="1" lon="2"><time>2026-01-01T00:00:${String(i).padStart(2, "0")}Z</time><extensions><hr>${60 + i}</hr></extensions></trkpt>`;
+  const whole = `<?xml version="1.0"?><gpx><trk><trkseg>${[0, 1, 2].map(pt).join("")}</trkseg></trk></gpx>`;
+  const ok = new TrackScanner(() => {});
+  ok.push(whole);
+  ok.end();
+  assert.equal(ok.points, 3);
+  for (const cut of [whole.length - 6, whole.indexOf("</trkseg>"), whole.indexOf("<trkpt", 60) + 3]) {
+    const sc = new TrackScanner(() => {});
+    sc.push(whole.slice(0, cut));
+    assert.throws(() => sc.end(), (e) => e.code === "not_xml", `cut at ${cut}`);
+  }
+  const selfClosed = new TrackScanner(() => {});
+  selfClosed.push('<?xml version="1.0"?><gpx/>');
+  selfClosed.end();
+});
