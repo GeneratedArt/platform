@@ -12,6 +12,7 @@ import {
   getPackById,
   publicPack,
   claimPurchase,
+  getPurchaseByTx,
   applyLedgerEntry,
 } from "../db/tokens";
 
@@ -30,6 +31,11 @@ function treasuryConfig(env: Env) {
 
 function badRequest(c: Context, error: string, detail?: unknown) {
   return c.json({ error, detail }, 400);
+}
+
+/** A refusal with an explicit status (REL-610: tx_reverted was sent as 400). */
+function refuse(c: Context, error: string, status: 403 | 409, detail?: unknown) {
+  return c.json({ error, detail }, status);
 }
 
 function isTxHash(s: unknown): s is Hex {
@@ -155,9 +161,14 @@ export async function confirmPurchaseHandler(
       client.getTransaction({ hash: body.tx_hash }),
       client.getTransactionReceipt({ hash: body.tx_hash }),
     ]);
-    if (receipt.status !== "success") return badRequest(c, "tx_reverted", 409);
+    if (receipt.status !== "success") return refuse(c, "tx_reverted", 409);
     if (!tx.to || getAddress(tx.to) !== expectedTreasury) {
-      return badRequest(c, "wrong_recipient", 409);
+      return refuse(c, "wrong_recipient", 409);
+    }
+    // The sender must be the signed-in wallet, so a hash seen on-chain
+    // cannot be redeemed by someone else (REL-610, #99).
+    if (tx.from.toLowerCase() !== session.sub.toLowerCase()) {
+      return refuse(c, "sender_mismatch", 403);
     }
     if (tx.value < BigInt(pack.price_wei)) {
       return badRequest(c, "underpaid", {
@@ -172,7 +183,7 @@ export async function confirmPurchaseHandler(
     return c.json({ error: "rpc_unavailable" }, 503);
   }
 
-  const purchase = await claimPurchase(c.env.DB, {
+  let purchase = await claimPurchase(c.env.DB, {
     userId: session.uid,
     packId: pack.id,
     chainId: cfg.chainId,
@@ -182,9 +193,16 @@ export async function confirmPurchaseHandler(
     tokens: pack.tokens,
   });
   if (!purchase) {
-    // UNIQUE(chain_id, tx_hash) already claimed — this tx was already
-    // redeemed (by this user or, if stolen, by whoever posted it first).
-    return c.json({ error: "already_claimed" }, 409);
+    // UNIQUE(chain_id, tx_hash) already claimed. If this user holds the
+    // claim, fall through and re-run the credit: the claim and the credit
+    // are two writes, and a credit that failed after the claim must be
+    // completed by a retry. The ledger's idempotency key makes a second
+    // credit a "replayed" no-op (REL-610, #99).
+    const existing = await getPurchaseByTx(c.env.DB, cfg.chainId, body.tx_hash);
+    if (!existing || existing.user_id !== session.uid) {
+      return c.json({ error: "already_claimed" }, 409);
+    }
+    purchase = existing;
   }
 
   const ledger = await applyLedgerEntry(c.env.DB, {
@@ -213,7 +231,9 @@ export async function confirmPurchaseHandler(
       },
       ledger_entry: publicLedgerEntry(ledger.entry),
       balance: account.balance,
+      // true when this call completed nothing new: the credit already existed.
+      replayed: ledger.status === "replayed",
     },
-    201,
+    200,
   );
 }
