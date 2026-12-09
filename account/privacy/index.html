@@ -1,0 +1,22 @@
+---
+layout: ga
+title: Privacy — GeneratedArt
+meta_title: Privacy — GeneratedArt
+meta_description: Sign in with your email, see your pieces, and manage consents and deletion.
+robots: noindex, nofollow
+sitemap: false
+consumer_page: true
+scripts: [/assets/js/ga-account.js]
+---
+<main class="ga-wrap ga-main" data-ga-consumer-account="privacy"
+      data-flag-account-delete="{{ site.data.ga_release.account_delete }}"
+      data-flag-orders="{{ site.data.ga_release.orders }}"
+      data-flag-connections="{{ site.data.ga_release.connections }}">
+  <div data-account-root>
+    <h1 class="ga-h1" tabindex="-1">Privacy</h1>
+    <p class="ga-meta">Loading…</p>
+    <noscript><p>This page needs JavaScript to sign you in.</p></noscript>
+  </div>
+  <div data-ga-turnstile></div>
+  <p class="ga-sr" role="status" aria-live="polite" tabindex="-1" data-account-status></p>
+</main>
