@@ -8,11 +8,21 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { runFrozenAudit } from "./jobs/frozenAudit";
 import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
+import { runRetention } from "./jobs/retention";
+import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { alertEvalTick } from "./jobs/alertRules";
 import { pruneCounters } from "./db/ops";
 import { startBackup } from "./backup/run";
 import { errorCode, logEvent } from "./lib/log";
+import { drainReceiptMail } from "./orders/receipt";
+import { purgeQuotes } from "./db/quotes";
+import { getSupplierClient } from "./suppliers";
+import { refreshSupplierAvailability } from "./suppliers/availability";
+
+// Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
+// the supplier is not configured, so preview and maker-only deploys are quiet.
+const withConsumer = (f: (env: Env, db: D1Database) => Promise<unknown>): Job => async (env) => (env.CONSUMER_DB ? f(env, env.CONSUMER_DB) : "skipped");
 
 export type Job = (env: Env) => Promise<unknown>;
 
@@ -21,16 +31,26 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-310 (#94): queued exports, stalled builds, expiry purge.
+    consumer_exports: runExportJobs,
     alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
+    // REL-405 (#65): receipts a crash after the paid batch left unsent.
+    receipt_drain: withConsumer((env) => drainReceiptMail(env)),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
+    consumer_retention: runRetention,
     backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
     prune_ops_counters: async (env) => {
       if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
     },
+    // REL-502a (#55): supplier SKU and availability check.
+    supplier_availability: withConsumer(async (env, db) => (env.SUPPLIER ? refreshSupplierAvailability(db, getSupplierClient(env)) : "skipped")),
+    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
+    quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
   },
 };
 

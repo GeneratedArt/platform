@@ -1,0 +1,340 @@
+// Synthetic commerce fixtures (REL-402 #57; reused by #58-#68).
+// Every value is synthetic: fake account ids, the staging catalogue's
+// SYN- SKUs, and addresses on reserved test streets. No real person.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { apiDir, D1Shim, applyMigrations } from "../../helpers/d1.mjs";
+import { buildSql } from "../../../scripts/catalog_apply.mjs";
+
+export const CATALOG = JSON.parse(readFileSync(join(apiDir, "catalog", "catalog.staging.json"), "utf8"));
+delete CATALOG._comment;
+export const VARIANT_ID = CATALOG.variants[0].id;
+
+import { PROOFS_SQL } from "../consumer/proofs_pieces.mjs";
+
+export const ADDRESSES = {
+  DE: { name: "Test Käuferin", line1: "Musterstraße 1", line2: "", city: "Berlin", region: "", postal_code: "10115", country: "DE" },
+  GB: { name: "Test Buyer", line1: "1 Example Road", line2: "Flat 2", city: "London", region: "", postal_code: "SW1A 1AA", country: "GB" },
+  US: { name: "Test Buyer", line1: "1 Example Ave", line2: "", city: "Springfield", region: "IL", postal_code: "62701", country: "US" },
+  CH: { name: "Test Käufer", line1: "Beispielweg 3", line2: "", city: "Zürich", region: "", postal_code: "8001", country: "CH" },
+};
+
+// Consumer DB with the catalogue seeded and the proofs/pieces test tables.
+export function commerceDb({ catalog = CATALOG, withProofs = true, at = 1_800_000_000 } = {}) {
+  const db = applyMigrations(new D1Shim());
+  db.raw.exec(buildSql(catalog, at).join("\n"));
+  if (withProofs) db.raw.exec(PROOFS_SQL);
+  return db;
+}
+
+const id = (p) => `${p}_${randomBytes(6).toString("hex")}`;
+
+export function seedProof(db, accountId, { approved = true, sample = false, status = "kept", variantId = VARIANT_ID } = {}) {
+  const piece = id("pc");
+  const proof = id("pf");
+  const t = Math.floor(Date.now() / 1000);
+  db.raw.prepare("INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (?, ?, ?, ?, ?)").run(piece, accountId, status, sample ? 1 : 0, t);
+  db.raw
+    .prepare("INSERT INTO proofs (id, account_id, piece_id, variant_id, approved_at, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(proof, accountId, piece, variantId, approved ? t : null, t);
+  return { pieceId: piece, proofId: proof };
+}
+
+// A stored quote row, priced from the staging catalogue (DE: 1234 + 111).
+// `expired: true` gives one whose expiry is already past: the "expired quote"
+// fixture. Use with `insertQuoteRow`.
+export function quoteRow(accountId, proofId, { country = "DE", expired = false, state = "open", now = Math.floor(Date.now() / 1000), ...over } = {}) {
+  const ship = ADDRESSES[country] ?? ADDRESSES.DE;
+  return {
+    id: "qt_" + randomBytes(16).toString("hex"),
+    account_id: accountId,
+    proof_id: proofId,
+    piece_id: over.piece_id ?? "pc_fixture",
+    variant_id: VARIANT_ID,
+    region: "EU",
+    supplier_sku: "SYN-GICLEE-30X40-EU",
+    size_label: "30 × 40 cm",
+    currency: "EUR",
+    item_minor: 1234,
+    shipping_minor: 111,
+    shipping_method: "tracked",
+    shipping_source: "table",
+    tax_behavior: "inclusive",
+    total_minor: 1345,
+    delivery_days_min: 3,
+    delivery_days_max: 6,
+    supplier_quote_status: "ok",
+    supplier_cost_json: JSON.stringify({ method: "Standard", items_minor: 500, shipping_minor: 300, currency: "EUR" }),
+    ship_to_json: JSON.stringify(ship),
+    country: ship.country,
+    terms_version: "0.1.0-draft",
+    state,
+    idempotency_key: null,
+    created_at: expired ? now - 3600 : now,
+    expires_at: expired ? now - 60 : now + 1800,
+    redeemed_at: null,
+    redeemed_order_id: null,
+    ...over,
+  };
+}
+
+export function insertQuoteRow(db, row) {
+  const cols = Object.keys(row);
+  db.raw.prepare(`INSERT INTO quotes (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).run(...cols.map((k) => row[k]));
+  return row;
+}
+
+// ── orders (REL-400 #58) ────────────────────────────────────────────────────
+import { build } from "esbuild";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+
+let commerceModules;
+// Bundles the order/quote modules once, so tests share one copy.
+export async function loadCommerce() {
+  if (commerceModules) return commerceModules;
+  const tmp = mkdtempSync(join(tmpdir(), "ga-commerce-"));
+  const entry = join(tmp, "entry.ts");
+  const src = (p) => JSON.stringify(join(apiDir, "src", p));
+  writeFileSync(entry, ["orders/state", "db/orders", "db/quotes"].map((p) => `export * from ${src(p)};`).join("\n"));
+  await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node20", outfile: join(tmp, "c.mjs"), logLevel: "silent" });
+  commerceModules = await import(pathToFileURL(join(tmp, "c.mjs")).href);
+  return commerceModules;
+}
+
+export function snapshotFor(quote, over = {}) {
+  return {
+    variant_id: quote.variant_id,
+    product_title: "Giclée print",
+    size_label: quote.size_label,
+    supplier: "mock",
+    supplier_sku: quote.supplier_sku,
+    region: quote.region,
+    currency: quote.currency,
+    item_minor: quote.item_minor,
+    shipping_minor: quote.shipping_minor,
+    shipping_method: quote.shipping_method,
+    tax_behavior: "inclusive",
+    total_minor: quote.total_minor,
+    delivery_days_min: quote.delivery_days_min,
+    delivery_days_max: quote.delivery_days_max,
+    proof_id: quote.proof_id,
+    proof_version: 1,
+    crop_json: JSON.stringify({ x: 0, y: 0, w: 1, h: 1 }),
+    master_id: "mst_synthetic",
+    master_key: "masters/synthetic.png",
+    ordered_master_key: "ordered/synthetic.png",
+    master_sha256: "0".repeat(64),
+    master_width_px: 3600,
+    master_height_px: 4800,
+    master_format: "png",
+    renderer_version: "synthetic-1",
+    engine_version: "synthetic-1",
+    ship_to_json: quote.ship_to_json,
+    contact_email: "buyer@example.test",
+    terms_version: quote.terms_version,
+    terms_text_sha256: "1".repeat(64),
+    print_consent_event_id: "cev_synthetic",
+    supplier_cost_json: quote.supplier_cost_json,
+    ...over,
+  };
+}
+
+// An unpaid order over a fresh quote. Returns {orderId, quoteId, ...}.
+export async function seedOrder(db, accountId, { now = Math.floor(Date.now() / 1000), snapshot = {}, quote = {} } = {}) {
+  const C = await loadCommerce();
+  const q = insertQuoteRow(db, quoteRow(accountId, `pf_${randomBytes(4).toString("hex")}`, { now, ...quote }));
+  const orderId = C.newId("ord");
+  await db.batch(
+    C.createOrderStatements(db, {
+      id: orderId,
+      publicNumber: C.newPublicNumber(),
+      accountId,
+      pieceId: q.piece_id,
+      quoteId: q.id,
+      clientIdempotencyKey: `cik_${randomBytes(6).toString("hex")}`,
+      snapshot: snapshotFor(q, snapshot),
+      now,
+    }),
+  );
+  return { orderId, quoteId: q.id, quote: q };
+}
+
+// Moves an order along legal transitions (BFS over TRANSITIONS) to `target`.
+export async function driveTo(db, orderId, target, { captured = 1345 } = {}) {
+  const C = await loadCommerce();
+  const path = pathTo(C.TRANSITIONS, "awaiting_payment", target);
+  if (!path) throw new Error(`unreachable ${target}`);
+  db.raw.prepare("UPDATE orders SET captured_minor = ? WHERE id = ?").run(captured, orderId);
+  for (const to of path) {
+    const o = db.raw.prepare("SELECT status, version FROM orders WHERE id = ?").get(orderId);
+    await db.batch(C.transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor: { kind: "system" }, now: Math.floor(Date.now() / 1000) }));
+  }
+  return path;
+}
+
+export function pathTo(transitions, from, target) {
+  if (from === target) return [];
+  const prev = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length) {
+    const s = queue.shift();
+    for (const t of transitions) {
+      if (t.from !== s || prev.has(t.to)) continue;
+      prev.set(t.to, s);
+      if (t.to === target) {
+        const out = [];
+        for (let x = target; x !== from; x = prev.get(x)) out.unshift(x);
+        return out;
+      }
+      queue.push(t.to);
+    }
+  }
+  return null;
+}
+
+// ── checkout (REL-403 #59) ─────────────────────────────────────────────────
+let commerceWorker;
+// The real Worker plus handles on its in-isolate fakes (one bundle, so the
+// test scripts the same fake instances the routes use).
+export async function loadCommerceWorker() {
+  if (commerceWorker) return commerceWorker;
+  const tmp = mkdtempSync(join(tmpdir(), "ga-cworker-"));
+  const entry = join(tmp, "entry.ts");
+  const src = (p) => JSON.stringify(join(apiDir, "src", p));
+  writeFileSync(
+    entry,
+    `export { default } from ${src("index")};
+export { mockSupplier, resetMockSupplier } from ${src("suppliers/index")};
+export { MockSupplier } from ${src("suppliers/mock")};
+export { SupplierError } from ${src("suppliers/types")};
+export { fakePayments, resetFakePayments } from ${src("payments/index")};
+export { FakePayments } from ${src("payments/fake")};
+export { PaymentError } from ${src("payments/types")};
+export { submitJob, refreshJob, SubmitError, STAGE_RANK } from ${src("suppliers/jobs")};
+export { jobTokens, deriveToken, tokenHash } from ${src("suppliers/tokens")};
+export { buildOrderPayload, PAYLOAD_KEYS } from ${src("suppliers/payload")};
+export { tick } from ${src("orders/driver.inline")};
+export { advanceOrderStatus } from ${src("orders/status")};
+export { startOrderWorkflow, recordFulfilment, WorkflowStartError } from ${src("orders/start")};
+export * as steps from ${src("orders/steps")};
+export { renderOrderShipped } from ${src("orders/notify")};
+export { registerOrderMailer } from ${src("orders/mailer")};
+export { mintStatusLink, attachOrderGrant } from ${src("orders/links")};
+export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${src("orders/receipt")};
+export { orderReceipt } from ${src("orders/templates/order_receipt")};
+export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
+export { applyDisputeEvent } from ${src("orders/disputes")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
+export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
+`,
+  );
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    target: "node20",
+    outfile: join(tmp, "w.mjs"),
+    logLevel: "silent",
+    plugins: [
+      {
+        name: "stub-vendor",
+        setup(b) {
+          b.onResolve({ filter: /(^|\/)(p5|three)\.min\.js$/ }, (a) => ({ path: a.path, namespace: "stub" }));
+          b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: `export default "";`, loader: "js" }));
+          b.onResolve({ filter: /^cloudflare:workers$/ }, (a) => ({ path: a.path, namespace: "stub-cf" }));
+          b.onLoad({ filter: /.*/, namespace: "stub-cf" }, () => ({ contents: `export class WorkflowEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }`, loader: "js" }));
+        },
+      },
+    ],
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  });
+  commerceWorker = await import(pathToFileURL(join(tmp, "w.mjs")).href);
+  return commerceWorker;
+}
+
+export const MASTER_SHA = "ab".repeat(32);
+
+// A kept piece with a ready master, an approved proof over it and, unless
+// told otherwise, a given print consent for the account.
+export function seedOrderableProof(db, accountId, { consent = true, masterReady = true, sample = false, approved = true, variantId = VARIANT_ID, shaMismatch = false } = {}) {
+  const t = Math.floor(Date.now() / 1000);
+  const piece = id("pc");
+  const master = id("mst");
+  const proof = id("pf");
+  db.raw.prepare("INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (?, ?, 'kept', ?, ?)").run(piece, accountId, sample ? 1 : 0, t);
+  db.raw
+    .prepare("INSERT INTO master_renders (id, piece_id, account_id, variant_id, width_px, height_px, format, state, r2_key, sha256, renderer_version, created_at) VALUES (?, ?, ?, ?, 3600, 4800, 'png', ?, ?, ?, 'synthetic-1', ?)")
+    .run(master, piece, accountId, variantId, masterReady ? "ready" : "rendering", `masters/draft/${master}.png`, MASTER_SHA, t);
+  db.raw
+    .prepare("INSERT INTO proofs (id, account_id, piece_id, variant_id, master_id, master_key, master_sha256, renderer_version, approved_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'synthetic-1', ?, ?)")
+    .run(proof, accountId, piece, variantId, master, `masters/draft/${master}.png`, shaMismatch ? "cd".repeat(32) : MASTER_SHA, approved ? t : null, t);
+  if (consent) giveConsent(db, accountId);
+  return { pieceId: piece, proofId: proof, masterId: master };
+}
+
+export function giveConsent(db, accountId, type = "given") {
+  const t = Math.floor(Date.now() / 1000);
+  let p = db.raw.prepare("SELECT id FROM consent_principals WHERE account_id = ?").get(accountId)?.id;
+  if (!p) {
+    p = id("cp");
+    db.raw.prepare("INSERT INTO consent_principals (id, account_id, created_at) VALUES (?, ?, ?)").run(p, accountId, t);
+  }
+  const e = id("cev");
+  db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', 'en', 1, '[]', '{}', ?)").run(e, p, type, t);
+  return e;
+}
+
+
+// ── paid order with job 1 queued (REL-502b #62 onwards) ─────────────────────
+import { createHmac } from "node:crypto";
+import { R2Shim, sha256hex } from "./r2.mjs";
+import { makeEnv, seedMember, seedSession } from "../../helpers/env.mjs";
+import { caller } from "../../helpers/app.mjs";
+
+export const WEBHOOK_SECRET = "whsec_test_fixture_0123456789";
+export const TOKEN_KEY = "supplier-token-key-0123456789abcdef0123456789";
+export const MASTER_BYTES = new TextEncoder().encode("\x89PNG synthetic master bytes for tests");
+
+export function signWebhook(raw, secret = WEBHOOK_SECRET, t = Math.floor(Date.now() / 1000)) {
+  return `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${raw}`).digest("hex")}`;
+}
+
+let flowN = 0;
+// Runs the real flow: quote -> order -> fake payment -> signed webhook.
+// Puts the ordered master in the R2 shim unless `masterInBucket: false`.
+export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE } = {}) {
+  const W = await loadCommerceWorker();
+  const db = commerceDb();
+  const bucket = new R2Shim();
+  const env = makeEnv({
+    CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
+    TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: "https://generatedart.com", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    SUPPLIER_TOKEN_KEY: TOKEN_KEY, PUBLIC_API_BASE: "https://api.example.test", ...over,
+  });
+  const email = `p${++flowN}@example.test`;
+  const account = seedMember(db, email);
+  const s = seedSession(db, account);
+  const call = caller(W.default, env);
+  const proof = seedOrderableProof(db, account);
+  db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
+  db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
+  if (q.status !== 201) throw new Error(q.text);
+  const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `pf-${flowN}-0123456789abcdef` } });
+  if (o.status !== 201) throw new Error(o.text);
+  const orderId = o.json.order.id;
+  const sid = db.raw.prepare("SELECT session_id FROM checkout_attempts WHERE order_id = ?").get(orderId).session_id;
+  W.fakePayments().complete(sid);
+  const evt = JSON.stringify({ id: `evt_pf_${flowN}`, type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
+  const w = await call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } });
+  if (w.status !== 200) throw new Error(w.text);
+  const job = db.raw.prepare("SELECT * FROM production_jobs WHERE order_id = ?").get(orderId);
+  const snap = db.raw.prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(orderId);
+  if (masterInBucket) await bucket.put(masterAt === "draft" ? snap.master_key : snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, jobId: job.id, snap, proof };
+}
