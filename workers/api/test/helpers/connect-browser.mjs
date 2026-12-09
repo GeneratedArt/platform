@@ -15,6 +15,8 @@ import { apiDir } from "./d1.mjs";
 export const API = "https://api.generatedart.com";
 export const KEY = "connect-state-key-for-tests-0123456789abcdef";
 const REPO = join(apiDir, "..", "..");
+// REL-202: the shell passes the stage statement from _data/ga_copy.yml; the harness does the same.
+const STAGE_CONNECT = JSON.parse(readFileSync(join(REPO, "_data/ga_copy.yml"), "utf8").match(/^\s+connect:\s*(".*")\s*$/m)[1]);
 
 /** Builds the harness once; `chromium()` returns the launched browser (set by the caller's before()). */
 export async function connectHarness(chromium, extraEnv = {}) {
@@ -24,7 +26,7 @@ export async function connectHarness(chromium, extraEnv = {}) {
   const bundle = (await build({ entryPoints: [join(apiDir, "test/browser/connect-harness.ts")], bundle: true, format: "esm", write: false, target: "es2020" })).outputFiles[0].text;
   const css = ["ga-ui.css", "ga-make.css", "ga-window-picker.css", "ga-connect.css"].map((f) => readFileSync(join(REPO, "assets/css", f), "utf8")).join("\n");
   const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>make harness</title><style>${css}</style></head>
-<body><main class="ga-wrap"><h1>Make</h1>
+<body><main class="ga-wrap" data-copy-connect="${STAGE_CONNECT.replace(/"/g, "&quot;")}"><h1>Make</h1>
 <div role="tablist"><button type="button" id="make-import-card" class="gk-entry">Import</button><button type="button" id="make-connect-card" class="gk-entry">Connect</button></div>
 <section id="gk-panel-wear" aria-label="Connect"></section><p id="series-out"></p></main>
 <script type="module" src="/__harness/connect.js"></script></body></html>`;

@@ -35,7 +35,15 @@ import {
 import { createGoogleHealthAdapter } from "./googleHealth";
 import { createMockAdapter } from "./mockAdapter";
 
-export const LEAVING_SENTENCE = "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.";
+/**
+ * The connect stage statement (REL-202). It lives once in _data/ga_copy.yml and reaches the
+ * page as the shell's data-copy-connect attribute; client code never repeats it.
+ */
+export function connectStatement(doc: Pick<ParentNode, "querySelector"> | null, override?: string): string {
+  if (override) return override;
+  const host = doc?.querySelector<HTMLElement>("[data-copy-connect]");
+  return host?.dataset.copyConnect ?? "";
+}
 
 export const PROVIDER_NAMES: Record<string, string> = {
   google_health: "Fitbit or Pixel Watch (signs in with Google)",
@@ -69,6 +77,8 @@ export interface ConnectPanelOptions {
   deviceZone?: string;
   /** Mock data scenario (tests and local only; ignored for any other provider). */
   mockData?: string;
+  /** The connect stage statement; default: the shell's data-copy-connect attribute (REL-202). */
+  connectStatement?: string;
   /** Where focus goes after a return; the shell resolves the saved origin id to an element. */
   onReturnFocus?: (originId: string | null) => void;
 }
@@ -268,7 +278,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     go.setAttribute("href", `${apiBase()}/v1/connect/${encodeURIComponent(provider!.key)}/start?return=make`);
     const stay = button("Stay here", () => opts.onBackToEntry(), false, "data-leaving-stay");
     screen("leaving", `You are leaving for ${name()}.`, [
-      LEAVING_SENTENCE,
+      connectStatement(typeof document === "undefined" ? null : document, opts.connectStatement),
       el("p", {}, "It will ask to let GeneratedArt read:"),
       scopes,
       "You can stop at any time; nothing is read until you choose a window here.",
