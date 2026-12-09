@@ -247,9 +247,82 @@ export interface Env {
   CONNECT_GOOGLE_HEALTH_MODE?: string;
   // REL-213 (#87): last day (YYYY-MM-DD) the security assessment is valid; drives the renewal alert.
   GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL?: string;
-  // dev | staging | production (declared by REL-002 #23). Mail also treats
+  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
+  // --- Supplier (REL-502a #55) ---------------------------------------------
+  // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
+  // SUPPLIER_API_KEY is a secret (`wrangler secret put SUPPLIER_API_KEY
+  // --env <env>`). Any missing value makes getSupplierClient throw
+  // supplier_unconfigured; nothing falls back.
+  SUPPLIER?: string;
+  SUPPLIER_API_BASE?: string;
+  SUPPLIER_API_VERSION?: string;
+  SUPPLIER_API_KEY?: string;
+  // ENVIRONMENT (declared above): mock refusals also treat
+  // SENTRY_ENVIRONMENT = "production" as production.
+  // --- Quotes and checkout (REL-402 #57) ------------------------------------
+  // CHECKOUT_ENABLED must be exactly "1" to issue quotes (else 503
+  // checkout_closed). TERMS_VERSION is the published terms version a quote
+  // records; unset keeps checkout closed. QUOTE_TTL_MIN: 5..120, default 30.
+  CHECKOUT_ENABLED?: string;
+  TERMS_VERSION?: string;
+  QUOTE_TTL_MIN?: string;
+  // --- Payments and orders (REL-403 #59) ------------------------------------
+  // PAYMENT_PROVIDER is "fake" (refused in production) or "stripe" (D8).
+  // STRIPE_SECRET_KEY is a secret per environment (a sandbox key in
+  // staging). SITE_ORIGIN builds the return URL. CHECKOUT_SESSION_TTL_MIN:
+  // 30..1440, default 30. ORDER_PAYABLE_HOURS: default 24 (owner, #26).
+  PAYMENT_PROVIDER?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_API_VERSION?: string;
+  PAYMENT_METHOD_CONFIG_ID?: string;
+  SITE_ORIGIN?: string;
+  CHECKOUT_SESSION_TTL_MIN?: string;
+  ORDER_PAYABLE_HOURS?: string;
+  // Webhook signing secrets (REL-404 #60), per environment; PREV only
+  // during rotation. Secrets: wrangler secret put ... --env <env>.
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET_PREV?: string;
+  // --- Supplier jobs (REL-502b #62) -----------------------------------------
+  // CONSUMER_BUCKET (declared above) holds masters/ordered/{order}/.
+  // SUPPLIER_TOKEN_KEY: secret, 32+ characters, derives the per-job asset and
+  // callback tokens. PUBLIC_API_BASE builds those URLs. SUPPLIER_SUBMIT_ENABLED
+  // is the kill switch ("0" stops every create). FAULT_INJECT is ignored in
+  // production (src/lib/faults.ts).
+  SUPPLIER_TOKEN_KEY?: string;
+  PUBLIC_API_BASE?: string;
+  SUPPLIER_SUBMIT_ENABLED?: string;
+  FAULT_INJECT?: string;
+  // --- Test hooks (REL-608a #69) ---------------------------------------------
+  // Non-production only, refused by scripts/check_test_hooks_config.mjs and by
+  // src/internal/testhooks.ts itself. TEST_HOOKS_KEY is a secret, 24+ chars.
+  TEST_HOOKS?: string;
+  TEST_HOOKS_KEY?: string;
+  // --- Order workflow (REL-503 #63) -----------------------------------------
+  // ORDER_WORKFLOW: the Workflow binding (added with the wrangler and
+  // workers-types bump in REL-002 #23; typed loosely until then).
+  // ORDER_HOLD_MINUTES: D16 hold, default 45. SUPPLIER_POLL_HOURS default 6.
+  // DELIVERY_GRACE_DAYS default 3. ORDER_WORKFLOW_ENABLED "0" stops starts.
+  ORDER_WORKFLOW?: unknown;
+  ORDER_WORKFLOW_ENABLED?: string;
+  ORDER_HOLD_MINUTES?: string;
+  SUPPLIER_POLL_HOURS?: string;
+  DELIVERY_GRACE_DAYS?: string;
+  SUPPLIER_COST_ALERT_BP?: string;
+  // --- Receipt and status links (REL-405 #65) -------------------------------
+  // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
+  // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
+  // prints "seller details pending". The spec's SITE_BASE is SITE_ORIGIN.
+  ORDER_LINK_TTL_DAYS?: string;
+  SELLER_LEGAL_NAME?: string;
+  SELLER_ADDRESS?: string;
+  SELLER_TAX_ID?: string;
+  // --- Refunds and disputes (REL-410 #61) -----------------------------------
+  // REFUNDS_ENABLED "0": refund and dispute events are stored `deferred` and
+  // alerted, refund rows stay `created`, no provider refund call is made.
+  REFUNDS_ENABLED?: string;
 }
+
 
 export interface ProjectMintState {
   contract_address: string | null;
