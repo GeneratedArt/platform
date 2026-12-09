@@ -119,6 +119,8 @@ import {
 import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
+import { mailWebhookHandler } from "./mail/events";
+import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -151,6 +153,12 @@ v1.get("/me", requireAuth, meHandler);
 // `requireAuth` and never accept a consumer session.
 v1.get("/session", requireConsumer, getSessionHandler);
 v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandler);
+
+// Transactional mail (REL-110 #33). The webhook is authenticated by an
+// HMAC over the raw body (no cookie, no Origin check). The mock outbox
+// reader answers 404 unless MAIL_TRANSPORT=mock outside production.
+v1.post("/webhooks/mail/:transport", mailWebhookHandler);
+v1.get("/internal/mail-mock", mailMockReadHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
