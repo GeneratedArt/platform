@@ -18,6 +18,7 @@ on:
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
+      - "tests/e2e/slice-a/**"
   push:
     branches: [main]
     paths:
@@ -190,3 +191,50 @@ jobs:
       - name: wrangler dev log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"
+
+  slice-a-commerce:
+    name: slice A commerce journey (local Worker, fakes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install
+        run: |
+          (cd workers/api && npm ci)
+          (cd tests && npm ci)
+
+      - name: Boot local stack (synthetic seed)
+        working-directory: workers/api
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 3
+
+      - name: Commerce journey
+        working-directory: tests
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a
+        run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs
+
+      - name: Evidence summary
+        if: always()
+        run: |
+          f=tests/e2e/artifacts/slice-a/evidence.jsonl
+          {
+            echo "### Slice A commerce evidence (mode: mock)"
+            echo "| Project | Spec | Status | ms |"
+            echo "|---|---|---|---|"
+            if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`| ${e.project} | ${e.spec} | ${e.status} | ${e.ms} |`) }' "$f"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Worker log tail on failure
+        if: failure()
+        run: tail -80 "$RUNNER_TEMP/slice-a/wrangler-dev.log" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slice-a-commerce-evidence
+          path: tests/e2e/artifacts/slice-a/
+          if-no-files-found: warn

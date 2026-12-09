@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Slice A local seed (REL-608a #69, part 3). Synthetic only.
+//
+// Writes, into OUT_DIR:
+//   seed.sql      one member account, a session, a kept piece, a ready draft
+//                 master, an approved proof and print consent;
+//   master.png    the synthetic master bytes (their sha256 is in seed.sql);
+//   (account 0's email is the #82 class P sentinel, so the leak scan can
+//   check it appears only in its allowed sinks)
+//   seed.json     what the journey needs: the session cookie, ids, the R2 key.
+//
+// The pieces / master_renders / proofs / consent_* tables are the TEST
+// FIXTURE shapes from test/fixtures/consumer/proofs_pieces.sql until S05/S06
+// land the real migrations (#44, #46, #53, #54). This stands in for
+// "import -> Keep -> approve proof" until those screens are on the tree; the
+// journey records that step as `seeded`, never as passed.
+//
+//   node scripts/slice_a_seed.mjs OUT_DIR [N]   (N accounts, default 1)
+
+import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { RESERVED } from "../test/leak/sentinels.mjs";
+
+export const MASTER_BYTES = Buffer.from("\x89PNG synthetic Slice A master, not an image", "latin1");
+const sha256hex = (b) => createHash("sha256").update(b).digest("hex");
+const rid = (p) => `${p}_${randomBytes(8).toString("hex")}`;
+const q = (v) => (v === null ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+
+export function seedRows({ variantId, now = Math.floor(Date.now() / 1000), n = 1 }) {
+  const sql = [];
+  const accounts = [];
+  const sha = sha256hex(MASTER_BYTES);
+  for (let i = 0; i < n; i++) {
+    const account = rid("acct_member");
+    const token = randomBytes(32).toString("base64url"); // 43 chars, as newSessionToken()
+    const piece = rid("pc");
+    const master = rid("mst");
+    const proof = rid("pf");
+    const principal = rid("cp");
+    const draftKey = `masters/draft/${master}.png`;
+    sql.push(
+      `INSERT INTO accounts (id, kind, created_at, updated_at) VALUES (${q(account)}, 'member', ${now}, ${now});`,
+      `INSERT INTO identities (id, account_id, type, subject, verified_at, created_at) VALUES (${q(rid("idn"))}, ${q(account)}, 'email', ${q(i === 0 ? RESERVED.email : `slice-a-${i}-${randomBytes(3).toString("hex")}@example.test`)}, ${now}, ${now});`,
+      `INSERT INTO sessions (id_hash, account_id, created_at, last_seen_at, expires_at, revoked_at) VALUES (${q(sha256hex(token))}, ${q(account)}, ${now}, ${now}, ${now + 86400}, NULL);`,
+      `INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (${q(piece)}, ${q(account)}, 'kept', 0, ${now});`,
+      `INSERT INTO master_renders (id, piece_id, account_id, variant_id, width_px, height_px, format, state, r2_key, sha256, renderer_version, created_at) VALUES (${q(master)}, ${q(piece)}, ${q(account)}, ${q(variantId)}, 3600, 4800, 'png', 'ready', ${q(draftKey)}, ${q(sha)}, 'synthetic-1', ${now});`,
+      `INSERT INTO proofs (id, account_id, piece_id, variant_id, master_id, master_key, master_sha256, renderer_version, approved_at, created_at) VALUES (${q(proof)}, ${q(account)}, ${q(piece)}, ${q(variantId)}, ${q(master)}, ${q(draftKey)}, ${q(sha)}, 'synthetic-1', ${now}, ${now});`,
+      `INSERT INTO consent_principals (id, account_id, created_at) VALUES (${q(principal)}, ${q(account)}, ${now});`,
+      `INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, created_at) VALUES (${q(rid("cev"))}, ${q(principal)}, 'print_and_send_to_printer', 'given', '0.1.0-draft', 'h', ${now});`,
+    );
+    accounts.push({ account, cookie: `__Host-ga_c=${token}`, pieceId: piece, proofId: proof, masterId: master, draftKey });
+  }
+  return { sql: sql.join("\n") + "\n", accounts, sha };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [out, nArg] = process.argv.slice(2);
+  if (!out) {
+    console.error("usage: slice_a_seed.mjs OUT_DIR [N]");
+    process.exit(2);
+  }
+  const { readFileSync } = await import("node:fs");
+  const catalog = JSON.parse(readFileSync(new URL("../catalog/catalog.staging.json", import.meta.url), "utf8"));
+  const variantId = catalog.variants[0].id;
+  mkdirSync(out, { recursive: true });
+  const r = seedRows({ variantId, n: Number(nArg || 1) });
+  writeFileSync(join(out, "seed.sql"), r.sql);
+  writeFileSync(join(out, "master.png"), MASTER_BYTES);
+  writeFileSync(join(out, "seed.json"), JSON.stringify({ variantId, sha256: r.sha, accounts: r.accounts }, null, 2));
+  console.log(`slice_a_seed: ${r.accounts.length} synthetic account(s) -> ${out}`);
+}
