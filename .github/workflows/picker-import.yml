@@ -12,6 +12,8 @@ on:
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
       - "workers/api/test/apple.parse.test.mjs"
+      - "workers/api/test/apple.chunks.test.mjs"
+      - "workers/api/test/fixtures/apple-chunks.mjs"
       - "workers/api/test/apple.client.test.mjs"
       - "scripts/fixtures/apple-export-fixture.mjs"
       - "assets/css/ga-window-picker.css"
@@ -97,6 +99,11 @@ jobs:
           GA_BROWSER: webkit
           APPLE_RUN_OUT: ${{ runner.temp }}/apple-phone-webkit.json
         run: node --test test/browser/apple-phone.browser.test.mjs
+      - name: Apple parser chunk boundaries, cancel at a read and retry (WebKit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          GA_BROWSER: webkit
+        run: node --test test/browser/apple-chunks.browser.test.mjs
       - name: Run record (fixture sizes, timings, WebKit version)
         if: always()
         run: cat "$RUNNER_TEMP/apple-phone-webkit.json" || true
