@@ -19,7 +19,9 @@ import { consumerCookieFrom, loadModule } from "./helpers/app.mjs";
 import { captureLogs } from "./helpers/env.mjs";
 import { makePng } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
-import { loadCommerceWorker, paidOrder, seedOrder, seedProof, driveTo } from "./fixtures/commerce/builders.mjs";
+import { loadCommerceWorker, paidOrder, seedOrder, seedProof, seedOrderableProof, driveTo, signWebhook, MASTER_BYTES, ADDRESSES } from "./fixtures/commerce/builders.mjs";
+import { seedMember, seedSession } from "./helpers/env.mjs";
+import { sha256hex } from "./fixtures/commerce/r2.mjs";
 
 const W = await loadCommerceWorker();
 const OP = await loadModule("src/account/orderParticipant.ts", "order-participant-int");
@@ -126,7 +128,7 @@ test("export with both sections registered: the kept piece with its recipe and b
 
 // ------------------------------------------------------------------ #77
 
-test("delete with both participants: pieces go, the paid order is held for cancel, order records and the ordered master stay", async () => {
+test("delete with both participants: pieces go, the paid order in the hold is cancelled and refunded once (REL-406), order records and the ordered master stay", async () => {
   const t = await memberWithEverything();
   const orderedKey = t.snap.ordered_master_key;
   assert.ok(await t.bucket.head(orderedKey), "precondition: the ordered master is stored");
@@ -158,8 +160,11 @@ test("delete with both participants: pieces go, the paid order is held for cance
     assert.ok(n(t, "SELECT COUNT(*) n FROM order_events WHERE order_id = ?", id) >= 1);
   }
   assert.ok(await t.bucket.head(orderedKey), "the ordered master copy is the supplier's input and stays");
-  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "paid", "paid order is not cancelled by S06");
-  assert.ok(lines.some((l) => l.includes("deletion_order_cancel_pending")), "paid order before production alerts the operator");
+  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "refund_pending", "cancelled through requestCancel");
+  assert.equal(n(t, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", t.orderId), 1);
+  assert.equal(outbox(t, "order_cancelled").length, 1, "one cancellation mail");
+  assert.ok(lines.some((l) => l.includes("deletion_order_cancelled")));
+  assert.ok(!lines.some((l) => l.includes("deletion_order_cancel_pending")), "no operator alert");
   assert.equal(t.db.raw.prepare("SELECT deletion_state FROM accounts WHERE id = ?").get(t.account).deletion_state, "pending_orders");
   assert.equal(n(t, "SELECT COUNT(*) n FROM identities WHERE account_id = ?", t.account), 0, "sign-in identity gone");
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
@@ -179,8 +184,8 @@ test("a failure between participants: the request is left failed, the daily run 
   assert.ok(lines.some((l) => l.includes("deletion_incomplete")));
   const first = t.db.raw.prepare("SELECT state, step FROM deletion_requests").get();
   assert.equal(first.state, "failed");
-  const alertsBefore = lines.filter((l) => l.includes("deletion_order_cancel_pending")).length;
-  assert.equal(alertsBefore, 1, "orders participant ran before the pieces failure");
+  assert.equal(lines.filter((l) => l.includes("deletion_order_cancelled")).length, 1, "orders participant ran before the pieces failure");
+  const refundsBefore = n(t, "SELECT COUNT(*) n FROM refunds");
   const eventsBefore = n(t, "SELECT COUNT(*) n FROM order_events");
   const ledgerBefore = n(t, "SELECT COUNT(*) n FROM deletion_ledger");
 
@@ -190,7 +195,9 @@ test("a failure between participants: the request is left failed, the daily run 
   assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE account_id = ?", t.account), 0, "pieces removed on resume");
   assert.equal(n(t, "SELECT COUNT(*) n FROM order_events"), eventsBefore, "no order transition repeated");
   assert.ok(n(t, "SELECT COUNT(*) n FROM deletion_ledger") > ledgerBefore);
-  assert.ok(run1.filter((l) => l.includes("deletion_order_cancel_pending")).length <= 1);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM refunds"), refundsBefore, "no second refund");
+  assert.equal(outbox(t, "order_cancelled").length, 1, "no second cancellation mail");
+  assert.ok(!run1.some((l) => l.includes("deletion_order_cancel_pending")));
 
   const ledger1 = n(t, "SELECT COUNT(*) n FROM deletion_ledger");
   await captureLogs(() => W.JOBS["0 4 * * *"].consumer_retention(t.env));
@@ -278,14 +285,20 @@ test("order notifications through the registered transport: one receipt and one 
 
 // ------------------------------------------------- #77 × REL-307/REL-503
 
-test("deleting during the hold: the paid order's master is secured to masters/ordered/ before the piece goes; production still runs", async () => {
+test("deleting during the hold with a dispute open: the order is not cancellable and is left to S07; its master is secured before the piece goes (disputed counts as live)", async () => {
   // The master is still only under masters/draft/ (hold not over yet).
   const t = await paidOrder({ env: ENV, masterAt: "draft" });
+  const pi = t.db.raw.prepare("SELECT payment_intent_id p FROM orders WHERE id = ?").get(t.orderId).p;
+  await captureLogs(() => W.applyDisputeEvent(t.env, W.fakePayments().dispute(pi)));
   const fulfil = () => t.db.raw.prepare("SELECT master_copied_at FROM job_fulfilment WHERE job_id = ?").get(t.jobId);
   assert.equal(fulfil()?.master_copied_at ?? null, null, "precondition: not copied yet");
   reauth(t);
-  const r = await del(t);
+  const { result: r, lines } = await captureLogs(() => del(t));
   assert.equal(r.status, 202, r.text);
+  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "disputed", "not cancellable: left to finish");
+  assert.ok(!lines.some((l) => l.includes("deletion_order_cancelled")));
+  assert.equal(n(t, "SELECT COUNT(*) n FROM order_cancellations WHERE order_id = ?", t.orderId), 0);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", t.orderId), 0);
   assert.equal(t.db.raw.prepare("SELECT last_error FROM deletion_requests").get().last_error, null);
   assert.equal(await t.bucket.head(t.snap.master_key), null, "the draft master went with the piece");
   assert.ok(await t.bucket.head(t.snap.ordered_master_key), "the ordered copy exists");
@@ -297,7 +310,10 @@ test("deleting during the hold: the paid order's master is secured to masters/or
     async sleep(name) { if (name.startsWith("poll-") && ++polls === 1) sup.advance(t.db.raw.prepare("SELECT supplier_order_id s FROM production_jobs WHERE id = ?").get(t.jobId).s, "delivered"); },
     async sleepUntil() {},
   };
-  assert.equal(await W.runOrderWorkflow(t.env, { order_id: t.orderId, job_id: t.jobId }, step), "delivered");
+  // S07 (#61): a disputed order's job is held, not submitted; the ordered
+  // copy is in place for whatever the dispute's outcome needs.
+  assert.equal(await W.runOrderWorkflow(t.env, { order_id: t.orderId, job_id: t.jobId }, step), "job_held");
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key));
 });
 
 test("secureOrderedMasters by piece (the call S04's disconnect-delete and S05's piece delete make first): copies once, defers a missing draft", async () => {
@@ -314,4 +330,127 @@ test("secureOrderedMasters by piece (the call S04's disconnect-delete and S05's 
   assert.deepEqual(r, { secured: [], unsecured: [u.orderId] });
   assert.equal(u.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(u.jobId).state, "held");
   assert.ok(lines.some((l) => l.includes("master_unavailable")));
+});
+
+// ------------------------------------------------------- #77 × #94 joined
+
+// A second member in the same database: a paid order through the real flow
+// (quote → order → fake payment → signed webhook) and a piece kept through
+// POST /v1/pieces.
+let otherN = 0;
+async function otherMember(t) {
+  const email = `other${++otherN}@example.test`;
+  const account = seedMember(t.db, email);
+  const s = seedSession(t.db, account);
+  const u = { ...t, email, account, cookie: s.cookie };
+  const sha = sha256hex(MASTER_BYTES);
+  const proof = seedOrderableProof(t.db, account, { masterSha: sha });
+  if (t.db.raw.prepare("SELECT master_sha256 AS h FROM proofs WHERE id = ?").get(proof.proofId).h !== sha) {
+    t.db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha, proof.masterId);
+    t.db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha, proof.proofId);
+  }
+  const q = await t.call("POST", "/v1/quotes", { cookie: u.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
+  assert.equal(q.status, 201, q.text);
+  const o = await t.call("POST", "/v1/orders", { cookie: u.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `other-${otherN}-0123456789abcdef` } });
+  assert.equal(o.status, 201, o.text);
+  u.orderId = o.json.order.id;
+  const sid = t.db.raw.prepare("SELECT session_id FROM checkout_attempts WHERE order_id = ?").get(u.orderId).session_id;
+  W.fakePayments().complete(sid);
+  const evt = JSON.stringify({ id: `evt_other_${otherN}`, type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
+  const w = await captureLogs(() => t.call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } }));
+  assert.equal(w.result.status, 200, w.result.text);
+  u.jobId = t.db.raw.prepare("SELECT id FROM production_jobs WHERE order_id = ?").get(u.orderId).id;
+  u.snap = t.db.raw.prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(u.orderId);
+  await t.bucket.put(u.snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  await giveConsents(u);
+  u.keptId = await keep(u, 11);
+  // As for A: the builder's stand-in piece has no stored recipe (see memberWithEverything).
+  t.db.raw.prepare("DELETE FROM piece_inputs WHERE piece_id IN (SELECT id FROM pieces WHERE account_id = ? AND id <> ?)").run(account, u.keptId);
+  return u;
+}
+
+async function exportOf(u) {
+  reauth(u);
+  const r = await u.call("POST", "/v1/account/exports", { cookie: u.cookie });
+  assert.equal(r.status, 202, r.text);
+  await W.JOBS["* * * * *"].consumer_exports(u.env);
+  const man = await u.call("GET", `/v1/account/exports/${r.json.id}/manifest`, { cookie: u.cookie, origin: null });
+  assert.equal(man.status, 200, man.text);
+  return man;
+}
+
+test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds once and keeps A's records and ordered copy; B is untouched; replays add nothing; A's contact never leaves the order record", async () => {
+  const a = await memberWithEverything();
+  const b = await otherMember(a);
+  const aRef = a.db.raw.prepare("SELECT public_number p FROM orders WHERE id = ?").get(a.orderId).p;
+  const bRef = a.db.raw.prepare("SELECT public_number p FROM orders WHERE id = ?").get(b.orderId).p;
+
+  // Exports are per member: A sees A's orders, B sees only B's.
+  const ea = await exportOf(a);
+  assert.ok(ea.json.orders.some((o) => o.ref === aRef));
+  assert.ok(!ea.text.includes(bRef) && !ea.text.includes(b.email), "A's export holds nothing of B");
+  const eb0 = await exportOf(b);
+  assert.deepEqual(eb0.json.orders.map((o) => o.ref), [bRef]);
+  assert.ok(!eb0.text.includes(aRef) && !eb0.text.includes(a.email), "B's export holds nothing of A");
+
+  // Delete A.
+  reauth(a);
+  const all = [];
+  const step = async (fn) => {
+    const { result, lines } = await captureLogs(fn);
+    all.push(...lines);
+    return result;
+  };
+  const preview = await step(() => a.call("GET", "/v1/account/deletion-preview", { cookie: a.cookie, origin: null }));
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.orders.find((o) => o.order_ref === aRef).effect, "cancel_and_refund");
+  const r = await step(() => del(a));
+  assert.equal(r.status, 202, r.text);
+  const after1 = {
+    status: a.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(a.orderId).status,
+    refunds: n(a, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", a.orderId),
+    cancellations: n(a, "SELECT COUNT(*) n FROM order_cancellations WHERE order_id = ?", a.orderId),
+    events: n(a, "SELECT COUNT(*) n FROM order_events WHERE order_id = ?", a.orderId),
+  };
+  assert.deepEqual(after1, { ...after1, status: "refund_pending", refunds: 1, cancellations: 1 });
+
+  // Replays: the daily retention run twice, and the participant step itself again.
+  await step(() => W.JOBS["0 4 * * *"].consumer_retention(a.env));
+  await step(() => W.JOBS["0 4 * * *"].consumer_retention(a.env));
+  await step(() => OP.ordersDeletionParticipant.immediate(a.env, { accountId: a.account, now: now() }));
+  await step(() => W.settleOpenCancellations(a.env, now() + 600));
+  assert.equal(n(a, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", a.orderId), 1, "one refund across replays");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM order_cancellations WHERE order_id = ?", a.orderId), 1);
+  assert.equal(n(a, "SELECT COUNT(*) n FROM order_events WHERE order_id = ?", a.orderId), after1.events, "no transition repeated");
+  assert.deepEqual(outbox(a, "order_cancelled").map((m) => m.to_address), [a.email], "one cancellation mail, to A's order contact");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM (SELECT subject_kind, subject_id FROM deletion_ledger GROUP BY 1, 2 HAVING COUNT(*) > 1)"), 0);
+
+  // A's required records stay: order, snapshot (with its contact, until the
+  // deferred erasure), events, refund and the ordered master copy.
+  assert.equal(n(a, "SELECT COUNT(*) n FROM order_snapshots WHERE order_id = ?", a.orderId), 1);
+  assert.ok(await a.bucket.head(a.snap.ordered_master_key), "A's ordered copy kept");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM pieces WHERE account_id = ?", a.account), 0);
+  assert.equal(n(a, "SELECT COUNT(*) n FROM identities WHERE account_id = ?", a.account), 0);
+
+  // A's contact appears in no response, log line or ledger row.
+  const addr = ADDRESSES.DE;
+  const surfaces = [preview.text, r.text, all.join("\n"), JSON.stringify(a.db.q("SELECT * FROM deletion_ledger")), JSON.stringify(a.db.q("SELECT * FROM deletion_requests"))].join("\n");
+  for (const secret of [a.email, addr.line1, addr.postal_code, addr.name].filter(Boolean)) {
+    assert.ok(!surfaces.includes(secret), `A's contact not exposed: ${secret.slice(0, 3)}…`);
+  }
+
+  // B is untouched.
+  assert.equal(a.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(b.orderId).status, "paid");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", b.orderId), 0);
+  assert.equal(n(a, "SELECT COUNT(*) n FROM pieces WHERE id = ?", b.keptId), 1, "B's kept piece stays");
+  assert.ok(await a.bucket.head(b.snap.ordered_master_key));
+  assert.equal(outbox(a, "order_cancelled").filter((m) => m.to_address === b.email).length, 0);
+  // One export per member per window (owner's rate limit, unchanged): the
+  // first export row is cleared so B can export again in the same test.
+  a.db.raw.prepare("DELETE FROM data_exports WHERE account_id = ?").run(b.account);
+  const eb1 = await exportOf(b);
+  assert.deepEqual(eb1.json.orders.map((o) => o.ref), [bRef]);
+  assert.deepEqual(eb1.json.pieces.map((p) => p.id), [b.keptId]);
+  assert.ok(!eb1.text.includes(aRef) && !eb1.text.includes(a.email));
+  assert.deepEqual(a.db.q("PRAGMA foreign_key_check"), []);
 });

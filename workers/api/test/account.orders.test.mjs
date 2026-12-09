@@ -95,14 +95,20 @@ test("delete with an unpaid order: session expired and read back first, order ca
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
 });
 
-test("delete while the buyer paid in another tab: the paid session is claimed, not cancelled; the operator is alerted", async () => {
+test("delete while the buyer paid in another tab: the session is claimed (never awaiting_payment → cancelled), then cancelled and refunded once through REL-406", async () => {
   const t = await unpaidOrder();
   W.fakePayments().complete(t.sid);
   reauth(t.db, t.account);
   const { result: r, lines } = await captureLogs(() => del(t, t.cookie));
   assert.equal(r.status, 202, r.text);
-  assert.equal(status(t.db, t.orderId), "paid");
-  assert.ok(lines.some((l) => l.includes("deletion_order_cancel_pending") && l.includes(t.orderId)));
+  const events = t.db.raw.prepare("SELECT from_status, to_status FROM order_events WHERE order_id = ? ORDER BY created_at, rowid").all(t.orderId);
+  assert.ok(!events.some((e) => e.from_status === "awaiting_payment" && e.to_status === "cancelled"), "money taken: never cancelled as unpaid");
+  assert.ok(events.some((e) => e.to_status === "paid"), "claimed first");
+  assert.equal(status(t.db, t.orderId), "refund_pending");
+  assert.equal(t.db.raw.prepare("SELECT COUNT(*) n FROM refunds WHERE order_id = ?").get(t.orderId).n, 1);
+  assert.equal(t.db.raw.prepare("SELECT reason_code, requested_by FROM order_cancellations WHERE order_id = ?").get(t.orderId).reason_code, "account_deleted");
+  assert.ok(lines.some((l) => l.includes("deletion_order_cancelled") && l.includes(t.orderId)));
+  assert.ok(!lines.some((l) => l.includes("deletion_order_cancel_pending")), "no operator alert needed");
   assert.ok(!lines.join("\n").includes(t.email), "no address in logs");
   assert.equal(r.json.state, "deferred");
 });
@@ -162,7 +168,9 @@ test("master safety: deletion copies a paid order's draft master to masters/orde
   assert.equal(r.status, 202, r.text);
   assert.ok(await t.bucket.head(t.snap.ordered_master_key), "copied before any piece deletion can run");
   assert.ok(copied());
-  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "paid");
+  // Cancelled and refunded on deletion (REL-406); the ordered copy stays with the order record.
+  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "refund_pending");
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key), "the ordered copy is kept after the cancellation");
   assert.deepEqual(await P.secureOrderedMasters(t.env, { pieceId: t.proof.pieceId }), { secured: [], unsecured: [] });
 
   const u = await paidOrder({ env: DELETE_ENV, masterAt: "draft", masterInBucket: false });

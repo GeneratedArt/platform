@@ -29,6 +29,7 @@ import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
+import { requestCancel } from "../orders/cancel";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -150,10 +151,22 @@ export const ordersDeletionParticipant: DeletionParticipant = {
           }),
         );
       } else if (cancellable(cur)) {
-        // Also an unpaid order whose session completed without a claim.
-        // REL-406 (#66) requestCancel is not on main yet: keep the order and
-        // ask an operator to cancel it before the hold ends.
-        logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id }, "error");
+        // A paid order before production: cancel and refund through S07's
+        // REL-406 (#66) requestCancel. The key is per order, so a replay of
+        // this step (daily retention run) settles the same cancellation and
+        // never refunds or mails twice. The order, its snapshot and the
+        // ordered master stay as records (KEPT_ALWAYS / reprint window).
+        const r = await requestCancel(env, cur.id, "system", `account_deleted:${cur.id}`, "account_deleted", now);
+        if (r.outcome === "cancelled") {
+          logEvent("deletion_order_cancelled", { order_id: cur.id, outcome: "cancelled" });
+        } else if (r.outcome === "cancel_pending") {
+          // The supplier has not confirmed yet; S07's 5-minute settle finishes it.
+          logEvent("deletion_order_cancelled", { order_id: cur.id, outcome: "cancel_pending" });
+        } else {
+          // Refused (e.g. dispute open), not paid (session completed without
+          // a claim) or gone: keep the order and ask an operator.
+          logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id }, "error");
+        }
       }
     }
     // Grants this account holds over orders (status link, lookup) go now.
@@ -190,7 +203,7 @@ export async function secureOrderedMasters(env: Env, by: { accountId?: string; p
          FROM orders o
          JOIN production_jobs j ON j.order_id = o.id
          LEFT JOIN job_fulfilment f ON f.job_id = j.id
-        WHERE ${where} AND o.status IN ('paid', 'in_hold') AND f.master_copied_at IS NULL`,
+        WHERE ${where} AND o.status IN ('paid', 'in_hold', 'disputed') AND f.master_copied_at IS NULL`,
     )
     .bind(by.pieceId ?? by.accountId)
     .all<{ order_id: string; job_id: string }>();

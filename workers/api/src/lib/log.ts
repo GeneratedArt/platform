@@ -53,6 +53,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   wallet_link: [...BASE, "outcome"],
   // REL-309 (#77): a paid order before production waits for REL-406 cancel.
   deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
+  // REL-309 (#77) × REL-406 (#66): a paid order before production, cancelled on deletion.
+  deletion_order_cancelled: [...BASE, "order_id", "outcome"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
