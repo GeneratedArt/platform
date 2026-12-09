@@ -23,6 +23,7 @@ import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { deletePiece, deleteAllPiecesForAccount } from "./delete";
 import { registerMergeRule } from "../merge";
+import { emit } from "../../analytics/emit";
 import { registerWithdrawEffect } from "../../consent/service";
 import { nowSeconds } from "../session";
 import {
@@ -152,6 +153,8 @@ export async function createPieceHandler(c: Ctx) {
     return c.json({ piece: publicPiece(done!, true) }, 200);
   }
   await completeKeep(env, consumer.accountId, id, d, preview.png);
+  // REL-604a (#41): once per new piece (an idempotent replay above does not count); no id or property.
+  emit(env, "piece_kept");
   const piece = await ownedKept(db, id, consumer.accountId);
   return c.json({ piece: publicPiece(piece!, true) }, 201);
 }
@@ -213,5 +216,6 @@ export async function deletePieceHandler(c: Ctx) {
   const p = await ownedAnyStatus(c.env.CONSUMER_DB!, id, consumer.accountId);
   if (!p) return notFound(c);
   await deletePiece(c.env, id);
+  emit(c.env, "piece_deleted");
   return c.body(null, 204);
 }

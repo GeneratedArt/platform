@@ -200,3 +200,25 @@ test("rollback: PROOFS_ENABLED off closes create and approve with 503; reads kee
   assert.equal((await approve(call, a.cookie, piece.id, pid)).json.error, "proofs_closed");
   assert.equal((await call("GET", `/v1/pieces/${piece.id}/proofs/${pid}`, { cookie: a.cookie })).status, 200);
 });
+
+test("REL-604a events: piece_kept once per new piece, proof_approved once per approval, piece_deleted on delete; no id in any line", async () => {
+  const lines = [];
+  const orig = console.log;
+  console.log = (...a) => { lines.push(a.join(" ")); };
+  try {
+    const e = env({ ANALYTICS_MOCK: "1" }), call = caller(worker, e);
+    const a = await member(e, call);
+    const piece = await keepPiece(call, a.cookie);
+    const pid = (await create(call, a.cookie, piece.id)).json.proof.id;
+    await approve(call, a.cookie, piece.id, pid);
+    await approve(call, a.cookie, piece.id, pid); // repeat: same approval, no second event
+    assert.equal((await call("DELETE", `/v1/pieces/${piece.id}`, { cookie: a.cookie })).status, 204);
+    const events = lines.filter((l) => l.includes('"msg":"analytics_event"')).map((l) => JSON.parse(l));
+    assert.deepEqual(events.map((x) => x.event), ["piece_kept", "proof_approved", "piece_deleted"]);
+    for (const x of events) assert.deepEqual(x.props, []);
+    const all = events.map((x) => JSON.stringify(x)).join("\n");
+    for (const secret of [piece.id, pid, piece.kept_number, a.acct]) assert.ok(!all.includes(secret));
+  } finally {
+    console.log = orig;
+  }
+});

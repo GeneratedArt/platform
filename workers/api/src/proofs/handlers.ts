@@ -18,6 +18,7 @@ import type { AuthVariables } from "../auth/middleware";
 import { nowSeconds } from "../consumer/session";
 import { assertOrderable, PieceNotFound, SampleNotOrderable } from "../consumer/pieces/guard";
 import { MasterError, processQueue, rendererFor, requestMaster, validateCrop, cropHash } from "../masters/service";
+import { emit } from "../analytics/emit";
 import { approveProof, insertProof, listProofs, ownedProof, proofByCrop, type ProofView } from "../db/proofs";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
@@ -165,7 +166,8 @@ export async function approveProofHandler(c: Ctx) {
   if (!body || body.acknowledged !== true) return c.json({ error: "ack_required" }, 422);
   try { await assertOrderable(db, pieceId, consumer.accountId); }
   catch (e) { if (e instanceof SampleNotOrderable) return c.json({ error: "sample_not_printable" }, 409); return notFound(c); }
-  await approveProof(db, pid, consumer.accountId, ACK_TEXT_VERSION, nowSeconds());
+  // REL-604a (#41): one event per approval that changed the row; no id or property.
+  if (await approveProof(db, pid, consumer.accountId, ACK_TEXT_VERSION, nowSeconds())) emit(c.env, "proof_approved");
   const after = (await ownedProof(db, pid, pieceId, consumer.accountId))!;
   const state = proofState(after);
   if (state === "approved") return c.json({ proof: await publicProof(db, after) });
