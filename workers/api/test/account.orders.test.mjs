@@ -158,3 +158,23 @@ test("export section: every order with snapshot, events, refunds, tracking and t
   const other = seedMember(t.db, "someone@example.test");
   assert.deepEqual(await P.ordersExportSection.collect(t.env, { accountId: other, addFile: () => 0 }), []);
 });
+
+test("master safety: deletion copies a paid order's draft master to masters/ordered/ at step 2; by piece it is idempotent; a missing draft defers", async () => {
+  const t = await paidOrder({ env: DELETE_ENV, masterAt: "draft" });
+  const copied = () => t.db.raw.prepare("SELECT master_copied_at FROM job_fulfilment WHERE job_id = ?").get(t.jobId)?.master_copied_at ?? null;
+  assert.equal(copied(), null);
+  assert.equal(await t.bucket.head(t.snap.ordered_master_key), null);
+  reauth(t.db, t.account);
+  const r = await t.call("DELETE", "/v1/account", { cookie: t.cookie, body: { confirm: "DELETE", idempotency_key: key() } });
+  assert.equal(r.status, 202, r.text);
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key), "copied before any piece deletion can run");
+  assert.ok(copied());
+  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "paid");
+  assert.deepEqual(await P.secureOrderedMasters(t.env, { pieceId: t.proof.pieceId }), { secured: [], unsecured: [] });
+
+  const u = await paidOrder({ env: DELETE_ENV, masterAt: "draft", masterInBucket: false });
+  const { result, lines } = await captureLogs(() => P.secureOrderedMasters(u.env, { pieceId: u.proof.pieceId }));
+  assert.deepEqual(result, { secured: [], unsecured: [u.orderId] });
+  assert.equal(u.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(u.jobId).state, "held");
+  assert.ok(lines.some((l) => l.includes("master_unavailable")));
+});
