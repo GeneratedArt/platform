@@ -1,0 +1,3 @@
+# Internal links that are known broken and accepted for now.
+# One route per line, then "# REL-601 (#95) <reason>". Every entry must cite #95;
+# the crawl fails when an entry is no longer broken, so the list only shrinks.

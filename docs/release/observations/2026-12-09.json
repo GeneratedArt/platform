@@ -1,0 +1,586 @@
+{
+  "generated_at": "2026-12-09T10:43:02.648Z",
+  "tool": "workers/api/scripts/prod_state_check.mjs",
+  "observations": [
+    {
+      "id": "api_health",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://api.generatedart.com/health",
+      "at": "2026-12-09T10:42:34.790Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "api_v1_health_absent",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://api.generatedart.com/v1/health",
+      "at": "2026-12-09T10:42:34.837Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "cors_generatedart.com",
+      "kind": "http",
+      "method": "OPTIONS",
+      "target": "https://api.generatedart.com/v1/me",
+      "at": "2026-12-09T10:42:34.848Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/",
+      "at": "2026-12-09T10:42:35.109Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/connect/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/connect/",
+      "at": "2026-12-09T10:42:35.375Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/dashboard/projects/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/dashboard/projects/",
+      "at": "2026-12-09T10:42:35.637Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/make/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/make/",
+      "at": "2026-12-09T10:42:35.900Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/orders/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/orders/",
+      "at": "2026-12-09T10:42:36.162Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/how/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/how/",
+      "at": "2026-12-09T10:42:36.423Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_generatedart.com/build.txt",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/build.txt",
+      "at": "2026-12-09T10:42:36.685Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "cors_www.generatedart.com",
+      "kind": "http",
+      "method": "OPTIONS",
+      "target": "https://api.generatedart.com/v1/me",
+      "at": "2026-12-09T10:42:36.950Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/",
+      "at": "2026-12-09T10:42:37.210Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/connect/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/connect/",
+      "at": "2026-12-09T10:42:37.473Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/dashboard/projects/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/dashboard/projects/",
+      "at": "2026-12-09T10:42:37.735Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/make/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/make/",
+      "at": "2026-12-09T10:42:37.996Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/orders/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/orders/",
+      "at": "2026-12-09T10:42:38.257Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/how/",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/how/",
+      "at": "2026-12-09T10:42:38.518Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "page_www.generatedart.com/build.txt",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://www.generatedart.com/build.txt",
+      "at": "2026-12-09T10:42:38.778Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "uptime_probe_target",
+      "kind": "http",
+      "method": "GET",
+      "target": "https://generatedart.com/projects/genesis/",
+      "at": "2026-12-09T10:42:39.040Z",
+      "ok": false,
+      "error": "could not observe: fetch failed: Request was cancelled."
+    },
+    {
+      "id": "whoami",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler whoami",
+      "at": "2026-12-09T10:42:39.300Z",
+      "ok": true,
+      "result": {
+        "authenticated": false
+      }
+    },
+    {
+      "id": "deployments_generatedart",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler deployments list --name generatedart --json",
+      "at": "2026-12-09T10:42:41.069Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "deployments_generatedart-api",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler deployments list --name generatedart-api --json",
+      "at": "2026-12-09T10:42:42.749Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "secrets_api",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler secret list --name generatedart-api --format json",
+      "at": "2026-12-09T10:42:44.251Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "d1_list",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 list --json",
+      "at": "2026-12-09T10:42:45.950Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "d1_info",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 info generatedart --json",
+      "at": "2026-12-09T10:42:47.696Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "d1_ledger",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 execute generatedart --remote --json --command SELECT name FROM d1_migrations ORDER BY id",
+      "at": "2026-12-09T10:42:49.666Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+    },
+    {
+      "id": "d1_master",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 execute generatedart --remote --json --command SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'",
+      "at": "2026-12-09T10:42:51.565Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+    },
+    {
+      "id": "d1_columns",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 execute generatedart --remote --json --command SELECT m.name AS tbl, p.name AS name, p.type AS type, p.\"notnull\" AS \"notnull\", p.pk AS pk FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'",
+      "at": "2026-12-09T10:42:53.358Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+    },
+    {
+      "id": "d1_time_travel",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler d1 time-travel info generatedart --json",
+      "at": "2026-12-09T10:42:54.909Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "kv_list",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler kv namespace list",
+      "at": "2026-12-09T10:42:56.562Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "r2_list",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler r2 bucket list",
+      "at": "2026-12-09T10:42:58.170Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "pages_list",
+      "kind": "wrangler",
+      "method": null,
+      "target": "wrangler pages project list --json",
+      "at": "2026-12-09T10:42:59.942Z",
+      "ok": false,
+      "error": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+    },
+    {
+      "id": "settings_generatedart",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/workers/scripts/generatedart/settings",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "schedules_generatedart",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/workers/scripts/generatedart/schedules",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "settings_generatedart-api",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/workers/scripts/generatedart-api/settings",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "schedules_generatedart-api",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/workers/scripts/generatedart-api/schedules",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "workers_plan",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/workers/account-settings",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "logpush",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/accounts/{a}/logpush/jobs",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "zone",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/zones/{z}",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "dns",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/zones/{z}/dns_records",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "worker_routes",
+      "kind": "rest",
+      "method": "GET",
+      "target": "/zones/{z}/workers/routes",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": false,
+      "error": "could not observe: CLOUDFLARE_API_TOKEN not set"
+    },
+    {
+      "id": "gh_deployments",
+      "kind": "gh",
+      "method": "GET",
+      "target": "repos/GeneratedArt/platform/deployments?per_page=5",
+      "at": "2026-12-09T10:43:01.834Z",
+      "ok": true,
+      "result": {
+        "latest": [
+          {
+            "env": "github-pages",
+            "sha": "d6d2141",
+            "at": "2026-12-09T10:25:43Z"
+          },
+          {
+            "env": "github-pages",
+            "sha": "6022b04",
+            "at": "2026-12-09T09:52:48Z"
+          },
+          {
+            "env": "github-pages",
+            "sha": "7310a34",
+            "at": "2026-12-08T23:09:25Z"
+          },
+          {
+            "env": "github-pages",
+            "sha": "1d22e68",
+            "at": "2026-12-08T20:08:06Z"
+          },
+          {
+            "env": "github-pages",
+            "sha": "9808bd7",
+            "at": "2026-12-08T18:30:45Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gh_workflows",
+      "kind": "gh",
+      "method": "GET",
+      "target": "repos/GeneratedArt/platform/actions/workflows",
+      "at": "2026-12-09T10:43:02.273Z",
+      "ok": true,
+      "result": {
+        "workflows": [
+          "Dependency Review (.github/workflows/dependency-review.yml)",
+          "Release docs (.github/workflows/release-docs.yml)",
+          "Site tests (.github/workflows/site-tests.yml)",
+          "Worker API (.github/workflows/worker-api.yml)",
+          "Dependabot Updates (dynamic/dependabot/dependabot-updates)",
+          "CodeQL (dynamic/github-code-scanning/codeql)",
+          "pages-build-deployment (dynamic/pages/pages-build-deployment)"
+        ]
+      }
+    }
+  ],
+  "ledger_diff": {
+    "observed": false,
+    "blocked_reason": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s; could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s",
+    "rows": [
+      {
+        "migration": "0001_init.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0002_projects_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0003_user_profile_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0004_seed_demo_users.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0005_project_mint_state.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0006_briefs_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0007_frozen_versions.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0008_frozen_versions_provider_cids.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0009_discovery_search.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0010_project_last_capture.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0011_frozen_capture_and_display_name_fts.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0012_fts_triggers_display_name_and_explore_indexes.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0013_events.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0014_traits.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0015_mint_seed.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0016_galleries_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0017_metric_counters.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0018_token_service.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0019_custom_model_provider.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0020_dataset_library.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0021_signal_core.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      }
+    ]
+  }
+}
