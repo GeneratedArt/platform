@@ -3,6 +3,8 @@
 // records an approval date, an assessment still valid on `today`, the same
 // scopes as the adapter descriptor, and the same valid-until date the Worker
 // alerts on. Staging may open for listed testers. Pure: inputs are text.
+import { createHash } from "node:crypto";
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PROD_SECTIONS = new Set(["vars", "env.production.vars"]);
 
@@ -47,4 +49,54 @@ export function checkVerification({ toml, record, descriptor, today }) {
     if (vars.GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL !== rec.assessment_valid_until) errs.push(`${at} but GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL in the same section does not equal the record's assessment_valid_until`);
   }
   return errs;
+}
+
+/**
+ * Text of the element carrying data-disclosure="<block>" in an HTML or Liquid page: tags removed,
+ * entities for quotes and ampersands decoded, whitespace collapsed. null when the block is absent.
+ * Nested elements of the same tag are counted so the whole block is read.
+ */
+export function disclosureText(html, block) {
+  const open = new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\bdata-disclosure="${block}"[^>]*>`, "i").exec(html ?? "");
+  if (!open) return null;
+  const tag = open[1].toLowerCase();
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = open.index + open[0].length;
+  let depth = 1, m, end = -1;
+  while ((m = re.exec(html))) { depth += m[1] ? -1 : 1; if (depth === 0) { end = m.index; break; } }
+  if (end < 0) return null;
+  return html.slice(open.index + open[0].length, end)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'")
+    .replace(/\s+/g, " ").trim();
+}
+
+export const sha256 = (s) => createHash("sha256").update(s, "utf8").digest("hex");
+
+/**
+ * The disclosure across modes. Production "open" needs the block on the page, a recorded
+ * text_sha256 and approval, and the page text to match the recorded hash. In every mode a
+ * recorded hash that no longer matches the page is an error (the text changed after approval).
+ * Staging "open" without the block is a note: listed testers only. Returns {errs, notes}.
+ */
+export function checkDisclosure({ toml, record, page }) {
+  const errs = [];
+  const notes = [];
+  const d = record?.providers?.google_health?.disclosure;
+  if (!d || !d.page || !d.block) return { errs: ["provider-verification.json: google_health.disclosure {page, block} is missing"], notes };
+  const text = disclosureText(page, d.block);
+  const hash = text === null ? null : sha256(text);
+  if (d.text_sha256 !== null && !/^[0-9a-f]{64}$/.test(d.text_sha256 ?? "")) errs.push("provider-verification.json: disclosure.text_sha256 must be null or 64 hex characters");
+  if (d.text_sha256 && hash && d.text_sha256 !== hash) errs.push(`${d.page}: the ${d.block} disclosure text differs from the approved text (sha256 ${hash.slice(0, 12)}… recorded ${d.text_sha256.slice(0, 12)}…)`);
+  if (d.text_sha256 && !hash) errs.push(`${d.page}: the approved ${d.block} disclosure block is missing from the page`);
+  for (const [sec, vars] of Object.entries(tomlVars(toml))) {
+    if (vars.CONNECT_GOOGLE_HEALTH_MODE !== "open") continue;
+    const at = `wrangler.toml [${sec}] opens Google Health connect`;
+    if (!PROD_SECTIONS.has(sec)) { if (!hash) notes.push(`${at} for testers; ${d.page} has no ${d.block} disclosure yet`); continue; }
+    if (!hash) errs.push(`${at} but ${d.page} has no data-disclosure="${d.block}" block`);
+    if (!d.text_sha256) errs.push(`${at} but provider-verification.json records no approved disclosure text (text_sha256)`);
+    if (!d.approved_by || !DATE.test(d.approved_on ?? "")) errs.push(`${at} but the disclosure has no approved_by and approved_on`);
+  }
+  if (!hash) notes.push(`${d.page}: no ${d.block} disclosure block yet (required before production opens)`);
+  return { errs, notes };
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadModule } from "./helpers/app.mjs";
 import { makeEnv, captureLogs } from "./helpers/env.mjs";
-import { checkVerification } from "../../../scripts/lib/provider-verification.mjs";
+import { checkVerification, checkDisclosure, disclosureText, sha256 } from "../../../scripts/lib/provider-verification.mjs";
 
 const V = await loadModule("src/connect/verification.ts", "verification");
 const C = await loadModule("src/cron.ts", "cron");
@@ -81,4 +81,65 @@ test("guard: staging may open for testers; the record must always match the desc
   const drift = { providers: { google_health: { ...record.providers.google_health, scopes: [...S, "https://www.googleapis.com/auth/googlehealth.location.readonly"] } } };
   assert.match(checkVerification({ toml: toml(""), record: drift, descriptor, today: "2027-02-01" }).join(), /scopes/);
   assert.match(checkVerification({ toml: toml("", 'CONNECT_GOOGLE_HEALTH_MODE = "opn"'), record, descriptor, today: "2027-02-01" }).join(), /invite_only or open/);
+});
+
+// ---------------------------------------------------------------- disclosure across modes (#87)
+// The text below is a placeholder for the tests, not a disclosure: OWNER + COUNSEL write the real one.
+const PLACEHOLDER = `<section data-disclosure="google-limited-use"><h2>Placeholder heading</h2>
+  <p>SYNTHETIC placeholder text for the check &amp; nothing else.</p><div><p>Nested part.</p></div></section><p>after</p>`;
+const placeholderHash = sha256(disclosureText(PLACEHOLDER, "google-limited-use"));
+const rec = (d = {}) => ({ providers: { google_health: { scopes: [], disclosure: { page: "privacy/health-data/index.html", block: "google-limited-use", text_sha256: null, approved_by: null, approved_on: null, ...d } } } });
+const tomlFor = (sections) => Object.entries(sections).map(([sec, mode]) => `[${sec}]\nCONNECT_GOOGLE_HEALTH_MODE = "${mode}"\n`).join("\n");
+
+test("disclosureText reads the whole block (nested elements, entities) and nothing after it", () => {
+  assert.equal(disclosureText(PLACEHOLDER, "google-limited-use"), "Placeholder heading SYNTHETIC placeholder text for the check & nothing else. Nested part.");
+  assert.equal(disclosureText("<p>no block</p>", "google-limited-use"), null);
+  assert.equal(disclosureText(null, "google-limited-use"), null);
+});
+
+test("disclosure, invite_only or unset (the default): passes without a block and says it is still needed", () => {
+  for (const toml of ["", tomlFor({ vars: "invite_only" }), tomlFor({ "env.production.vars": "invite_only" })]) {
+    const r = checkDisclosure({ toml, record: rec(), page: "<main></main>" });
+    assert.deepEqual(r.errs, [], toml);
+    assert.ok(r.notes.some((n) => /required before production opens/.test(n)));
+  }
+});
+
+test("disclosure, staging open: a note without the block (listed testers), never an error", () => {
+  const r = checkDisclosure({ toml: tomlFor({ "env.staging.vars": "open" }), record: rec(), page: "<main></main>" });
+  assert.deepEqual(r.errs, []);
+  assert.ok(r.notes.some((n) => /for testers/.test(n)));
+});
+
+test("disclosure, production open: fails closed without the block, without an approved hash, or without approval", () => {
+  for (const sec of ["vars", "env.production.vars"]) {
+    const toml = tomlFor({ [sec]: "open" });
+    const none = checkDisclosure({ toml, record: rec(), page: "<main></main>" }).errs.join("\n");
+    assert.match(none, /no data-disclosure="google-limited-use" block/);
+    assert.match(none, /no approved disclosure text/);
+    assert.match(none, /no approved_by and approved_on/);
+    const unapproved = checkDisclosure({ toml, record: rec(), page: PLACEHOLDER }).errs.join("\n");
+    assert.doesNotMatch(unapproved, /no data-disclosure/);
+    assert.match(unapproved, /no approved disclosure text/);
+    const ok = checkDisclosure({ toml, record: rec({ text_sha256: placeholderHash, approved_by: "SYNTHETIC", approved_on: "2027-01-01" }), page: PLACEHOLDER });
+    assert.deepEqual(ok.errs, [], sec);
+  }
+});
+
+test("disclosure, any mode: an approved text that changed or vanished from the page is an error", () => {
+  const approved = rec({ text_sha256: placeholderHash, approved_by: "SYNTHETIC", approved_on: "2027-01-01" });
+  for (const toml of ["", tomlFor({ "env.production.vars": "open" })]) {
+    assert.match(checkDisclosure({ toml, record: approved, page: PLACEHOLDER.replace("Nested part.", "Edited part.") }).errs.join("\n"), /differs from the approved text/);
+    assert.match(checkDisclosure({ toml, record: approved, page: "<main></main>" }).errs.join("\n"), /approved google-limited-use disclosure block is missing/);
+  }
+  assert.match(checkDisclosure({ toml: "", record: rec({ text_sha256: "abc" }), page: PLACEHOLDER }).errs.join("\n"), /must be null or 64 hex/);
+});
+
+test("the committed record and page: no approved disclosure, and the repository's own configuration passes", () => {
+  const root = new URL("../../../", import.meta.url);
+  const record = JSON.parse(readFileSync(new URL("docs/release/provider-verification.json", root), "utf8"));
+  assert.equal(record.providers.google_health.disclosure.text_sha256, null, "no disclosure approval is recorded");
+  assert.equal(record.providers.google_health.disclosure.approved_by, null);
+  const r = checkDisclosure({ toml: readFileSync(new URL("workers/api/wrangler.toml", root), "utf8"), record, page: readFileSync(new URL("privacy/health-data/index.html", root), "utf8") });
+  assert.deepEqual(r.errs, []);
 });

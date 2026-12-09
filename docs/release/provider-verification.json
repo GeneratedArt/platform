@@ -12,7 +12,15 @@
         "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
         "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
         "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly"
-      ]
+      ],
+      "disclosure": {
+        "$comment": "The Limited Use statement and in-product disclosure the submission cites. Text is written and approved by OWNER + COUNSEL (REL-202 #37, REL-004c #27), never here. text_sha256 is sha256 of the block's text with tags removed and whitespace collapsed; check_provider_verification.mjs computes it from the page.",
+        "page": "privacy/health-data/index.html",
+        "block": "google-limited-use",
+        "text_sha256": null,
+        "approved_by": null,
+        "approved_on": null
+      }
     }
   }
 }
