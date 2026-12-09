@@ -1,0 +1,27 @@
+# Retired phrases (REL-202, #37). Each line is matched case-insensitively
+# with whitespace normalised, in every *.html outside _site, _data/*.yml and
+# workers/api/client/**/*.ts, and again in the built _site. A match fails
+# workers/api/test/copy.retired.test.mjs. Lines starting with # are notes.
+# Source: the journey audit's inventory of local-only and capability claims.
+never uploaded
+Nothing you bring is uploaded
+Nothing you bring is sent to us
+never leaves your device
+never leaves your browser
+nothing left this tab
+the file never leaves it
+If it is not here, we do not have it
+Never anything about a body
+nothing about a body ever reaches us
+a body's data never goes there
+the only thing that reaches us
+What reaches us is a one-way number
+rendered again from the number
+Our models encode
+true scale
+insured, tracked
+VAT included
+Anyone with the certificate ID can verify it
+No certificate found
+Nothing about the window is kept
+render tokens · sign in

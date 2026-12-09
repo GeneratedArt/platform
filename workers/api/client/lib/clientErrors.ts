@@ -13,6 +13,8 @@
 // SDK's auto-capture of breadcrumbs / fetch/console hooks; for v1
 // observability that's an acceptable gap given the size budget.
 
+import { scrubUrl as scrubOneUrl, scrubUrls } from "../../src/lib/scrub";
+
 const SEEN = new Set<string>();
 const MAX_REPORTS_PER_PAGE = 10;
 let installed = false;
@@ -49,16 +51,13 @@ export function installClientErrorReporter(cfg: ClientErrorReporterConfig): void
   });
 }
 
-// PII scrub: strip query string and hash from any URL we forward
-// so signed-upload tokens, ?email=, ?invite=, fragment-encoded
-// session bits, etc. never leave the browser. Also caps length.
+// PII scrub (REL-607a): every URL we forward loses its query string and
+// fragment, and id-like path segments become :id — in `url`, and inside
+// `message` and `stack` too — so signed-upload tokens, ?email=, ?o=,
+// status-link tokens and fragment-encoded session bits never leave the
+// browser. The Worker applies the same scrub again (src/lib/scrub.ts).
 function scrubUrl(raw: string): string {
-  try {
-    const u = new URL(raw, location.origin);
-    return `${u.origin}${u.pathname}`.slice(0, 200);
-  } catch {
-    return raw.split("?")[0].split("#")[0].slice(0, 200);
-  }
+  return scrubOneUrl(raw, location.origin).slice(0, 200);
 }
 
 async function report(message: string, stack: string): Promise<void> {
@@ -76,9 +75,9 @@ async function report(message: string, stack: string): Promise<void> {
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: String(message).slice(0, 500),
-        stack: String(stack).slice(0, 4000),
-        page: configured.page,
+        message: scrubUrls(String(message)).slice(0, 500),
+        stack: scrubUrls(String(stack)).slice(0, 4000),
+        page: scrubUrls(configured.page),
         url: scrubUrl(location.href),
         ts: Date.now(),
       }),

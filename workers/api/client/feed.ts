@@ -34,12 +34,17 @@ interface NotifPayload {
   unread: number;
 }
 
-declare global {
-  interface Window {
-    GAAuth?: {
-      me(apiBase?: string): Promise<{ user: { id: number; handle: string } } | null>;
-    };
-  }
+/**
+ * The maker session, read directly from GET /v1/me. The feed and the bell
+ * used the wallet bundle's global for this, which made every page load the
+ * 150 KB ga-auth.js just to ask who is signed in (REL-603, #96).
+ */
+async function readMe(apiBase: string): Promise<{ user: { id: number; handle: string } } | null> {
+  try {
+    const r = await fetch(`${apiBase}/v1/me`, { credentials: "include" });
+    if (!r.ok) return null;
+    return (await r.json()) as { user: { id: number; handle: string } };
+  } catch { return null; }
 }
 
 const PAGE_SIZE = 25;
@@ -187,8 +192,8 @@ async function apiFetch<T>(apiBase: string, path: string, init?: RequestInit): P
 // ---------------------------------------------------------------------------
 
 async function bootFeedPage(root: HTMLElement) {
-  const apiBase = root.dataset.apiBase || "/api";
-  const me = await window.GAAuth?.me(apiBase).catch(() => null);
+  const apiBase = root.dataset.apiBase || (window as Window & { GA_API_BASE?: string }).GA_API_BASE || "/api";
+  const me = await readMe(apiBase);
   if (!me?.user) {
     const tpl = document.getElementById("ga-feed-signin-tpl") as HTMLTemplateElement | null;
     root.innerHTML = "";
@@ -306,11 +311,7 @@ async function bootBell() {
 
   // Probe auth quietly. Anonymous viewers don't see the bell.
   let me: { user: { id: number; handle: string } } | null = null;
-  try {
-    me = (await window.GAAuth?.me(apiBase)) ?? null;
-  } catch {
-    me = null;
-  }
+  me = await readMe(apiBase);
   if (!me?.user) return;
 
   let unread = 0;

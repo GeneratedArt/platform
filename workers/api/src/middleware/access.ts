@@ -14,6 +14,10 @@ import type { AuthVariables } from "../auth/middleware";
 import { newRequestId, logAccess, setLogStrict, errorCode, errorFrames, routeTemplate } from "../lib/log";
 import { safeBumpRequest } from "../lib/metrics";
 
+// Routes whose body is fixed by contract and must not gain `request_id`
+// (the id is still sent in the response header). REL-604b #81.
+export const EXACT_BODY_ROUTES = new Set(["/health/ops"]);
+
 const REQUEST_ID_HEADER = "x-request-id";
 const INBOUND_RE = /^[A-Za-z0-9._-]{8,64}$/;
 
@@ -52,6 +56,7 @@ export const accessMiddleware: MiddlewareHandler<{
     if (
       c.res &&
       status >= 400 &&
+      !EXACT_BODY_ROUTES.has(c.req.routePath) &&
       (c.res.headers.get("content-type") ?? "").includes("application/json")
     ) {
       try {

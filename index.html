@@ -4,9 +4,9 @@ header: false
 title: GeneratedArt — your moment, made into bio-AI art
 meta_title: GeneratedArt — your moment, made into bio-AI art
 meta_description: >-
-  Bring a moment from your life — a night, a race, a climb, a song. Our
-  models encode its pulse as bio-AI art, made into jewellery, cloth, a print
-  or an optional on-chain edition. Ordered online, delivered.
+  Bring a moment from your life — a night, a race, a climb, a song. Its
+  pulse paints a bio-AI artwork, shown on jewellery, cloth, a print or an
+  optional on-chain edition.
 styles: [/assets/css/ga-landing.css]
 scripts: [/assets/js/ga-landing.js]
 ---
@@ -37,7 +37,7 @@ scripts: [/assets/js/ga-landing.js]
             <a href="/make/">Make a piece</a>
             <a href="/explore/">Explore</a>
             <a href="/models/">For makers</a>
-            <a href="/connect/" data-ga-account>Sign in</a>
+            <a href="/account/">Sign in</a>
           </nav>
         </div>
       </div>
@@ -46,10 +46,10 @@ scripts: [/assets/js/ga-landing.js]
         <div class="gl-card">
           <p class="ga-eyebrow"><b>01</b> · The field</p>
           <h1 class="gl-h1">Your moment, made into bio-AI art.</h1>
-          <p class="gl-sub">Bring a moment from your life. Our models encode its pulse as bio‑AI art; that art becomes a unique piece you can own.</p>
+          <p class="gl-sub">Bring a moment from your life. Its pulse paints a bio‑AI artwork; that art becomes a unique piece you can own.</p>
           <div class="ga-row ga-row--tight">
             <a class="ga-btn ga-btn--accent" href="/make/">Bring your data</a>
-            <span class="ga-meta">Parsed on your device. Never uploaded.</span>
+            <span class="ga-meta">Read in this browser. Nothing derived from it has been sent to us.</span>
           </div>
         </div>
       </div>
@@ -63,7 +63,7 @@ scripts: [/assets/js/ga-landing.js]
               <div><dt>Source</dt><dd>one night · 461 minutes · the label is the owner's</dd></div>
               <div><dt>Number</dt><dd><span data-seed="night">…</span> · one-way · cannot be reversed</dd></div>
               <div><dt>Rendered by</dt><dd>our models · they rendered, they did not decide</dd></div>
-              <div><dt>Artwork</dt><dd>rendered again from the number, any time · pinned when ordered</dd></div>
+              <div><dt>Artwork</dt><dd>redrawn from its recipe · pinned when ordered</dd></div>
               <div><dt>On-chain</dt><dd>optional · minted only if the owner turns the edition on</dd></div>
               <div><dt>Object</dt><dd>pendant · 26 mm · silver</dd></div>
             </dl>
@@ -96,9 +96,9 @@ scripts: [/assets/js/ga-landing.js]
       <div class="gl-turn-legend">
         <span><span class="gl-ink">the signal</span> · <span data-src-trace>heart rate, once a minute</span> · <span data-src-axis>23:40 → 07:21</span></span>
         <span><span class="gl-ink">the art</span> · our models paint from the series · its level sets the stroke, its variation the turbulence</span>
-        <span><span class="gl-ink">the object</span> · <span data-src-object>pendant · 26 mm · silver</span> · true scale</span>
+        <span><span class="gl-ink">the object</span> · <span data-src-object>pendant · 26 mm · silver</span> · real size</span>
       </div>
-      <canvas class="gl-turn" data-art="turn" role="img" aria-label="The example series drawn as a trace, the artwork painted from it, and the object it becomes at true scale"></canvas>
+      <canvas class="gl-turn" data-art="turn" role="img" aria-label="The example series drawn as a trace, the artwork painted from it, and the object it becomes, drawn at its real size"></canvas>
       <p class="ga-note">The series is an example, synthesized for this page. A real one is hashed once into a number; the art is rendered from that number, so it can be made again forever and the data never has to exist again.</p>
     </div>
   </section>
@@ -116,7 +116,7 @@ scripts: [/assets/js/ga-landing.js]
       {% include ga/moment-cards.html %}
       <div class="ga-row" style="margin-top:32px">
         <a class="ga-btn ga-btn--accent" href="/make/">Bring your moment</a>
-        <span class="ga-meta">Nothing you bring is uploaded. You see the piece before you decide anything.</span>
+        <span class="ga-meta">Read in this browser. You see the piece before you decide anything.</span>
       </div>
     </div>
   </section>
@@ -129,7 +129,7 @@ scripts: [/assets/js/ga-landing.js]
           <p class="ga-eyebrow"><b>04</b> · The forms</p>
           <h2 class="ga-h2" id="forms-h">Nothing here is pre-made.</h2>
         </div>
-        <p class="gl-aside">One night, one number, one artwork — and every object below is made from exactly it. Jewellery and cloth are drawn at true scale.</p>
+        <p class="gl-aside">One night, one number, one artwork — and every object below is made from exactly it. Jewellery and cloth are drawn at their real size.</p>
       </div>
       <div class="gl-rulebar">
         <span><b class="ga-num">bio-AI</b> · example night</span><span>number <span class="gl-ink" data-seed="night">…</span></span><span>→ jewellery · fashion · print · edition</span>
@@ -141,7 +141,7 @@ scripts: [/assets/js/ga-landing.js]
         {%- for j in jewels %}{% assign f = j | split: "|" %}
         <div class="ga-cell gl-obj">
           <div class="gl-obj-head"><span class="gl-obj-title">{{ f[1] }}</span><span class="ga-meta">{{ f[2] }}</span></div>
-          <div class="ga-frame ga-square"><canvas data-object="{{ f[0] }}" role="img" aria-label="{{ f[1] }} at true scale"></canvas></div>
+          <div class="ga-frame ga-square"><canvas data-object="{{ f[0] }}" role="img" aria-label="{{ f[1] }} at its real size"></canvas></div>
           <div class="gl-obj-spec">{{ f[3] }}</div>
         </div>
         {%- endfor %}
@@ -222,12 +222,12 @@ scripts: [/assets/js/ga-landing.js]
     <div class="ga-wrap">
       <p class="ga-eyebrow" id="guarantee-h" style="margin-bottom:28px"><b>07</b> · The guarantee</p>
       <ol class="gl-guarantees">
-        <li><span>01</span><span>Your file is parsed on your own device.</span></li>
-        <li><span>02</span><span>Your raw data is never uploaded or stored.</span></li>
-        <li><span>03</span><span>What reaches us is a one-way number that cannot be turned back into your data.</span></li>
-        <li><span>04</span><span>Nothing about your body is ever published or put on-chain.</span></li>
+        <li><span>01</span><span><b>Before you keep.</b> {{ site.data.ga_copy.stage.before_keep }}</span></li>
+        <li><span>02</span><span><b>If you connect an account.</b> {{ site.data.ga_copy.stage.connect }} <span class="ga-label">Not open yet</span></span></li>
+        <li><span>03</span><span><b>When you keep a piece.</b> {{ site.data.ga_copy.stage.at_keep }} <span class="ga-label">Not open yet</span></span></li>
+        <li><span>04</span><span><b>When you order a print.</b> {{ site.data.ga_copy.stage.at_order }} <span class="ga-label">Not open yet</span></span></li>
       </ol>
-      <p class="ga-meta" style="margin:20px 0 0;max-width:80ch">The record a collector sees holds a number, an artwork, an object and a token. It holds nothing about a body, because nothing about a body ever reaches us. <a href="/privacy/">What we hold</a>, in full.</p>
+      <p class="ga-meta" style="margin:20px 0 0;max-width:80ch">The record a collector sees holds a number, an artwork, an object and a token, and no data about a body. <a href="/privacy/">What we hold</a>, in full, and the <a href="/privacy/health-data/">consumer health data policy</a>.</p>
     </div>
   </section>
 
