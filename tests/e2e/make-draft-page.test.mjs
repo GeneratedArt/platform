@@ -51,6 +51,36 @@ test("Back and Forward move between steps without leaving /make/; focus follows 
   await context.close();
 });
 
+test("step saves land in order: a slow save for step 3 cannot overwrite the later step 2 in the address", async () => {
+  const { context, page } = await openMake(browser, site, { reducedMotion: "reduce" });
+  // Test hook: delay the completion of the next draft write by `__slowNextSave` ms (a slow disk).
+  await page.evaluate(() => {
+    const d = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete");
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      configurable: true,
+      get() { return d.get.call(this); },
+      set(fn) {
+        const ms = window.__slowNextSave;
+        if (ms && this.mode === "readwrite") { window.__slowNextSave = 0; d.set.call(this, (e) => setTimeout(() => fn.call(this, e), ms)); }
+        else d.set.call(this, fn);
+      },
+    });
+  });
+  await chooseExample(page);
+  await page.click('[data-next="2"]');
+  await waitDraft(page, 2);
+  await page.evaluate(() => { window.__slowNextSave = 800; });
+  await page.click('[data-next="3"]');
+  await page.click('[data-go="2"]');
+  assert.equal(await stepShown(page), 2);
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => location.hash), "#step-2", "the address follows the last step change");
+  await page.reload();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  assert.equal(await stepShown(page), 2);
+  await context.close();
+});
+
 test("own data: the imported window's recipe is the draft; reload restores it with no example band, and an own capture can reach step 5", async () => {
   const { context, page } = await openMake(browser, site, { reducedMotion: "reduce" });
   await importOwn(page, CSV());
