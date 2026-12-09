@@ -2,7 +2,7 @@
 // payment client, the mock supplier and synthetic pieces.
 
 import assert from "node:assert/strict";
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import { caller } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, seedSession, seedMember, captureLogs } from "./helpers/env.mjs";
 import { commerceDb, seedOrderableProof, giveConsent, loadCommerceWorker, ADDRESSES } from "./fixtures/commerce/builders.mjs";
@@ -279,13 +279,35 @@ test("display states from server state: abandoned, declined, expired, pending (c
   assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", id)[0].status, "paid");
 });
 
+// The refresh limit uses checkRateLimit's fixed 5 s window (keyed on
+// floor(now / 5)); a burst crossing a boundary reads twice. Pin Date.now to
+// the middle of the next real window so the open checkout session stays
+// valid (#245).
+function pinClock(startMs) {
+  let t = startMs;
+  mock.method(Date, "now", () => t);
+  return { advance: (ms) => (t += ms) };
+}
+
 test("refresh is limited to one provider read per 5 s per order", async () => {
   const t = setup();
   const { proofId } = seedOrderableProof(t.db, t.account);
   const id = (await order(t, (await quote(t, proofId)).id)).json.order.id;
-  const before = pay.count("retrieveSession");
-  for (let i = 0; i < 4; i++) await t.call("GET", `/v1/orders/${id}?refresh=1`, { cookie: t.cookie, origin: null });
-  assert.equal(pay.count("retrieveSession") - before, 1);
+  const clock = pinClock((Math.floor(Date.now() / 5000) + 1) * 5000 + 2500); // after the order was created
+  try {
+    const before = pay.count("retrieveSession");
+    for (let i = 0; i < 4; i++) {
+      await t.call("GET", `/v1/orders/${id}?refresh=1`, { cookie: t.cookie, origin: null });
+      clock.advance(10);
+    }
+    assert.equal(pay.count("retrieveSession") - before, 1);
+    // The next window allows one more read.
+    clock.advance(5000);
+    await t.call("GET", `/v1/orders/${id}?refresh=1`, { cookie: t.cookie, origin: null });
+    assert.equal(pay.count("retrieveSession") - before, 2);
+  } finally {
+    mock.restoreAll();
+  }
 });
 
 test("logs carry codes and ids only", async () => {

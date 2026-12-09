@@ -2,7 +2,7 @@
 // Runs on the node:sqlite D1 shim from REL-101's test helpers.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, mock } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { D1Shim, applyMigrations, consumerMigrationsDir, apiDir } from "./helpers/d1.mjs";
@@ -130,12 +130,60 @@ test("GET /v1/catalog: ETag revalidates; a price change changes version and ETag
   assert.equal(b.json.products[0].variants[0].price.amount_minor, 4321);
 });
 
-test("GET /v1/catalog is rate limited per IP", async () => {
-  const call = caller(worker, makeEnv({ CONSUMER_DB: seeded() }));
-  let last;
-  for (let i = 0; i < 121; i++) last = await call("GET", "/v1/catalog", { origin: null, ip: "198.51.100.7" });
-  assert.equal(last.status, 429);
-  assert.equal(last.json.error, "rate_limited");
+// checkRateLimit (src/lib/rateLimit.ts) keys a fixed window on
+// floor(now / window). A burst that crosses a window boundary is split across
+// two buckets, so these tests pin Date.now (#245). Production semantics are
+// unchanged; the boundary test below records them.
+function pinClock(startMs) {
+  let t = startMs;
+  mock.method(Date, "now", () => t);
+  return { advance: (ms) => (t += ms) };
+}
+const W60 = 60_000;
+const midWindow = (realMs, w) => Math.floor(realMs / w) * w + w / 2;
+
+test("GET /v1/catalog is rate limited per IP (120 per 60 s window)", async () => {
+  const clock = pinClock(midWindow(Date.now(), W60));
+  try {
+    const call = caller(worker, makeEnv({ CONSUMER_DB: seeded() }));
+    let last;
+    for (let i = 0; i < 121; i++) {
+      last = await call("GET", "/v1/catalog", { origin: null, ip: "198.51.100.7" });
+      if (i < 120) assert.equal(last.status, 200, `call ${i + 1}`);
+      clock.advance(1);
+    }
+    assert.equal(last.status, 429);
+    assert.equal(last.json.error, "rate_limited");
+    // Another IP has its own bucket.
+    assert.equal((await call("GET", "/v1/catalog", { origin: null, ip: "198.51.100.8" })).status, 200);
+  } finally {
+    mock.restoreAll();
+  }
+});
+
+test("catalogue rate limit at a window boundary: a fixed window, so the next window starts a new bucket (#245)", async () => {
+  const boundary = (Math.floor(Date.now() / W60) + 1) * W60;
+  const clock = pinClock(boundary - 60);
+  try {
+    const call = caller(worker, makeEnv({ CONSUMER_DB: seeded() }));
+    const ip = "198.51.100.9";
+    // 60 calls land before the boundary, the rest after it.
+    const statuses = [];
+    for (let i = 0; i < 121; i++) {
+      statuses.push((await call("GET", "/v1/catalog", { origin: null, ip })).status);
+      clock.advance(1);
+    }
+    assert.deepEqual([...new Set(statuses)], [200], "a burst split by the boundary is never refused");
+    // Within the new window the limit still holds: 120 allowed in it in total.
+    let last;
+    for (let i = 0; i < 60; i++) {
+      last = await call("GET", "/v1/catalog", { origin: null, ip });
+      clock.advance(1);
+    }
+    assert.equal(last.status, 429);
+  } finally {
+    mock.restoreAll();
+  }
 });
 
 test("catalog_apply: the staging seed passes --check rules", () => {
