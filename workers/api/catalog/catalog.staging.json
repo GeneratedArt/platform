@@ -1,0 +1,54 @@
+{
+  "_comment": "STAGING AND CI ONLY. Synthetic amounts, synthetic supplier SKUs and a provisional country list. The production file is written only after REL-004a (#25) confirms the SKU (SUP-4) and REL-004b (#26) signs D6, D8, currency and countries.",
+  "products": [
+    {
+      "id": "prd_print_giclee",
+      "slug": "giclee-print",
+      "name": "Giclée print",
+      "description": "Unframed giclée print on cotton rag paper. Synthetic catalogue for staging.",
+      "kind": "print",
+      "tax_code": "txcd_99999999",
+      "active": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "var_giclee_30x40",
+      "product_id": "prd_print_giclee",
+      "sku": "GA-PRINT-GICLEE-30X40",
+      "name": "30 × 40 cm (12 × 16 in), unframed",
+      "paper": "Cotton rag, matte",
+      "aspect_w": 3,
+      "aspect_h": 4,
+      "master_px_w": 3600,
+      "master_px_h": 4800,
+      "safe_area_mm": 5,
+      "currency": "EUR",
+      "unit_amount_minor": 1234,
+      "tax_behavior": "inclusive",
+      "active": 1,
+      "sort": 0
+    }
+  ],
+  "variant_regions": [
+    { "variant_id": "var_giclee_30x40", "region": "EU", "supplier": "mock", "supplier_sku": "SYN-GICLEE-30X40-EU", "size_label": "30 × 40 cm", "available": 1 },
+    { "variant_id": "var_giclee_30x40", "region": "UK", "supplier": "mock", "supplier_sku": "SYN-GICLEE-30X40-UK", "size_label": "30 × 40 cm", "available": 1 },
+    { "variant_id": "var_giclee_30x40", "region": "US", "supplier": "mock", "supplier_sku": "SYN-GICLEE-12X16-US", "size_label": "12 × 16 in", "available": 1 }
+  ],
+  "shippable_countries": [
+    { "country": "DE", "region": "EU", "active": 1, "postal_code_pattern": "^[0-9]{5}$", "region_required": 0 },
+    { "country": "FR", "region": "EU", "active": 1, "postal_code_pattern": "^[0-9]{5}$", "region_required": 0 },
+    { "country": "NL", "region": "EU", "active": 1, "postal_code_pattern": "^[0-9]{4} ?[A-Z]{2}$", "region_required": 0 },
+    { "country": "CH", "region": "EU", "active": 1, "postal_code_pattern": "^[0-9]{4}$", "region_required": 0 },
+    { "country": "GB", "region": "UK", "active": 1, "postal_code_pattern": "^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$", "region_required": 0 },
+    { "country": "US", "region": "US", "active": 1, "postal_code_pattern": "^[0-9]{5}(-[0-9]{4})?$", "region_required": 1 }
+  ],
+  "shipping_rates": [
+    { "id": "rate_de_tracked", "country": "DE", "method": "tracked", "amount_minor": 111, "currency": "EUR", "tracked": 1, "delivery_days_min": 3, "delivery_days_max": 6, "active": 1 },
+    { "id": "rate_fr_tracked", "country": "FR", "method": "tracked", "amount_minor": 222, "currency": "EUR", "tracked": 1, "delivery_days_min": 3, "delivery_days_max": 7, "active": 1 },
+    { "id": "rate_nl_tracked", "country": "NL", "method": "tracked", "amount_minor": 222, "currency": "EUR", "tracked": 1, "delivery_days_min": 3, "delivery_days_max": 7, "active": 1 },
+    { "id": "rate_ch_tracked", "country": "CH", "method": "tracked", "amount_minor": 333, "currency": "EUR", "tracked": 1, "delivery_days_min": 4, "delivery_days_max": 9, "active": 1 },
+    { "id": "rate_gb_tracked", "country": "GB", "method": "tracked", "amount_minor": 333, "currency": "EUR", "tracked": 1, "delivery_days_min": 4, "delivery_days_max": 9, "active": 1 },
+    { "id": "rate_us_tracked", "country": "US", "method": "tracked", "amount_minor": 444, "currency": "EUR", "tracked": 1, "delivery_days_min": 5, "delivery_days_max": 10, "active": 1 }
+  ]
+}
