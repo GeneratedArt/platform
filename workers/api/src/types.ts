@@ -3,6 +3,13 @@ export interface Env {
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
   CAPTURES?: R2Bucket;
+  // REL-002 (#23): private EU-jurisdiction consumer bucket (recipes,
+  // previews, print masters). Optional so routes fail closed when unbound.
+  // The consumer database binding (CONSUMER_DB) is declared by REL-101 (#32).
+  CONSUMER_BUCKET?: R2Bucket;
+  // "dev" | "staging" | "production", from wrangler.toml vars. Reported by
+  // GET /health; never used to relax a production guard.
+  ENVIRONMENT?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
@@ -112,6 +119,16 @@ export interface Env {
   // render-model marketplace, even though both call Claude. Production
   // must NEVER set AI_MOCK.
   AI_MOCK?: string;
+  // --- Consumer identity (REL-101 #32) -------------------------------------
+  // EU-jurisdiction consumer database created by REL-002 (#23). Optional so
+  // every consumer route fails closed with 503 `consumer_unconfigured` when
+  // the binding is absent instead of throwing. Nothing in this database is
+  // joined with `DB`.
+  CONSUMER_DB?: D1Database;
+  // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
+  // Default 30 days each when unset or not a positive integer.
+  CONSUMER_SESSION_TTL_GUEST_S?: string;
+  CONSUMER_SESSION_TTL_MEMBER_S?: string;
 }
 
 export interface ProjectMintState {
