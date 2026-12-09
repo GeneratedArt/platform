@@ -163,7 +163,7 @@ test("delete with both participants: pieces go, the paid order in the hold is ca
   assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "refund_pending", "cancelled through requestCancel");
   assert.equal(n(t, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", t.orderId), 1);
   assert.equal(outbox(t, "order_cancelled").length, 1, "one cancellation mail");
-  assert.ok(lines.some((l) => l.includes("deletion_order_cancelled")));
+  assert.ok(lines.some((l) => l.includes('"deletion_order_cancel"')));
   assert.ok(!lines.some((l) => l.includes("deletion_order_cancel_pending")), "no operator alert");
   assert.equal(t.db.raw.prepare("SELECT deletion_state FROM accounts WHERE id = ?").get(t.account).deletion_state, "pending_orders");
   assert.equal(n(t, "SELECT COUNT(*) n FROM identities WHERE account_id = ?", t.account), 0, "sign-in identity gone");
@@ -184,7 +184,7 @@ test("a failure between participants: the request is left failed, the daily run 
   assert.ok(lines.some((l) => l.includes("deletion_incomplete")));
   const first = t.db.raw.prepare("SELECT state, step FROM deletion_requests").get();
   assert.equal(first.state, "failed");
-  assert.equal(lines.filter((l) => l.includes("deletion_order_cancelled")).length, 1, "orders participant ran before the pieces failure");
+  assert.equal(lines.filter((l) => l.includes('"deletion_order_cancel"')).length, 1, "orders participant ran before the pieces failure");
   const refundsBefore = n(t, "SELECT COUNT(*) n FROM refunds");
   const eventsBefore = n(t, "SELECT COUNT(*) n FROM order_events");
   const ledgerBefore = n(t, "SELECT COUNT(*) n FROM deletion_ledger");
@@ -296,7 +296,7 @@ test("deleting during the hold with a dispute open: the order is not cancellable
   const { result: r, lines } = await captureLogs(() => del(t));
   assert.equal(r.status, 202, r.text);
   assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "disputed", "not cancellable: left to finish");
-  assert.ok(!lines.some((l) => l.includes("deletion_order_cancelled")));
+  assert.ok(!lines.some((l) => l.includes('"deletion_order_cancel"')));
   assert.equal(n(t, "SELECT COUNT(*) n FROM order_cancellations WHERE order_id = ?", t.orderId), 0);
   assert.equal(n(t, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", t.orderId), 0);
   assert.equal(t.db.raw.prepare("SELECT last_error FROM deletion_requests").get().last_error, null);
