@@ -69,7 +69,10 @@ async function call(method, path, { cookie, body, headers = {} } = {}) {
   } catch {}
   return { status: r.status, json, text };
 }
-const hook = (path, body) => call("POST", `/v1/internal/test/${path}`, { body, headers: { "x-test-key": KEY } });
+// Every tick drives the inline driver on the injected clock, also when the
+// Worker has the ORDER_WORKFLOW binding (its instances sleep on the wall clock).
+const hook = (path, body) =>
+  call("POST", `/v1/internal/test/${path}`, { body: path === "tick" ? { driver: "inline", ...body } : body, headers: { "x-test-key": KEY } });
 const SHIP = { name: "Test Käuferin", line1: "Musterstraße 1", line2: "", city: "Berlin", region: "", postal_code: "10115", country: "DE" };
 const idem = (tag) => `slice-a-${tag}-${Date.now().toString(36)}-0123456789`;
 
