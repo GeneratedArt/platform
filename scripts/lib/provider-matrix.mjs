@@ -191,7 +191,8 @@ export function checkDecisions(m, decisions, today) {
   return { errs, notes };
 }
 
-const esc = (s) => String(s).replace(/\|/g, "\\|").replace(/\n+/g, " ");
+/** Markdown table cell escaping: backslashes first, then pipes; newlines collapse to spaces. */
+export const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n+/g, " ");
 
 export function renderCell(c, refIndex) {
   const marker = c.grade === "A" ? "" : "Unconfirmed: ";

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   D1_SCOPES, FIELDS, LOCATION_SCOPE, REQUIRED_GROUPS, REQUIRED_PROVIDERS,
-  checkDecisions, checkGoogleRow, providers, renderMarkdown, validateMatrix,
+  checkDecisions, checkGoogleRow, esc, providers, renderMarkdown, validateMatrix,
 } from "../lib/provider-matrix.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -55,7 +55,7 @@ test("wording: every B or C cell starts with Unconfirmed: and shows its grade; A
   for (const { provider: p } of providers(m))
     for (const f of FIELDS) {
       const c = p.fields[f];
-      const line = md.split("\n").find((l) => l.includes(c.text.replace(/\|/g, "\\|").slice(0, 60)));
+      const line = md.split("\n").find((l) => l.includes(esc(c.text).slice(0, 60)));
       assert.ok(line, `${p.id}.${f} rendered`);
       const cellText = line.split(" | ")[1];
       if (c.grade === "A") assert.ok(!cellText.startsWith("Unconfirmed:"), `${p.id}.${f}`);
