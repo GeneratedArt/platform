@@ -6,7 +6,7 @@
 .gk-stepnav button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ga-mute); font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 18px 0; cursor: pointer; white-space: nowrap; }
 .gk-stepnav button b { color: var(--ga-mute); }
 .gk-stepnav button[aria-current="step"] { color: var(--ga-ink); border-bottom-color: var(--ga-accent); }
-.gk-stepnav button[aria-current="step"] b { color: var(--ga-accent); }
+.gk-stepnav button[aria-current="step"] b { color: var(--ga-accent-text); }
 .gk-balance { white-space: nowrap; }
 @media (max-width: 900px) { .gk-balance { display: none; } }
 
