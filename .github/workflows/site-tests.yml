@@ -1,7 +1,8 @@
 name: Site tests
 
 # Builds the Jekyll site and runs the static and browser checks owned by the
-# site-entry and accessibility work (REL-001 #21, REL-602 #38, REL-607a #39).
+# site-entry and accessibility work (REL-001 #21, REL-602 #38, REL-607a #39,
+# REL-202 #37).
 # Self-contained so it can be folded into the REL-003 (#24) site job later.
 # Synthetic data and a mocked API only: no network beyond package installs.
 
@@ -11,6 +12,9 @@ on:
       - "_layouts/**"
       - "_includes/**"
       - "_config.yml"
+      - "_data/**"
+      - "docs/release/retired-phrases.txt"
+      - "workers/api/test/copy.retired.test.mjs"
       - "assets/**"
       - "**/*.html"
       - "scripts/check-*.mjs"
@@ -70,6 +74,11 @@ jobs:
 
       - name: Static check — one API-base resolver
         run: node scripts/check-api-base.mjs _site
+
+      - name: Static check — retired phrases, stage statements, policy page (REL-202)
+        env:
+          SITE_DIR: _site
+        run: node --test workers/api/test/copy.retired.test.mjs
 
       - name: Browser tests
         working-directory: tests

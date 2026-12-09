@@ -90,8 +90,6 @@ export async function openPage(browser, { siteOrigin, api = mockApi(), viewport,
     const url = new URL(req.url());
     if (url.origin === siteOrigin) { siteLog.push({ url: req.url(), path: url.pathname, type: req.resourceType() }); return route.continue(); }
     log.push({ url: req.url(), origin: url.origin, method: req.method(), path: url.pathname, body: req.postData(), headers: await req.allHeaders() });
-    if (url.hostname === "fonts.googleapis.com") return route.fulfill({ status: 200, contentType: "text/css", body: "" });
-    if (url.hostname === "fonts.gstatic.com") return route.fulfill({ status: 404, body: "" });
     const reply = api(url, req.method()) || { status: 404, json: {} };
     const origin = siteOrigin;
     return route.fulfill({

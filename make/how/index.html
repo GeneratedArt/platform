@@ -11,23 +11,23 @@ styles: [/assets/css/ga-make.css]
 <main class="ga-wrap ga-main">
   <p class="ga-eyebrow"><a href="/make/">Make a piece</a> / How a piece is made</p>
   <h1 class="ga-h1">From a moment to a number to a piece.</h1>
-  <p class="ga-lede">Every step, where it happens, and what leaves your device. Where something is not live yet, it says so.</p>
+  <p class="ga-lede">Every step, where it happens, and what reaches us at each one. Where something is not live yet, it says so.</p>
 
   <ol class="ga-list" style="list-style:none;padding:0;margin:0 0 48px">
-    {%- assign rows = "01|Read|In your browser|The file you import or the voice you record is read in this tab. A file is parsed for one series — heart rate, elevation, cadence, a level. Audio is analysed while you speak and then discarded.|live;02|Window|In your browser|You choose the window: the race, the night, the hour. Only that window is used. A window with no samples cannot make a piece, and nothing is invented to fill it.|live;03|Preview|In your browser|The series drives a painter, here, in the tab. You watch it, scrub it, and capture the instant you want. The preview number shown is computed locally and is not stored anywhere.|live;04|One-way number|On our side, from features only|When ordering opens, a handful of rounded features — never the series — are turned into a salted, one-way number. It cannot be reversed into your data, and it is the only thing that reaches us.|not open yet;05|Render & make|Our models, then the makers|The final artwork is rendered from that number by our models and made into the forms you choose: cast, woven, knitted or printed, then delivered.|not open yet;06|Edition|On-chain, only if you ask|An optional token points at the number and the artwork. It holds nothing about a body.|not open yet" | split: ";" %}
+    {%- assign rows = "01|Read|In your browser|The file you import or the voice you record is read in this tab. A file is parsed for one series — heart rate, elevation, cadence, a level. Audio is analysed while you speak and then discarded.|live;02|Window|In your browser|You choose the window: the race, the night, the hour. Only that window is used. A window with no samples cannot make a piece, and nothing is invented to fill it.|live;03|Preview|In your browser|The series drives a painter, here, in the tab. You watch it, scrub it, and capture the instant you want. The preview number shown is computed locally and is not stored anywhere.|live;04|Keep|Your browser, then our database|@at_keep|not open yet;05|Order|The print partner|To order a print you give your name, delivery address and email, and pay through the payment provider. @at_order|not open yet;06|Edition|On-chain, only if you ask|An optional token points at the number and the artwork. It holds nothing about a body.|not open yet" | split: ";" %}
     {%- for r in rows %}{% assign f = r | split: "|" %}
     <li class="gh-row">
       <span class="ga-num ga-mono">{{ f[0] }}</span>
       <span><span class="ga-h4">{{ f[1] }}</span><span class="ga-meta" style="display:block;margin-top:2px">{{ f[2] }}</span></span>
-      <span class="ga-small" style="text-wrap:pretty">{{ f[3] }}</span>
+      <span class="ga-small" style="text-wrap:pretty">{{ f[3] | replace: "@at_keep", site.data.ga_copy.stage.at_keep | replace: "@at_order", site.data.ga_copy.stage.at_order }}</span>
       <span class="gk-verdict{% if f[4] != 'live' %} is-pending{% endif %}">{{ f[4] }}</span>
     </li>
     {%- endfor %}
   </ol>
 
   <div class="ga-cells ga-cells--300" style="margin-bottom:40px">
-    <div class="ga-cell"><span class="ga-label">Never leaves your device</span><p class="ga-small" style="margin:8px 0 0">The file, the recording, the series, the timestamps.</p></div>
-    <div class="ga-cell"><span class="ga-label">Reaches us, when ordering opens</span><p class="ga-small" style="margin:8px 0 0">One salted, one-way number, the style you chose, and the forms you order.</p></div>
+    <div class="ga-cell"><span class="ga-label">Before you keep</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.before_keep }}</p></div>
+    <div class="ga-cell ga-unavail"><span class="ga-label">Reaches us · Not open yet</span><p class="ga-small" style="margin:8px 0 0">At Keep, the recipe of the piece. At order, your name, delivery address and email, the image file and the print size; payment goes to the payment provider.</p></div>
     <div class="ga-cell"><span class="ga-label">Public, only if you choose</span><p class="ga-small" style="margin:8px 0 0">The artwork, a window label you write, and an optional token.</p></div>
   </div>
 

@@ -15,10 +15,10 @@ if (!["enforce", "report-only"].includes(mode)) { console.error(`render-headers:
 export const consumerCsp = (origin) => [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' https://fonts.googleapis.com",
+  "style-src 'self'",
   "style-src-attr 'unsafe-inline'",
   `img-src 'self' data: blob: ${origin}`,
-  "font-src 'self' https://fonts.gstatic.com",
+  "font-src 'self'",
   `connect-src 'self' ${origin}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

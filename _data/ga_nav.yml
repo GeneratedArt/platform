@@ -25,6 +25,7 @@ footer:
       - { label: Objects, url: /objects/ }
       - { label: Verify a certificate, url: /verify/ }
       - { label: Your data, url: /privacy/ }
+      - { label: Consumer health data, url: /privacy/health-data/ }
   - title: Collect
     links:
       - { label: Explore, url: /explore/ }

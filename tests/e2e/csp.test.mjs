@@ -9,7 +9,6 @@ import { join } from "node:path";
 import { launch, openPage, serveSite, settle, PROD_HOST, SITE_DIR } from "./lib/harness.mjs";
 
 const API = "https://api.generatedart.com";
-const FONT_HOSTS = ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]; // until REL-202 (#37)
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
@@ -61,7 +60,7 @@ test("with the policy enforced: import, render and capture on /make/ raise no vi
   await page.waitForSelector(".gk-cap img");
   await settle(page, 200);
   assert.deepEqual(await page.evaluate(() => window.__csp), []);
-  const hosts = [...new Set(log.map((r) => r.origin))].filter((o) => o !== API && !FONT_HOSTS.includes(o));
+  const hosts = [...new Set(log.map((r) => r.origin))].filter((o) => o !== API);
   assert.deepEqual(hosts, []);
   await context.close();
 });
