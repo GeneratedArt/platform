@@ -4,3 +4,4 @@
 // bundles of src/index.ts.
 export { default } from "./index";
 export { OrderWorkflow } from "./orders/workflow";
+export { BackupWorkflow } from "./workflows/backup";
