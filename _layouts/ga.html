@@ -14,6 +14,7 @@
 <html lang="en">
 <head>
   {% if site.staging %}<meta name="robots" content="noindex, nofollow" />{% endif %}
+  {% include ga/api-base.html %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
   <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />

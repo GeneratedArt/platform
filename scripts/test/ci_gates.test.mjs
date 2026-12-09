@@ -131,6 +131,7 @@ function migTree() {
   const d = tmp("ga-mig-");
   cpSync(join(repo, "workers/api/migrations"), join(d, "workers/api/migrations"), { recursive: true });
   cpSync(join(repo, "workers/api/migrations-consumer"), join(d, "workers/api/migrations-consumer"), { recursive: true });
+  cpSync(join(repo, "workers/api/migrations.sha256"), join(d, "workers/api/migrations.sha256"));
   return d;
 }
 
@@ -158,7 +159,7 @@ test("migration gate: a new maker migration needs a down file and a checksum", (
   write(d, "workers/api/migrations/0022_new.sql", "CREATE TABLE n (id INTEGER);");
   const p = checkMigrations(d).problems.join();
   assert.match(p, /0022_new\.sql: new migration lacks down/);
-  assert.match(p, /0022_new\.sql: not in CHECKSUMS/);
+  assert.match(p, /0022_new\.sql: not in migrations\.sha256/);
   write(d, "workers/api/migrations/down/0022_new.down.sql", "DROP TABLE n;");
   writeChecksums(d);
   assert.deepEqual(checkMigrations(d).problems, []);

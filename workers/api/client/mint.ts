@@ -12,6 +12,7 @@ import {
   type PublicClient,
   type WalletClient,
 } from "viem";
+import { resolveApiBase } from "./lib/apiBase";
 
 declare global {
   interface Window {
@@ -24,7 +25,7 @@ interface MintConfig {
   apiBase: string;
 }
 
-const DEFAULTS: MintConfig = { apiBase: "http://localhost:8787" };
+const DEFAULTS: MintConfig = { apiBase: resolveApiBase() };
 
 const PROJECT_CREATED = parseAbiItem(
   "event ProjectCreated(address indexed project, address indexed artist, string name, string symbol, uint96 royaltyBps, uint256 maxSupply)",
@@ -681,8 +682,7 @@ const GAMint = {
 
 window.GAMint = GAMint;
 
-// No auto-start: /mint/index.html computes the right apiBase
-// (localhost for dev, https://api.generatedart.com for prod) and
-// calls GAMint.start() explicitly, mirroring /p/index.html.
+// No auto-start: /mint/index.html passes window.GA_API_BASE (decided by
+// _includes/ga/api-base.html) and calls GAMint.start() explicitly.
 
 export {};
