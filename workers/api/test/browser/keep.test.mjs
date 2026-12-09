@@ -83,17 +83,19 @@ async function open(browser, s, { viewport = SIZES[1440], signedIn = true } = {}
 }
 
 /** Mounts Keep for one synthetic capture (a canvas PNG) and wires the button. */
-async function mount(page, { captureId = "cap-1", example = false, consentHook = true, draft = true } = {}) {
-  await page.evaluate(async ({ RECIPE, captureId, example, consentHook, draft }) => {
+async function mount(page, { captureId = "cap-1", example = false, consentHook = true, draft = true, bind = false, signInHref = null } = {}) {
+  await page.evaluate(async ({ RECIPE, captureId, example, consentHook, draft, bind, signInHref }) => {
     const cv = document.createElement("canvas"); cv.width = 300; cv.height = 400;
     const c = cv.getContext("2d"); c.fillStyle = "#1a3a6b"; c.fillRect(0, 0, 300, 400); c.fillStyle = "#e63946"; c.fillRect(40, 60, 120, 200);
     if (draft) await window.__saveDraft({ draft_id: "draft-1", entry_path: "import", is_sample: false, style_id: "flow", step: 3, recipe: RECIPE, provenance: { source_class: "file_import", duration_band: "7–8 h", coverage_band: "most" }, capture_time: 12, engine_version: "1.0.0" });
     window.__kept = null;
     const input = { capture: { capture_id: captureId, source_class: example ? "sample" : "file_import", is_example: example, style: "flow", engine_version: "1.0.0", t_ms: 12000, src: cv.toDataURL("image/png") }, recipe: RECIPE, provenance: { signal_kind: "heart_rate", duration_band: "7–8 h", coverage_band: "most" } };
     const box = document.getElementById("keep-box"), consent = document.getElementById("keep-consent");
-    const view = window.__mountKeep(box, input, { ensureConsent: consentHook ? async () => true : undefined, consentControl: () => consent, onKept: (id) => { window.__kept = id; } });
+    // bind: a stand-in for S06's bindKeepKeys (#243): logs the call and, when told the member changed, forgets every ga.keep.* key.
+    const bindKeys = bind ? async () => { window.__binds = (window.__binds || 0) + 1; if (window.__memberChanged) { for (const k of Object.keys(sessionStorage)) if (k.startsWith("ga.keep.")) sessionStorage.removeItem(k); window.__memberChanged = false; } } : undefined;
+    const view = window.__mountKeep(box, input, { ensureConsent: consentHook ? async () => true : undefined, consentControl: () => consent, onKept: (id) => { window.__kept = id; }, bindKeys, signInHref: signInHref ? () => signInHref : undefined });
     document.getElementById("keep-btn").onclick = () => view.start();
-  }, { RECIPE, captureId, example, consentHook, draft });
+  }, { RECIPE, captureId, example, consentHook, draft, bind, signInHref });
 }
 const drafts = (page) => page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("ga-make"); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains("draft")) return ok(0); const q = db.transaction("draft").objectStore("draft").count(); q.onsuccess = () => ok(q.result); }; r.onerror = () => ok(-1); }));
 const state = (page, s) => page.waitForSelector(`[data-keep="${s}"]`);
@@ -124,7 +126,8 @@ for (const name of BROWSERS) {
     assert.match(post[0].key, /^[0-9a-f-]{36}$/);
     const body = JSON.parse(post[0].body);
     assert.deepEqual(Object.keys(body).sort(), ["capture_t_ms", "engine_version", "preview", "provenance", "recipe", "schema_version", "style_id"]);
-    assert.equal(await page.evaluate(() => sessionStorage.length), 0, "the key is forgotten once kept");
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage)), ["ga_just_kept"], "the key is forgotten once kept");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("ga_just_kept")), s.pieces()[0].id, "the piece page will show Kept once");
     await ctx.close();
   });
 
@@ -174,6 +177,31 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: keys follow #243 §2: one per capture_id; the owner binding runs before the key is read; a forgotten key is never sent`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member();
+    const { page, ctx, sent } = await open(l.browser, s);
+    const stale = "0b7c3f2e-6a1d-4c8e-9f00-123456789000";
+    // a key left by another member in this tab: the binding forgets it before Keep reads it
+    await page.evaluate((k) => { sessionStorage.setItem("ga.keep.cap-1", k); window.__memberChanged = true; }, stale);
+    await mount(page, { bind: true });
+    await pressKeep(page);
+    await state(page, "kept");
+    let keys = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").map((r) => r.key);
+    assert.equal(keys.length, 1);
+    assert.notEqual(keys[0], stale, "the forgotten key is not sent");
+    assert.equal(await page.evaluate(() => window.__binds), 1, "bound once, before the request");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("ga.keep.cap-1")), null, "forgotten once kept");
+    // a new capture of the same window and style is a new capture: its own key, its own piece
+    await mount(page, { bind: true, captureId: "cap-2", draft: false });
+    await pressKeep(page);
+    await state(page, "kept");
+    keys = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").map((r) => r.key);
+    assert.equal(new Set(keys).size, 2);
+    assert.equal(s.pieces().length, 2);
+    await ctx.close();
+  });
+
   test(`${name}: offline before Keep: the offline notice in role=status, draft intact, nothing sent; back online, Retry keeps it`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await member();
@@ -215,9 +243,17 @@ for (const name of BROWSERS) {
     await pressKeep(page);
     await state(page, "failed");
     assert.equal(await page.isVisible("#ga-keep-signin"), true);
-    assert.equal(await page.getAttribute("#ga-keep-signin", "href"), "/account/?next=/make/");
+    assert.equal(await page.getAttribute("#ga-keep-signin", "href"), "/account/?return_to=%2Fmake%2F", "the default returns to /make/ (account.ts reads only return_to)");
     assert.equal(await active(page), "ga-keep-signin");
     assert.equal(await page.isVisible("#ga-keep-retry"), false);
+    await ctx.close();
+
+    // the shell's sign-in target is read when the link is shown, so it carries the draft
+    ({ page, ctx, sent } = await open(l.browser, s, { signedIn: false }));
+    await mount(page, { signInHref: "/account/?return_to=%2Fmake%2F%3Fd%3Ddraft-1%23step-3" });
+    await pressKeep(page);
+    await state(page, "failed");
+    assert.equal(await page.getAttribute("#ga-keep-signin", "href"), "/account/?return_to=%2Fmake%2F%3Fd%3Ddraft-1%23step-3");
     await ctx.close();
 
     ({ page, ctx, sent } = await open(l.browser, s));
