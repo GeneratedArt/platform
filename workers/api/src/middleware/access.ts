@@ -13,6 +13,8 @@ import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { newRequestId, logAccess, setLogStrict, errorCode, errorFrames, routeTemplate } from "../lib/log";
 import { safeBumpRequest } from "../lib/metrics";
+import { ipPrefix } from "../lib/ipPrefix";
+import { isConsumerRoute } from "../consumer/routes";
 
 // Routes whose body is fixed by contract and must not gain `request_id`
 // (the id is still sent in the response header). REL-604b #81.
@@ -87,7 +89,11 @@ export const accessMiddleware: MiddlewareHandler<{
         status,
         latency_ms,
         user_id: c.get("user")?.uid ?? null,
-        ip: c.req.header("cf-connecting-ip") ?? null,
+        // Consumer routes log only the /24 or /48 (REL-510a #40); maker
+        // routes keep the existing behaviour.
+        ip: isConsumerRoute(c.req.path)
+          ? ipPrefix(c.req.header("cf-connecting-ip"))
+          : (c.req.header("cf-connecting-ip") ?? null),
         error_code: failure ? errorCode(failure) : null,
         error_frames: failure instanceof Error ? errorFrames(failure.stack) : null,
       });
