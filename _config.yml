@@ -24,6 +24,8 @@ exclude:
   - workers
   - contracts
   - functions
+  - docs/release/provider-onboarding
+  - docs/release/runbooks
   - node_modules
   - .github
   - .agents
