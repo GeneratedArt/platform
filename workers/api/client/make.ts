@@ -750,7 +750,7 @@ function draftAccepts(extra: Partial<LocalDraft> & Record<string, unknown>): boo
 }
 const DRAFT_FIELDS: DraftFields = {
   captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
-  signalKind: draftAccepts({ provenance: { signal_kind: "heart_rate" } as LocalDraft["provenance"] }),
+  signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
 };
 async function saveStep(d: MakeDraft, step: number) {
   try {

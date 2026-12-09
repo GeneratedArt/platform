@@ -143,14 +143,14 @@ test("#243 capture_id: the draft names the capture in use only when it is the dr
   const c = v1cap();
   s = M.reduce(s, { type: "capture", capture: c });
   const prov = { source_class: "import", ...own.bands };
-  const on = { captureId: true, signalKind: false };
+  const on = { captureId: true, signalKind: () => false };
   const snap = M.draftSnapshot(s, recipe, prov, "make-preview-1", on, "1.0.0");
   assert.equal(snap.capture_id, c.capture_id);
   assert.equal(snap.capture_time, 2250);
   assert.equal(snap.engine_version, "1.0.0");
   assert.equal(snap.provenance.signal_kind, undefined, "signal_kind only once the store accepts it");
   // The store does not accept capture_id (main before #243): not written.
-  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: false, signalKind: false }, "1.0.0").capture_id, undefined);
+  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: false, signalKind: () => false }, "1.0.0").capture_id, undefined);
   // Changed input: a capture from another recipe or style is not named.
   assert.equal(M.draftSnapshot(s, [0.2, 0.5, 0.9], prov, "make-preview-1", on, "1.0.0").capture_id, undefined);
   assert.equal(M.draftSnapshot(M.reduce(s, { type: "style", id: "pigment" }), recipe, prov, "make-preview-1", on, "1.0.0").capture_id, undefined);
@@ -162,7 +162,10 @@ test("#243 capture_id: the draft names the capture in use only when it is the dr
   assert.equal(M.draftSnapshot(two, recipe, prov, "make-preview-1", on, "1.0.0").capture_time, 4000);
   assert.equal(M.draftSnapshot(M.reduce(two, { type: "use", index: 0 }), recipe, prov, "make-preview-1", on, "1.0.0").capture_id, c.capture_id);
   // signal_kind is written once the store accepts it.
-  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: true, signalKind: true }, "1.0.0").provenance.signal_kind, "heart_rate");
+  const closed = (k) => ["heart_rate", "sleep_stage", "workout_heart_rate", "other"].includes(k);
+  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: true, signalKind: closed }, "1.0.0").provenance.signal_kind, "heart_rate");
+  // A kind the store would refuse (a raw picker kind) is left out, so the save still succeeds.
+  assert.equal(M.draftSnapshot(s, recipe, { ...prov, signal_kind: "value" }, "make-preview-1", { captureId: true, signalKind: closed }, "1.0.0").provenance.signal_kind, undefined);
 });
 
 test("an example capture is never named and never takes a given id; a malformed id is replaced", () => {
@@ -171,7 +174,7 @@ test("an example capture is never named and never takes a given id; a malformed 
   const ex = M.newCapture({ path: "example", style: "marathon", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: given });
   assert.notEqual(ex.capture_id, given);
   s = M.reduce(s, { type: "capture", capture: ex });
-  assert.equal(M.draftSnapshot(s, [0, 1], { source_class: "sample" }, "make-preview-1", { captureId: true, signalKind: true }, "1.0.0").capture_id, undefined);
+  assert.equal(M.draftSnapshot(s, [0, 1], { source_class: "sample" }, "make-preview-1", { captureId: true, signalKind: () => true }, "1.0.0").capture_id, undefined);
   const own = M.newCapture({ path: "import", style: "flow", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: given });
   assert.equal(own.capture_id, given);
   const bad = M.newCapture({ path: "import", style: "flow", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: "1" });
