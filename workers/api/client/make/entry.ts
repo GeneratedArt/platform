@@ -11,7 +11,8 @@ import { track } from "../lib/events";
 import { PATHS, toDraftPath, type Path } from "./state";
 
 /** A panel's own heading: the shell's, the import panel's (REL-208) or the connect panel's (REL-205). */
-const HEADING = "[data-panel-heading], [data-import-heading], [data-connect-heading], [data-picker-heading]";
+// The consent panel (REL-302, S08) may come first in the import panel; its heading counts.
+const HEADING = "[data-panel-heading], [data-import-heading], [data-connect-heading], [data-picker-heading], [data-make-consent-host] h2[tabindex]";
 
 export interface EntryOptions {
   onChoose: (path: Path) => void;
@@ -52,9 +53,23 @@ export function mountEntry(root: HTMLElement, opts: EntryOptions): Entry {
         try { emit(p); } catch { /* analytics never blocks the flow */ }
         opts.onChoose(p);
       }
-      const h = panels.get(p)?.querySelector<HTMLElement>(HEADING);
-      if (h) focusHeading(h);
+      focusWhenShown(panels.get(p));
     });
+  }
+
+  /** Focus the panel's heading; a panel that mounts asynchronously (after the consent check) is waited for, briefly. */
+  function focusWhenShown(panel: HTMLElement | undefined) {
+    if (!panel) return;
+    const now = panel.querySelector<HTMLElement>(HEADING);
+    if (now) { focusHeading(now); return; }
+    const mo = new MutationObserver(() => {
+      const h = panel.querySelector<HTMLElement>(HEADING);
+      if (!h) return;
+      mo.disconnect(); clearTimeout(stop);
+      if (!panel.hidden) focusHeading(h);
+    });
+    const stop = setTimeout(() => mo.disconnect(), 10_000);
+    mo.observe(panel, { childList: true, subtree: true });
   }
 
   return {

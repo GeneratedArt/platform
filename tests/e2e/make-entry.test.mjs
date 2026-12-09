@@ -104,6 +104,7 @@ test("Choose another file: after an import, step 1 offers a fresh file input wit
   const first = await page.textContent("[data-chosen-words]");
   assert.equal(await page.locator("#gk-import-file").count(), 0, "the panel shows the file it read");
   await page.getByRole("button", { name: "Choose another file" }).click();
+  await page.waitForSelector("#gk-import-file", { state: "attached" });
   assert.equal(await page.locator("#gk-import-file").count(), 1, "a file input again");
   assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-import-heading]")), true, "focus on the import heading");
   assert.equal(await page.isDisabled('[data-next="2"]'), false, "the first window is still chosen");
@@ -111,6 +112,51 @@ test("Choose another file: after an import, step 1 offers a fresh file input wit
   await importOwn(page, { name: "shorter.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(40)) });
   await page.click('[data-go="1"]');
   assert.notEqual(await page.textContent("[data-chosen-words]"), first, "the new window replaced it");
+  await context.close();
+});
+
+// REL-302 (#44) with S08's panel (#249): the file control appears only once make_artwork is given.
+const posted = (log, path) => log.filter((r) => r.method === "POST" && r.path === path);
+test("import, make_artwork already given: no consent panel; the file input is there at once", async () => {
+  const { context, page, log } = await open({ routes: { guest: true } });
+  await page.click('button[data-path="import"]');
+  await page.waitForSelector("#gk-import-file", { state: "attached" });
+  assert.equal(await page.locator("[data-make-consent-host] [data-consent-purpose]").count(), 0);
+  assert.equal(posted(log, "/v1/consents").length, 0);
+  await context.close();
+});
+
+test("import, make_artwork not given: S08's panel, unticked; no file input until both boxes and Continue; one consent posted; the receipt stays", async () => {
+  const { context, page, log } = await open({ routes: { guest: true, consentGiven: false } });
+  await page.click('button[data-path="import"]');
+  const box = page.locator('[data-make-consent-host] [data-consent-purpose="make_artwork"]');
+  await box.waitFor();
+  assert.equal(await page.locator("[data-make-consent-host] [data-consent-purpose]").count(), 1, "only make_artwork is asked here");
+  assert.equal(await box.isChecked(), false);
+  assert.equal(await page.locator("#gk-import-file").count(), 0, "no file input before consent");
+  // Continue is aria-disabled (still focusable); pressing it anyway posts nothing.
+  await page.click("[data-consent-continue]", { force: true });
+  assert.equal(posted(log, "/v1/consents").length, 0, "Continue with nothing ticked posts nothing");
+  await box.check();
+  await page.check("[data-make-consent-host] [data-consent-age]");
+  await page.click("[data-consent-continue]");
+  await page.waitForSelector("#gk-import-file", { state: "attached" });
+  const bodies = posted(log, "/v1/consents").map((r) => JSON.parse(r.body));
+  assert.deepEqual(bodies.map((b) => [b.purpose, b.age_18, b.text_hash]), [["make_artwork", true, "h-make"]]);
+  assert.equal(await page.isVisible("[data-make-consent-host] [data-consent-receipt]"), true, "the receipt is shown inline");
+  await importOwn(page, CSV());
+  await context.close();
+});
+
+test("import, make_artwork declined: one next action (Try an example); no file input; nothing posted", async () => {
+  const { context, page, log } = await open({ routes: { guest: true, consentGiven: false } });
+  await page.click('button[data-path="import"]');
+  await page.click("[data-make-consent-host] [data-consent-decline]");
+  await page.waitForSelector("[data-make-consent-host] [data-consent-declined]");
+  assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-consent-declined]")), true, "focus on the heading");
+  assert.equal(await page.getByRole("link", { name: "Try an example" }).count(), 1);
+  assert.equal(await page.locator("#gk-import-file").count(), 0);
+  assert.equal(posted(log, "/v1/consents").length, 0);
   await context.close();
 });
 

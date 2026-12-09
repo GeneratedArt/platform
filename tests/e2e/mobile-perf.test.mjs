@@ -6,8 +6,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
-import { importOwn, syntheticCsv } from "./lib/make-flow.mjs";
+import { launch, openPage, serveSite, settle, PROD_HOST, mockApi } from "./lib/harness.mjs";
+import { importOwn, syntheticCsv, CONSENTED } from "./lib/make-flow.mjs";
 
 const BUDGET = JSON.parse(readFileSync(fileURLToPath(new URL("../../perf-budget.json", import.meta.url)), "utf8"));
 const ROUTES = BUDGET.consumer.routes;
@@ -20,7 +20,7 @@ const origin = () => `http://${PROD_HOST}:${site.port}`;
 
 for (const vp of SIZES) {
   test(`${vp.width}×${vp.height}: every consumer route fits the width and loads no wallet bundle`, { timeout: 120_000 }, async () => {
-    const { context, page, siteLog } = await openPage(browser, { siteOrigin: origin(), viewport: vp, hasTouch: true });
+    const { context, page, siteLog } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin(), viewport: vp, hasTouch: true });
     const bad = [];
     for (const route of ROUTES) {
       await page.goto(origin() + route, { waitUntil: "load" });
@@ -49,7 +49,7 @@ for (const vp of SIZES) {
 }
 
 test("320 px: the landing HUD is not clipped by the 100vh field", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 320, height: 568 }, hasTouch: true });
+  const { context, page } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin(), viewport: { width: 320, height: 568 }, hasTouch: true });
   await page.goto(origin() + "/");
   await settle(page);
   const clipped = await page.evaluate(() => {
@@ -68,7 +68,7 @@ test("320 px: the landing HUD is not clipped by the 100vh field", async () => {
 
 for (const vp of SIZES) {
   test(`${vp.width}: on /make/ the current step is in view in the step bar after each change`, async () => {
-    const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: vp, hasTouch: true, reducedMotion: "reduce" });
+    const { context, page } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin(), viewport: vp, hasTouch: true, reducedMotion: "reduce" });
     await page.goto(origin() + "/make/");
     await settle(page);
     // Walk forward with each step's own Continue button, then jump back and
@@ -108,10 +108,11 @@ for (const vp of SIZES) {
 test("without ga-auth.js in the layout, a maker still gets the notification bell and the account slot", async () => {
   const { mockApi } = await import("./lib/harness.mjs");
   const api = mockApi({
+    ...CONSENTED,
     "GET /v1/me": { status: 200, json: { user: { id: 7, address: "0x0", handle: "synthetic-maker", bio: null, avatar_url: null } } },
     "GET /v1/notifications": { status: 200, json: { notifications: [], next_cursor: null, unread: 2 } },
   });
-  const { context, page, siteLog } = await openPage(browser, { siteOrigin: origin(), api });
+  const { context, page, siteLog } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin(), api });
   await page.goto(origin() + "/dashboard/");
   await assert.doesNotReject(page.locator("#ga-bell").waitFor({ state: "attached", timeout: 3000 }));
   await page.waitForFunction(() => document.body.dataset.gaSignedIn === "maker");

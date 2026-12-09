@@ -43,6 +43,7 @@
     "client/consumer/other-device.ts",
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
+    "client/consumer/consent.ts",
     "client/consumer/make-draft.ts",
     "client/notfound.ts",
     "client/mount.ts",

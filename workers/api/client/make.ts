@@ -39,6 +39,7 @@ import { validateDraft, type LocalDraft } from "./consumer/draft-store";
 import { ENGINE_VERSION as ENGINE_V1 } from "./engine/v1/index";
 import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
+import { consentGate } from "./consumer/consent";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
 import { signInHref } from "./lib/accountSlot";
@@ -229,8 +230,23 @@ function syncExample() {
 }
 
 let importPanel: { destroy(): void } | null = null;
-function mountImport() {
-  if (importPanel) return;
+/**
+ * REL-302 (#44): the file control appears only once make_artwork is given. S08's consent panel
+ * (consumer/consent.ts) asks once, in the import panel; it asks nothing when the purpose is already
+ * given under the current policy. The server cannot enforce this on the import path (nothing is
+ * sent before Keep), so the shell does. Connect asks the same purpose in S04's panel.
+ */
+let makeConsent: (() => Promise<boolean>) | null = null;
+let importAsking = false;
+async function mountImport() {
+  if (importPanel || importAsking) return;
+  const consentHost = $<HTMLElement>("[data-make-consent-host]", root!);
+  if (consentHost) {
+    makeConsent ??= consentGate(consentHost, ["make_artwork"], { ensureSession: async () => !!(await ensureGuest()) });
+    importAsking = true;
+    try { if (!(await makeConsent())) return; } finally { importAsking = false; }
+    if (importPanel) return;
+  }
   const host = $<HTMLElement>("[data-import-host]", root!)!, pickHost = $<HTMLElement>("[data-picker-host]", root!)!;
   const client = new ImportClient("/assets/js/ga-import-worker.js");
   importPanel = mountImportPanel(host, {
@@ -357,8 +373,7 @@ function restartImport() {
   importPanel?.destroy();
   importPanel = null;
   $<HTMLElement>("[data-picker-host]", root!)!.replaceChildren();
-  mountImport();
-  focusHeading($<HTMLElement>("[data-import-heading]", root!));
+  void mountImport().then(() => { const h = $<HTMLElement>("[data-import-heading]", root!); if (h) focusHeading(h); });
 }
 
 let connectPanel: ConnectPanel | null = null;
@@ -380,7 +395,7 @@ function wireEntries() {
   entry = mountEntry(root!, {
     onChoose: (path) => {
       dispatch({ type: "path", path });
-      if (path === "import") mountImport();
+      if (path === "import") void mountImport();
       if (path === "connect") mountConnect();
       $("[data-nosignal]", root!)!.innerHTML = "";
       renderWindows(); syncStep1();

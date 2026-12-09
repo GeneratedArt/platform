@@ -70,7 +70,7 @@ const PIECE = { status: 201, json: { piece: { id: "pc-synthetic-1", is_sample: f
 /** Routes for Keep: `given` purposes already recorded; POST /v1/pieces answers `pieces`. */
 const keepRoutes = ({ given = ["make_artwork"], pieces = PIECE, member = false } = {}) => ({
   ...(member ? { member: true } : { guest: true }),
-  "GET /v1/consents": { status: 200, json: { consents: given.map((p, i) => ({ id: `c-${i}`, purpose: p, state: "given" })) } },
+  "GET /v1/consents": { status: 200, json: { consents: given.map((p, i) => ({ id: `c-${i}`, purpose: p, state: "given", policy_version: TEXTS.policy_version })) } },
   "GET /v1/consents/texts": { status: 200, json: TEXTS },
   "POST /v1/consents": { status: 201, json: { ok: true } },
   "POST /v1/pieces": pieces,
