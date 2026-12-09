@@ -6,6 +6,7 @@
 //   POST /v1/connect/:provider/token      the one moment a token exists in the Worker: exchanged,
 //                                         handed to the page once, never stored
 //   POST /v1/connect/:provider/invite     binds one invite code to the account
+//   DELETE /v1/connect/:provider          disconnect: revoke, keep-or-delete choice (REL-207, disconnect.ts)
 //
 // Nothing secret is written to a table, KV key or log: not the code, state, verifier, token,
 // provider error text, callback query string, Authorization header, cookie or invite code.
@@ -48,6 +49,7 @@ import {
 } from "./state";
 import { accessFor, defaultProviders, isProductionEnv, mockEnabled, ProviderError, type ProviderAdapter, type ProviderResolver } from "./providers";
 import { callbackUrl, mockRoutes } from "./providers/mock";
+import { disconnectHandler } from "./disconnect";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 type C = Context<Ctx>;
@@ -59,8 +61,14 @@ export interface ConnectOptions {
   /** fetch used for provider token and revoke calls (tests pass a counting fake). */
   fetch?: typeof fetch;
   /** Sink for the REL-604a event provider_auth_result; defaults to none until that emitter exists. */
-  emit?: (event: "provider_auth_result", props: { provider: string; result: "granted" | "partial" | "denied" | "error" | "expired" }) => void;
+  emit?: ConnectEmit;
 }
+
+export type ConnectEmit = {
+  (event: "provider_auth_result", props: { provider: string; result: "granted" | "partial" | "denied" | "error" | "expired" }): void;
+  /** REL-207 (#73): the reason only. */
+  (event: "connection_revoked", props: { reason: "user_disconnect" | "after_import" | "provider_401" }): void;
+};
 
 const RESULT_PARAM = ["returned", "denied", "error", "expired"] as const;
 type ResultParam = (typeof RESULT_PARAM)[number];
@@ -97,7 +105,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
   const resolve = opts.providers ?? defaultProviders;
   const now = opts.now ?? nowSeconds;
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const emit = opts.emit ?? (() => {});
+  const emit: ConnectEmit = opts.emit ?? (() => {});
   const r = new Hono<Ctx>();
 
   // CONNECT_MOCK in production is refused on every /v1/connect route.
@@ -135,7 +143,14 @@ export function connectRoutes(opts: ConnectOptions = {}) {
         invited: accessFor(c.env, p) === "open" ? true : await inviteFor(db, p.key, consumer.accountId),
         scopes: p.scopes,
         delete_on_revoke: p.deleteOnRevoke,
-        connection: { state, attempt_id: a && state !== "none" ? a.id : null },
+        delete_pieces_on_disconnect: p.deletePiecesOnDisconnect === true,
+        connection: {
+          state,
+          attempt_id: a && state !== "none" ? a.id : null,
+          revoke_reason: a?.status === "revoked" ? a.revoke_reason : null,
+          disconnected_at: a?.status === "revoked" ? (a.disconnected_at ?? null) : null,
+          pieces_choice: a?.status === "revoked" ? (a.pieces_choice ?? null) : null,
+        },
       });
     }
     return c.json({ providers });
@@ -345,6 +360,9 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       attempt_id: a.id,
     });
   });
+
+  // ---------- disconnect (REL-207 #73) ----------
+  r.delete("/:provider", requireAllowedOrigin, requireConsumer, disconnectHandler({ provider, now, fetch: doFetch, emit }));
 
   // ---------- invite ----------
   r.post("/:provider/invite", requireAllowedOrigin, requireConsumer, async (c) => {
