@@ -5,16 +5,26 @@
 // and asks for a new capture; a file with no readings never reaches Keep. Synthetic data only:
 // a generated CSV, mock consent texts and a mock POST /v1/pieces.
 //
+// The capture in use is saved with the draft (S06's capture_id, #243), so a lost answer, a
+// reload or the email sign-in return brings the same capture back without a new one and Keep
+// replays the same Idempotency-Key and body. A changed window or a draft saved before
+// capture_id and signal_kind (LocalDraft v1) is never kept with a guessed signal kind. Every
+// body POST /v1/pieces receives is checked with the Worker's own parseKeepRequest.
+//
 // Runs in Chromium and WebKit at 320 px with touch. An engine that is not installed here is
 // skipped with its reason (CI installs both in the Slice A job).
 import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { serveSite } from "./lib/harness.mjs";
 import { engineUnavailable, launchEngine } from "./slice-a/projects.mjs";
-import { chooseExample, importOwn, openMake, syntheticCsv } from "./lib/make-flow.mjs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { chooseExample, connectRoutes, importOwn, openMake, syntheticCsv, syntheticNight } from "./lib/make-flow.mjs";
 
 let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" };
 const CSV = (n = 300) => ({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(n)) });
+/** The same synthetic readings under a heart-rate column header. */
+const HR_CSV = (n = 300) => ({ name: "synthetic-hr.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(n).replace(/^time,value/, "time,heart_rate_bpm")) });
 const draftId = (page) => new URL(page.url()).searchParams.get("d");
 /** The local draft record; settles (null) on any IndexedDB error so a test fails rather than hangs. */
 const storedDraft = (page, id) => page.evaluate((id) => new Promise((res) => {
@@ -31,6 +41,23 @@ const storedDraft = (page, id) => page.evaluate((id) => new Promise((res) => {
 }), id);
 const posts = (log, path) => log.filter((r) => r.method === "POST" && r.path === path);
 
+/**
+ * The Worker's own Keep validator (workers/api/src/consumer/recipe.ts), bundled here with the
+ * Worker's esbuild so a body the page sends is checked against what the server accepts.
+ */
+async function serverKeepParser() {
+  const api = new URL("../../workers/api/", import.meta.url);
+  const esbuild = createRequire(new URL("package.json", api))("esbuild");
+  const out = await esbuild.build({ entryPoints: [fileURLToPath(new URL("src/consumer/recipe.ts", api))], bundle: true, format: "esm", platform: "neutral", write: false, logLevel: "silent" });
+  const mod = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
+  return mod.parseKeepRequest;
+}
+let parseKeepRequest;
+/** The body is one the server accepts; returns it parsed. */
+const accepted = (raw) => { const body = JSON.parse(raw); parseKeepRequest(body); return body; };
+const BOTH = ["make_artwork", "keep_recipe"];
+const MEMBER = { status: 200, json: { account: { id: "acct-member-synthetic", kind: "member" }, session: { expires_at: 4102444800 }, has_email: true } };
+
 const TEXTS = {
   policy_version: "synthetic-1",
   age_statement: { text: "I am 18 or older.", text_hash: "h-age" },
@@ -41,8 +68,8 @@ const TEXTS = {
 };
 const PIECE = { status: 201, json: { piece: { id: "pc-synthetic-1", is_sample: false } } };
 /** Routes for Keep: `given` purposes already recorded; POST /v1/pieces answers `pieces`. */
-const keepRoutes = ({ given = ["make_artwork"], pieces = PIECE } = {}) => ({
-  guest: true,
+const keepRoutes = ({ given = ["make_artwork"], pieces = PIECE, member = false } = {}) => ({
+  ...(member ? { member: true } : { guest: true }),
   "GET /v1/consents": { status: 200, json: { consents: given.map((p, i) => ({ id: `c-${i}`, purpose: p, state: "given" })) } },
   "GET /v1/consents/texts": { status: 200, json: TEXTS },
   "POST /v1/consents": { status: 201, json: { ok: true } },
@@ -64,11 +91,16 @@ async function capture(page) {
   await page.waitForFunction((n) => document.querySelectorAll(".gk-cap").length === n + 1, n);
 }
 
+// Each case opens its own browser context (own storage, routes and IndexedDB), so cases run three
+// at a time per engine and the two engines side by side: the file stays inside the CI step's
+// per-file --test-timeout (120 s) with both engines.
+describe("make-keep", { concurrency: true }, () => {
 for (const engine of ["chromium", "webkit"]) {
   const skip = engineUnavailable(engine);
-  describe(`${engine} · 320 px`, { skip: skip ?? false }, () => {
+  describe(`${engine} · 320 px`, { skip: skip ?? false, concurrency: 3 }, () => {
     let browser, site;
     before(async () => {
+      parseKeepRequest ??= await serverKeepParser();
       site = await serveSite(); browser = await launchEngine(engine);
       PHONE = { ...PHONE, host: engine === "chromium" ? undefined : "localhost" };
     });
@@ -104,9 +136,11 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(consents[0].age_18, true);
       const kept = posts(log, "/v1/pieces");
       assert.equal(kept.length, 1, "exactly one piece");
-      const body = JSON.parse(kept[0].body);
+      const body = accepted(kept[0].body);
       assert.equal(body.draft_id, id);
       assert.equal(body.provenance.source_class, "import");
+      assert.equal(body.provenance.signal_kind, "other", "a column named only 'value' is not claimed to be heart rate");
+      assert.equal(body.engine_version, "1.0.0");
       assert.ok(body.provenance.duration_band && body.provenance.duration_band !== "unknown", "duration band from the chosen window");
       assert.ok(body.provenance.coverage_band && body.provenance.coverage_band !== "unknown", "coverage band from the chosen window");
       assert.ok(body.recipe.points_q16.length >= 8, "the own window's recipe");
@@ -169,7 +203,7 @@ for (const engine of ["chromium", "webkit"]) {
       await page.click('[data-use="0"]');
       await ownKeep(page).click();
       await page.waitForURL(/\/pieces\/view\//);
-      const body = JSON.parse(posts(log, "/v1/pieces")[0].body);
+      const body = accepted(posts(log, "/v1/pieces")[0].body);
       assert.equal(body.recipe.points_q16.length, first, "the pinned recipe, not the window shown");
       await context.close();
     });
@@ -191,7 +225,7 @@ for (const engine of ["chromium", "webkit"]) {
 
     test("reload at step 3: the draft and its window come back; Keep waits for a new capture; then keeps with the same draft id", async () => {
       const { context, page, log } = await open(keepRoutes({ given: ["make_artwork", "keep_recipe"] }));
-      await importOwn(page, CSV());
+      await importOwn(page, HR_CSV());
       await toStep3(page);
       await page.waitForFunction(() => location.hash === "#step-3");
       const id = draftId(page);
@@ -203,10 +237,173 @@ for (const engine of ["chromium", "webkit"]) {
       await capture(page);
       await ownKeep(page).click();
       await page.waitForURL(/\/pieces\/view\//);
-      const body = JSON.parse(posts(log, "/v1/pieces")[0].body);
+      const body = accepted(posts(log, "/v1/pieces")[0].body);
       assert.equal(body.draft_id, id);
       assert.equal(body.provenance.source_class, "import");
+      assert.equal(body.provenance.signal_kind, "heart_rate", "a heart-rate column keeps as heart_rate");
       assert.ok(body.provenance.coverage_band !== "unknown");
+      await context.close();
+    });
+
+    test("lost answer, then reload: the capture in use comes back without a new capture; Keep replays the same Idempotency-Key and the same body", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH, member: true }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      const id = draftId(page);
+      await page.waitForFunction(async (id) => !!(await new Promise((res) => {
+        const r = indexedDB.open("ga-make");
+        r.onerror = () => res(null);
+        r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").get(id); g.onsuccess = () => res(g.result?.capture_id); g.onerror = () => res(null); };
+      })), id);
+      // The server keeps the piece but the answer never arrives.
+      const lost = [];
+      await context.route("**/v1/pieces", (route) => { lost.push({ body: route.request().postData(), headers: route.request().headers() }); return route.abort("failed"); }, { times: 1 });
+      await ownKeep(page).click();
+      await page.locator("#ga-keep-retry").waitFor({ state: "visible" });
+      assert.match(await page.textContent(".ga-keep"), /connection dropped/i);
+      assert.equal(lost.length, 1);
+      await page.reload();
+      await page.waitForSelector('[data-step="3"]:not([hidden])');
+      assert.equal(draftId(page), id);
+      assert.equal(await page.locator(".gk-cap").count(), 1, "the capture is restored, not taken again");
+      assert.equal(await ownKeep(page).isDisabled(), false, "Keep is ready without a new capture");
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\/\?id=pc-synthetic-1$/);
+      const kept = posts(log, "/v1/pieces");
+      assert.equal(kept.length, 1, "one more request after the lost one");
+      assert.equal(kept[0].headers["idempotency-key"], lost[0].headers["idempotency-key"], "the same key: the server answers with the same piece");
+      assert.deepEqual(accepted(kept[0].body), accepted(lost[0].body), "the same body, image included");
+      await context.close();
+    });
+
+    test("guest at Keep: member_required offers sign-in; the email return restores the same capture and Keep sends the same key as a member", async () => {
+      const { context, page, log, routes, siteOrigin } = await open(keepRoutes({ given: BOTH, pieces: { status: 403, json: { error: "member_required" } } }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      await ownKeep(page).click();
+      const signIn = page.locator("#ga-keep-signin");
+      await signIn.waitFor({ state: "visible" });
+      assert.match(await page.textContent(".ga-keep"), /needs an account/);
+      const asGuest = posts(log, "/v1/pieces");
+      assert.equal(asGuest.length, 1);
+      const back = new URL(await signIn.getAttribute("href"), page.url()).searchParams.get("return_to");
+      assert.equal(back, `/make/?d=${draftId(page)}#step-3`);
+      // The email link signs the visitor in on /account/, which sends them to return_to in this browser.
+      routes["GET /v1/session"] = MEMBER;
+      routes["POST /v1/pieces"] = PIECE;
+      await page.goto(`${siteOrigin}/account/`);
+      await page.goto(new URL(back, siteOrigin).href);
+      await page.waitForSelector('[data-step="3"]:not([hidden])');
+      assert.equal(await page.locator(".gk-cap").count(), 1, "the same capture, restored");
+      assert.equal(await ownKeep(page).isDisabled(), false);
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\//);
+      const all = posts(log, "/v1/pieces");
+      assert.equal(all.length, 2);
+      assert.equal(all[1].headers["idempotency-key"], asGuest[0].headers["idempotency-key"], "a guest's key moves with the guest to the member");
+      assert.deepEqual(accepted(all[1].body), accepted(asGuest[0].body));
+      await context.close();
+    });
+
+    test("several captures: each has its own key; a lost answer for one is never replayed for another", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH, member: true }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      await capture(page);
+      const lost = [];
+      await context.route("**/v1/pieces", (route) => { lost.push(route.request().headers()["idempotency-key"]); return route.abort("failed"); }, { times: 1 });
+      await page.click('[data-use="1"]');
+      await ownKeep(page).click();
+      await page.locator("#ga-keep-retry").waitFor({ state: "visible" });
+      await page.click('[data-use="0"]');
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\//);
+      const kept = posts(log, "/v1/pieces");
+      assert.equal(kept.length, 1);
+      assert.notEqual(kept[0].headers["idempotency-key"], lost[0], "another capture, another key");
+      accepted(kept[0].body);
+      await context.close();
+    });
+
+    test("changed input: a capture from an earlier window is not saved with the new window; after a reload Keep asks for a new capture", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH }));
+      await importOwn(page, CSV(300));
+      await toStep3(page);
+      await capture(page);
+      await page.click('[data-go="1"]');
+      await page.getByRole("button", { name: "Choose another file" }).click();
+      await importOwn(page, CSV(40));
+      await toStep3(page);
+      await page.click('[data-use="0"]');
+      await page.waitForFunction(() => location.hash === "#step-3");
+      const id = draftId(page);
+      await page.waitForFunction(async (id) => await new Promise((res) => {
+        const r = indexedDB.open("ga-make");
+        r.onerror = () => res(false);
+        r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").get(id); g.onsuccess = () => res(!!g.result && g.result.recipe.length < 300 && g.result.capture_id === undefined); g.onerror = () => res(false); };
+      }), id);
+      await page.reload();
+      await page.waitForSelector('[data-step="3"]:not([hidden])');
+      assert.equal(await page.locator(".gk-cap").count(), 0, "the earlier window's capture is not restored over the new window");
+      assert.equal(await ownKeep(page).isDisabled(), true);
+      assert.match(await why(page), /Take a capture of your own data first/);
+      assert.equal(posts(log, "/v1/pieces").length, 0);
+      await context.close();
+    });
+
+    test("a draft saved before capture_id and signal_kind (LocalDraft v1): no capture comes back, and Keep never sends a guessed signal kind", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      await page.waitForFunction(() => location.hash === "#step-3");
+      const id = draftId(page);
+      // Rewrite the stored record as the v1 schema wrote it: no capture_id, no signal_kind.
+      const ok = await page.evaluate((id) => new Promise((res) => {
+        const r = indexedDB.open("ga-make");
+        r.onerror = () => res(false);
+        r.onsuccess = () => {
+          const tx = r.result.transaction("draft", "readwrite"), st = tx.objectStore("draft");
+          const g = st.get(id);
+          g.onsuccess = () => {
+            const d = g.result; if (!d) return res(false);
+            delete d.capture_id; delete d.provenance.signal_kind; d.schema_version = 1;
+            st.put(d);
+          };
+          tx.oncomplete = () => res(true); tx.onerror = () => res(false);
+        };
+      }), id);
+      assert.ok(ok, "the v1 record is stored");
+      await page.reload();
+      await page.waitForSelector('[data-step="3"]:not([hidden])');
+      assert.equal(draftId(page), id, "the v1 draft is still read");
+      assert.equal(await page.locator(".gk-cap").count(), 0, "no capture to restore");
+      await capture(page);
+      assert.equal(await ownKeep(page).isDisabled(), true, "the signal kind was not saved: Keep does not guess it");
+      assert.match(await why(page), /what kind of signal it is was not saved/);
+      assert.equal(posts(log, "/v1/pieces").length, 0);
+      await context.close();
+    });
+
+    test("connect: a window read from the mock provider keeps as source_class connect with the sleep night's heart_rate kind; the server accepts the body", async () => {
+      const night = syntheticNight({ id: "night-keep" });
+      const { context, page, log } = await open({ ...connectRoutes([night]), ...keepRoutes({ given: BOTH, member: true }) }, { query: "?connect=granted" });
+      await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "windows");
+      await page.check('#gk-panel-wear input[type=radio][value="night-keep"]');
+      await page.click("#gk-panel-wear button.ga-btn--primary");
+      await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
+      await toStep3(page);
+      await capture(page);
+      assert.equal(await ownKeep(page).isDisabled(), false);
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\//);
+      const body = accepted(posts(log, "/v1/pieces")[0].body);
+      assert.equal(body.provenance.source_class, "connect");
+      assert.equal(body.provenance.signal_kind, "heart_rate");
+      assert.equal(body.engine_version, "1.0.0");
       await context.close();
     });
 
@@ -222,3 +419,4 @@ for (const engine of ["chromium", "webkit"]) {
     });
   });
 }
+});

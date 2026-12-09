@@ -12,7 +12,7 @@ const repo = resolve(api, "..", "..");
 
 const M = await bundleClient({
   "client/make/state": ["initialState", "reduce", "continueBlocker", "draftSnapshot", "toDraftPath", "fromDraftPath", "PATHS"],
-  "client/make/captures": ["newCapture", "keepable", "sourceClassFor", "DOWNLOAD_NAME"],
+  "client/make/captures": ["newCapture", "keepable", "sourceClassFor", "DOWNLOAD_NAME", "CAPTURE_ID"],
   "client/consumer/draft-store": ["validateDraft"],
 });
 
@@ -122,7 +122,7 @@ test("draft snapshot keeps only the provenance keys S06's LocalDraft accepts (si
   // S06's own check accepts the record the shell builds from it.
   const rec = { ...snap, draft_id: "00000000-0000-4000-8000-000000000000", step: 2, schema_version: 1, updated_at: 1, expires_at: 2 };
   assert.doesNotThrow(() => M.validateDraft(rec));
-  assert.throws(() => M.validateDraft({ ...rec, provenance: { ...rec.provenance, signal_kind: "heart_rate" } }), /draft_unknown_provenance:signal_kind/);
+  assert.throws(() => M.validateDraft({ ...rec, provenance: { ...rec.provenance, signal_kind: "heart_rate" } }), /draft_(unknown_provenance:)?signal_kind/, "v1 never holds a signal_kind (the code is draft_signal_kind once #243 lands)");
 });
 
 test("an own capture is pinned to its window's recipe and bands (memory only); an example capture carries none", () => {
@@ -133,6 +133,52 @@ test("an own capture is pinned to its window's recipe and bands (memory only); a
   const e = M.newCapture({ path: "example", style: "flow", engineVersion: "e1", tSeconds: 2, src: "data:,", preview: "0x1", desc: "d", own });
   assert.equal(e.own, undefined);
   assert.equal(M.keepable(e), false);
+});
+
+test("#243 capture_id: the draft names the capture in use only when it is the draft's own piece", () => {
+  const recipe = [0.1, 0.5, 0.9];
+  const own = { recipe, bands: { signal_kind: "heart_rate", duration_band: "15–60 min", coverage_band: "full" } };
+  const v1cap = (o = {}) => M.newCapture({ path: "import", style: "flow", engineVersion: "1.0.0", tSeconds: 2.25, src: "data:,", preview: "p", desc: "d", own, ...o });
+  let s = M.reduce(M.reduce(M.initialState("", STYLES), { type: "window", id: "own-import", path: "import" }), { type: "style", id: "flow" });
+  const c = v1cap();
+  s = M.reduce(s, { type: "capture", capture: c });
+  const prov = { source_class: "import", ...own.bands };
+  const on = { captureId: true, signalKind: () => false };
+  const snap = M.draftSnapshot(s, recipe, prov, "make-preview-1", on, "1.0.0");
+  assert.equal(snap.capture_id, c.capture_id);
+  assert.equal(snap.capture_time, 2250);
+  assert.equal(snap.engine_version, "1.0.0");
+  assert.equal(snap.provenance.signal_kind, undefined, "signal_kind only once the store accepts it");
+  // The store does not accept capture_id (main before #243): not written.
+  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: false, signalKind: () => false }, "1.0.0").capture_id, undefined);
+  // Changed input: a capture from another recipe or style is not named.
+  assert.equal(M.draftSnapshot(s, [0.2, 0.5, 0.9], prov, "make-preview-1", on, "1.0.0").capture_id, undefined);
+  assert.equal(M.draftSnapshot(M.reduce(s, { type: "style", id: "pigment" }), recipe, prov, "make-preview-1", on, "1.0.0").capture_id, undefined);
+  // A capture not drawn by the rebuild engine cannot be rebuilt: not named.
+  const old = M.reduce(s, { type: "capture", capture: v1cap({ engineVersion: "make-preview-1" }) });
+  assert.equal(M.draftSnapshot(old, recipe, prov, "make-preview-1", on, "1.0.0").capture_id, undefined);
+  // Multiple captures: the one in use is named.
+  const two = M.reduce(s, { type: "capture", capture: v1cap({ tSeconds: 4 }) });
+  assert.equal(M.draftSnapshot(two, recipe, prov, "make-preview-1", on, "1.0.0").capture_time, 4000);
+  assert.equal(M.draftSnapshot(M.reduce(two, { type: "use", index: 0 }), recipe, prov, "make-preview-1", on, "1.0.0").capture_id, c.capture_id);
+  // signal_kind is written once the store accepts it.
+  const closed = (k) => ["heart_rate", "sleep_stage", "workout_heart_rate", "other"].includes(k);
+  assert.equal(M.draftSnapshot(s, recipe, prov, "make-preview-1", { captureId: true, signalKind: closed }, "1.0.0").provenance.signal_kind, "heart_rate");
+  // A kind the store would refuse (a raw picker kind) is left out, so the save still succeeds.
+  assert.equal(M.draftSnapshot(s, recipe, { ...prov, signal_kind: "value" }, "make-preview-1", { captureId: true, signalKind: closed }, "1.0.0").provenance.signal_kind, undefined);
+});
+
+test("an example capture is never named and never takes a given id; a malformed id is replaced", () => {
+  let s = M.reduce(M.reduce(M.initialState("", STYLES), { type: "window", id: "marathon", path: "example" }), { type: "style", id: "marathon" });
+  const given = "0f1e2d3c-4b5a-4968-8776-655443322110";
+  const ex = M.newCapture({ path: "example", style: "marathon", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: given });
+  assert.notEqual(ex.capture_id, given);
+  s = M.reduce(s, { type: "capture", capture: ex });
+  assert.equal(M.draftSnapshot(s, [0, 1], { source_class: "sample" }, "make-preview-1", { captureId: true, signalKind: () => true }, "1.0.0").capture_id, undefined);
+  const own = M.newCapture({ path: "import", style: "flow", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: given });
+  assert.equal(own.capture_id, given);
+  const bad = M.newCapture({ path: "import", style: "flow", engineVersion: "1.0.0", tSeconds: 1, src: "data:,", preview: "p", desc: "d", capture_id: "1" });
+  assert.match(bad.capture_id, M.CAPTURE_ID);
 });
 
 test("build: the /make/ client has no voice, no token balance and no price constants in the new modules", () => {

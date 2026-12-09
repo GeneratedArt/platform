@@ -30,12 +30,14 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
-import { renderKeepCapture } from "./make/keep-capture";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
+import { keepSignalKind } from "./make/keep-model";
 import { mountEntry, type Entry } from "./make/entry";
-import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
-import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
-import type { LocalDraft } from "./consumer/draft-store";
+import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
+import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { ENGINE_VERSION as ENGINE_V1 } from "./engine/v1/index";
+import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -114,6 +116,15 @@ const COPY = {
 const still = prefersStill();
 /** Engine label stored with each capture; bumps when the painters change. */
 const ENGINE_VERSION = "make-preview-1";
+/**
+ * An own-data capture is S05's Keep capture (make/keep-capture.ts, REL-304 #35 / REL-306 #52): the
+ * engine v1 image of the canonical 16-bit recipe, style and capture time at 600×800, the image the
+ * master reproduces, so a draft can rebuild the same capture after a reload. The live preview in
+ * steps 2 and 3 is still the shell's renderer (#35's open row). Null when it cannot be drawn.
+ */
+function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
+  return renderKeepCapture({ recipe, style, tMs })?.src ?? null;
+}
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
 function dispatch(a: Action) { M = reduce(M, a); }
 /**
@@ -237,10 +248,21 @@ function ownWin(path: Path, points: number[], words: string): Win & { reason?: s
 /** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
 let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
 
+/**
+ * The window's kind as Keep and the draft name it: S05's canonical mapping (keep-model
+ * keepSignalKind, pinned to the server's KEEP_SIGNAL_KINDS). An imported column outside the closed
+ * list is `other`, the server's own rule; a connected source names its kind, and one outside the
+ * list is undefined here, so Keep is refused with a reason instead of sent with a guess. A missing
+ * kind stays missing: nothing is filled in.
+ */
+function canonicalKind(path: Path, kind: string | null | undefined): string | undefined {
+  if (!kind) return undefined;
+  try { return keepSignalKind(path === "connect" ? "connect" : "import", kind); } catch { return undefined; }
+}
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  ownProvenance = { source_class: summary.source_class, signal_kind: canonicalKind(path, summary.kind), duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }
@@ -433,33 +455,42 @@ function renderStyles() {
 let previewGen = 0;
 const PREVIEW_STEPS = 110, SLICE_MS = 16;
 /**
- * Own-data style previews, painted in slices of about SLICE_MS with a yield between them
- * (REL-603 #96): the same PREVIEW_STEPS draws per preview as one run would make, so the
- * pictures are unchanged, but no single task blocks input on a slow phone. Painting all
- * previews in one frame took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ * Own-data style previews, painted in slices with a yield between them (REL-603 #96): the same
+ * PREVIEW_STEPS draws per preview as one run would make, in the same order, so the pictures are
+ * unchanged, but no single task blocks input on a slow phone. Painting all previews in one frame
+ * took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ *
+ * A canvas records draws and rasterises them when its picture is copied out (show), so a slice
+ * is sized by steps, not by script time: each slice times its steps and the copy together and
+ * sets the next slice's step count to fit SLICE_MS. Timing the script alone left 140–310 ms
+ * copy tasks at 4× CPU.
  */
 function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
   type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
   const queue = cvs.slice();
   let job: Job | null = null;
+  let perSlice = 1;
   const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
   const tick = () => {
     if (gen !== previewGen) return;
-    const t0 = performance.now();
-    while (performance.now() - t0 < SLICE_MS) {
-      if (!job) {
-        const cv = queue.shift();
-        if (!cv) return;
-        if (!cv.isConnected) continue;
-        const { c, w: cw, h } = sizeCanvas(cv);
-        job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
-      }
-      job.a.step(0.033); job.left--;
-      if (!job.left) { show(job); job = null; }
+    if (!job) {
+      let cv: HTMLCanvasElement | undefined;
+      while ((cv = queue.shift()) && !cv.isConnected) { /* skip a canvas that left the page */ }
+      if (!cv) return;
+      const { c, w: cw, h } = sizeCanvas(cv);
+      job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
+      // Setting a preview up is a task of its own; its first steps start in the next one.
+      setTimeout(tick, 0);
+      return;
     }
-    // Showing the work so far each slice also makes the canvas raster what was drawn in it,
-    // rather than all of it at the end in one long task.
-    if (job) show(job);
+    const t0 = performance.now();
+    const n = Math.min(perSlice, job.left);
+    for (let i = 0; i < n; i++) job.a.step(0.033);
+    job.left -= n;
+    show(job);
+    const took = performance.now() - t0;
+    perSlice = Math.max(1, Math.min(PREVIEW_STEPS, Math.round(n * SLICE_MS / Math.max(1, took))));
+    if (!job.left) job = null;
     setTimeout(tick, 0);
   };
   tick();
@@ -542,16 +573,14 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    const w = curWin();
+    const w = curWin(), style = curStyle().id;
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    // INTEGRATION ONLY (#231): the shell calls S05's renderKeepCapture (#232 936dc4f) for an own-data
-    // capture, so Keep sends the engine v1 image (#35 row; the S03 call site, #247 trial e0e2c3d).
     let engineVersion = ENGINE_VERSION;
-    const style = curStyle().id;
-    const kc = own ? renderKeepCapture({ recipe: own.recipe, style, tMs: t * 1000 }) : null;
-    if (kc) { src = kc.src; engineVersion = kc.engine_version; }
+    const v1 = own ? ownCaptureImage(own.recipe, style, Math.max(0, Math.round(t * 1000))) : null;
+    if (v1) { src = v1; engineVersion = ENGINE_V1; }
     dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
     renderCaptures();
+    saveInPlace();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
   });
@@ -564,7 +593,7 @@ function renderCaptures() {
       <div class="ga-mono" style="font-size:11px"><div>preview ${esc(c.preview)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(fmt(c.t_ms / 1000))}${c.is_example ? " · example · not real data" : ""}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
       <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}" data-focus-key="use:${i}" aria-pressed="${S.useCap === i}" aria-label="${S.useCap === i ? "Using" : "Use"} capture ${i + 1}">${S.useCap === i ? "using" : "use"}</button>
     </div>`).join(""); }, $<HTMLButtonElement>("[data-capture]", root!));
-  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
+  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); saveInPlace(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
   setText("[data-cap-count]", String(S.captures.length));
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
@@ -727,18 +756,51 @@ let restoring = false;
  */
 let saveChain: Promise<void> = Promise.resolve();
 function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
+/** The capture in use changed: save the draft at the current step (same address, no new history entry). */
+function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }
+
+/** Optional draft fields S06's store accepts today (#243: capture_id; signal_kind once approved). */
+function draftAccepts(extra: Partial<LocalDraft> & Record<string, unknown>): boolean {
+  try {
+    validateDraft({ draft_id: "probe", schema_version: 2, entry_path: "import", is_sample: false, style_id: "flow", step: 3, recipe: [0, 1], provenance: {}, capture_time: 0, engine_version: ENGINE_V1, updated_at: 0, expires_at: 0, ...extra } as unknown as LocalDraft);
+    return true;
+  } catch { return false; }
+}
+const DRAFT_FIELDS: DraftFields = {
+  captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
+  signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
+};
 async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
     await d.onStep(step);
   } catch { /* a failed save never blocks the flow */ }
 }
+/**
+ * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,
+ * style and capture time by engine v1, so Keep after a reload or the sign-in return replays the
+ * same Idempotency-Key instead of keeping a second piece. Nothing is rebuilt for a draft without
+ * a capture_id (schema 1, or a capture taken before the window changed).
+ */
+function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: Win) {
+  if (!d.capture_id || d.capture_time === null || d.engine_version !== ENGINE_V1) return;
+  const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
+  if (!src) return;
+  const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  dispatch({ type: "capture", capture: newCapture({
+    path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
+    preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
+    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    capture_id: d.capture_id,
+  }) });
+}
 function draftHooks() {
   return {
-    snapshot: () => {
+    // The store validates every record at runtime (validateDraft); the shell's shape is checked there.
+    snapshot: (): DraftSnapshot | null => {
       if (!hasWin() || !M.windowPath) return null;
       const w = curWin();
-      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION);
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
     },
     restore: (d: LocalDraft, step: number) => {
       restoring = true;
@@ -754,13 +816,16 @@ function draftHooks() {
           const w = ownWin(path, d.recipe, words);
           S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
           dispatch({ type: "window", id: w.id, path });
+          dispatch({ type: "style", id: d.style_id });
+          restoreCapture(d, path, w);
         }
         dispatch({ type: "style", id: d.style_id });
         entry?.set(M.path);
         renderWindows(); syncStep1();
         // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
         go(Math.min(step, 3), { history: true });
-        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}.`);
+        renderCaptures();
+        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}${S.captures.length ? ", with the capture you were using" : ""}.`);
       } finally { restoring = false; }
     },
     goStep: (step: number) => go(step, { history: true }),

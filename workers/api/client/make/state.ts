@@ -105,32 +105,61 @@ export interface DraftSnapshotShape {
   is_sample: boolean;
   style_id: string;
   recipe: number[];
-  provenance: { source_class?: string; duration_band?: string; coverage_band?: string };
+  provenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string };
   capture_time: number | null;
   engine_version: string;
+  /** LocalDraft schema 2 (#243): the capture in use, so a reload rebuilds it with the same id. */
+  capture_id?: string;
 }
+
+/**
+ * Which optional draft fields the draft store accepts (S06's validateDraft decides; probed at
+ * load). `signalKind` is asked per value: the store takes only its closed list (#243), so a kind
+ * it would refuse is left out rather than failing the whole save.
+ */
+export interface DraftFields { captureId: boolean; signalKind: (kind: string) => boolean }
+const NO_FIELDS: DraftFields = { captureId: false, signalKind: () => false };
+
+export const DRAFT_PROVENANCE_KEYS = ["source_class", "duration_band", "coverage_band"] as const;
+
+const sameRecipe = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * What the draft keeps, or null when there is nothing worth keeping yet. `recipe` must already be
  * normalised to 0..1 (the picker's recipe or an example's points); anything else is refused here
- * so a raw value can never reach storage.
+ * rather than in the store, so a bad value never reaches IndexedDB.
+ *
+ * The capture in use is named (`capture_id`, with its own capture time and engine) only when the
+ * store accepts it and the capture is the draft's own piece: an own-data capture drawn by
+ * `rebuildEngine` from this very recipe and style. A capture taken before the visitor changed the
+ * file, window or style is not named, so a restore never rebuilds a capture whose recipe the
+ * draft no longer holds.
  */
-/** The provenance keys S06's LocalDraft accepts (validateDraft refuses any other). */
-export const DRAFT_PROVENANCE_KEYS = ["source_class", "duration_band", "coverage_band"] as const;
-
-export function draftSnapshot(s: MakeState, recipe: number[], provenance: DraftSnapshotShape["provenance"] & Record<string, unknown>, engineVersion: string): DraftSnapshotShape | null {
+export function draftSnapshot(
+  s: MakeState, recipe: number[], provenance: DraftSnapshotShape["provenance"] & Record<string, unknown>, engineVersion: string,
+  fields: DraftFields = NO_FIELDS, rebuildEngine?: string,
+): DraftSnapshotShape | null {
   if (!s.path || !s.windowId || s.windowPath !== s.path || !s.style) return null;
   if (!recipe.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1)) return null;
   const cap = s.captures[s.useCap];
-  return {
+  const kind = provenance.signal_kind;
+  const keys: readonly string[] = typeof kind === "string" && fields.signalKind(kind) ? [...DRAFT_PROVENANCE_KEYS, "signal_kind"] : DRAFT_PROVENANCE_KEYS;
+  const snap: DraftSnapshotShape = {
     entry_path: toDraftPath(s.path),
     is_sample: s.path === "example",
     style_id: s.style,
     recipe: [...recipe],
-    // Only the keys the draft accepts: a wider object (e.g. with signal_kind for Keep) would make
-    // every save throw draft_unknown_provenance, and saves fail silently by design.
-    provenance: Object.fromEntries(DRAFT_PROVENANCE_KEYS.filter((k) => typeof provenance[k] === "string").map((k) => [k, provenance[k] as string])),
+    // Only the keys the draft accepts: a wider object (e.g. with signal_kind before S06 allows it)
+    // would make every save throw draft_unknown_provenance, and saves fail silently by design.
+    provenance: Object.fromEntries(keys.filter((k) => typeof provenance[k] === "string" && provenance[k]).map((k) => [k, provenance[k] as string])),
     capture_time: cap ? cap.t_ms : null,
     engine_version: engineVersion,
   };
+  if (fields.captureId && rebuildEngine && cap && !cap.is_example && cap.source_class !== "sample" && cap.own
+    && cap.engine_version === rebuildEngine && cap.style === s.style && sameRecipe(cap.own.recipe, snap.recipe)) {
+    snap.capture_id = cap.capture_id;
+    snap.capture_time = cap.t_ms;
+    snap.engine_version = rebuildEngine;
+  }
+  return snap;
 }
