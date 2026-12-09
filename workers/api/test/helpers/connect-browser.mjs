@@ -16,7 +16,11 @@ export const API = "https://api.generatedart.com";
 export const KEY = "connect-state-key-for-tests-0123456789abcdef";
 const REPO = join(apiDir, "..", "..");
 // REL-202: the shell passes the stage statement from _data/ga_copy.yml; the harness does the same.
-const STAGE_CONNECT = JSON.parse(readFileSync(join(REPO, "_data/ga_copy.yml"), "utf8").match(/^\s+connect:\s*(".*")\s*$/m)[1]);
+// Bases older than REL-202 on main have no _data/ga_copy.yml; the statement is the same text.
+const COPY_FILE = join(REPO, "_data/ga_copy.yml");
+const STAGE_CONNECT = existsSync(COPY_FILE)
+  ? JSON.parse(readFileSync(COPY_FILE, "utf8").match(/^\s+connect:\s*(".*")\s*$/m)[1])
+  : "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.";
 
 const SITE = join(REPO, "_site");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".map": "application/json" };
