@@ -163,17 +163,43 @@ registerDeletionParticipant({
 **Orders participant (registered, `src/account/orderParticipant.ts`).** S06 reads S07's order tables and changes status only through `transitionStatements`.
 
 - **Preview:**
-  - `awaiting_payment`, or `paid`/`in_hold` with the job still `queued`/`held` → `cancel_and_refund`.
+  - `awaiting_payment`, or `paid`/`in_hold`/`needs_attention` with the job still `queued`/`held` (never sent to the supplier; for `needs_attention` this is the supplier refusing the address at submit) → `cancel_and_refund`.
   - A terminal order (`delivered`, `cancelled`, `refunded`) → `already_terminal`, with `kept_until` = terminal date + `REPRINT_WINDOW_DAYS`, or `null` while that is unset.
   - Anything else → `finish_then_delete`.
 - **Immediate:**
   - An unpaid order has its open session expired and read back. If the session reads back complete it is claimed, not cancelled. Otherwise the order goes `awaiting_payment → cancelled` (actor `customer`, `reason: account_deleted`).
-  - A paid order before production logs a `deletion_order_cancel_pending` alert and is kept until REL-406 (#66) `requestCancel` exists.
+  - A paid order the preview marks `cancel_and_refund` goes through S07's `requestCancel(env, id, "system", "deletion:<order>", "account_deleted")` (#240). `cancelled` and `cancel_pending` log `deletion_order_cancel`. A pending cancel is settled by S07's cron. A refusal (dispute, the job moved on) keeps the order and logs a `deletion_order_cancel_pending` alert with `reason`. Rerunning this step starts no second cancellation: the order is no longer cancellable, and `requestCancel` finds its open cancellation by order.
+  - An order at or past the supplier is kept (`finish_then_delete`) under S07's existing cancellation rules.
   - `order_grants` held by the account are deleted.
-- **Master safety (before any piece deletion):** `secureOrderedMasters(env, { accountId } | { pieceId })` in the same file. For each order that is `paid`/`in_hold` and whose job has no `master_copied_at`, it runs S07's `stepMasterCopy` early: a hash-checked copy from `masters/draft/{piece}/` to `masters/ordered/{order}/`. It returns `{ secured, unsecured }`. Account deletion calls it at step 2, before the pieces step (3). **Any other path that deletes a piece calls it first**: S05's `DELETE /v1/pieces/:id` and S04's disconnect with `pieces: "delete"` (#73). It defers the piece, reported as `deferred_live_order`, if `unsecured` is non-empty. When the draft is already missing, S07's step holds the job and raises `master_unavailable`.
-- **Paid-order retention (what stays after the piece goes):** the `orders`, `order_snapshots`, `order_events`, `refunds` and `shipments` rows are order and tax records (`KEPT_ALWAYS`); how long they're kept is counsel's call. `masters/ordered/{order}/` and the delivery contact stay while the order is live and then until terminal + `REPRINT_WINDOW_DAYS`. That window is an owner decision; while it's unset nothing is erased and an alert fires. Erasing the contact needs S07's mutable-contact change (#77). The piece row, its recipe, preview and draft masters can go at any time once its master is secured. A piece is never kept for an order.
+- **Master safety (before any piece deletion):** `secureOrderedMasters(env, { accountId } | { pieceId })` in the same file. For each order that is `paid`/`in_hold`/`disputed` and whose job has no `master_copied_at`, it runs S07's `stepMasterCopy` early: a hash-checked copy from `masters/draft/{piece}/` to `masters/ordered/{order}/`. It returns `{ secured, unsecured }`. Account deletion calls it at step 2, before the pieces step (3). **Any other path that deletes a piece calls it first**: S05's `DELETE /v1/pieces/:id` and S04's disconnect with `pieces: "delete"` (#73). It defers the piece, reported as `deferred_live_order`, if `unsecured` is non-empty. When the draft is already missing, S07's step holds the job and raises `master_unavailable`.
+- **Paid-order retention (what stays after the piece goes):** the `orders`, `order_snapshots`, `order_events`, `refunds` and `shipments` rows are order and tax records (`KEPT_ALWAYS`); how long they're kept is counsel's call. `masters/ordered/{order}/` and the delivery contact stay while the order is live and then until terminal + `REPRINT_WINDOW_DAYS`. That window is an owner decision; while it's unset nothing is erased and an alert fires. The contact is erased by the deferred phase below. The piece row, its recipe, preview and draft masters can go at any time once its master is secured. A piece is never kept for an order.
 - **keepsAccount / blocksGuestPurge:** true while any order references the account. `orders.account_id` is a NOT NULL foreign key.
-- **Not done yet:** the deferred contact erasure. It needs mutable contact columns and a nullable account link on S07's side (#77 note 3).
+- **Deferred phase** (retention rule `deferred_orders`, daily) over S07's `src/orders/contact.ts` and migration 0047 (#248). It covers accounts in `pending_orders`:
+  - **Erase.** A terminal order's delivery contact is erased with `eraseContactStatements`:
+    - snapshot and every address revision become `{"erased":1,"country":…}`;
+    - `contact_email` is set to NULL and the quote's address is cleared;
+    - `contact_erased_at` is stamped once.
+  - **When an order is due.**
+    - Never paid: at once (the preview keeps nothing).
+    - Paid: at `delivered_at`/`cancelled_at`/`updated_at` + `REPRINT_WINDOW_DAYS`, the preview's `kept_until`.
+    - Never before `orders.contact_erase_after` (REL-605 #80 lock).
+  - **Batch.** At most `DEFERRED_BATCH` (200) orders per run.
+  - **Unlink.** `unlinkErasedOrders` moves each erased order and its quote to the reserved account `acc_unlinked`. When no order references the account, it is released; the retention job deletes the row and completes the request.
+  - **Retry safety.**
+    - Each statement is idempotent.
+    - The `order_contact` ledger rows are derived from `contact_erased_at` (the ledger is UNIQUE per subject).
+    - Every pending account is unlinked on every run.
+    - So a run cut short at any point is finished by the next.
+  - **Policy left open.**
+    - `REPRINT_WINDOW_DAYS` (owner): unset raises an alert and erases nothing.
+    - `ERASED_RETAINS = ["country"]` (counsel, #27).
+    - How long the order and tax records themselves are kept (counsel).
+- **Reserved account `acc_unlinked`** (S07's, created by the first unlink):
+  - 0047 refuses an identity, an order, or deleting it;
+  - `findSession` (`src/db/consumer.ts`) never resolves a session for it, so it cannot sign in, buy, export or request deletion;
+  - order lookup matches nothing once `contact_email` is erased;
+  - a new sign-up with the old address links nothing back.
+  - Its export would hold only erased orders. No route serves it.
 
 ## Data export (REL-310 #94)
 
