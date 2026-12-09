@@ -1,0 +1,194 @@
+// REL-508 (#86): certificate registry and privacy-safe lookup. Mock
+// supplier drives a synthetic order to shipped; fake payments refund it.
+// Synthetic data only.
+
+import assert from "node:assert/strict";
+import { test, beforeEach, after } from "node:test";
+import { captureLogs, seedMember, seedSession } from "./helpers/env.mjs";
+import { paidOrder, loadCommerceWorker, ADDRESSES } from "./fixtures/commerce/builders.mjs";
+import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
+import { grantRoleSql } from "../scripts/grant_role.mjs";
+
+const W = await loadCommerceWorker();
+after(installAccessFetch());
+let sup, pay;
+beforeEach(() => {
+  W.resetAccessKeyCache();
+  sup = new W.MockSupplier();
+  W.resetMockSupplier(sup);
+  pay = new W.FakePayments();
+  W.resetFakePayments(pay);
+  W.registerOrderMailer(null);
+  W.mockDatapoints.length = 0;
+});
+const ENV = { ALERT_MOCK: "1", ANALYTICS_MOCK: "1", CERTIFICATES_ENABLED: "1", ...ACCESS_ENV };
+const quiet = (fn) => captureLogs(fn).then((r) => r.result);
+const certs = (t) => t.db.q("SELECT * FROM certificates WHERE order_id = ?", t.orderId);
+let ip = 0;
+const lookup = (t, id, from = `198.51.100.${++ip % 250}`) => t.call("POST", "/v1/certificates/lookup", { body: { id }, ip: from });
+
+async function shipped(env = ENV, ship = ADDRESSES.DE) {
+  const t = await paidOrder({ env, ship });
+  const hold = t.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].h;
+  await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, hold + 1));
+  t.soid = t.db.q("SELECT supplier_order_id s FROM production_jobs WHERE id = ?", t.jobId)[0].s;
+  sup.advance(t.soid, "shipped", { id: "shp_1", tracking_url: "https://track.example.test/1" });
+  await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, hold + 60));
+  assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "shipped");
+  t.hold = hold;
+  return t;
+}
+
+test("one certificate at the first shipment; repeated callbacks, delivery and a reprint keep one; not before shipment; none when disabled", async () => {
+  const pre = await paidOrder({ env: ENV });
+  assert.equal(certs(pre).length, 0);
+  const t = await shipped();
+  assert.equal(certs(t).length, 1);
+  const [c] = certs(t);
+  assert.ok(W.validCertificateId(c.id), c.id);
+  assert.equal(c.status, "valid");
+  assert.equal(c.public_title, null);
+  assert.match(c.order_month, /^\d{4}-\d{2}$/);
+  for (let i = 0; i < 3; i++) await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, t.hold + 100 + i));
+  await quiet(() => W.advanceOrderStatus(t.env, t.orderId, "shipped", { kind: "supplier" }, {}));
+  sup.advance(t.soid, "delivered");
+  await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, t.hold + 200));
+  assert.equal(certs(t).length, 1);
+  assert.equal(certs(t)[0].id, c.id);
+  const off = await shipped({ ...ENV, CERTIFICATES_ENABLED: undefined });
+  assert.equal(certs(off).length, 0);
+});
+
+test("ids: random bytes only; a stubbed source gives a fixed id; two orders from one recipe differ; check character rejects a typo", async () => {
+  const fixed = (n) => new Uint8Array(n).fill(7);
+  assert.equal(W.newCertificateId(fixed), W.newCertificateId(fixed));
+  const a = W.newCertificateId();
+  const b = W.newCertificateId();
+  assert.notEqual(a, b);
+  assert.ok(W.validCertificateId(a));
+  const typo = a.slice(0, 10) + (a[10] === "0" ? "1" : "0") + a.slice(11);
+  assert.equal(W.validCertificateId(typo), false);
+  // Same proof and recipe twice (paidOrder seeds the same synthetic recipe).
+  const t1 = await shipped();
+  const t2 = await shipped();
+  assert.notEqual(certs(t1)[0].id, certs(t2)[0].id);
+});
+
+test("lookup leak test: exactly the allowed keys; no sentinel, order number, piece, email, name, country, sha or kept number", async () => {
+  const SENT = "SENTINEL-7Q2";
+  const t = await shipped(ENV, { ...ADDRESSES.DE, name: `Käuferin ${SENT}` });
+  const { result: r, lines } = await captureLogs(() => lookup(t, certs(t)[0].id));
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "edition", "order_month", "product", "status", "title"]);
+  assert.deepEqual(Object.keys(r.json.product).sort(), ["name", "paper", "size_label"]);
+  assert.equal(r.json.edition, "1 of 1");
+  assert.equal(r.json.title, null);
+  const o = t.db.q("SELECT * FROM orders WHERE id = ?", t.orderId)[0];
+  const s = t.db.q("SELECT * FROM order_snapshots WHERE order_id = ?", t.orderId)[0];
+  const ship = JSON.parse(s.ship_to_json);
+  for (const leak of [SENT, o.public_number, o.id, o.account_id, s.piece_id, s.contact_email, ship.name, ship.country, ship.postal_code, s.master_sha256, s.proof_id].filter(Boolean)) {
+    assert.ok(!r.text.includes(String(leak)), `lookup leaks ${leak}`);
+  }
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.ok(!lines.join("\n").includes(certs(t)[0].id), "the certificate id reached a log line");
+  assert.ok(!JSON.stringify(W.mockDatapoints).includes(certs(t)[0].id));
+});
+
+test("lookup: unknown and malformed ids give the same 404 body; disabled gives it too; example ids are labelled; GET status", async () => {
+  const t = await shipped();
+  const unknown = await quiet(() => lookup(t, W.newCertificateId()));
+  const malformed = await quiet(() => lookup(t, "not-an-id"));
+  const missing = await quiet(() => t.call("POST", "/v1/certificates/lookup", { body: {}, ip: "198.51.100.9" }));
+  // Bodies are identical apart from the per-request request_id the app adds to every 404.
+  const body = (r) => JSON.stringify({ ...r.json, request_id: undefined });
+  assert.equal(unknown.status, 404);
+  assert.equal(body(unknown), body(malformed));
+  assert.equal(body(unknown), body(missing));
+  assert.equal((await quiet(() => lookup(t, "GA-EXAMPLE-C-0000"))).json.status, "example");
+  assert.deepEqual((await t.call("GET", "/v1/certificates/status", { origin: null })).json, { issuing: true });
+  t.env.CERTIFICATES_ENABLED = undefined;
+  const off = await quiet(() => lookup(t, certs(t)[0].id));
+  assert.equal(body(off), body(unknown));
+  assert.deepEqual((await t.call("GET", "/v1/certificates/status", { origin: null })).json, { issuing: false });
+});
+
+test("rate limit: the 31st lookup from one IP in 10 minutes is 429; logs carry no certificate id", async () => {
+  const t = await shipped();
+  const id = certs(t)[0].id;
+  const { result, lines } = await captureLogs(async () => {
+    const out = [];
+    for (let i = 0; i < 31; i++) out.push((await lookup(t, id, "203.0.113.5")).status);
+    return out;
+  });
+  assert.deepEqual(result.slice(0, 30), Array(30).fill(200));
+  assert.equal(result[30], 429);
+  assert.equal((await quiet(() => lookup(t, id, "203.0.113.6"))).status, 200);
+  assert.ok(!lines.join("\n").includes(id));
+});
+
+test("title: Untitled by default; owner sets it and lookup returns it; validation; another account 404; a grant can read but not set; account deletion clears it, still valid", async () => {
+  const t = await shipped();
+  const id = certs(t)[0].id;
+  const patch = (cookie, body) => quiet(() => t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie, body }));
+  const own = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, origin: null }));
+  assert.deepEqual({ ...own.json, issued_at: 0 }, { certificate_id: id, status: "valid", public_title: null, issued_at: 0 });
+  for (const bad of ["", "x".repeat(61), "<b>hi</b>", "line\nbreak", "a &amp; b", 42]) assert.equal((await patch(t.cookie, { public_title: bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await patch(t.cookie, { public_title: "Morning 7", extra: 1 })).status, 400);
+  const ok = await patch(t.cookie, { public_title: "  Morning 7  " });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.public_title, "Morning 7");
+  assert.equal((await quiet(() => lookup(t, id))).json.title, "Morning 7");
+  const stranger = seedMember(t.db, "stranger@example.test");
+  const s2 = seedSession(t.db, stranger);
+  assert.equal((await patch(s2.cookie, { public_title: "mine now" })).status, 404);
+  assert.equal((await quiet(() => t.call("GET", `/v1/orders/${t.orderId}/certificate`, { cookie: s2.cookie, origin: null }))).status, 404);
+  // A grant holder may read, not set.
+  t.db.raw.prepare("INSERT INTO order_grants (account_id, order_id, source, created_at, expires_at) VALUES (?, ?, 'lookup', ?, ?)").run(stranger, t.orderId, 1, 9_999_999_999);
+  assert.equal((await quiet(() => t.call("GET", `/v1/orders/${t.orderId}/certificate`, { cookie: s2.cookie, origin: null }))).status, 200);
+  assert.equal((await patch(s2.cookie, { public_title: "mine now" })).status, 404);
+  // Account deletion hook (#77).
+  await t.db.batch([W.clearTitlesStatement(t.db, t.account)]);
+  const after = await quiet(() => lookup(t, id));
+  assert.equal(after.json.title, null);
+  assert.equal(after.json.status, "valid");
+});
+
+test("full refund after shipment revokes in the same batch; lookup then returns only status and id; PATCH is 409; a partial refund does not revoke", async () => {
+  const t = await shipped();
+  const id = certs(t)[0].id;
+  const cap = t.db.q("SELECT captured_minor c FROM orders WHERE id = ?", t.orderId)[0].c;
+  const part = await quiet(() => W.requestRefund(t.env, { orderId: t.orderId, amountMinor: 100, reason: "ops", requestedBy: "ops:test" }));
+  pay.setRefund(part.provider_refund_id, "succeeded");
+  await quiet(() => W.applyRefundEvent(t.env, pay.refunds.get(part.provider_refund_id)));
+  assert.equal(certs(t)[0].status, "valid");
+  const rest = await quiet(() => W.requestRefund(t.env, { orderId: t.orderId, amountMinor: cap - 100, reason: "ops", requestedBy: "ops:test" }));
+  pay.setRefund(rest.provider_refund_id, "succeeded");
+  await quiet(() => W.applyRefundEvent(t.env, pay.refunds.get(rest.provider_refund_id)));
+  const [c] = certs(t);
+  assert.equal(c.status, "revoked");
+  assert.equal(c.revoked_reason, "full_refund");
+  assert.equal(t.db.q("SELECT refunded_minor r FROM orders WHERE id = ?", t.orderId)[0].r, cap, "same batch as the refunded total");
+  const r = await quiet(() => lookup(t, id));
+  assert.deepEqual(r.json, { status: "revoked", certificate_id: id });
+  assert.equal((await quiet(() => t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, body: { public_title: "x" } }))).status, 409);
+});
+
+test("ops revoke: admin only, audited with the order as target (no certificate id in the audit row), replay-safe", async () => {
+  const t = await shipped();
+  const id = certs(t)[0].id;
+  for (const [email, role] of [["admin@example.test", "admin"], ["support@example.test", "support"]]) {
+    seedMember(t.db, email);
+    t.db.raw.exec(grantRoleSql({ email, role, reason: "certificate test operator" }));
+  }
+  const body = { reason: "issued against a fraudulent order", idempotency_key: "cert-rv-0123456789abcdef" };
+  const call = (email) => quiet(() => t.call("POST", `/v1/admin/certificates/${t.orderId}/revoke`, { headers: asOperator(email), body }));
+  assert.equal((await call("support@example.test")).status, 403);
+  assert.equal(certs(t)[0].status, "valid");
+  const r = await call("admin@example.test");
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual((await call("admin@example.test")).json, r.json);
+  assert.equal(certs(t)[0].status, "revoked");
+  const rows = t.db.q("SELECT * FROM audit_log WHERE target_kind = 'certificate'");
+  assert.equal(rows.filter((x) => x.outcome === "applied").length, 1);
+  assert.ok(!JSON.stringify(rows).includes(id));
+});
