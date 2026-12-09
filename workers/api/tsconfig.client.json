@@ -56,6 +56,9 @@
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
     "client/connections.ts",
-    "client/connect/flow.ts"
+    "client/connect/flow.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts"
   ]
 }
