@@ -220,6 +220,14 @@ export interface Env {
   // /v1/internal/orders/*; unset, those routes answer 503.
   ATTENTION_AUTO_REFUND_HOURS?: string;
   OPS_ACTION_TOKEN?: string;
+  // REL-509 (#76) operations workbench. ADMIN_WORKBENCH_ENABLED="1" opens
+  // /v1/admin/*; unset, every admin route answers 404. Operators sign in
+  // through Cloudflare Access: CF_ACCESS_TEAM_DOMAIN (e.g.
+  // "team.cloudflareaccess.com") and CF_ACCESS_AUD (the application's
+  // audience tag). No secret.
+  ADMIN_WORKBENCH_ENABLED?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------
   // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
   // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
