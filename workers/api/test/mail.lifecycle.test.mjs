@@ -38,9 +38,14 @@ async function secondConsumer(t) {
   const email = `second${++secondN}@example.test`;
   const account = seedMember(t.db, email);
   const s = seedSession(t.db, account);
-  const proof = seedOrderableProof(t.db, account);
-  t.db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
-  t.db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  // S05's real proofs table refuses an update after approval, so the hash is
+  // given at insert; builders without that option get it written afterwards.
+  const sha = sha256hex(MASTER_BYTES);
+  const proof = seedOrderableProof(t.db, account, { masterSha: sha });
+  if (t.db.raw.prepare("SELECT master_sha256 AS h FROM proofs WHERE id = ?").get(proof.proofId).h !== sha) {
+    t.db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha, proof.masterId);
+    t.db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha, proof.proofId);
+  }
   const q = await t.call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
   assert.equal(q.status, 201, q.text);
   const o = await t.call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `second-${secondN}-0123456789abcdef` } });
