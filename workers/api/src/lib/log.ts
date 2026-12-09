@@ -29,6 +29,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   // What an alert may carry to the webhook (not a log line of its own).
   alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
+  // REL-606 (#97): maker Origin check in report mode.
+  maker_origin_check_report: [...BASE, "error_code", "route"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.

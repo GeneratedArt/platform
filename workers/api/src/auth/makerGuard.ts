@@ -22,6 +22,7 @@ import type { Env } from "../types";
 import type { AuthVariables } from "./middleware";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
+import { logEvent } from "../lib/log";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 
@@ -51,7 +52,7 @@ export const makerOriginGuard: MiddlewareHandler<Ctx> = async (c, next) => {
   }
   if (!problem) return next();
   if ((c.env.MAKER_ORIGIN_CHECK || "enforce") === "report") {
-    console.log(JSON.stringify({ level: "warn", event: "maker_origin_check_report", error: problem.error, route: path, request_id: c.get("requestId") }));
+    logEvent("maker_origin_check_report", { error_code: problem.error, route: path, request_id: c.get("requestId") }, "warn");
     return next();
   }
   return c.json({ error: problem.error }, problem.status);

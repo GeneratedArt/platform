@@ -91,14 +91,14 @@ test("origin: MAKER_ORIGIN_CHECK=report lets the request through", async () => {
   const env = makeEnv({ MAKER_ORIGIN_CHECK: "report" });
   const call = caller(worker, env);
   const { cookie } = await maker(env);
-  const realLog = console.log;
+  const real = { log: console.log, warn: console.warn };
   const lines = [];
-  console.log = (...a) => lines.push(a.join(" "));
+  console.log = console.warn = (...a) => lines.push(a.join(" "));
   let r;
   try {
     r = await call("POST", "/v1/projects", { cookie, origin: "https://evil.example", body: newProject });
   } finally {
-    console.log = realLog;
+    Object.assign(console, real);
   }
   assert.equal(r.status, 201);
   assert.ok(lines.some((l) => l.includes("maker_origin_check_report")));
