@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 import { connectHarness, siteReady, API, KEY } from "../helpers/connect-browser.mjs";
-import { loadModule, ORIGIN } from "../helpers/app.mjs";
+import { loadModule, caller, ORIGIN } from "../helpers/app.mjs";
 import { apiDir } from "../helpers/d1.mjs";
 import { scan } from "../leak/scan.mjs";
 
@@ -202,6 +202,78 @@ if (!playwright) {
     assert.equal(rows(env)[0].status, "granted");
     await ctx.close();
   });
+
+  /** Withdraws the visitor's make_artwork consent through the Worker, as /account/ does in another tab. */
+  async function withdrawConsent(env, v) {
+    const call = caller(h.worker, env);
+    const cookie = `__Host-ga_c=${v.token}`;
+    const list = (await call("GET", "/v1/consents", { cookie, origin: null })).json;
+    const given = list.consents.find((c) => c.purpose === "make_artwork" && c.state === "given");
+    assert.ok(given, "precondition: a given make_artwork consent");
+    const r = await call("POST", `/v1/consents/${given.id}/withdraw`, { cookie, body: {} });
+    assert.ok(r.status === 200 || r.status === 201, `withdraw: ${r.status} ${r.text}`);
+  }
+
+  test("consent withdrawn while at the provider: no token is exchanged and nothing is read; the panel asks again, and agreeing again connects", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const app = connectApp({ providers: () => [mockProvider] });
+    const { ctx, page, seen } = await open(env, v, { connectHandler: { fetch: (r, e, c) => app.fetch(r, e, c) } });
+    await page.goto("/make/");
+    await enterConnect(page);
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await withdrawConsent(env, v);
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "consent");
+    assert.match(await page.locator("[data-path-panel=connect]").textContent(), /Your consent was withdrawn, so nothing was read\./);
+    assert.equal(rows(env).length, 1);
+    assert.notEqual(rows(env)[0].status, "granted", "the code was never exchanged");
+    assert.equal(rows(env)[0].granted_at, null);
+    assert.deepEqual(seen.filter((x) => /\/provider\/windows/.test(x)), [], "nothing was read");
+    assert.equal(await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage })).then((x) => /mt\./.test(x)), false, "no token in storage");
+    // Agree again → leaving → provider → windows, with a new attempt.
+    await page.locator("[data-path-panel=connect] input[type=checkbox]").check();
+    await page.locator("[data-consent-agree]").click();
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "windows");
+    assert.equal(rows(env).length, 2, "a fresh attempt after the new consent");
+    assert.equal(rows(env)[1].status, "granted");
+    assert.equal(env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'withdrawn'").get().n, 1);
+    await ctx.close();
+  });
+
+  for (const fault of ["provider error", "token request lost"]) {
+    test(`retry after the return (${fault}): Try again starts one fresh attempt from the consent already given and reaches the windows`, async () => {
+      const env = envFor();
+      const v = await visitor(env, { consent: true });
+      const app = connectApp({ providers: () => [mockProvider] });
+      const { ctx, page, seen } = await open(env, v, { connectHandler: { fetch: (r, e, c) => app.fetch(r, e, c) } });
+      let dropped = 0;
+      // The first token request never reaches the Worker (the connection resets on the way).
+      if (fault === "token request lost") await page.route("**/v1/connect/mock/token", (route) => (dropped++ === 0 ? route.abort("connectionreset") : route.fallback()));
+      await goViaProvider(page, fault === "provider error" ? "error" : "granted");
+      await waitState(page, "error");
+      assert.equal(await page.locator("[data-connect-heading]").textContent(), "The connection did not work.");
+      assert.deepEqual(seen.filter((x) => /\/provider\/windows/.test(x)), [], "nothing was read");
+      assert.notEqual(rows(env)[0].status, "granted");
+      await page.locator("[data-path-panel=connect]").getByRole("button", { name: "Try again" }).click();
+      // Consent is still given, so Try again goes straight to the leaving screen.
+      await enterConnect(page);
+      await waitState(page, "leaving");
+      await page.locator("[data-leaving-continue]").click();
+      await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+      await page.getByRole("link", { name: "granted", exact: true }).click();
+      await waitState(page, "windows");
+      assert.equal(rows(env).length, 2, "exactly one new attempt");
+      assert.equal(rows(env).filter((r) => r.status === "granted").length, 1);
+      await ctx.close();
+    });
+  }
 
   test("320 px: the mounted panel and the shell fit without horizontal scroll at every step of the mock journey", async () => {
     const env = envFor();
