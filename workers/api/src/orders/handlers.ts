@@ -432,6 +432,10 @@ export async function getOrderHandler(c: Ctx) {
     created_at: r.created_at,
   }));
   const underReview = (order.status === "disputed" && order.dispute_outcome === null) || (await hasOpenDispute(db, order.id));
+  // #66: only the owner (a member session) may cancel; others see the state.
+  const cx = await cancelView(env, order);
+  if (!isOwner) cx.actions = { can_cancel: false, cancel_until: null };
+  const attention = await attentionView(env, order.id); // #67
   return c.json(
     {
       order: {
@@ -449,6 +453,9 @@ export async function getOrderHandler(c: Ctx) {
         can_resume: payable,
         refunds,
         under_review: underReview,
+        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address" },
+        attention,
+        cancellation: cx.cancellation,
       },
     },
     200,
@@ -462,6 +469,8 @@ export async function getOrderHandler(c: Ctx) {
 // requireConsumer is kept.
 import type { MiddlewareHandler } from "hono";
 import { hasOpenDispute } from "./disputes";
+import { cancelView } from "./cancel";
+import { attentionView } from "./attention";
 import { requireConsumer } from "../consumer/middleware";
 import { commerceLog } from "../lib/commerceLog";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {
