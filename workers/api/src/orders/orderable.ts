@@ -3,7 +3,7 @@
 // consent_events (#44, PR #122) are not on main yet. Column names follow
 // those issues' data contracts. While any table is missing the result is
 // `unavailable` and the route answers 503 checkout_closed. Tests create the
-// tables from test/fixtures/consumer/proofs_pieces.sql.
+// tables from test/fixtures/consumer/proofs_pieces.mjs.
 
 export interface Orderable {
   proof_id: string;
