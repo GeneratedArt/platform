@@ -269,7 +269,7 @@ export function summarise(step, raw) {
     case step.id === "logpush":
       return { jobs: (raw?.result || []).map((j) => ({ name: j.name, dataset: j.dataset, enabled: j.enabled, destination_host: hostOf(j.destination_conf) })) };
     case step.id === "zone":
-      return { plan: raw?.result?.plan?.name ?? null, status: raw?.result?.status ?? null, name_servers_cloudflare: (raw?.result?.name_servers || []).every((n) => n.endsWith("ns.cloudflare.com")) };
+      return { plan: raw?.result?.plan?.name ?? null, status: raw?.result?.status ?? null, name_servers_cloudflare: (raw?.result?.name_servers || []).length > 0 && (raw?.result?.name_servers || []).every((n) => /^[a-z0-9-]+\.ns\.cloudflare\.com$/i.test(n)) };
     case step.id === "dns":
       return {
         records: (raw?.result || []).map((r) => ({
