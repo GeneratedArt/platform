@@ -65,6 +65,7 @@
     "client/order-lookup.ts",
     "client/consumer/passkeys.ts",
     "client/checkout.ts",
-    "client/checkout/model.ts"
+    "client/checkout/model.ts",
+    "client/order-status.ts"
   ]
 }

@@ -51,3 +51,4 @@ input.ga-input { min-height: 44px; }
 @media print {
   .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps { display: none !important; }
 }
+.ga-co-strong { font-weight: 700; }

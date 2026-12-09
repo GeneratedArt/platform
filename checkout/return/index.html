@@ -1,0 +1,50 @@
+---
+layout: ga
+title: Payment result — GeneratedArt
+permalink: /checkout/return/
+robots: noindex, nofollow
+styles: [/assets/css/ga-checkout.css]
+scripts: [/assets/js/ga-order-status.js]
+---
+{%- comment -%}
+  REL-403 (#59), client side (Session 05): design B4 screen 7 `returned`.
+  The result is read from GET /v1/orders/:id on our server, never from the
+  address this page was opened with. ?o= is removed from the address bar
+  after the first read; this tab keeps the order id for a reload.
+{%- endcomment -%}
+<main id="ga-return" class="ga-wrap ga-main ga-checkout" data-view="loading">
+  <ol class="ga-checkout-steps" aria-label="Steps">
+    <li>04 · Delivery</li><li>05 · Summary</li><li aria-current="step">06 · Payment</li>
+  </ol>
+  <h1 id="ga-ret-h" class="ga-h1" tabindex="-1">Back from payment</h1>
+  <p data-view-only="loading">Reading the order from our server…</p>
+
+  <div data-view-only="result" hidden>
+    <div id="ga-ret-notice" class="ga-notice" tabindex="-1">
+      <span class="ga-label" id="ga-ret-tone"></span>
+      <p id="ga-ret-heading" class="ga-co-strong"></p>
+      <p id="ga-ret-body"></p>
+    </div>
+    <div class="ga-co-actions ga-co-next" id="ga-ret-actions"></div>
+    <p id="ga-ret-poll" class="ga-co-help" role="status"></p>
+    <aside class="ga-co-side" aria-labelledby="ga-ret-panel-h">
+      <h2 id="ga-ret-panel-h" class="ga-h3">Your order</h2>
+      <dl class="ga-co-dl">
+        <dt>Order number</dt><dd id="ga-ret-number"></dd>
+        <dt>Item</dt><dd id="ga-ret-item"></dd>
+        <dt>Total</dt><dd id="ga-ret-total"></dd>
+        <dt>Deliver to</dt><dd id="ga-ret-to"></dd>
+        <dt>Read from</dt><dd>The order record on our server</dd>
+      </dl>
+    </aside>
+  </div>
+
+  <div data-view-only="notfound" hidden>
+    <p>We could not find an order for this page. If you paid, your receipt email has a link to the order.</p>
+    <p class="ga-co-actions"><a class="ga-btn" href="/orders/lookup/">Look up an order</a><a class="ga-btn" href="/account/">Sign in</a></p>
+  </div>
+  <div data-view-only="failed" hidden>
+    <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p id="ga-ret-error"></p></div>
+    <p class="ga-co-actions"><button type="button" class="ga-btn ga-btn--ink" id="ga-ret-retry">Try again</button></p>
+  </div>
+</main>

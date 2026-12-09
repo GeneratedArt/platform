@@ -108,7 +108,7 @@ test("returnView: the result comes from display_state; pending polls and offers 
   assert.equal(p.poll, true);
   assert.deepEqual(p.actions, ["check"]);
   assert.deepEqual(M.returnView(order({ display_state: "declined" })).actions, ["retry"]);
-  assert.match(M.returnView(order({ display_state: "declined" })).body, /never more than one/);
+  assert.match(M.returnView(order({ display_state: "declined" })).body, /only ever one open payment page/);
   assert.deepEqual(M.returnView(order({ display_state: "expired" })).actions, ["newpage"]);
   assert.deepEqual(M.returnView(order({ display_state: "abandoned" })).actions, ["resume"]);
   assert.deepEqual(M.returnView(order({ display_state: "abandoned", can_resume: false })).actions, ["track"], "not payable: no pay button");
