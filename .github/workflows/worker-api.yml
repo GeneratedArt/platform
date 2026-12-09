@@ -209,7 +209,7 @@ jobs:
 
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 3
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 6
 
       - name: Commerce journey
         working-directory: tests

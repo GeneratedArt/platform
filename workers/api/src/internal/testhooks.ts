@@ -7,7 +7,8 @@
 //                                             (inline driver, receipt drain, and the "*/5" cron set:
 //                                             sweeper, cancel settlement, failed jobs, attention expiry)
 //   GET  /v1/internal/test/captures           what the fakes sent out: payment calls, supplier
-//                                             calls, order mail (leak scan rows 2a-2c, #82)
+//                                             calls, order mail (leak scan rows 2a-2c, #82);
+//                                             ?order_id= adds that order's job id
 //
 // SECURITY-RELEVANT. Three guards, all required:
 //   1. never outside non-production: isProduction(env) → 404, whatever else is set;
@@ -296,8 +297,17 @@ function ensureCaptureMailer(): void {
 async function captures(c: C) {
   const pay = c.env.PAYMENT_PROVIDER === "fake" ? fakePayments().calls : null;
   const sup = c.env.SUPPLIER === "mock" ? mockSupplier().calls : null;
+  // ?order_id=ord_… adds that order's production job ids (the supplier
+  // reference), so a journey can count supplier calls per order.
+  const orderId = c.req.query("order_id") ?? "";
+  let jobIds: Record<string, string> | undefined;
+  if (/^ord_[0-9a-f]{32}$/.test(orderId) && c.env.CONSUMER_DB) {
+    const r = await c.env.CONSUMER_DB.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
+    jobIds = r ? { [orderId]: r.id } : {};
+  }
   return c.json(
     {
+      ...(jobIds ? { job_ids: jobIds } : {}),
       payment: pay,
       supplier: sup ? { calls: sup } : null,
       mail: mailOutbox,
