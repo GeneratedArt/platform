@@ -29,10 +29,9 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   // What an alert may carry to the webhook (not a log line of its own).
   alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
+  maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
   // Consumer mail (REL-110 #33): never the address, subject or body.
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
-  // Maker Origin check in report mode (REL-606 #97).
-  maker_origin_check_report: [...BASE, "route", "error_code"],
   // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
   export_failed: [...BASE, "error_code"],
   deletion_incomplete: [...BASE, "alert", "participants"],
