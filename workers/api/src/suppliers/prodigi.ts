@@ -206,5 +206,23 @@ export function createProdigiClient(cfg: { base: string; key: string; version: s
       const res = (await supplierFetch(deps, meta("get_order"), url(`/orders/${encodeURIComponent(id)}`), { method: "GET", headers })) as Json;
       return mapOrder(res?.order);
     },
+    // REL-406 (#66): POST /orders/{id}/actions/cancel (grade B, re-read with
+    // the sandbox in #25). Outcome "Cancelled" accepts; FailedToCancel or
+    // ActionNotAvailable (or a 400) refuses; anything else throws.
+    async cancelOrder(id) {
+      try {
+        const res = (await supplierFetch(deps, meta("cancel_order"), url(`/orders/${encodeURIComponent(id)}/actions/cancel`), {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: "{}",
+        })) as Json;
+        const outcome = String(res?.outcome ?? "").toLowerCase();
+        if (outcome === "cancelled" || outcome === "ok") return { accepted: true };
+        return { accepted: false, reason: "not_cancellable" };
+      } catch (e) {
+        if (e instanceof SupplierError && e.status === 400) return { accepted: false, reason: "not_cancellable" };
+        throw e;
+      }
+    },
   };
 }

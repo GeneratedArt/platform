@@ -265,8 +265,15 @@ export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${s
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
-export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
+export { runSweeper, pruneSweeperRuns, sweepConfig } from ${src("orders/sweeper")};
+export { requestCancel, settleCancellation, settleOpenCancellations } from ${src("orders/cancel")};
+export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
+export { orderCancelled } from ${src("orders/templates/order_cancelled")};
+export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
+export { mockDatapoints } from ${src("analytics/sinks")};
+export { mockAlerts } from ${src("lib/alerts")};
 export { JOBS, runScheduled } from ${src("cron")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
@@ -341,7 +348,9 @@ export function signWebhook(raw, secret = WEBHOOK_SECRET, t = Math.floor(Date.no
 let flowN = 0;
 // Runs the real flow: quote -> order -> fake payment -> signed webhook.
 // Puts the ordered master in the R2 shim unless `masterInBucket: false`.
-export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE } = {}) {
+// `deliver: false` completes the fake session but sends no webhook (the
+// sweeper case, #64); `complete` is passed to the fake session.
+export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE, deliver = true, complete = {} } = {}) {
   const W = await loadCommerceWorker();
   const db = commerceDb();
   const bucket = new R2Shim();
@@ -361,12 +370,18 @@ export async function paidOrder({ env: over = {}, masterInBucket = true, masterA
   if (o.status !== 201) throw new Error(o.text);
   const orderId = o.json.order.id;
   const sid = db.raw.prepare("SELECT session_id FROM checkout_attempts WHERE order_id = ?").get(orderId).session_id;
-  W.fakePayments().complete(sid);
-  const evt = JSON.stringify({ id: `evt_pf_${flowN}`, type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
-  const w = await call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } });
-  if (w.status !== 200) throw new Error(w.text);
+  W.fakePayments().complete(sid, complete);
+  const n = flowN;
+  const deliverWebhook = async () => {
+    const evt = JSON.stringify({ id: `evt_pf_${n}`, type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
+    const w = await call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } });
+    if (w.status !== 200) throw new Error(w.text);
+    return w;
+  };
+  if (!deliver) return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, sid, deliverWebhook, proof };
+  await deliverWebhook();
   const job = db.raw.prepare("SELECT * FROM production_jobs WHERE order_id = ?").get(orderId);
   const snap = db.raw.prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(orderId);
   if (masterInBucket) await bucket.put(masterAt === "draft" ? snap.master_key : snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
-  return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, jobId: job.id, snap, proof };
+  return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, jobId: job.id, snap, proof, sid, deliverWebhook };
 }
