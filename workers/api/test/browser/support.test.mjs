@@ -64,6 +64,7 @@ function fixture() {
         const f = jpegFacts(raw);
         seen.push({ bytes: raw.length, order, type: headers["content-type"], ...f });
         if (!order) return [404, { error: "not_found" }];
+        if (!raw.length) return [400, { error: "fixture_saw_empty_body" }]; // engine did not expose the request body
         if (raw.length > 8 * 1024 * 1024) return [413, { error: "too_large" }];
         if (!["image/jpeg", "image/png"].includes(headers["content-type"]) || !f.jpeg) return [415, { error: "unsupported_type" }];
         const id = `sph_${uploads.size + 1}`;
@@ -211,6 +212,7 @@ for (const name of BROWSERS) {
     fx.handle = (m, path, h, raw) => (refuse && path === "/v1/support/requests" ? (refuse = false, refusedKey = JSON.parse(raw.toString("utf8")).idempotency_key, [409, { error: "photo_not_yours" }]) : handle(m, path, h, raw));
     await p.click("#ga-sp-send");
     await p.waitForSelector("#ga-sp-problem:not([hidden])");
+    assert.ok(fx.seen.every((u) => u.bytes > 0), `upload bodies reached the fixture: ${JSON.stringify(fx.seen.map((u) => u.bytes))}`);
     assert.match(await p.textContent("#ga-sp-problem-msg"), /photos need to be sent again/);
     assert.equal(await p.inputValue("#ga-sp-description"), "The corner is bent.");
     assert.equal(fx.uploads.size, 1);

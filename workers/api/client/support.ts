@@ -205,8 +205,9 @@ async function main(root: HTMLElement) {
         for (const [i, p] of photos.entries()) {
           if (p.photoId) continue;
           progress.textContent = `Sending photo ${i + 1} of ${photos.length}…`;
+          // bytes, not the Blob: the same request on the wire, and every engine exposes it to interception
           const res = await consumerFetch("/v1/support/uploads", {
-            method: "POST", rawBody: p.blob, headers: { "content-type": "image/jpeg", "X-Order-Ref": order.id },
+            method: "POST", rawBody: await p.blob.arrayBuffer(), headers: { "content-type": "image/jpeg", "X-Order-Ref": order.id },
           });
           p.photoId = ((await res.json()) as { photo_id: string }).photo_id;
         }

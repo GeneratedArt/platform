@@ -365,8 +365,9 @@ async function orderPage(root: HTMLElement) {
       store.del(keyName);
       $("ga-ord-fix-summary")!.hidden = true;
       fixBuilt = false;
-      announce("Address saved. We are sending the order again.");
       await load(false);
+      // after the reload, so its own "Status updated" cannot replace this in the same frame
+      announce("Address saved. We are sending the order again.");
       focusHeading($("ga-ord-notice")!);
     } catch (e) {
       const st = e instanceof ApiError ? e.status : 0, code = e instanceof ApiError ? e.code : "";
