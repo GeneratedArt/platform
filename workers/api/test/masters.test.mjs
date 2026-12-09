@@ -277,3 +277,16 @@ test("deleting the piece removes master rows and draft objects but not ordered c
   assert.deepEqual(e.CONSUMER_BUCKET.keys("masters/draft/"), []);
   assert.equal(e.CONSUMER_BUCKET.keys("masters/ordered/").length, 1);
 });
+
+test("REL-307 (#53) CI row: MASTER_RENDER_MOCK under env.production fails the production config check (predeploy:prod); staging may set it", async () => {
+  const prodcheck = await import("../scripts/check_prod_config.mjs");
+  const toml = (prod, staging = "") => `name = "x"\n[env.production]\nname = "x"\n[env.production.vars]\nMAIL_TRANSPORT = "cloudflare"\n${prod}\n[env.staging.vars]\n${staging}\n`;
+  const errs = (t) => prodcheck.checkProductionVars(prodcheck.parseTableVars(t, "env.production.vars"));
+  assert.deepEqual(errs(toml("")), []);
+  assert.deepEqual(errs(toml(`MASTER_RENDER_MOCK = "1"`)), ["MASTER_RENDER_MOCK must not be set in production"]);
+  assert.deepEqual(errs(toml("", `MASTER_RENDER_MOCK = "1"`)), []);
+  // The real wrangler.toml passes.
+  const { readFileSync } = await import("node:fs");
+  const real = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.equal(prodcheck.parseTableVars(real, "env.production.vars").MASTER_RENDER_MOCK, undefined);
+});
