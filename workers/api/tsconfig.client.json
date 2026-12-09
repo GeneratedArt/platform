@@ -18,6 +18,8 @@
   },
   "files": [
     "client/lib/events.ts",
+    "client/verify.ts",
+    "client/verify/model.ts",
     "client/chrome.ts",
     "client/pieces.ts",
     "client/proof.ts",

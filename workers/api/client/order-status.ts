@@ -8,6 +8,7 @@
  *   GET  /v1/orders/:id/receipt[?format=text]
  *   POST /v1/orders/:id/address           #67 correction (owner, attention)
  *   GET|POST /v1/orders/:id/issues        #68 report a problem
+ *   GET|PATCH /v1/orders/:id/certificate  #86 certificate number and public title
  * Nothing on these pages is read from the URL but the order id; the result
  * is always the server's.
  */
@@ -19,6 +20,7 @@ import {
   safeTrackingUrl, statusWords, timelineOf,
   type Action, type Address, type FieldError, type OrderRead,
 } from "./checkout/model";
+import { TITLE_HELP, TITLE_WARNING, UNTITLED, titleError, titleFailure } from "./verify/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -260,6 +262,9 @@ async function orderPage(root: HTMLElement) {
     if (!sec.hidden) await loadIssues();
 
     views(root, "order");
+    // Only the owner's read carries the recipient's name; a grant reader cannot set the title.
+    certOwner = o.destination?.name != null;
+    await loadCert(initial);
     if (o.status !== "awaiting_payment") await loadReceipt();
     else $("ga-ord-receipt")!.hidden = true;
     if (initial) {
@@ -272,6 +277,84 @@ async function orderPage(root: HTMLElement) {
       announce(msg);
     }
     lastStatus = `${o.status}:${n.heading}`;
+  }
+
+  // ── #86 certificate: number, status and the public title ─────────────
+  interface Cert { certificate_id: string; status: "valid" | "revoked"; public_title: string | null }
+  let certBuilt = false;
+  let certBusy = false;
+  let cert: Cert | null = null;
+  let certOwner = false;
+  function certErr(msg: string | null, focus = false) {
+    const box = $("ga-ord-cert-err")!;
+    box.hidden = !msg;
+    $("ga-ord-cert-msg")!.textContent = msg ?? "";
+    if (msg && focus) box.focus();
+  }
+  function inputErr(msg: string | null) {
+    const input = $<HTMLInputElement>("ga-ord-cert-input")!, p = $("ga-ord-cert-ierr")!;
+    p.hidden = !msg; p.textContent = msg ?? "";
+    if (msg) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", "ga-ord-cert-ierr ga-ord-cert-warn ga-ord-cert-help"); }
+    else { input.removeAttribute("aria-invalid"); input.setAttribute("aria-describedby", "ga-ord-cert-warn ga-ord-cert-help"); }
+  }
+  function paintCert(c: Cert, fillInput: boolean) {
+    cert = c;
+    $("ga-ord-cert")!.hidden = false;
+    $("ga-ord-cert-id")!.textContent = c.certificate_id;
+    $("ga-ord-cert-status")!.textContent = c.status === "valid" ? "Valid" : "Withdrawn";
+    $("ga-ord-cert-title")!.textContent = c.public_title ?? `None: the certificate says “${UNTITLED}”`;
+    const form = $<HTMLFormElement>("ga-ord-cert-form")!, ro = $("ga-ord-cert-ro")!;
+    form.hidden = c.status !== "valid" || !certOwner;
+    ro.hidden = !form.hidden;
+    ro.textContent = c.status !== "valid"
+      ? "This certificate was withdrawn, so its title can no longer change. Anyone who checks the number is told it is no longer valid."
+      : "Only the person who placed the order can set or remove the title. Sign in with the email you ordered with.";
+    $("ga-ord-cert-remove")!.hidden = !c.public_title;
+    if (fillInput) $<HTMLInputElement>("ga-ord-cert-input")!.value = c.public_title ?? "";
+  }
+  async function loadCert(initial: boolean) {
+    const sec = $("ga-ord-cert")!;
+    const input = $<HTMLInputElement>("ga-ord-cert-input")!;
+    // A refresh does not overwrite a title being typed.
+    const editing = !initial && (document.activeElement === input || (cert !== null && input.value !== (cert.public_title ?? "")));
+    let c: Cert;
+    try { c = await consumerJson<Cert>(`/v1/orders/${id}/certificate`); } catch { if (!cert) sec.hidden = true; return; }
+    if (!certBuilt) buildCert();
+    paintCert(c, !editing);
+  }
+  async function saveTitle(title: string | null) {
+    if (certBusy) return;
+    certErr(null); inputErr(null);
+    certBusy = true;
+    const save = $<HTMLButtonElement>("ga-ord-cert-save")!, remove = $<HTMLButtonElement>("ga-ord-cert-remove")!;
+    save.disabled = remove.disabled = true;
+    try {
+      const r = await consumerJson<{ certificate_id: string; public_title: string | null }>(`/v1/orders/${id}/certificate`, { method: "PATCH", body: { public_title: title } });
+      paintCert({ ...(cert as Cert), public_title: r.public_title }, true);
+      announce(r.public_title === null ? `Title removed. The certificate now says “${UNTITLED}”.` : `Title saved. Anyone with the certificate number now sees “${r.public_title}”.`);
+      $<HTMLInputElement>("ga-ord-cert-input")!.focus();
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0, code = e instanceof ApiError ? e.code : "error";
+      if (status === 409 && cert) paintCert({ ...cert, status: "revoked" }, false);
+      if (status === 400) { inputErr(titleFailure(400, code)); $<HTMLInputElement>("ga-ord-cert-input")!.focus(); }
+      else certErr(titleFailure(status, code), true);
+    } finally {
+      certBusy = false;
+      save.disabled = remove.disabled = false;
+    }
+  }
+  function buildCert() {
+    certBuilt = true;
+    $("ga-ord-cert-help")!.textContent = TITLE_HELP;
+    $("ga-ord-cert-warn-t")!.textContent = TITLE_WARNING;
+    $<HTMLFormElement>("ga-ord-cert-form")!.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $<HTMLInputElement>("ga-ord-cert-input")!;
+      const msg = titleError(input.value);
+      if (msg) { inputErr(msg); input.focus(); return; }
+      void saveTitle(input.value.trim());
+    });
+    $("ga-ord-cert-remove")!.addEventListener("click", () => void saveTitle(null));
   }
 
   async function loadReceipt() {

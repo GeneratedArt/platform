@@ -55,6 +55,31 @@ scripts: [/assets/js/ga-order-status.js]
       </aside>
     </div>
 
+    <section id="ga-ord-cert" aria-labelledby="ga-ord-cert-h" hidden>
+      <h2 id="ga-ord-cert-h" class="ga-h3" tabindex="-1">Certificate</h2>
+      <dl class="ga-co-dl">
+        <dt>Certificate number</dt><dd id="ga-ord-cert-id"></dd>
+        <dt>Status</dt><dd id="ga-ord-cert-status"></dd>
+        <dt>Title on the certificate</dt><dd id="ga-ord-cert-title"></dd>
+      </dl>
+      <p class="ga-co-help">Anyone with this number can check it at <a href="/verify/">Check a certificate</a>. They see the title, the edition, the print and the order month; never your name, address or the data the piece was made from.</p>
+      <div id="ga-ord-cert-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not saved</span><p id="ga-ord-cert-msg"></p></div>
+      <p id="ga-ord-cert-ro" class="ga-co-help" hidden></p>
+      <form id="ga-ord-cert-form" novalidate hidden>
+        <div class="ga-field">
+          <label class="ga-label" for="ga-ord-cert-input">Title on the certificate</label>
+          <input id="ga-ord-cert-input" class="ga-input" type="text" maxlength="60" autocomplete="off" aria-describedby="ga-ord-cert-warn ga-ord-cert-help">
+          <p id="ga-ord-cert-ierr" class="ga-co-error" hidden></p>
+          <p id="ga-ord-cert-help" class="ga-co-help"></p>
+        </div>
+        <div id="ga-ord-cert-warn" class="ga-notice ga-notice--warn"><span class="ga-label">Public</span><p id="ga-ord-cert-warn-t"></p></div>
+        <p class="ga-co-actions">
+          <button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-cert-save">Save title</button>
+          <button type="button" class="ga-btn" id="ga-ord-cert-remove" hidden>Remove title</button>
+        </p>
+      </form>
+    </section>
+
     <section id="ga-ord-fix" aria-labelledby="ga-ord-fix-h" hidden>
       <h2 id="ga-ord-fix-h" class="ga-h3" tabindex="-1">Correct the delivery address</h2>
       <p class="ga-co-help">The country stays the same. We send the order to our print partner again once it is saved.</p>
