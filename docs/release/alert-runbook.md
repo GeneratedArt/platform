@@ -33,12 +33,12 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **First action:** `npx wrangler tail --env <env>` and filter on the webhook route; read the `error_code` in the access lines. The provider retries, so fix forward or roll back (runbook: Roll back).
 
 <a id="sweeper_repaired_paid_claim"></a>
-### W3 `sweeper_repaired_paid_claim` (critical) · source pending #60
-**Fires when** the sweeper found a paid session with no claim. Webhook delivery is failing.
+### W3 `sweeper_repaired_paid_claim` (critical) · source `sweeper_runs`
+**Fires when** a sweeper run in the last 30 minutes repaired a paid session with no claim (`unclaimed_repaired`). Webhook delivery is failing.
 **First action:** check the provider's webhook delivery log for this endpoint, then W1 and W2.
 
 <a id="paid_unfulfillable"></a>
-### W4 `paid_unfulfillable` (critical) · source pending #60
+### W4 `paid_unfulfillable` (critical) · source `orders`
 **Fires when** any order is in `paid_unfulfillable`.
 **First action:** open the queue. Each order needs a refund or a manual fulfilment decision.
 
@@ -48,22 +48,22 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **First action:** check the supplier's status page and the callback signing secret.
 
 <a id="paid_without_job"></a>
-### S1 `paid_without_job` (critical) · source pending #62
-**Fires when** an order is paid and no job has started after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes.
+### S1 `paid_without_job` (critical) · source `orders`, `production_jobs`
+**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. A `held` job is S4's.
 **First action:** check the order's workflow instance. If it is blocked, see S5.
 
 <a id="job_stuck_submitting"></a>
-### S2 `job_stuck_submitting` (critical) · source pending #62
+### S2 `job_stuck_submitting` (critical) · source `production_jobs`
 **Fires when** a job has been in `submitting` for longer than 10 minutes.
 **First action:** check that the supplier API is reachable, then retry the submission from the queue.
 
 <a id="production_overdue"></a>
-### S3 `production_overdue` (warn) · source pending #62
-**Fires when** a job has been in production longer than `PRODUCTION_SLA_DAYS` (default 10) with no shipment.
+### S3 `production_overdue` (warn) · source `production_jobs`
+**Fires when** a job has been accepted by the supplier (`submitted`) or in production (`in_production`) longer than `PRODUCTION_SLA_DAYS` (default 10) with no shipment.
 **First action:** ask the supplier for the status. Tell the customer through the order page if the delay is confirmed.
 
 <a id="needs_attention_stale"></a>
-### S4 `needs_attention_stale` (warn) · source pending #76
+### S4 `needs_attention_stale` (warn) · source `order_attention`
 **Fires when** an item has been in the needs-attention queue for more than 24 hours.
 **First action:** assign it in the queue.
 
@@ -78,17 +78,17 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **First action:** look for `cron_task_failed` alerts and the `cron` log lines of that job.
 
 <a id="refund_failed"></a>
-### R1 `refund_failed` (critical) · source pending #63
-**Fires when** any refund row is in the `failed` state. The count equals the refund-failed queue count.
+### R1 `refund_failed` (critical) · source `orders`
+**Fires when** any order is in `refund_failed`. The count is the refund-failed queue count. A failed refund row stays `failed` after the operator retries or records the refund, so the order's status is what clears it.
 **First action:** open the queue and read the provider's failure reason. Retry, or refund by another route.
 
 <a id="refund_pending_long"></a>
-### R2 `refund_pending_long` (warn) · source pending #63
-**Fires when** a refund has been pending longer than `REFUND_PENDING_HOURS` (default 48).
+### R2 `refund_pending_long` (warn) · source `refunds`
+**Fires when** a refund has been `created` (its provider call has not gone out) or `pending` longer than `REFUND_PENDING_HOURS` (default 48).
 **First action:** check the refund at the provider.
 
 <a id="dispute_opened"></a>
-### R3 `dispute_opened` (critical) · source pending #63
+### R3 `dispute_opened` (critical) · source `disputes`
 **Fires when** a dispute is opened. The alert carries `due_in_h`, the hours until the response is due.
 **First action:** gather the order evidence and respond before the due date.
 
