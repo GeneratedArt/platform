@@ -1,5 +1,5 @@
 name = "generatedart-api"
-main = "src/index.ts"
+main = "src/worker.ts"
 compatibility_date = "2026-04-01"
 compatibility_flags = ["nodejs_compat"]
 
@@ -283,6 +283,14 @@ cron = "* * * * *"
 [triggers]
 crons = ["0 4 * * *", "* * * * *"]
 
+# REL-503 (#63): order fulfilment Workflow, one instance per production job.
+# Local and staging only for now; production is added by the owner with the
+# commerce launch (ORDER_WORKFLOW_ENABLED stays the kill switch).
+[[workflows]]
+name       = "order-fulfilment"
+binding    = "ORDER_WORKFLOW"
+class_name = "OrderWorkflow"
+
 # Zone bound at the route level above (zone_name = "generatedart.com").
 # CLOUDFLARE_ZONE_ID = "5f16e1194f7d4b9f508b955e49c7c6ad" lives in the
 # Cloudflare dashboard for this account; not needed in repo config.
@@ -337,6 +345,21 @@ binding      = "CONSUMER_BUCKET"
 bucket_name  = "generatedart-consumer-staging"
 jurisdiction = "eu"
 
+# REL-605 (#80) part 2: nightly consumer D1 export. Private EU bucket, 30-day
+# lifecycle, no lock, no custom domain, no presigned URLs (storage-rules.md).
+# Created by OPS:  npx wrangler r2 bucket create generatedart-consumer-backups-staging --jurisdiction eu
+# Backup stays off until BACKUP_ENABLED = "1" and BACKUP_D1_DATABASE_ID, CF_ACCOUNT_ID
+# (vars) and CF_API_TOKEN_D1_EXPORT (secret) are set. Production follows one green drill.
+[[env.staging.r2_buckets]]
+binding      = "CONSUMER_BACKUPS"
+bucket_name  = "generatedart-consumer-backups-staging"
+jurisdiction = "eu"
+
+[[env.staging.workflows]]
+name       = "generatedart-consumer-backup-staging"
+binding    = "BACKUP_WORKFLOW"
+class_name = "BackupWorkflow"
+
 # REL-604a (#41): product events, Analytics Engine dataset ga_events (no
 # personal data by construction; see src/analytics/events.ts).
 [[env.staging.analytics_engine_datasets]]
@@ -363,6 +386,11 @@ TRAINING_MOCK        = "1"
 AI_MOCK              = "1"
 GITHUB_MOCK          = "1"
 PINNING_MOCK         = "1"
+
+[[env.staging.workflows]]
+name       = "order-fulfilment-staging"
+binding    = "ORDER_WORKFLOW"
+class_name = "OrderWorkflow"
 
 [[env.staging.triggers.crons]]
 cron = "0 4 * * *"

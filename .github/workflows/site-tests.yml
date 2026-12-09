@@ -1,7 +1,8 @@
 name: Site tests
 
 # Builds the Jekyll site and runs the static and browser checks owned by the
-# site-entry and accessibility work (REL-001 #21, REL-602 #38, REL-607a #39).
+# site-entry and accessibility work (REL-001 #21, REL-602 #38, REL-607a #39,
+# REL-202 #37).
 # Self-contained so it can be folded into the REL-003 (#24) site job later.
 # Synthetic data and a mocked API only: no network beyond package installs.
 
@@ -11,9 +12,19 @@ on:
       - "_layouts/**"
       - "_includes/**"
       - "_config.yml"
+      - "_data/**"
+      - "perf-budget.json"
+      - "workers/api/scripts/perf_budget.mjs"
+      - "docs/release/retired-phrases.txt"
+      - "workers/api/test/copy.retired.test.mjs"
       - "assets/**"
       - "**/*.html"
       - "scripts/check-*.mjs"
+      - "scripts/inline-scripts.allow.txt"
+      - "workers/api/test/csp.report.test.mjs"
+      - "scripts/render-headers.mjs"
+      - "scripts/cf-build.sh"
+      - "_headers.tmpl"
       - "tests/**"
       - "workers/api/client/**"
       - ".github/workflows/site-tests.yml"
@@ -62,8 +73,25 @@ jobs:
           JEKYLL_ENV: production
         run: bundle exec jekyll build
 
+      - name: Render consumer security headers (as scripts/cf-build.sh does)
+        run: node scripts/render-headers.mjs _site
+
       - name: Static check — one API-base resolver
         run: node scripts/check-api-base.mjs _site
+
+      - name: Static check — retired phrases, stage statements, policy page (REL-202)
+        env:
+          SITE_DIR: _site
+        run: node --test workers/api/test/copy.retired.test.mjs
+
+      - name: perf-budget — consumer page weight, no wallet bundle, no third party (REL-603)
+        run: node workers/api/scripts/perf_budget.mjs _site
+
+      - name: Inline-script ratchet — no new inline scripts or on* handlers (REL-607b, #98)
+        run: node scripts/check-inline.mjs _site
+
+      - name: CSP report endpoint — size and rate limits, scrubbed log (REL-607b, #98)
+        run: cd workers/api && node --test test/csp.report.test.mjs
 
       - name: Browser tests
         working-directory: tests

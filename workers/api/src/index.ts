@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -102,7 +103,9 @@ import {
   statsHandler,
   throwHandler,
   clientErrorHandler,
+  cspReportHandler,
 } from "./internal/stats";
+import { consumerHeaders } from "./lib/surface";
 import {
   createDatasetHandler,
   myDatasetsHandler,
@@ -135,6 +138,9 @@ import { exportGate, requestExportHandler, listExportsHandler, exportManifestHan
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
 import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
+import { registerDeletionParticipant } from "./account/deletion";
+import { registerExportSection } from "./account/export";
+import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
 import { registerOrderMailer } from "./orders/mailer";
 import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
@@ -146,6 +152,7 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
@@ -160,6 +167,9 @@ import { catalogHandler } from "./catalog/handlers";
 // REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
 registerOrderDirectory(orderDirectory);
 registerOrderGrantIssuer(orderGrantIssuer);
+// REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
+registerDeletionParticipant(ordersDeletionParticipant);
+registerExportSection(ordersExportSection);
 // S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
 registerOrderMailer(orderMailAdapter);
 
@@ -168,13 +178,16 @@ const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // access log + request_id must run first so even preflight / 4xx
 // carry x-request-id and a single access log line per request.
 app.use("*", accessMiddleware);
+// REL-607a: no-referrer / nosniff / no-store on consumer API responses.
+app.use("*", consumerHeaders);
 
 app.use("*", async (c, next) => {
   const allowed = c.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ["Content-Type"],
+    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -182,6 +195,8 @@ app.use("*", async (c, next) => {
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // REL-606 (#97): body cap before any handler, then the maker Origin check.
@@ -242,12 +257,14 @@ v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
 
+// Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
+v1.route("/connect", connectRoutes());
+
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
 // reader answers 404 unless MAIL_TRANSPORT=mock outside production.
 v1.post("/webhooks/mail/:transport", mailWebhookHandler);
 v1.get("/internal/mail-mock", mailMockReadHandler);
-
 // REL-402 (#57): single-use quotes over an approved proof.
 v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
@@ -433,6 +450,7 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
 // REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.

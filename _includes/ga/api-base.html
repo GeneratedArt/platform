@@ -1,19 +1,11 @@
 {%- comment -%}
-  The one API-base resolver (REL-001, #21). Included first in <head> by every
-  layout so it runs before any page script.
+  The one API-base resolver (REL-001, #21), included first in <head> by every
+  layout so it runs before any page script. The rule lives in
+  workers/api/client/boot.ts (built to /assets/js/ga-boot.js, a classic
+  script so it blocks parsing and needs no inline code, REL-607a #39):
     - localhost / 127.0.0.1: `?api=` when present, else http://<host>:8787
-    - any other host: the build-time `site.api_base`; the query string is
-      never read
-  Pages and bundles read window.GA_API_BASE (or body[data-ga-api-base]);
-  none of them may carry their own copy of this rule.
+    - any other host: this build-time `site.api_base`; `?api=` is never read
+  Pages and bundles read window.GA_API_BASE (or body[data-ga-api-base]).
 {%- endcomment -%}
-<script>
-  (function () {
-    var h = location.hostname;
-    var base = {{ site.api_base | jsonify }};
-    if (h === "localhost" || h === "127.0.0.1") {
-      base = new URLSearchParams(location.search).get("api") || ("http://" + h + ":8787");
-    }
-    window.GA_API_BASE = base.replace(/\/+$/, "");
-  })();
-</script>
+<meta name="ga-api-base" content="{{ site.api_base | escape }}" />
+<script src="{{ '/assets/js/ga-boot.js' | relative_url }}"></script>

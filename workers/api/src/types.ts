@@ -18,6 +18,19 @@ export interface Env {
   ANALYTICS_MOCK?: string;
   ALERT_MOCK?: string;
   ALERT_WEBHOOK_URL?: string;
+  // REL-604b (#81): ops alert rules. Defaults in src/jobs/alertRules.ts; OPS confirms.
+  ALERT_EMAIL_TO?: string;
+  ALERT_RULES_DISABLED?: string;
+  PAYMENT_HOLD_MINUTES?: string;
+  PRODUCTION_SLA_DAYS?: string;
+  REFUND_PENDING_HOURS?: string;
+  // REL-605 (#80) part 2: nightly consumer D1 export. All unset = backup off.
+  BACKUP_ENABLED?: string;
+  BACKUP_D1_DATABASE_ID?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN_D1_EXPORT?: string; // secret: a token limited to D1 export on the consumer database
+  CONSUMER_BACKUPS?: R2Bucket; // EU, private, 30-day lifecycle, no lock
+  BACKUP_WORKFLOW?: Workflow;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
@@ -197,6 +210,22 @@ export interface Env {
   // ledger copy goes there.
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
+  // --- Wearable connection, one-shot (REL-203 #70) ---------------------------
+  // Secret: 32 random bytes, one per environment. Seals __Host-ga_cx and keys the
+  // invite-code HMAC and the mock signatures. Missing or short: 503 connect_unconfigured.
+  CONNECT_STATE_KEY?: string;
+  // OPT-IN ONLY, local and CI: exactly "1" lists the built-in mock provider. Refused in
+  // production by check_prod_config and by a 503 connect_misconfigured on every route.
+  CONNECT_MOCK?: string;
+  // Site origin the callback returns to (/make/ or /account/connections/); also in ALLOWED_ORIGINS.
+  CONNECT_RETURN_ORIGIN?: string;
+  // API origin used to build the exact redirect_uri: {base}/v1/connect/{provider}/callback.
+  CONNECT_CALLBACK_BASE?: string;
+  // Google Health OAuth client (REL-204 #71 / REL-212 #31). Unset: google answers 503 connect_unconfigured.
+  GOOGLE_HEALTH_CLIENT_ID?: string;
+  GOOGLE_HEALTH_CLIENT_SECRET?: string;
+  // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
+  CONNECT_GOOGLE_HEALTH_MODE?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------

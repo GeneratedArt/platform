@@ -35,6 +35,11 @@
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
     "client/consumer/make-draft.ts",
+    "client/notfound.ts",
+    "client/mount.ts",
+    "client/connect.ts",
+    "client/boot.ts",
+    "client/consumer-chrome.ts",
     "client/engine/v1/prng.ts",
     "client/engine/v1/recipe.ts",
     "client/engine/v1/painters.ts",
@@ -56,6 +61,9 @@
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
     "client/order-lookup.ts",
-    "client/consumer/passkeys.ts"
+    "client/consumer/passkeys.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts"
   ]
 }
