@@ -1,0 +1,111 @@
+# Ops alert runbook (REL-604b, #81)
+
+Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the rules below from the consumer database (`src/jobs/alertRules.ts`). A rule that starts firing sends **one** alert. While it keeps firing, it sends one reminder every 15 minutes (critical rules) or every 60 minutes (warn rules). When it clears, it sends **one** `resolved` message. Each alert carries the environment, rule, code, severity, count, the age of the oldest item and a link to the queue. It never carries an email, name, address, order number, piece id, free text or amount.
+
+**Status of this document:** the thresholds are the defaults proposed in #81, and OPS confirms them. The production channel, the on-call rota and the response times are OPS decisions that are not yet made. The staging drill (gate G7) has not run. Rules whose source is marked *pending* report `unavailable` until the named issue adds their table; they cannot fire yet.
+
+## Silencing and rollback
+
+| What | How | Effect |
+|---|---|---|
+| Mute one rule for a while | `npx wrangler kv key put --env <env> --binding RATE_LIMIT "alert:mute:<rule>" 1 --ttl <seconds> --remote` | Still evaluated and recorded in `alert_state`; nothing is sent until the key expires. |
+| Disable a rule | Add it to `ALERT_RULES_DISABLED` (comma-separated) in the environment's vars and deploy the config | Not evaluated; its state is left as it was. |
+| Stop rule alerting | Remove `alert_eval` from `JOBS["* * * * *"]` in `src/cron.ts` | Back to uptime and cron-failure alerts only. The down migration drops the three tables. |
+
+## Outside prober
+
+`GET /health/ops` returns `200 {"ok":true}` when the `sweeper` and `alert_eval` heartbeats are both newer than 15 minutes, otherwise `503 {"ok":false}`. It is rate limited to 30 requests a minute per IP and never cached. The uptime probe inside the Worker cannot see its own Worker stop, so OPS points an **outside** prober at this endpoint. Which prober is an OPS decision. The endpoint returns 503 until the sweeper from #60 reports.
+
+## Rules
+
+<a id="webhook_signature_failures"></a>
+### W1 `webhook_signature_failures` (warn)
+**Fires when** there are 3 or more payment webhook signature failures in 10 minutes (counter `webhook_sig_fail`).
+**First action:** check that the webhook signing secret in this environment matches the provider dashboard and has not been rotated. A burst from a single source may be probing: confirm that the route still rejects it.
+
+<a id="webhook_handler_errors"></a>
+### W2 `webhook_handler_errors` (critical)
+**Fires when** the payment webhook route returns any 5xx in 10 minutes (counter `webhook_handler_error`).
+**First action:** `npx wrangler tail --env <env>` and filter on the webhook route; read the `error_code` in the access lines. The provider retries, so fix forward or roll back (runbook: Roll back).
+
+<a id="sweeper_repaired_paid_claim"></a>
+### W3 `sweeper_repaired_paid_claim` (critical) · source pending #60
+**Fires when** the sweeper found a paid session with no claim. Webhook delivery is failing.
+**First action:** check the provider's webhook delivery log for this endpoint, then W1 and W2.
+
+<a id="paid_unfulfillable"></a>
+### W4 `paid_unfulfillable` (critical) · source pending #60
+**Fires when** any order is in `paid_unfulfillable`.
+**First action:** open the queue. Each order needs a refund or a manual fulfilment decision.
+
+<a id="supplier_callback_errors"></a>
+### W5 `supplier_callback_errors` (warn)
+**Fires when** there are 3 or more supplier callback errors in 30 minutes (counter `supplier_callback_error`).
+**First action:** check the supplier's status page and the callback signing secret.
+
+<a id="paid_without_job"></a>
+### S1 `paid_without_job` (critical) · source pending #62
+**Fires when** an order is paid and no job has started after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes.
+**First action:** check the order's workflow instance. If it is blocked, see S5.
+
+<a id="job_stuck_submitting"></a>
+### S2 `job_stuck_submitting` (critical) · source pending #62
+**Fires when** a job has been in `submitting` for longer than 10 minutes.
+**First action:** check that the supplier API is reachable, then retry the submission from the queue.
+
+<a id="production_overdue"></a>
+### S3 `production_overdue` (warn) · source pending #62
+**Fires when** a job has been in production longer than `PRODUCTION_SLA_DAYS` (default 10) with no shipment.
+**First action:** ask the supplier for the status. Tell the customer through the order page if the delay is confirmed.
+
+<a id="needs_attention_stale"></a>
+### S4 `needs_attention_stale` (warn) · source pending #76
+**Fires when** an item has been in the needs-attention queue for more than 24 hours.
+**First action:** assign it in the queue.
+
+<a id="workflow_errored"></a>
+### S5 `workflow_errored` (critical) · source pending #62
+**Fires when** there is an errored workflow instance for an order that is not in a terminal state.
+**First action:** read the instance's error code and decide between a retry and a manual decision.
+
+<a id="heartbeat_stale"></a>
+### S6 `heartbeat_stale` (critical)
+**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The same heartbeats drive `/health/ops`.
+**First action:** look for `cron_task_failed` alerts and the `cron` log lines of that job.
+
+<a id="refund_failed"></a>
+### R1 `refund_failed` (critical) · source pending #63
+**Fires when** any refund row is in the `failed` state. The count equals the refund-failed queue count.
+**First action:** open the queue and read the provider's failure reason. Retry, or refund by another route.
+
+<a id="refund_pending_long"></a>
+### R2 `refund_pending_long` (warn) · source pending #63
+**Fires when** a refund has been pending longer than `REFUND_PENDING_HOURS` (default 48).
+**First action:** check the refund at the provider.
+
+<a id="dispute_opened"></a>
+### R3 `dispute_opened` (critical) · source pending #63
+**Fires when** a dispute is opened. The alert carries `due_in_h`, the hours until the response is due.
+**First action:** gather the order evidence and respond before the due date.
+
+<a id="backup_missing"></a>
+### B1 `backup_missing` (critical) · registered by #80
+**Fires when** `BACKUP_ENABLED=1` and the `backup` heartbeat is missing or older than 26 hours, meaning no nightly export was stored.
+**First action:** look up today's `backup-YYYY-MM-DD` Workflow instance (`npx wrangler workflows instances describe generatedart-consumer-backup-<env> backup-YYYY-MM-DD`) and read the failing step. A `backup_unconfigured:<names>` error lists the vars or secrets that are missing. Time Travel still covers the last 30 days. See `docs/release/restore-runbook.md`.
+
+## Other alerts
+
+- `cron_task_failed:<job>`: a scheduled job threw. The other jobs of the same tick still ran. Read the job's `cron` log line (`error_code`).
+- `uptime_failed`: the in-Worker uptime probe (`src/lib/uptime.ts`).
+- Rules registered later by other issues: `ledger_mismatch_critical` and `ledger_match_stale` (#79), `retention_unconfigured` (#77), `notification_failed` (#84).
+
+## Deploy guard
+
+Run this before a production deploy:
+
+```bash
+npx wrangler secret list --env production --format json > /tmp/secrets.json
+node scripts/check_alert_config.mjs --env production --secrets-json /tmp/secrets.json
+```
+
+The guard fails when `ALERT_MOCK` (or `ANALYTICS_MOCK`) is set, or when neither `ALERT_EMAIL_TO` nor a `SLACK_WEBHOOK_URL` / `ALERT_WEBHOOK_URL` secret is configured. The secret list holds names only. Without it, the channel check reports UNVERIFIED.

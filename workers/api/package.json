@@ -46,7 +46,9 @@
     "migrate:consumer:prod": "bash scripts/migrate_with_bookmark.sh CONSUMER_DB production",
     "prod:state": "node scripts/prod_state_check.mjs",
     "ledger:rehearse": "node scripts/reconcile_ledger.mjs rehearse --synthetic --seed-policy skip",
-    "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh"
+    "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh",
+    "backup:rehearse": "bash scripts/backup_rehearsal_local.sh",
+    "storage:check": "node scripts/check_storage_rules.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",

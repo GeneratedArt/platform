@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -93,6 +94,8 @@ import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
 import { runScheduled } from "./cron";
+// REL-605 (#80): the Workflow class must be exported from the entry module.
+export { BackupWorkflow } from "./workflows/backup";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
 import {
@@ -136,6 +139,8 @@ app.use("*", async (c, next) => {
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 v1.post("/auth/siwe/nonce", nonceHandler);
