@@ -55,3 +55,8 @@
 
 .gk-order { position: sticky; top: 132px; }
 .gk-total { font-weight: 700; border-top: 1px solid var(--ga-rule); padding-top: 8px; color: var(--ga-ink) !important; }
+
+/* /make/how/ (moved from an inline <style> so the consumer CSP needs no 'unsafe-inline' for style-src) */
+.gh-row { display: grid; grid-template-columns: 40px minmax(140px, 0.6fr) minmax(0, 1.6fr) auto; gap: 20px; align-items: baseline; padding: 18px 0; }
+.gk-verdict.is-pending { border-color: var(--ga-warn); color: var(--ga-warn); }
+@media (max-width: 720px) { .gh-row { grid-template-columns: 32px 1fr; } .gh-row > :nth-child(3), .gh-row > :nth-child(4) { grid-column: 2; } .gh-row > :nth-child(4) { justify-self: start; } }

@@ -60,14 +60,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-search.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GASearch) return setTimeout(tryMount, 50);
-    window.GASearch.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-search-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GASearch" data-ga-mount-target="ga-search-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

@@ -90,24 +90,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-wallet.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  var root = document.getElementById("ga-wallet-root");
-  var signedOut = document.getElementById("ga-wallet-signed-out");
-
-  function tryMount() {
-    if (!window.GAWallet) { setTimeout(tryMount, 50); return; }
-    window.GAWallet.mount({
-      apiBase: apiBase,
-      rootEl: root,
-      onUnauthenticated: function () {
-        root.classList.add("d-none");
-        signedOut.classList.remove("d-none");
-      },
-    });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAWallet" data-ga-mount-target="ga-wallet-root" data-ga-mount-signed-out="ga-wallet-signed-out"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

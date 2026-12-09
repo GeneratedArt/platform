@@ -6,11 +6,14 @@
  *   02 choose a style     example windows → the six moment styles;
  *                         your own window → six painters driven by your series
  *   03 generate & capture live render in this tab · pause · scrub · capture
- *   04 see it on things   seven forms at true scale, painted from the capture
+ *   04 see it on things   seven forms at their real size, painted from the capture
  *   05 choose & pay       indicative order; checkout and minting are not live
  *
- * Nothing leaves the tab: no file bytes, no audio, no derived values. The
- * only network call is the signed-in viewer's render-token balance.
+ * Before Keep nothing derived from a moment is sent: no file bytes, no audio,
+ * no derived values. The only network call is the signed-in viewer's
+ * render-token balance. User-facing data-handling sentences come from
+ * _data/ga_copy.yml via data-copy-* on <main data-ga-make> (REL-202, #37);
+ * never write a second copy of them here.
  */
 import { fetchCatalog, formatMoney, printVariant, type CatalogResult } from "./lib/catalog";
 import { BioArt } from "./art/bioart";
@@ -197,6 +200,13 @@ async function parseFile(f: File): Promise<Parsed> {
 
 // ── state ─────────────────────────────────────────────────────────────────
 const root = $("[data-ga-make]");
+/** Stage statements rendered from _data/ga_copy.yml (REL-202, #37). */
+const COPY = {
+  beforeKeep: root?.dataset.copyBeforeKeep || "",
+  connect: root?.dataset.copyConnect || "",
+  atKeep: root?.dataset.copyAtKeep || "",
+  atOrder: root?.dataset.copyAtOrder || "",
+};
 const still = prefersStill();
 const params = new URLSearchParams(location.search);
 const startStyle = params.get("style");
@@ -287,9 +297,9 @@ function wireEntries() {
     out.innerHTML = `<p class="ga-meta" style="margin:12px 0 0">Reading ${esc(f.name)} in this tab…</p>`;
     const p = await parseFile(f);
     out.innerHTML = p.ok
-      ? `<div class="ga-notice ga-notice--ok" style="margin-top:16px"><span class="ga-label">Read in this tab · nothing uploaded</span><p>${esc(p.label)} · ${esc(p.signals)}${p.when ? " · " + esc(p.when) : ""}. It is now a window below.</p></div>`
-      : `<div class="ga-notice ga-notice--err" style="margin-top:16px"><span class="ga-label">Cannot read a signal from this file</span><p>${esc(p.reason || "")} Nothing was derived, and nothing left this tab.</p></div>`;
-    if (p.ok) announce(`Read ${p.label} in this tab; nothing uploaded. It is now the chosen window.`);
+      ? `<div class="ga-notice ga-notice--ok" style="margin-top:16px"><span class="ga-label">Read in this browser</span><p>${esc(p.label)} · ${esc(p.signals)}${p.when ? " · " + esc(p.when) : ""}. It is now a window below. ${esc(COPY.beforeKeep)}</p></div>`
+      : `<div class="ga-notice ga-notice--err" style="margin-top:16px"><span class="ga-label">Cannot read a signal from this file</span><p>${esc(p.reason || "")} Nothing was derived from it.</p></div>`;
+    if (p.ok) announce(`Read ${p.label} in this browser. It is now the chosen window. ${COPY.beforeKeep}`);
     else announce(`Cannot read a signal from ${p.label}. ${p.reason || ""} Nothing was derived.`, "alert");
     addOwn({ id: "file", label: p.label, when: p.when || "your file", signals: p.signals, example: false, ok: p.ok, samples: p.samples, reason: p.reason });
   };

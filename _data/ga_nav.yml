@@ -15,7 +15,20 @@ main:
     match: [/galleries/]
   - label: For makers
     url: /models/
+    audience: makers
     match: [/models/, /datasets/, /studio/, /dashboard/, /wallet/, /workspace/, /ai/, /learn/, /sandbox/]
+# Header sections (REL-107, #49). nav.html sets <header data-ga-section> from
+# these: a page is "consumer" if it has `surface: consumer` or its url starts
+# with a consumer path; "maker" if its url starts with a maker path or with a
+# `match` prefix of the item marked `audience: makers`; otherwise "shared".
+consumer_paths: [/make/, /account/, /pieces/, /orders/, /checkout/]
+maker_paths: [/briefs/, /feed/, /mint/, /embed/, /galleries/new/, /galleries/edit/, /connect/, /admin/]
+account:
+  sign_in: { label: Sign in, url: /account/ }
+  maker_sign_in: { label: Maker sign-in, url: /connect/ }
+  pieces: { label: Your pieces, url: /pieces/ }
+  orders: { label: Orders, url: /orders/ }
+  account: { label: Account, url: /account/ }
 footer:
   - title: Bio-AI art
     links:
@@ -25,6 +38,7 @@ footer:
       - { label: Objects, url: /objects/ }
       - { label: Verify a certificate, url: /verify/ }
       - { label: Your data, url: /privacy/ }
+      - { label: Consumer health data, url: /privacy/health-data/ }
       - { label: Terms of sale, url: /terms/ }
       - { label: Returns and damage, url: /returns/ }
       - { label: Shipping and duties, url: /shipping/ }
@@ -39,7 +53,7 @@ footer:
     links:
       - { label: Models, url: /models/ }
       - { label: Datasets, url: /datasets/ }
-      - { label: Studio, url: /dashboard/projects/ }
+      - { label: Projects, url: /dashboard/projects/ }
       - { label: Learn, url: /learn/ }
       - { label: Sandbox, url: /sandbox/ }
       - { label: Briefs, url: /briefs/ }
