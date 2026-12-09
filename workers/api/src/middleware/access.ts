@@ -13,6 +13,8 @@ import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { newRequestId, logAccess } from "../lib/log";
 import { safeBumpRequest } from "../lib/metrics";
+import { ipPrefix } from "../lib/ipPrefix";
+import { isConsumerRoute } from "../consumer/routes";
 
 const REQUEST_ID_HEADER = "x-request-id";
 const INBOUND_RE = /^[A-Za-z0-9._-]{8,64}$/;
@@ -90,7 +92,11 @@ export const accessMiddleware: MiddlewareHandler<{
         status,
         latency_ms,
         user_id: c.get("user")?.uid ?? null,
-        ip: c.req.header("cf-connecting-ip") ?? null,
+        // Consumer routes log only the /24 or /48 (REL-510a #40); maker
+        // routes keep the existing behaviour.
+        ip: isConsumerRoute(c.req.path)
+          ? ipPrefix(c.req.header("cf-connecting-ip"))
+          : (c.req.header("cf-connecting-ip") ?? null),
         error: errorChain,
       });
     } catch {

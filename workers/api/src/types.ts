@@ -122,6 +122,36 @@ export interface Env {
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
+  // --- Transactional mail (REL-110 #33) ------------------------------------
+  // Cloudflare Email Sending binding (beta; shape grade B, see
+  // src/mail/transports/cloudflare.ts).
+  EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
+  // mock | cloudflare | http. `mock` is refused in production by sendMail
+  // and by scripts/check_prod_config.mjs.
+  MAIL_TRANSPORT?: string;
+  // http | none.
+  MAIL_FALLBACK_TRANSPORT?: string;
+  MAIL_FROM?: string;
+  MAIL_REPLY_TO?: string;
+  // Non-production only: comma-separated domains mail may be sent to, so
+  // staging cannot mail a real person. Unset outside production = only
+  // example.com / example.org / example.net.
+  MAIL_ALLOWED_RECIPIENT_DOMAINS?: string;
+  MAIL_HTTP_ENDPOINT?: string;
+  // Secrets.
+  MAIL_HMAC_KEY?: string;
+  MAIL_HTTP_API_KEY?: string;
+  MAIL_WEBHOOK_SECRET?: string;
+  // --- Guest sessions and drafts (REL-102 #42) ------------------------------
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  // OPT-IN ONLY, dev and CI. Refused in production by check_prod_config.
+  TURNSTILE_MOCK?: string;
+  // "0" turns POST /v1/session/guest off (503 guest_unavailable).
+  CONSUMER_GUEST_ENABLED?: string;
+  // dev | staging | production (declared by REL-002 #23). Mail also treats
+  // SENTRY_ENVIRONMENT=production as production.
+  ENVIRONMENT?: string;
 }
 
 export interface ProjectMintState {

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787 --ip 0.0.0.0",
     "deploy": "wrangler deploy",
+    "predeploy:prod": "node scripts/check_prod_config.mjs",
     "deploy:prod": "wrangler deploy --env production",
     "typecheck": "tsc --noEmit",
     "typecheck:client": "tsc -p tsconfig.client.json",
@@ -38,7 +39,8 @@
     "build:all": "npm run build:client && npm run build:dashboard && npm run build:studio && npm run build:profile && npm run build:project-detail && npm run build:profile-editor && npm run build:mint && npm run build:briefs && npm run build:explore && npm run build:search && npm run build:feed && npm run build:token-detail && npm run build:galleries && npm run build:wallet && npm run build:models && npm run build:datasets && npm run build:chrome && npm run build:landing && npm run build:make && npm run build:moments && npm run build:objects && npm run build:site && npm run build:makers",
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "migrate:prod": "wrangler d1 migrations apply DB --env production --remote",
-    "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh"
+    "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh",
+    "check:prod-config": "node scripts/check_prod_config.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
