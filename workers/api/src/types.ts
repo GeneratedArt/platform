@@ -1,4 +1,14 @@
 export interface Env {
+  // REL-508 (#86): issue certificates at first shipment; lookup is 404 when off.
+  CERTIFICATES_ENABLED?: string;
+  // REL-507 (#85) support intake. Owner values from the #56 policy; unset
+  // means "not applicable" on the confirmation.
+  SUPPORT_INTAKE_ENABLED?: string;
+  SUPPORT_CLAIM_WINDOW_DAYS?: string;
+  SUPPORT_RETURNS_ACCEPTED?: string;
+  SUPPORT_REPLY_DAYS?: string;
+  SUPPORT_PHOTO_RETENTION_DAYS?: string;
+  // Turnstile vars are declared below with REL-102 (#42); support shares them.
   DB: D1Database;
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
@@ -47,6 +57,11 @@ export interface Env {
   // Defaults to w3s.link when unset.
   IPFS_GATEWAY?: string;
   JWT_SECRET: string;
+  // REL-303 (#45): HMAC key for the kept number, ≥ 32 random characters,
+  // per environment (wrangler secret put SIGNAL_SALT). Keep reads 503
+  // derivation_unconfigured without it. OPS backs it up; losing it loses
+  // the numbers, not the pictures.
+  SIGNAL_SALT?: string;
   /** Previous signing secret, accepted for verification only during a
    *  rotation window (REL-606 #97). Unset outside a rotation. */
   JWT_SECRET_PREVIOUS?: string;
@@ -152,6 +167,20 @@ export interface Env {
   // the binding is absent instead of throwing. Nothing in this database is
   // joined with `DB`.
   CONSUMER_DB?: D1Database;
+  // REL-305 (#46): 32 random bytes, base64. A rotation adds PIECE_KEY_V2
+  // and keeps V1 for reads. Keep is 503 storage_unconfigured without it.
+  PIECE_KEY_V1?: string;
+  PIECE_KEY_V2?: string;
+  // REL-305 (#46): "1" enables POST /v1/pieces; anything else gives 503
+  // keep_unavailable while list, read and delete keep working (rollback).
+  CONSUMER_KEEP_ENABLED?: string;
+  // REL-307 (#53): "1" selects the deterministic mock master renderer.
+  // Ignored when ENVIRONMENT is "production"; without a renderer, master
+  // requests get 503 renderer_unconfigured.
+  MASTER_RENDER_MOCK?: string;
+  // REL-308 (#54): "1" opens proof creation and approval; anything else is
+  // 503 proofs_closed (rollback switch). Reads keep working.
+  PROOFS_ENABLED?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
@@ -193,6 +222,10 @@ export interface Env {
   ACCOUNT_DELETE_ENABLED?: string;
   /** REL-104 (#88): "1" opens the passkey routes; unset → 404. */
   PASSKEYS_ENABLED?: string;
+  /** REL-108 (#91): "1" opens the wallet link routes; unset → 404 (owner decides the purpose first). */
+  WALLET_LINK_ENABLED?: string;
+  /** REL-108: chain id the link message must name; default 1. */
+  WALLET_LINK_CHAIN_ID?: string;
   /** Relying-party id, e.g. "generatedart.com" (owner decision; changing it invalidates every passkey). */
   WEBAUTHN_RP_ID?: string;
   /** Comma-separated site origins allowed in clientDataJSON. */
@@ -288,6 +321,38 @@ export interface Env {
   SUPPLIER_POLL_HOURS?: string;
   DELIVERY_GRACE_DAYS?: string;
   SUPPLIER_COST_ALERT_BP?: string;
+  // --- Sweeper (REL-407a #64), every 5 minutes; defaults in sweeper.ts ------
+  // SWEEP_BATCH rows per check (20); thresholds in seconds: UNCLAIMED 180,
+  // UNSTARTED 600, SUBMITTING 600, REFUND_PENDING 3600; REFUND_STUCK_ALERT_H
+  // 240 (owner decision, #26). SWEEP_ENABLED "0" stops the run.
+  SWEEP_ENABLED?: string;
+  SWEEP_BATCH?: string;
+  SWEEP_UNCLAIMED_AFTER_S?: string;
+  SWEEP_UNSTARTED_AFTER_S?: string;
+  SWEEP_SUBMITTING_AFTER_S?: string;
+  SWEEP_REFUND_PENDING_AFTER_S?: string;
+  REFUND_STUCK_ALERT_H?: string;
+  // --- Exceptions (REL-506a #67) --------------------------------------------
+  // ATTENTION_AUTO_REFUND_HOURS: deadline before the automatic refund, default
+  // 120 (owner decision, #26). OPS_ACTION_TOKEN (secret, >= 32 bytes) opens
+  // /v1/internal/orders/*; unset, those routes answer 503.
+  ATTENTION_AUTO_REFUND_HOURS?: string;
+  OPS_ACTION_TOKEN?: string;
+  // REL-509 (#76) operations workbench. ADMIN_WORKBENCH_ENABLED="1" opens
+  // /v1/admin/*; unset, every admin route answers 404. Operators sign in
+  // through Cloudflare Access: CF_ACCESS_TEAM_DOMAIN (e.g.
+  // "team.cloudflareaccess.com") and CF_ACCESS_AUD (the application's
+  // audience tag). No secret.
+  ADMIN_WORKBENCH_ENABLED?: string;
+  // REL-407b (#79): "1" runs the daily ledger match (read-only).
+  LEDGER_MATCH_ENABLED?: string;
+  // REL-505 (#84): order notices. NOTIFY_KINDS_DISABLED is a comma list of
+  // notice kinds the drain marks suppressed; DELIVERY_CHECK_DELAY_DAYS
+  // (default 3) is added to the latest delivery estimate.
+  NOTIFY_KINDS_DISABLED?: string;
+  DELIVERY_CHECK_DELAY_DAYS?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------
   // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
   // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset

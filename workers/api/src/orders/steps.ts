@@ -4,6 +4,8 @@
 // toolchain bump in REL-002 #23) and the inline driver call the same steps.
 // Params and results hold ids, keys, state names and timestamps only.
 
+import { notificationStatement } from "../notify/outbox";
+import { dedupeKey, deliveryCheckDelayS } from "../notify/kinds";
 import type { Env } from "../types";
 import { findOrder, findSnapshot, type ProductionJobRow } from "../db/orders";
 import { advanceOrderStatus } from "./status";
@@ -11,6 +13,15 @@ import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { settleCancellation } from "./cancel";
+import { onJobFailed } from "./failsafe";
+import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
+
+// An open cancellation (#66) for this order, if any.
+async function openCancellationId(env: Env, orderId: string): Promise<string | null> {
+  const r = await env.CONSUMER_DB!.prepare(`SELECT id FROM order_cancellations WHERE order_id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(orderId).first<{ id: string }>();
+  return r?.id ?? null;
+}
 
 export interface WorkflowParams {
   order_id: string;
@@ -89,6 +100,7 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
     if (o.status === "in_hold") stmts.push(...transitionStatements(db, { orderId: o.id, from: "in_hold", to: "needs_attention", version: o.version, actor: { kind: "workflow", ref: p.job_id }, detail: { code, failure_class: "asset" }, now }));
     await db.batch(stmts);
     alert("master_unavailable", { order_id: p.order_id, job_id: p.job_id, code });
+    await openAttention(env, p.order_id, p.job_id, "master_unavailable", code); // #67: deadline, then refund
     return end("master_unavailable");
   };
   if (!bucket || !dest.startsWith(`masters/ordered/${p.order_id}/`) || !snap.master_key) return fail("master_unavailable");
@@ -130,10 +142,17 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
   }
   if (r.state === "submitted") {
     await advanceOrderStatus(env, p.order_id, "in_production", { kind: "workflow", ref: p.job_id }, { job_id: p.job_id });
+    // A cancel that arrived while the create was in flight (#66): now that
+    // the supplier order is known, ask the supplier to cancel it.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
   if (r.state === "cancelled") return end("job_cancelled");
   await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "supplier", ref: p.job_id }, { failure_class: r.failure_class ?? "other" });
+  const cls = r.failure_class ?? "other";
+  const reason: AttentionReason = cls === "address" || cls === "asset" ? cls : "other";
+  await openAttention(env, p.order_id, p.job_id, reason, `rejected_${cls}`); // #67
   return end(`job_${r.state}`);
 }
 
@@ -143,10 +162,17 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
   const r = await refreshJob(env, p.job_id, source);
   const actor = { kind: "supplier" as const, ref: p.job_id };
   if (r.supplier_cancelled) {
-    await advanceOrderStatus(env, p.order_id, "cancelled", actor, { code: "supplier_cancelled" });
+    // Our cancellation confirmed (refund after the observed cancel), or a
+    // supplier-side cancel we did not ask for: job failed, fail-safe refund.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
+    else await onJobFailed(env, p.job_id, "supplier_cancelled");
     return end("supplier_cancelled");
   }
-  if (r.has_issue) await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+  if (r.has_issue) {
+    await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+    await openAttention(env, p.order_id, p.job_id, "supplier_hold", "supplier_issue"); // #67; a second call changes nothing
+  } else await clearSupplierHold(env, p.order_id);
   if (r.stage === "in_production") await advanceOrderStatus(env, p.order_id, "in_production", actor);
   if (r.stage === "shipped" || r.stage === "delivered") {
     await advanceOrderStatus(env, p.order_id, "in_production", actor);
@@ -154,7 +180,12 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
     const snap = (await findSnapshot(db, p.order_id))!;
     const shipped = await db.prepare(`SELECT MIN(shipped_at) s FROM shipments WHERE job_id = ?`).bind(p.job_id).first<{ s: number | null }>();
     const est = (shipped?.s ?? now) + (snap.delivery_days_max ?? 10) * 86400;
-    await db.prepare(`UPDATE job_fulfilment SET estimated_delivery_at = COALESCE(estimated_delivery_at, ?), updated_at = ? WHERE job_id = ?`).bind(est, now, p.job_id).run();
+    // #84: one delivery check after the latest estimate plus the delay; the
+    // drain drops it if a delivered status arrives first.
+    await db.batch([
+      db.prepare(`UPDATE job_fulfilment SET estimated_delivery_at = COALESCE(estimated_delivery_at, ?), updated_at = ? WHERE job_id = ?`).bind(est, now, p.job_id),
+      notificationStatement(db, { orderId: p.order_id, kind: "order_delivery_check", dedupeKey: dedupeKey.delivery_check(p.order_id), now, sendAfter: est + deliveryCheckDelayS(env.DELIVERY_CHECK_DELAY_DAYS) }),
+    ]);
   }
   if (r.stage === "delivered") {
     await markDelivered(env, p, "supplier", now);
@@ -197,7 +228,7 @@ export async function stepNotifyShipped(env: Env, p: WorkflowParams, sendMail: S
     idempotencyKey: `shipped:${p.order_id}:${sh.supplier_shipment_id}`,
     to: snap.contact_email ?? "",
     params: { order_number: o.public_number, carrier: sh.carrier, tracking_url: sh.tracking_url, status_url: statusUrl(p.order_id) },
-  });
+  }, env);
   if (!r.ok) return "deferred";
   await db.prepare(`UPDATE job_fulfilment SET shipped_notified_at = COALESCE(shipped_notified_at, ?), updated_at = ? WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), p.job_id).run();
   return "sent";

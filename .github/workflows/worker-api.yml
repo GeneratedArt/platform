@@ -248,3 +248,59 @@ jobs:
           set -o pipefail
           npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/e2e.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/e2e.tap" || { echo "::error::a consumer e2e suite was skipped"; grep '# SKIP' "$RUNNER_TEMP/e2e.tap"; exit 1; }
+
+  slice-a-commerce:
+    name: slice A commerce + buyer UI (local Worker, fakes) · chromium + webkit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build site (the #197 checkout pages)
+        run: bundle exec jekyll build
+
+      - name: Install
+        run: |
+          (cd workers/api && npm ci)
+          (cd tests && npm ci && npx playwright install --with-deps chromium webkit)
+
+      # 7 accounts for the API journey, 6 for the browser projects.
+      - name: Boot local stack (synthetic seed)
+        working-directory: workers/api
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 13
+
+      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
+        working-directory: tests
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a
+        run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs
+
+      - name: Evidence summary
+        if: always()
+        run: |
+          f=tests/e2e/artifacts/slice-a/evidence.jsonl
+          {
+            echo "### Slice A commerce evidence (mode: mock)"
+            echo "| Project | Spec | Status | ms |"
+            echo "|---|---|---|---|"
+            if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`| ${e.project} | ${e.spec} | ${e.status} | ${e.ms} |`) }' "$f"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Worker log tail on failure
+        if: failure()
+        run: tail -80 "$RUNNER_TEMP/slice-a/wrangler-dev.log" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slice-a-commerce-evidence
+          path: tests/e2e/artifacts/slice-a/
+          if-no-files-found: warn

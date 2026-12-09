@@ -11,7 +11,8 @@ export type SupplierErrorCode =
   | "bad_response"
   | "timeout"
   | "already_exists"
-  | "rejected";
+  | "rejected"
+  | "unsupported"; // #79: the supplier has no such call (D7)
 
 export class SupplierError extends Error {
   readonly code: SupplierErrorCode;
@@ -112,4 +113,16 @@ export interface SupplierClient {
   // in the message (address | asset | sku | other).
   createOrder(payload: SupplierOrderPayload, opts: { idempotencyKey: string }): Promise<SupplierOrder>;
   getOrder(supplierOrderId: string): Promise<SupplierOrder>;
+  // REL-406 (#66). `accepted` means the supplier took the request; only a
+  // later getOrder showing `cancelled` confirms it. `accepted: false` is a
+  // refusal (production started); a timeout or 5xx throws SupplierError.
+  cancelOrder(supplierOrderId: string): Promise<SupplierCancelResult>;
+  // REL-407b (#79): orders created in [gte, lt). Optional: a supplier with
+  // no list-by-date call leaves the reverse check `not_supported` (D7).
+  listOrders?(w: { gte: number; lt: number; cursor?: string | null }): Promise<{ items: (SupplierOrder & { created: number })[]; next: string | null }>;
+}
+
+export interface SupplierCancelResult {
+  accepted: boolean;
+  reason?: "in_production" | "shipped" | "not_cancellable";
 }

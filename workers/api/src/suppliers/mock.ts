@@ -13,6 +13,7 @@ import {
   type SupplierClient,
   type SupplierProduct,
   type SupplierQuote,
+  type SupplierCancelResult,
 } from "./types";
 
 export interface MockSku {
@@ -23,7 +24,7 @@ export interface MockSku {
   quotes?: { method: string; tracked: boolean; items_minor: number; shipping_minor: number; days: [number, number] }[];
 }
 
-export type MockOp = "getProduct" | "checkAvailability" | "quote" | "findOrdersByReference" | "createOrder" | "getOrder";
+export type MockOp = "getProduct" | "checkAvailability" | "quote" | "findOrdersByReference" | "createOrder" | "getOrder" | "cancelOrder" | "listOrders";
 export type MockScript = Partial<Record<MockOp, (input: any) => unknown | Promise<unknown>>>;
 
 export interface MockCall {
@@ -57,11 +58,32 @@ export class MockSupplier implements SupplierClient {
   readonly orders = new Map<string, SupplierOrder & { payload: SupplierOrderPayload }>();
   dedupe: boolean;
   private orderN = 0;
+  // #79: creation times; `listing: false` models a supplier without a
+  // list-by-date call (the reverse check is then not_supported).
+  readonly created = new Map<string, number>();
+  listing = true;
 
   constructor(opts: { skus?: Record<string, MockSku>; script?: MockScript; dedupe?: boolean } = {}) {
     this.skus = structuredClone(opts.skus ?? DEFAULT_MOCK_SKUS);
     this.script = opts.script ?? {};
     this.dedupe = opts.dedupe ?? false;
+  }
+
+  listOrders(w: { gte: number; lt: number; cursor?: string | null }): Promise<{ items: (SupplierOrder & { created: number })[]; next: string | null }> {
+    return this.run("listOrders", w, () => {
+      if (!this.listing) throw new SupplierError("unsupported", "listOrders not supported");
+      const items = [...this.orders.values()]
+        .map(({ payload: _p, ...o }) => ({ ...structuredClone(o), created: this.created.get(o.id) ?? 0 }))
+        .filter((o) => o.created >= w.gte && o.created < w.lt);
+      return { items, next: null };
+    });
+  }
+  // An order placed at the supplier outside our flow (manual dashboard order).
+  injectOrder(reference: string, stage: SupplierOrder["stage"] = "accepted"): string {
+    const id = `mock_ext_${++this.orderN}`;
+    this.orders.set(id, { id, reference, stage, cancelled: false, has_issue: false, failure: null, shipments: [], payload: {} as SupplierOrderPayload });
+    this.created.set(id, Math.floor(Date.now() / 1000));
+    return id;
   }
 
   count(op?: MockOp): number {
@@ -137,6 +159,7 @@ export class MockSupplier implements SupplierClient {
         payload: structuredClone(payload),
       };
       this.orders.set(o.id, o);
+      this.created.set(o.id, Math.floor(Date.now() / 1000));
       return this.view(o);
     });
   }
@@ -155,6 +178,19 @@ export class MockSupplier implements SupplierClient {
   }
 
   // ── test controls ──
+  // Accepts while the order is only `accepted` (and marks it cancelled, as a
+  // later getOrder would show); refuses once production started. Script
+  // `cancelOrder` to refuse, time out or accept without cancelling.
+  cancelOrder(id: string): Promise<SupplierCancelResult> {
+    return this.run("cancelOrder", { id }, () => {
+      const o = this.orders.get(id);
+      if (!o) throw new SupplierError("not_found", "no such order", 404);
+      if (o.cancelled) return { accepted: true };
+      if (o.stage !== "accepted") return { accepted: false, reason: o.stage === "in_production" ? "in_production" : "shipped" };
+      o.cancelled = true;
+      return { accepted: true };
+    });
+  }
   advance(id: string, stage: SupplierStage, shipment?: Partial<SupplierOrder["shipments"][number]>): void {
     const o = this.orders.get(id)!;
     o.stage = stage;
