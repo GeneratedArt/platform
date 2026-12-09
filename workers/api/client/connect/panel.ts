@@ -36,11 +36,13 @@ import { createGoogleHealthAdapter } from "./googleHealth";
 import { createMockAdapter } from "./mockAdapter";
 
 /**
- * The connect stage statement (REL-202 #37) comes from the page: /make/ renders it from
- * _data/ga_copy.yml as data-copy-connect on <main data-ga-make>. It is not copied here.
+ * The connect stage statement (REL-202). It lives once in _data/ga_copy.yml and reaches the
+ * page as the shell's data-copy-connect attribute; client code never repeats it.
  */
-export function leavingSentence(doc: Pick<Document, "querySelector"> = document): string {
-  return doc.querySelector("[data-ga-make]")?.getAttribute("data-copy-connect") ?? "";
+export function connectStatement(doc: Pick<ParentNode, "querySelector"> | null, override?: string): string {
+  if (override) return override;
+  const host = doc?.querySelector<HTMLElement>("[data-copy-connect]");
+  return host?.dataset.copyConnect ?? "";
 }
 
 export const PROVIDER_NAMES: Record<string, string> = {
@@ -75,6 +77,8 @@ export interface ConnectPanelOptions {
   deviceZone?: string;
   /** Mock data scenario (tests and local only; ignored for any other provider). */
   mockData?: string;
+  /** The connect stage statement; default: the shell's data-copy-connect attribute (REL-202). */
+  connectStatement?: string;
   /** Where focus goes after a return; the shell resolves the saved origin id to an element. */
   onReturnFocus?: (originId: string | null) => void;
 }
@@ -142,6 +146,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     setTimeout(() => { if (!destroyed) status.textContent = text; }, 30);
   }
 
+  /** Where every connection and its end is listed (REL-207 #73, /account/connections/). */
+  const connectionsLink = () => el("p", { class: "ga-small" }, el("a", { href: "/account/connections/", "data-connect-connections": "" }, "Your connections"));
   const button = (label: string, onClick: () => void, primary = false, attr = "") => {
     const b = el("button", { type: "button", class: `ga-btn${primary ? " ga-btn--ink" : ""}`, ...(attr ? { [attr]: "" } : {}) }, label);
     b.addEventListener("click", onClick);
@@ -274,7 +280,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     go.setAttribute("href", `${apiBase()}/v1/connect/${encodeURIComponent(provider!.key)}/start?return=make`);
     const stay = button("Stay here", () => opts.onBackToEntry(), false, "data-leaving-stay");
     screen("leaving", `You are leaving for ${name()}.`, [
-      ...[leavingSentence()].filter(Boolean),
+      connectStatement(typeof document === "undefined" ? null : document, opts.connectStatement),
       el("p", {}, "It will ask to let GeneratedArt read:"),
       scopes,
       "You can stop at any time; nothing is read until you choose a window here.",
@@ -325,7 +331,9 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     adapter = opts.adapterFor
       ? opts.adapterFor(provider!.key, providerApi)
       : provider!.key === "mock"
-        ? createMockAdapter({ apiBase: providerApi, data: opts.mockData, granted: o.scopes_granted })
+        // The mock provider exists only under CONNECT_MOCK=1 (never in production); its data
+        // scenario may come from the page (tests and local runs on the real /make/ shell).
+        ? createMockAdapter({ apiBase: providerApi, data: opts.mockData ?? (globalThis as { GA_MOCK_DATA?: string }).GA_MOCK_DATA, granted: o.scopes_granted })
         : createGoogleHealthAdapter({ apiBase: providerApi, now: () => now() * 1000 });
     disarm = armPagehideRevoke(provider!.key, () => token);
   }
@@ -407,7 +415,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     const words = r.provider_revoked
       ? `${name()} is disconnected. Nothing was read or kept.`
       : `The connection has ended here. ${name()} may still list GeneratedArt; you can remove it in its own settings.`;
-    screen("disconnected", "Disconnected.", [words], [], words);
+    screen("disconnected", "Disconnected.", [words, connectionsLink()], [], words);
     opts.onBackToEntry();
   }
 
@@ -423,7 +431,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       const spent = token;
       dropToken();
       void endAfterImport(provider!.key, spent);
-      screen("done", `${title} is read.`, [`${r.heart_rate.samples.length} readings, kept in this browser only. The connection has ended.`], []);
+      screen("done", `${title} is read.`, [`${r.heart_rate.samples.length} readings, kept in this browser only. The connection has ended.`, connectionsLink()], []);
       opts.onSeries(series, `${title} · ${name()} · read in this browser`);
     } catch (e) {
       if (destroyed) return;

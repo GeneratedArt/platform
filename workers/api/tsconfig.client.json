@@ -26,7 +26,6 @@
     "client/art/ridges.ts",
     "client/site.ts",
     "client/makers.ts",
-    "client/notfound.ts",
     "client/account.ts",
     "client/consumer/api.ts",
     "client/consumer/code-entry.ts",
@@ -36,6 +35,7 @@
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
     "client/consumer/make-draft.ts",
+    "client/notfound.ts",
     "client/mount.ts",
     "client/connect.ts",
     "client/boot.ts",
@@ -68,15 +68,9 @@
     "client/connect/adapter.ts",
     "client/connect/mapV1.ts",
     "client/connect/googleHealth.ts",
-    "client/connections.ts",
     "client/connect/flow.ts",
-    "client/connect/adapter.ts",
-    "client/connect/mapV1.ts",
-    "client/connect/googleHealth.ts",
     "client/connect/mockAdapter.ts",
     "client/connect/candidates.ts",
-    "client/connect/panel.ts",
-    "client/order-lookup.ts",
-    "client/consumer/passkeys.ts"
+    "client/connect/panel.ts"
   ]
 }

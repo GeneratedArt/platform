@@ -113,8 +113,12 @@ test("partial grant words follow the state table", () => {
   assert.match(panel.partialWords(["sleep"]), /^Workouts only/);
   assert.match(panel.partialWords(["activity"]), /^Nights only/);
   assert.match(panel.partialWords(["health_metrics"]), /^Sleep stages only/);
-  // The sentence is read from the page (data-copy-connect, REL-202 #37), never copied into the bundle.
-  const doc = { querySelector: (s) => (s === "[data-ga-make]" ? { getAttribute: (a) => (a === "data-copy-connect" ? "From the page." : null) } : null) };
-  assert.equal(panel.leavingSentence(doc), "From the page.");
-  assert.equal(panel.leavingSentence({ querySelector: () => null }), "");
+});
+
+test("the connect statement comes from the shell's data-copy-connect (REL-202), never from client code", () => {
+  const doc = { querySelector: (sel) => (sel === "[data-copy-connect]" ? { dataset: { copyConnect: "STATEMENT FROM GA_COPY" } } : null) };
+  assert.equal(panel.connectStatement(doc), "STATEMENT FROM GA_COPY");
+  assert.equal(panel.connectStatement(doc, "override"), "override");
+  assert.equal(panel.connectStatement(null), "");
+  assert.equal(panel.LEAVING_SENTENCE, undefined);
 });

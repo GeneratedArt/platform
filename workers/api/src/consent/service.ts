@@ -10,7 +10,6 @@ import { policyVersion, textsFor, PURPOSES, type Purpose } from "./texts";
 import { sendMail } from "../mail";
 import { registerMergeRule } from "../consumer/merge";
 import { SIGN_IN_HOOKS } from "../consumer/emailAuth";
-import { endConnectionsForWithdrawal } from "../db/connect";
 
 // Guest → member merge moves the guest's principal (REL-103 registry).
 registerMergeRule({ table: "consent_principals", column: "account_id", mode: "repoint" });
@@ -30,11 +29,6 @@ export const WITHDRAW_EFFECTS: Record<Purpose, WithdrawEffect[]> = {
     async (env, accountId) => {
       await env.CONSUMER_DB!.prepare("DELETE FROM drafts WHERE account_id = ?").bind(accountId).run();
       return ["server_draft_deleted", "clear_local_draft", "new_imports_and_connections_blocked"];
-    },
-    // REL-608b (#74): a live connection ends with the consent it was made under.
-    async (env, accountId) => {
-      const r = await endConnectionsForWithdrawal(env.CONSUMER_DB!, accountId, Math.floor(Date.now() / 1000));
-      return r.revoked + r.ended > 0 ? ["connections_ended"] : [];
     },
   ],
   keep_recipe: [async () => ["new_keeps_blocked"]],

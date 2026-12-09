@@ -9,7 +9,6 @@ export const CONSUMER_ROUTE_PREFIXES = [
   "/v1/auth/passkey",
   "/v1/auth/passkeys",
   "/v1/consents",
-  "/v1/pieces",
   "/v1/account",
   "/v1/webhooks/mail",
   "/v1/orders/lookup",

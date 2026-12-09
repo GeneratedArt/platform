@@ -97,8 +97,6 @@ import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
 import { runScheduled } from "./cron";
-// REL-605 (#80): the Workflow class must be exported from the entry module.
-export { BackupWorkflow } from "./workflows/backup";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
 import {
@@ -138,6 +136,11 @@ import {
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
 import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
+import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
+import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
+import { registerDeletionParticipant } from "./account/deletion";
+import { registerExportSection } from "./account/export";
+import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -148,16 +151,23 @@ import {
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
 import { connectRoutes } from "./connect/handlers";
-import { requireConsent } from "./consent/gate";
-import {
-  createPieceHandler,
-  listPiecesHandler,
-  getPieceHandler,
-  getPiecePreviewHandler,
-  deletePieceHandler,
-} from "./consumer/pieces/handlers";
-import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
+import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
+import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
+import { requireOrderAccess } from "./orders/access";
+import { receiptHandler } from "./orders/receipt";
+import { testHooks } from "./internal/testhooks";
+import { paymentsWebhookHandler } from "./orders/webhook";
+import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
+import { catalogHandler } from "./catalog/handlers";
+
+// REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
+registerOrderDirectory(orderDirectory);
+registerOrderGrantIssuer(orderGrantIssuer);
+// REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
+registerDeletionParticipant(ordersDeletionParticipant);
+registerExportSection(ordersExportSection);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -173,7 +183,7 @@ app.use("*", async (c, next) => {
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
     // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
-    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Idempotency-Key", "Authorization"] : ["Content-Type", "Idempotency-Key"],
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -245,23 +255,29 @@ v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdra
 
 // Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
 v1.route("/connect", connectRoutes());
-// Kept pieces (REL-305 #46). Keep needs a member with both consents
-// (contract: docs/contracts/consumer-identity-consent.md section 2).
-v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
-v1.get("/pieces", requireConsumer, listPiecesHandler);
-v1.get("/pieces/:id", requireConsumer, getPieceHandler);
-v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
-v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
-// Print masters (REL-307 #53): own-data kept pieces of a member only.
-v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
-v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
-v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
 // reader answers 404 unless MAIL_TRANSPORT=mock outside production.
 v1.post("/webhooks/mail/:transport", mailWebhookHandler);
 v1.get("/internal/mail-mock", mailMockReadHandler);
+// REL-402 (#57): single-use quotes over an approved proof.
+v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
+v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+// REL-403 (#59): orders and hosted checkout.
+v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+// REL-405 (#65): status links, receipt; order reads accept the owner, an
+// order grant or the one-order `__Host-ga_o` cookie.
+v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
+v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
+v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
+// REL-404 (#60): payment webhook; signature only, no cookie or Origin.
+v1.post("/webhooks/payments", paymentsWebhookHandler);
+// REL-502b (#62): supplier-facing token routes; no cookie, no Origin.
+v1.on(["GET", "HEAD"], "/supplier/assets/:token", supplierAssetHandler);
+v1.post("/webhooks/supplier/:token", supplierCallbackHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
@@ -373,6 +389,8 @@ v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 v1.get("/tokens/account", requireAuth, tokenAccountHandler);
 v1.get("/tokens/ledger", requireAuth, tokenLedgerHandler);
 v1.get("/tokens/packs", listPacksHandler);
+// Server catalogue (REL-401 #36): public, no cookie read, the one price source.
+v1.get("/catalog", catalogHandler);
 v1.post("/tokens/purchase/confirm", requireAuth, confirmPurchaseHandler);
 
 v1.get("/models", listModelsHandler);
@@ -431,6 +449,8 @@ v1.post("/internal/client-error", clientErrorHandler);
 v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
+// REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.
+v1.route("/internal/test", testHooks(async (req, env, ctx) => app.fetch(req, env, ctx)));
 
 app.route("/v1", v1);
 

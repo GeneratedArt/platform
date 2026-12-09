@@ -28,8 +28,6 @@ export const googleHealth: ProviderAdapter = {
   // invite_only until REL-213 (#87); CONNECT_GOOGLE_HEALTH_MODE="open" lifts it.
   access: "invite_only",
   deleteOnRevoke: "unknown",
-  // Stays false, with the explicit choice shown, until REL-212 (#31) reads Google\'s terms.
-  deletePiecesOnDisconnect: false,
   apiBase: () => "https://health.googleapis.com/v4",
   isConfigured: (env) => !!env.GOOGLE_HEALTH_CLIENT_ID && !!env.GOOGLE_HEALTH_CLIENT_SECRET,
   authorizeUrl(env, p) {
