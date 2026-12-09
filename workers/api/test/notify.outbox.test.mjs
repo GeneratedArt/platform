@@ -295,3 +295,56 @@ test("ops resend_mail with a notice kind: audited, a new row under resend:{audit
 test("cron: notify_drain runs every minute", () => {
   assert.ok(Object.keys(W.JOBS["* * * * *"]).includes("notify_drain"));
 });
+
+// ── #189 alignment (S06 mail adapter) ────────────────────────────────────
+
+test("the sender gets env as its second argument (the #189 adapter needs it)", async () => {
+  const { t, at, soid } = await submitted();
+  let seenEnv = null;
+  W.registerOrderMailer(async (m, env) => ((seenEnv = env), sent.push(m), { ok: true }));
+  sup.advance(soid, "in_production");
+  await quiet(() => W.tick(t.env, P(t), at + 60));
+  await drain(t, at + 61);
+  assert.equal(seenEnv, t.env);
+});
+
+test("adapter codes: mail_unconfigured defers without using an attempt; bad_param fails at once with one alert", async () => {
+  const { t, at, soid } = await submitted();
+  reply = () => ({ ok: false, code: "mail_unconfigured" });
+  sup.advance(soid, "in_production");
+  await quiet(() => W.tick(t.env, P(t), at + 60));
+  for (let i = 0; i < 3; i++) await drain(t, at + 61 + i * 60);
+  let [r] = rows(t, "order_in_production");
+  assert.equal(r.state, "pending");
+  assert.equal(r.attempts, 0);
+  assert.equal(r.last_error, "mail_unconfigured");
+  reply = () => ({ ok: true });
+  await drain(t, at + 300);
+  assert.equal(rows(t, "order_in_production")[0].state, "sent");
+
+  reply = () => ({ ok: false, code: "bad_param" });
+  sup.advance(soid, "shipped", { id: "shp_1", tracking_url: "https://track.example.test/1" });
+  sup.advance(soid, "delivered");
+  await quiet(() => W.tick(t.env, P(t), at + 400));
+  await quiet(() => W.tick(t.env, P(t), at + 401));
+  await drain(t, at + 402);
+  [r] = rows(t, "order_delivered");
+  assert.equal(r.state, "failed");
+  assert.equal(r.attempts, 1);
+  assert.equal(W.mockAlerts.filter((a) => a.key === "notification_failed:order_delivered").length, 1);
+});
+
+test("TemplateDefs for the #33 registry: one per kind, closed params, none matching the registry's forbidden patterns", () => {
+  // Copied from src/mail/templates/registry.ts (#189) so this branch can check it before that lands.
+  const FORBIDDEN = [/recipe/i, /point/i, /sample/i, /signal/i, /window/i, /start/i, /end_?at/i, /device/i, /provider/i, /style/i, /preview/i, /kept/i, /piece/i, /image/i, /png/i, /hr$|heart/i, /sleep/i, /workout/i, /value/i, /unit/i];
+  const defs = W.NOTICE_TEMPLATE_DEFS;
+  assert.deepEqual(defs.map((d) => d.name).sort(), ["order_delivered", "order_delivery_check", "order_in_production", "order_issue_action_needed", "order_reprint_started"]);
+  const p = { order_number: "GA-0001-TEST", item_name: "Giclée print", size_label: "30 × 40 cm", status_url: "https://generatedart.com/orders/view/#o=ord_x", support_url: "https://generatedart.com/support/" };
+  for (const d of defs) {
+    for (const k of d.paramKeys) for (const re of FORBIDDEN) assert.ok(!re.test(k), `${d.name}.${k} matches ${re}`);
+    const r = d.render(d.validate(p));
+    assert.ok(r.subject.includes("GA-0001-TEST") && r.text && r.html);
+    assert.throws(() => d.validate({ ...p, status_url: "https://generatedart.com/orders/view/?t=secret" }));
+    assert.throws(() => d.validate({ ...p, extra: "x" }));
+  }
+});

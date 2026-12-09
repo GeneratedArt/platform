@@ -22,3 +22,13 @@ Five notices besides receipt, shipped and cancelled: `order_in_production`,
 **Re-send.** The workbench `resend_mail` action with `mail_kind` set to a notice kind writes a new row under `…:resend:{audit_id}`. The row is audited and replay-safe.
 
 **Rollback.** Set `NOTIFY_KINDS_DISABLED` to all five kinds. The table is additive, and `down/0044` drops it.
+
+## Transport (S06, #33 / #189)
+
+The drain calls the registered order mailer as `send(mail, env)`. With #189 that mailer is `orderMailAdapter`, and the drain treats its codes as follows:
+- `suppressed`: final.
+- `mail_unconfigured` and `no_env`: the row stays pending, without using an attempt.
+- `unknown_template`, `bad_param`, `unknown_param` and `invalid_recipient`: the row is marked failed at once and an alert fires.
+- Any other code: retried with backoff.
+
+The five templates are in `src/notify/templateDefs.ts` (`NOTICE_TEMPLATE_DEFS`), in the registry's `TemplateDef` shape. S06 adds them to `TEMPLATES` in `src/mail/templates/registry.ts`.

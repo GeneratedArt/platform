@@ -65,6 +65,10 @@ async function supersededBy(env: Env, r: Row): Promise<string | null> {
   return null;
 }
 
+// Codes from the #33 adapter (S06, src/mail/orderMail.ts in #189).
+const DEFER_CODES = new Set(["mail_unconfigured", "no_env"]);
+const PERMANENT_CODES = new Set(["unknown_template", "bad_param", "unknown_param", "invalid_recipient"]);
+
 export type DrainResult = { sent: number; failed: number; suppressed: number; retried: number; deferred: number };
 
 export async function drainOutbox(env: Env, now = Math.floor(Date.now() / 1000), limit = 25): Promise<DrainResult> {
@@ -114,7 +118,7 @@ export async function drainOutbox(env: Env, now = Math.floor(Date.now() / 1000),
         status_url: await mintStatusLink(env, o.id, now),
         support_url: `${(env.SITE_ORIGIN ?? "https://generatedart.com").replace(/\/+$/, "")}/support/`,
       });
-      result = await send({ template: r.kind, idempotencyKey: r.dedupe_key, to: s.contact_email ?? "", params });
+      result = await send({ template: r.kind, idempotencyKey: r.dedupe_key, to: s.contact_email ?? "", params }, env);
     } catch {
       result = { ok: false, code: "send_error" };
     }
@@ -124,6 +128,16 @@ export async function drainOutbox(env: Env, now = Math.floor(Date.now() / 1000),
       out.sent++;
     } else if (result.code === "suppressed") {
       await suppress(r, "recipient_suppressed");
+    } else if (result.code && DEFER_CODES.has(result.code)) {
+      // Mail not configured in this environment: not an attempt; stays pending
+      // at its original time, so the stale rule still applies.
+      await db.prepare(`UPDATE notifications SET state = 'pending', attempts = attempts - 1, last_error = ? WHERE id = ?`).bind(result.code, r.id).run();
+      out.deferred++;
+    } else if (result.code && PERMANENT_CODES.has(result.code)) {
+      await db.prepare(`UPDATE notifications SET state = 'failed', last_error = ? WHERE id = ?`).bind(result.code, r.id).run();
+      await alert(env, { key: `notification_failed:${r.kind}`, severity: "warn", summary: "notification_failed", fields: { order_id: r.order_id, check: r.kind, error_code: result.code } });
+      commerceLog("notice", { order_id: r.order_id, type: r.kind, state: "failed", code: result.code }, "error");
+      out.failed++;
     } else if (r.attempts + 1 >= MAX_ATTEMPTS) {
       await db.prepare(`UPDATE notifications SET state = 'failed', last_error = ? WHERE id = ?`).bind((result.code ?? "error").slice(0, 40), r.id).run();
       await alert(env, { key: `notification_failed:${r.kind}`, severity: "warn", summary: "notification_failed", fields: { order_id: r.order_id, check: r.kind } });

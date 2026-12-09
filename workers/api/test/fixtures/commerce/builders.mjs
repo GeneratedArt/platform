@@ -239,6 +239,7 @@ export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
 export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
 export { renderNotice } from ${src("notify/templates")};
+export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
