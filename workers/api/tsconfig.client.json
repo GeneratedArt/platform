@@ -26,7 +26,6 @@
     "client/site.ts",
     "client/makers.ts",
     "client/boot.ts",
-    "client/consumer-chrome.ts",
-    "client/verify.ts"
+    "client/consumer-chrome.ts"
   ]
 }

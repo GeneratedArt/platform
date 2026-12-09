@@ -9,8 +9,7 @@
 # Interim allowances, each with an owner:
 #   style-src-attr 'unsafe-inline'  style="" attributes in /make/ markup and
 #                                   templates; removed under REL-607b (#98)
-#   fonts.googleapis.com / fonts.gstatic.com  until REL-202 (#37) self-hosts
-#                                   the two font families
+#   (fonts are self-hosted since REL-202, #37: style-src and font-src are 'self')
 #
 # Rollout: CSP_MODE=report-only (scripts/cf-build.sh) ships the same policy
 # as Content-Security-Policy-Report-Only for the first production deploy;
