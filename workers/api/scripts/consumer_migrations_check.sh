@@ -53,6 +53,14 @@ expect_ok   "delete account" "DELETE FROM accounts WHERE id='a1';"
 left="$(sql "SELECT (SELECT COUNT(*) FROM identities) + (SELECT COUNT(*) FROM sessions) AS n;")"
 if grep -q '"n": 0' <<<"$left"; then echo "PASS  cascade removes identities and sessions"; else echo "FAIL  cascade"; echo "$left"; fail=1; fi
 
+# REL-302 (#44): consent_events is append-only on real D1 too.
+if [ -f migrations-consumer/0006_consent.sql ]; then
+  expect_ok   "seed consent event" "INSERT INTO consent_principals VALUES ('p1', NULL, 1); INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES ('e1','p1','keep_recipe','given','v','h','en',1,'[]','\"\"',1);"
+  expect_fail "consent_events UPDATE aborts" "UPDATE consent_events SET purpose = 'make_artwork';" "append-only"
+  expect_fail "consent_events DELETE aborts" "DELETE FROM consent_events;" "append-only"
+  expect_fail "second withdrawal of one event" "INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, supersedes_id, created_at) VALUES ('w1','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',2), ('w2','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',3);" "UNIQUE"
+fi
+
 # Down files, newest first.
 for f in $(ls migrations-consumer/down/*.down.sql | sort -r); do
   run execute CONSUMER_DB --file "$f" >/dev/null

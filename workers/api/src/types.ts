@@ -149,6 +149,12 @@ export interface Env {
   TURNSTILE_MOCK?: string;
   // "0" turns POST /v1/session/guest off (503 guest_unavailable).
   CONSUMER_GUEST_ENABLED?: string;
+  // --- Email code sign-in (REL-103 #43) -------------------------------------
+  // Secret: at least 32 random bytes (any encoding, >= 32 characters).
+  // Missing or short: start and verify fail closed with 503.
+  EMAIL_CODE_KEY?: string;
+  // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
+  CONSUMER_EMAIL_SIGNIN?: string;
   // dev | staging | production (declared by REL-002 #23). Mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   ENVIRONMENT?: string;
