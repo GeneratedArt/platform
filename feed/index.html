@@ -65,14 +65,11 @@ robots: noindex, nofollow
 
 <!-- ga-auth.js + ga-feed.js are loaded globally from
      _includes/core/scripts/scripts.html — don't double-load here.
-     Mirror the apiBase resolution onto the feed root so bootFeedPage()
+     Mirror window.GA_API_BASE (set by ga/api-base.html) onto the feed root so bootFeedPage()
      can read it from data-api-base. -->
 <script>
   (function () {
-    var apiBase = document.body.dataset.gaApiBase
-      || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
-        ? "http://" + location.hostname + ":8787"
-        : "https://api.generatedart.com");
+    var apiBase = window.GA_API_BASE;
     var root = document.getElementById("ga-feed-root");
     if (root) root.dataset.apiBase = apiBase;
   })();

@@ -1,0 +1,77 @@
+name: Site
+
+# REL-003 (#24): gates for the static site on every pull request and on main.
+# Builds through scripts/cf-build.sh (the Workers Builds path), crawls internal
+# links, checks committed bundles against build:all, guards fixtures and
+# migrations, and asserts release documents are not published. Browser tests
+# live in site-tests.yml (REL-001 #21 harness) and the keyboard smoke.
+# No secret and no Cloudflare credential is used.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: jekyll build · link crawl · bundles · guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+
+      - name: Build site (production config)
+        run: bash scripts/cf-build.sh
+
+      - name: Release documents and test harnesses are not published
+        run: |
+          for d in docs e2e tools tests workers contracts; do
+            if [ -e "_site/$d" ]; then echo "::error::_site/$d must not be published"; exit 1; fi
+          done
+          test -s _site/build.txt
+
+      - name: Internal link crawl
+        run: node scripts/link_crawl.mjs _site
+
+      - name: Build site (staging overlay) is noindex
+        run: |
+          JEKYLL_CONFIG_EXTRA=_config.staging.yml bash scripts/cf-build.sh
+          grep -q 'name="robots" content="noindex, nofollow"' _site/index.html
+          grep -q 'X-Robots-Tag: noindex' _site/_headers
+
+      - name: Fixture guard
+        run: node scripts/check_fixtures.mjs
+
+      - name: Migration gate
+        run: node scripts/check_migrations.mjs
+
+      - name: Gate script tests
+        run: node --test scripts/test/*.test.mjs
+
+      - name: Install worker deps
+        working-directory: workers/api
+        run: npm ci
+
+      # Warn-only until the five bundles that drift on main are rebuilt
+      # (see scripts/check_bundles.sh); then remove BUNDLE_DRIFT.
+      - name: Committed bundles match build:all
+        env:
+          BUNDLE_DRIFT: warn
+        run: bash scripts/check_bundles.sh

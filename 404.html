@@ -114,9 +114,7 @@ title: "404 — GeneratedArt"
   s.src = "/assets/js/ga-project-detail.js";
   document.head.appendChild(s);
 
-  var apiBase = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
-    ? "http://" + location.hostname + ":8787"
-    : "https://api.generatedart.com";
+  var apiBase = window.GA_API_BASE;
   function tryMount() {
     if (!window.GAProjectDetail) return setTimeout(tryMount, 50);
     window.GAProjectDetail.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-project-root") });

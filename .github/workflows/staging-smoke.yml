@@ -1,0 +1,66 @@
+name: Staging smoke
+
+# REL-003 (#24) / REL-002 (#23): the API smoke against staging, manually or
+# nightly. Needs repository variables STAGING_API_BASE and STAGING_SITE_BASE;
+# skips with a notice until staging exists. Never targets production.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    name: staging smoke
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ vars.STAGING_API_BASE }}
+      SITE: ${{ vars.STAGING_SITE_BASE }}
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Staging configured?
+        id: cfg
+        run: |
+          if [ -z "$BASE" ] || [ -z "$SITE" ]; then
+            echo "::notice::STAGING_API_BASE / STAGING_SITE_BASE not set; staging not created yet (docs/release/environments.md)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            case "$BASE" in *staging*) ;; *) echo "::error::STAGING_API_BASE must be a staging host"; exit 1;; esac
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.run == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+
+      - name: Install
+        if: steps.cfg.outputs.run == 'true'
+        run: npm ci
+
+      - name: Health says staging
+        if: steps.cfg.outputs.run == 'true'
+        run: |
+          curl -fsS "$BASE/health" | tee "$RUNNER_TEMP/health.json"
+          node -e 'const h=require(process.argv[1]); if(h.env!=="staging"||!h.consumer.db||!h.consumer.bucket){console.error("not a complete staging API", h);process.exit(1)}' "$RUNNER_TEMP/health.json"
+
+      - name: Smoke
+        if: steps.cfg.outputs.run == 'true'
+        run: |
+          export ORIGIN="$SITE" DOMAIN="${SITE#https://}"
+          npm run smoke
+
+      - name: Site is noindex and points at the staging API
+        if: steps.cfg.outputs.run == 'true'
+        run: |
+          curl -fsS "$SITE/" | grep -q 'name="robots" content="noindex'
+          curl -fsSI "$SITE/" | grep -qi 'x-robots-tag: noindex'

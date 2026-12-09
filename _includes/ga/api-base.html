@@ -1,0 +1,19 @@
+{%- comment -%}
+  The one API-base resolver (REL-001, #21). Included first in <head> by every
+  layout so it runs before any page script.
+    - localhost / 127.0.0.1: `?api=` when present, else http://<host>:8787
+    - any other host: the build-time `site.api_base`; the query string is
+      never read
+  Pages and bundles read window.GA_API_BASE (or body[data-ga-api-base]);
+  none of them may carry their own copy of this rule.
+{%- endcomment -%}
+<script>
+  (function () {
+    var h = location.hostname;
+    var base = {{ site.api_base | jsonify }};
+    if (h === "localhost" || h === "127.0.0.1") {
+      base = new URLSearchParams(location.search).get("api") || ("http://" + h + ":8787");
+    }
+    window.GA_API_BASE = base.replace(/\/+$/, "");
+  })();
+</script>

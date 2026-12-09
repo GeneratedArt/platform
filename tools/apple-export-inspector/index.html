@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network: every fetch, image, font, frame and form target is refused. Inline script and style only. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Apple Health export structure inspector (offline)</title>
+<style>
+  :root { color-scheme: light dark; --fg: #111; --bg: #fafaf7; --muted: #555; --line: #ccc; --accent: #c8102e; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #121212; --muted: #aaa; --line: #444; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+  p, li { color: var(--fg); }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .box { border: 1px solid var(--line); padding: 1rem; margin: 1rem 0; }
+  label { display: block; margin: .5rem 0 .25rem; font-weight: 600; }
+  input[type=text], select { width: 100%; min-height: 44px; font: inherit; padding: .4rem; }
+  input[type=file] { min-height: 44px; font: inherit; max-width: 100%; }
+  button { min-height: 44px; min-width: 44px; padding: .5rem 1rem; font: inherit; font-weight: 600; border: 2px solid var(--fg); background: transparent; color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  progress { width: 100%; height: 1rem; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: .8rem; border: 1px solid var(--line); padding: .75rem; max-height: 60vh; overflow: auto; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title" tabindex="-1">Apple Health export structure inspector</h1>
+  <p>This page reads a Health app export on this device and lists its <strong>structure only</strong>: entry names with digits masked, size bands, element and attribute names, unit strings and time formats with every digit replaced by 9.</p>
+  <p><strong>It never shows or saves a measured value, a date or time, a source or device name, or any text you wrote.</strong> This page makes no network request. The page's content security policy blocks every connection. You can switch on aeroplane mode before you open the file.</p>
+  <p class="muted">REL-209a (#30) · offline · single file · tool version <span id="ver"></span></p>
+
+  <div class="box">
+    <label for="file">Choose the export archive (export.zip)</label>
+    <input id="file" type="file" accept=".zip,application/zip">
+    <div class="row" style="margin-top:.75rem">
+      <button id="start" class="primary" type="button" disabled>Inspect structure</button>
+      <button id="cancel" type="button" hidden>Cancel</button>
+    </div>
+    <div id="progress-wrap" hidden>
+      <label for="progress">Reading</label>
+      <progress id="progress" max="1" value="0"></progress>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="alert" role="alert"></p>
+  </div>
+
+  <section id="ctx" class="box" aria-labelledby="ctx-h">
+    <h2 id="ctx-h">About this run (you fill this in)</h2>
+    <label for="ios">iOS version (for example 27.1)</label>
+    <input id="ios" type="text" inputmode="decimal" autocomplete="off" placeholder="27.1">
+    <label for="dur">How long the export took</label>
+    <select id="dur">
+      <option value="">Not recorded</option><option>under 1 min</option><option>1-5 min</option><option>5-15 min</option><option>15-60 min</option><option>over 60 min</option>
+    </select>
+    <label for="where">Where this page is running</label>
+    <select id="where">
+      <option value="">Not recorded</option><option value="phone">On the phone that made the export</option><option value="computer">On a computer</option>
+    </select>
+    <label for="notes">Notes (no values, dates or device names)</label>
+    <input id="notes" type="text" autocomplete="off">
+  </section>
+
+  <section id="out" hidden aria-labelledby="out-h">
+    <h2 id="out-h" tabindex="-1">Structure report</h2>
+    <p>Read it before you share it. It should hold no values, dates or device names. If you see one, do not share it, and report the field name only.</p>
+    <pre id="report"></pre>
+    <div class="row">
+      <button id="copy" type="button">Copy report</button>
+      <button id="save" type="button">Save report as a file</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---- core begin (pure: no DOM; tested in Node by scripts/test/apple-inspector.test.mjs) ----
+const InspectorCore = (() => {
+  const TOOL_VERSION = "1.0.0";
+  const ALLOWED_TYPES = {
+    HKQuantityTypeIdentifierHeartRate: "heart_rate",
+    HKQuantityTypeIdentifierHeartRateVariabilitySDNN: "heart_rate_variability",
+    HKCategoryTypeIdentifierSleepAnalysis: "sleep_analysis",
+    HKQuantityTypeIdentifierRespiratoryRate: "respiratory_rate",
+    HKQuantityTypeIdentifierStepCount: "step_count",
+    HKQuantityTypeIdentifierOxygenSaturation: "oxygen_saturation",
+  };
+  const COUNT_BANDS = ["0", "1-9", "10-99", "100-999", "1k-9k", "10k-99k", "100k-999k", "1M-9M", "10M+"];
+  const SIZE_BANDS = ["0 B", "under 1 MB", "1-10 MB", "10-100 MB", "100 MB-1 GB", "1-2 GB", "2-4 GB", "4-8 GB", "8 GB+"];
+  const DENSITY_BANDS = ["under 0.2 per min", "0.2-1 per min", "1-5 per min", "5+ per min"];
+  const STAGES = ["zip_directory", "export_xml", "other_entries", "done"];
+
+  function countBand(n) {
+    if (n <= 0) return COUNT_BANDS[0];
+    if (n < 10) return COUNT_BANDS[1];
+    if (n < 100) return COUNT_BANDS[2];
+    if (n < 1000) return COUNT_BANDS[3];
+    if (n < 1e4) return COUNT_BANDS[4];
+    if (n < 1e5) return COUNT_BANDS[5];
+    if (n < 1e6) return COUNT_BANDS[6];
+    if (n < 1e7) return COUNT_BANDS[7];
+    return COUNT_BANDS[8];
+  }
+  function sizeBand(b) {
+    const MB = 1048576, GB = 1073741824;
+    if (b <= 0) return SIZE_BANDS[0];
+    if (b < MB) return SIZE_BANDS[1];
+    if (b < 10 * MB) return SIZE_BANDS[2];
+    if (b < 100 * MB) return SIZE_BANDS[3];
+    if (b < GB) return SIZE_BANDS[4];
+    if (b < 2 * GB) return SIZE_BANDS[5];
+    if (b < 4 * GB) return SIZE_BANDS[6];
+    if (b < 8 * GB) return SIZE_BANDS[7];
+    return SIZE_BANDS[8];
+  }
+  function densityBand(perMin) {
+    if (perMin < 0.2) return DENSITY_BANDS[0];
+    if (perMin < 1) return DENSITY_BANDS[1];
+    if (perMin < 5) return DENSITY_BANDS[2];
+    return DENSITY_BANDS[3];
+  }
+  const maskDigits = (s) => s.replace(/[0-9]/g, "9");
+  // Entry names: digits masked, and a 12-hour am/pm marker after a masked time is masked too,
+  // so a file name cannot reveal the half of the day a route or recording started.
+  const maskName = (s) => maskDigits(s).replace(/(9)([ap]m)(?=[._\-]|$)/gi, "$1xm");
+  // A path segment is kept only if, once digits are masked, it is made of lowercase ASCII
+  // name characters; anything else (spaces, capitals, non-ASCII: possibly a personal name)
+  // becomes "(other name)" with its extension.
+  function entryPattern(name) {
+    const parts = name.split("/");
+    return parts.map((seg, i) => {
+      if (seg === "") return seg;
+      const m = maskName(seg);
+      if (/^[a-z_][a-z0-9_.\-]{0,63}$/.test(m)) return m;
+      const ext = i === parts.length - 1 ? (m.match(/\.[a-z0-9]{1,5}$/i) || [""])[0].toLowerCase() : "";
+      return "(other name)" + ext;
+    }).join("/");
+  }
+  const NAME_RE = /^[A-Za-z_][A-Za-z0-9_.:\-]{0,80}$/;
+  const UNIT_RE = /^[A-Za-z%/()·°*^\-]{1,24}$/;
+  const SLEEP_RE = /^HKCategoryValueSleepAnalysis[A-Za-z]{1,40}$/;
+
+  // ---------- ZIP directory (Blob.slice, zip64 aware) ----------
+  async function readBytes(blob, start, end) {
+    return new Uint8Array(await blob.slice(start, end).arrayBuffer());
+  }
+  const dv = (u8) => new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  function u64(v, o) { return Number(v.getBigUint64(o, true)); }
+
+  async function readDirectory(blob) {
+    const size = blob.size;
+    const tailLen = Math.min(size, 65557);
+    const tail = await readBytes(blob, size - tailLen, size);
+    const t = dv(tail);
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i--) if (t.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw codeError("not_zip");
+    let count = t.getUint16(eocd + 10, true);
+    let cdSize = t.getUint32(eocd + 12, true);
+    let cdOff = t.getUint32(eocd + 16, true);
+    let zip64 = false;
+    if (eocd >= 20 && t.getUint32(eocd - 20, true) === 0x07064b50) {
+      zip64 = true;
+      const e64off = u64(t, eocd - 20 + 8);
+      const e = dv(await readBytes(blob, e64off, e64off + 56));
+      if (e.getUint32(0, true) !== 0x06064b50) throw codeError("bad_zip64");
+      count = u64(e, 32);
+      cdSize = u64(e, 40);
+      cdOff = u64(e, 48);
+    }
+    if (cdOff + cdSize > size) throw codeError("truncated");
+    const cd = await readBytes(blob, cdOff, cdOff + cdSize);
+    const c = dv(cd);
+    const entries = [];
+    let p = 0;
+    const dec = new TextDecoder();
+    for (let i = 0; i < count; i++) {
+      if (c.getUint32(p, true) !== 0x02014b50) throw codeError("bad_directory");
+      const method = c.getUint16(p + 10, true);
+      let csize = c.getUint32(p + 20, true);
+      let usize = c.getUint32(p + 24, true);
+      const nlen = c.getUint16(p + 28, true), xlen = c.getUint16(p + 30, true), klen = c.getUint16(p + 32, true);
+      let off = c.getUint32(p + 42, true);
+      const name = dec.decode(cd.subarray(p + 46, p + 46 + nlen));
+      let x = p + 46 + nlen;
+      const xend = x + xlen;
+      while (x + 4 <= xend) {
+        const id = c.getUint16(x, true), len = c.getUint16(x + 2, true);
+        if (id === 1) {
+          zip64 = true;
+          let q = x + 4;
+          if (usize === 0xffffffff) { usize = u64(c, q); q += 8; }
+          if (csize === 0xffffffff) { csize = u64(c, q); q += 8; }
+          if (off === 0xffffffff) { off = u64(c, q); q += 8; }
+        }
+        x += 4 + len;
+      }
+      entries.push({ name, method, csize, usize, offset: off, dir: name.endsWith("/") });
+      p = xend + klen;
+    }
+    return { entries, zip64 };
+  }
+
+  async function entryStream(blob, e) {
+    const h = dv(await readBytes(blob, e.offset, e.offset + 30));
+    if (h.getUint32(0, true) !== 0x04034b50) throw codeError("bad_local_header");
+    const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const raw = blob.slice(start, start + e.csize).stream();
+    if (e.method === 0) return raw;
+    if (e.method === 8) return raw.pipeThrough(new DecompressionStream("deflate-raw"));
+    throw codeError("unsupported_compression");
+  }
+
+  function codeError(code) { const e = new Error(code); e.code = code; return e; }
+
+  // ---------- Streaming XML scan ----------
+  // Calls onTag(kind, name, attrText) for start ("open"), self-closing ("empty") and end ("close")
+  // tags. Text, comments, processing instructions and CDATA are skipped. The inline DOCTYPE is
+  // detected and skipped (its internal subset may contain '>' characters).
+  function makeXmlScanner(onTag, onDoctype) {
+    let buf = "";
+    let inDoctype = false;
+    return {
+      push(chunk) {
+        buf += chunk;
+        let i = 0;
+        for (;;) {
+          if (inDoctype) {
+            const end = buf.indexOf("]>", i);
+            if (end < 0) { buf = buf.slice(Math.max(i, buf.length - 1)); return; }
+            inDoctype = false; i = end + 2; continue;
+          }
+          const lt = buf.indexOf("<", i);
+          if (lt < 0) { buf = ""; return; }
+          const next = buf.charCodeAt(lt + 1);
+          if (Number.isNaN(next)) { buf = buf.slice(lt); return; }
+          if (next === 33 /* ! */) {
+            if (buf.startsWith("<!--", lt)) {
+              const end = buf.indexOf("-->", lt + 4);
+              if (end < 0) { buf = buf.slice(lt); return; }
+              i = end + 3; continue;
+            }
+            if (buf.startsWith("<![CDATA[", lt)) {
+              const end = buf.indexOf("]]>", lt + 9);
+              if (end < 0) { buf = buf.slice(lt); return; }
+              i = end + 3; continue;
+            }
+            if (buf.length < lt + 9) { buf = buf.slice(lt); return; }
+            if (buf.startsWith("<!DOCTYPE", lt)) {
+              const gt = buf.indexOf(">", lt);
+              const br = buf.indexOf("[", lt);
+              if (gt < 0 && br < 0) { buf = buf.slice(lt); return; }
+              onDoctype(br >= 0 && (gt < 0 || br < gt));
+              if (br >= 0 && (gt < 0 || br < gt)) { inDoctype = true; i = br + 1; continue; }
+              i = gt + 1; continue;
+            }
+            const gt = buf.indexOf(">", lt);
+            if (gt < 0) { buf = buf.slice(lt); return; }
+            i = gt + 1; continue;
+          }
+          if (next === 63 /* ? */) {
+            const end = buf.indexOf("?>", lt);
+            if (end < 0) { buf = buf.slice(lt); return; }
+            i = end + 2; continue;
+          }
+          // Find the closing '>' outside quotes.
+          let j = lt + 1, q = 0;
+          for (; j < buf.length; j++) {
+            const ch = buf.charCodeAt(j);
+            if (q) { if (ch === q) q = 0; }
+            else if (ch === 34 || ch === 39) q = ch;
+            else if (ch === 62) break;
+          }
+          if (j >= buf.length) { buf = buf.slice(lt); return; }
+          const inner = buf.slice(lt + 1, j);
+          if (inner.charCodeAt(0) === 47) onTag("close", inner.slice(1).trim(), "");
+          else {
+            const selfClosing = inner.charCodeAt(inner.length - 1) === 47;
+            const body = selfClosing ? inner.slice(0, -1) : inner;
+            const sp = body.search(/[\s]/);
+            const name = sp < 0 ? body : body.slice(0, sp);
+            onTag(selfClosing ? "empty" : "open", name, sp < 0 ? "" : body.slice(sp));
+          }
+          i = j + 1;
+        }
+      },
+      pending() { return buf.length; },
+    };
+  }
+
+  const ATTR_RE = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  function attrs(text) {
+    const out = {};
+    ATTR_RE.lastIndex = 0;
+    let m;
+    while ((m = ATTR_RE.exec(text))) out[m[1]] = m[2] !== undefined ? m[2] : m[3];
+    return out;
+  }
+  function appleEpoch(s) {
+    // "YYYY-MM-DD hh:mm:ss +hhmm" -> epoch seconds; NaN when not in that form.
+    const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})$/.exec(s);
+    if (!m) return NaN;
+    const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000;
+    const off = (+m[8] * 60 + +m[9]) * (m[7] === "-" ? -1 : 1);
+    return utc - off * 60;
+  }
+  const offsetOf = (s) => { const m = /([+-]\d{4})$/.exec(s); return m ? m[1] : null; };
+
+  // ---------- Export XML analysis ----------
+  function makeXmlAnalyzer(limits) {
+    const MAX_NAMES = 300, MAX_MASKS = 12, MAX_MINUTE_KEYS = limits.maxMinuteKeys;
+    const st = {
+      root: null, rootAttrs: new Set(), doctype: false, internalSubset: false,
+      elements: new Map(), // name -> {count, attrs:Set}
+      types: new Map(), // allow-listed type -> {count, units:Set}
+      otherTypes: new Set(), otherTypeOverflow: false,
+      sleepValues: new Set(), masks: new Set(), offsets: new Set(),
+      hrvChildren: new Set(), stack: [], inHrv: 0,
+      hrMinutes: new Map(), hrMinutesCapped: false,
+      workouts: [], maxEnd: -Infinity, depth: 0, namesCapped: false,
+    };
+    function element(name, a) {
+      if (!NAME_RE.test(name)) name = "(unusual name)";
+      let e = st.elements.get(name);
+      if (!e) {
+        if (st.elements.size >= MAX_NAMES) { st.namesCapped = true; return; }
+        e = { count: 0, attrs: new Set() };
+        st.elements.set(name, e);
+      }
+      e.count++;
+      if (e.count <= 64) for (const k of Object.keys(a)) if (NAME_RE.test(k) && e.attrs.size < 64) e.attrs.add(k);
+    }
+    function timeAttr(v) {
+      if (st.masks.size < MAX_MASKS) st.masks.add(maskDigits(v).replace(/[A-Za-z]/g, "a"));
+      const o = offsetOf(v);
+      if (o && st.offsets.size < 3) st.offsets.add(o);
+    }
+    function onTag(kind, name, text) {
+      if (kind === "close") {
+        if (st.inHrv && name === "Record") st.inHrv--;
+        st.depth--;
+        return;
+      }
+      const a = attrs(text);
+      if (st.root === null) {
+        st.root = NAME_RE.test(name) ? name : "(unusual name)";
+        for (const k of Object.keys(a)) if (NAME_RE.test(k)) st.rootAttrs.add(k);
+      }
+      if (st.inHrv && st.hrvChildren.size < 16 && NAME_RE.test(name)) st.hrvChildren.add(name);
+      element(name, a);
+      if (name === "Record" || name === "Workout") {
+        for (const k of ["startDate", "endDate", "creationDate"]) if (a[k]) timeAttr(a[k]);
+        const end = appleEpoch(a.endDate || "");
+        if (end > st.maxEnd) st.maxEnd = end;
+      }
+      if (name === "Record") {
+        const type = a.type || "";
+        const key = ALLOWED_TYPES[type];
+        if (key) {
+          let t = st.types.get(key);
+          if (!t) st.types.set(key, (t = { count: 0, units: new Set() }));
+          t.count++;
+          if (a.unit && t.units.size < 8) t.units.add(UNIT_RE.test(a.unit) ? a.unit : "(unrecognised unit)");
+          if (key === "sleep_analysis" && a.value && st.sleepValues.size < 16) st.sleepValues.add(SLEEP_RE.test(a.value) ? a.value : "(unrecognised value)");
+          if (key === "heart_rate_variability" && kind === "open") st.inHrv++;
+          if (key === "heart_rate" && !st.hrMinutesCapped) {
+            const s = appleEpoch(a.startDate || "");
+            if (Number.isFinite(s)) {
+              const k = Math.floor(s / 60);
+              const c = st.hrMinutes.get(k);
+              if (c === undefined && st.hrMinutes.size >= MAX_MINUTE_KEYS) { st.hrMinutesCapped = true; st.hrMinutes.clear(); }
+              else st.hrMinutes.set(k, (c || 0) + 1);
+            }
+          }
+        } else if (type) {
+          if (st.otherTypes.size < 500) st.otherTypes.add(type); else st.otherTypeOverflow = true;
+        }
+      } else if (name === "Workout" && st.workouts.length < 20000) {
+        const s = appleEpoch(a.startDate || ""), e = appleEpoch(a.endDate || "");
+        if (Number.isFinite(s) && Number.isFinite(e) && e > s) st.workouts.push([s, e]);
+      }
+      if (kind === "open") st.depth++;
+    }
+    const scanner = makeXmlScanner(onTag, (hasSubset) => { st.doctype = true; st.internalSubset = hasSubset; });
+    return {
+      push: (s) => scanner.push(s),
+      pending: () => scanner.pending(),
+      result() {
+        const record_types = {};
+        for (const key of Object.values(ALLOWED_TYPES)) {
+          const t = st.types.get(key);
+          record_types[key] = t ? { present: true, count_band: countBand(t.count), units: [...t.units].sort() } : { present: false, count_band: "0", units: [] };
+        }
+        let workout_hr_density = { computed: false, reason: "no workouts" };
+        if (st.hrMinutesCapped) workout_hr_density = { computed: false, reason: "too many heart-rate minutes to hold in bounded memory" };
+        else if (st.workouts.length) {
+          const cutoff = st.maxEnd - 365 * 86400;
+          const agg = { recent: [0, 0], older: [0, 0] };
+          for (const [s, e] of st.workouts) {
+            let n = 0;
+            for (let m = Math.floor(s / 60); m < Math.ceil(e / 60); m++) n += st.hrMinutes.get(m) || 0;
+            const bucket = e < cutoff ? agg.older : agg.recent;
+            bucket[0] += n; bucket[1] += (e - s) / 60;
+          }
+          const band = (b) => (b[1] > 0 ? densityBand(b[0] / b[1]) : null);
+          const r = band(agg.recent), o = band(agg.older);
+          workout_hr_density = { computed: true, recent_band: r, older_than_12_months_band: o, differs: r !== null && o !== null ? r !== o : null };
+        }
+        return {
+          root_element: st.root,
+          root_attributes: [...st.rootAttrs].sort(),
+          doctype_present: st.doctype,
+          inline_dtd_present: st.internalSubset,
+          elements: [...st.elements.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([name, e]) => ({ name, count_band: countBand(e.count), attributes: [...e.attrs].sort() })),
+          element_names_capped: st.namesCapped,
+          record_types,
+          other_record_types: { distinct_count_band: countBand(st.otherTypes.size) + (st.otherTypeOverflow ? "+" : "") },
+          sleep_category_values: [...st.sleepValues].sort(),
+          time_format_masks: [...st.masks].sort(),
+          multiple_utc_offsets: st.offsets.size > 1,
+          hrv_child_elements: [...st.hrvChildren].sort(),
+          workout_count_band: countBand(st.workouts.length),
+          workout_hr_density,
+        };
+      },
+    };
+  }
+
+  /**
+   * Inspect an export archive. `blob` is a File or Blob. Options: onProgress(done, total, stage),
+   * signal (AbortSignal), maxMinuteKeys. Resolves with the structure report.
+   */
+  async function inspectArchive(blob, opts = {}) {
+    const onProgress = opts.onProgress || (() => {});
+    const signal = opts.signal;
+    const check = () => { if (signal && signal.aborted) throw codeError("cancelled"); };
+    onProgress(0, blob.size, STAGES[0]);
+    const dir = await readDirectory(blob);
+    check();
+    const files = dir.entries.filter((e) => !e.dir);
+    const patterns = new Map();
+    const methods = new Set();
+    for (const e of files) {
+      methods.add(e.method === 8 ? "deflate" : e.method === 0 ? "store" : "other");
+      const pat = entryPattern(e.name);
+      let p = patterns.get(pat);
+      if (!p) patterns.set(pat, (p = { count: 0, usize: 0, csize: 0 }));
+      p.count++; p.usize += e.usize; p.csize += e.csize;
+    }
+    // Folders whose names carry digits collapse to one pattern; keep the listing bounded.
+    const entries = [...patterns.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, 200)
+      .map(([pattern, p]) => ({ pattern, count_band: countBand(p.count), uncompressed_size_band: sizeBand(p.usize), compressed_size_band: sizeBand(p.csize) }));
+    const main = files.filter((e) => /(^|\/)export\.xml$/.test(e.name)).sort((a, b) => b.usize - a.usize)[0];
+    const group = (re) => {
+      const g = files.filter((e) => re.test(e.name));
+      return { count_band: countBand(g.length), total_uncompressed_size_band: sizeBand(g.reduce((s, e) => s + e.usize, 0)) };
+    };
+    const report = {
+      schema_version: 1,
+      source: opts.source || "owner_device",
+      tool: { name: "apple-export-inspector", version: TOOL_VERSION },
+      archive: {
+        size_band: sizeBand(blob.size),
+        zip64: dir.zip64,
+        compression_methods: [...methods].sort(),
+        entry_count_band: countBand(files.length),
+        entries,
+        cda_xml_present: files.some((e) => /(^|\/)export_cda\.xml$/.test(e.name)),
+        workout_routes: group(/(^|\/)workout-routes\//),
+        electrocardiograms: group(/(^|\/)electrocardiograms\//),
+      },
+      main_xml: null,
+      run: { completed: false, stopped_at_stage: null },
+    };
+    if (!main) {
+      report.run.stopped_at_stage = STAGES[1];
+      report.run.error_code = "no_export_xml";
+      return report;
+    }
+    report.main_xml = { entry_pattern: entryPattern(main.name), uncompressed_size_band: sizeBand(main.usize) };
+    onProgress(0, main.csize, STAGES[1]);
+    const an = makeXmlAnalyzer({ maxMinuteKeys: opts.maxMinuteKeys || 2000000 });
+    // Count compressed bytes as they are read, for progress.
+    let done = 0;
+    const counter = new TransformStream({ transform(chunk, ctl) { done += chunk.byteLength; ctl.enqueue(chunk); } });
+    const s = await entryStream(blob, { ...main, method: 0 }); // raw bytes
+    const piped = s.pipeThrough(counter);
+    const text = (main.method === 8 ? piped.pipeThrough(new DecompressionStream("deflate-raw")) : piped).pipeThrough(new TextDecoderStream());
+    const reader = text.getReader();
+    let lastTick = 0;
+    try {
+      for (;;) {
+        check();
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        an.push(value);
+        if (an.pending() > 8 * 1048576) throw codeError("tag_too_long");
+        const now = Date.now();
+        if (now - lastTick > 100) { lastTick = now; onProgress(done, main.csize, STAGES[1]); await new Promise((r) => setTimeout(r, 0)); }
+      }
+    } catch (e) {
+      try { await reader.cancel(); } catch (_) { /* already closed */ }
+      if (e && e.code === "cancelled") throw e;
+      report.main_xml = Object.assign(report.main_xml, an.result());
+      report.run.stopped_at_stage = STAGES[1];
+      report.run.error_code = e && e.code ? e.code : "read_failed";
+      return report;
+    }
+    Object.assign(report.main_xml, an.result());
+    onProgress(main.csize, main.csize, STAGES[3]);
+    report.run.completed = true;
+    return report;
+  }
+
+  return { inspectArchive, readDirectory, entryPattern, countBand, sizeBand, densityBand, maskDigits, makeXmlScanner, makeXmlAnalyzer, appleEpoch, TOOL_VERSION, COUNT_BANDS, SIZE_BANDS, DENSITY_BANDS, STAGES };
+})();
+// ---- core end ----
+
+// ---------- Page ----------
+(() => {
+  if (typeof document === "undefined") return;
+  const $ = (id) => document.getElementById(id);
+  $("ver").textContent = InspectorCore.TOOL_VERSION;
+  let ctl = null;
+  let lastReport = null;
+  const status = (s) => { $("status").textContent = s; };
+  const alertMsg = (s) => { $("alert").textContent = s; };
+  const MESSAGES = {
+    not_zip: "This file is not a ZIP archive. Choose the export.zip file the Health app made.",
+    truncated: "The archive looks incomplete. Make the export again and wait for it to finish.",
+    unsupported_compression: "The archive uses a compression method this page cannot read.",
+    cancelled: "Cancelled. Nothing was kept.",
+  };
+  $("file").addEventListener("change", () => { $("start").disabled = !$("file").files.length; alertMsg(""); });
+  function context(report) {
+    const ios = $("ios").value.trim();
+    report.owner_context = {
+      ios_version: /^\d{1,2}(\.\d{1,2}){0,2}$/.test(ios) ? ios : null,
+      export_duration_band: $("dur").value || null,
+      ran_on: $("where").value || null,
+      notes_by_owner: $("notes").value.trim().slice(0, 500) || null,
+    };
+    return report;
+  }
+  function show(report) {
+    lastReport = context(report);
+    $("report").textContent = JSON.stringify(lastReport, null, 2);
+    $("out").hidden = false;
+    $("out-h").focus();
+  }
+  $("start").addEventListener("click", async () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    ctl = new AbortController();
+    $("start").disabled = true; $("cancel").hidden = false; $("progress-wrap").hidden = false; $("out").hidden = true;
+    alertMsg(""); status("Reading the archive directory…");
+    const t0 = Date.now();
+    try {
+      const report = await InspectorCore.inspectArchive(f, {
+        signal: ctl.signal,
+        onProgress(done, total, stage) {
+          $("progress").value = total ? done / total : 0;
+          status(stage === "export_xml" ? `Reading export.xml: ${Math.round((100 * done) / Math.max(total, 1))}%` : stage === "done" ? "Finished." : "Reading the archive directory…");
+        },
+      });
+      report.run.elapsed_band = (s => s < 60 ? "under 1 min" : s < 300 ? "1-5 min" : s < 900 ? "5-15 min" : "15 min+")((Date.now() - t0) / 1000);
+      status(report.run.completed ? "Finished. Read the report below before sharing it." : "Stopped early. The partial report below says where.");
+      show(report);
+    } catch (e) {
+      const code = (e && e.code) || "read_failed";
+      alertMsg(MESSAGES[code] || "The archive could not be read (" + code + ").");
+      status("");
+      if (code !== "cancelled") show(context({ schema_version: 1, source: "owner_device", tool: { name: "apple-export-inspector", version: InspectorCore.TOOL_VERSION }, archive: null, main_xml: null, run: { completed: false, stopped_at_stage: "zip_directory", error_code: code } }));
+    } finally {
+      ctl = null; $("start").disabled = !$("file").files.length; $("cancel").hidden = true; $("progress-wrap").hidden = true;
+    }
+  });
+  $("cancel").addEventListener("click", () => { if (ctl) ctl.abort(); $("file").focus(); });
+  for (const id of ["ios", "dur", "where", "notes"]) $(id).addEventListener("change", () => { if (lastReport) show(lastReport); });
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("report").textContent); status("Copied."); }
+    catch (_) { status("Copy is not available here. Select the report text and copy it."); }
+  });
+  $("save").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([$("report").textContent + "\n"], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "apple-export-structure.json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
+</body>
+</html>
