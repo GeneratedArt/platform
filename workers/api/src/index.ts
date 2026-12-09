@@ -120,7 +120,10 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { purgeQuotes } from "./db/quotes";
-import { createOrderHandler, resumeCheckoutHandler, getOrderHandler, consumerOr404 } from "./orders/handlers";
+import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
+import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
+import { requireOrderAccess } from "./orders/access";
+import { receiptHandler, drainReceiptMail } from "./orders/receipt";
 import { paymentsWebhookHandler } from "./orders/webhook";
 import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
@@ -165,7 +168,12 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
-v1.get("/orders/:id", consumerOr404, getOrderHandler);
+// REL-405 (#65): status links, receipt; order reads accept the owner, an
+// order grant or the one-order `__Host-ga_o` cookie.
+v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
+v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
+v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);
 // REL-502b (#62): supplier-facing token routes; no cookie, no Origin.
@@ -398,6 +406,12 @@ export default {
       ctx.waitUntil(
         pollTrainingJobs(env).catch((e) =>
           console.error("training_poll_failed", (e as Error).message),
+        ),
+      );
+      // REL-405 (#65): receipts a crash after the paid batch left unsent.
+      ctx.waitUntil(
+        drainReceiptMail(env).then(() => undefined).catch((e) =>
+          console.error("receipt_drain_failed", (e as Error).message),
         ),
       );
       return;

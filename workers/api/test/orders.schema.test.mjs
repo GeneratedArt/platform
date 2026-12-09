@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { consumerMigrationsDir } from "./helpers/d1.mjs";
 import { commerceDb, seedOrder, driveTo, loadCommerce, quoteRow, insertQuoteRow } from "./fixtures/commerce/builders.mjs";
@@ -20,9 +20,10 @@ test("migrations apply; foreign_key_check is clean; the 0033 down leaves nothing
   const { db, account } = fresh();
   await seedOrder(db, account);
   assert.deepEqual(db.q("PRAGMA foreign_key_check"), []);
-  const down = readFileSync(join(consumerMigrationsDir, "down", "0033_orders.down.sql"), "utf8");
+  // Later migrations depend on 0033: undo them first, newest first.
   const empty = commerceDb({ withProofs: false });
-  empty.raw.exec(down);
+  const downs = readdirSync(join(consumerMigrationsDir, "down")).filter((f) => f >= "0033" && f.endsWith(".down.sql")).sort().reverse();
+  for (const f of downs) empty.raw.exec(readFileSync(join(consumerMigrationsDir, "down", f), "utf8"));
   const left = empty.q("SELECT name FROM sqlite_master WHERE name LIKE 'order%' OR name LIKE 'checkout%' OR name LIKE 'production%' OR name LIKE 'webhook%' OR name LIKE 'refund%'");
   assert.deepEqual(left, []);
   assert.ok(empty.q("SELECT name FROM sqlite_master WHERE name = 'quotes'").length === 1, "earlier tables untouched");

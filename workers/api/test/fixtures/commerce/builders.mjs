@@ -222,6 +222,10 @@ export { advanceOrderStatus } from ${src("orders/status")};
 export { startOrderWorkflow, recordFulfilment, WorkflowStartError } from ${src("orders/start")};
 export * as steps from ${src("orders/steps")};
 export { renderOrderShipped } from ${src("orders/notify")};
+export { registerOrderMailer } from ${src("orders/mailer")};
+export { mintStatusLink, attachOrderGrant } from ${src("orders/links")};
+export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${src("orders/receipt")};
+export { orderReceipt } from ${src("orders/templates/order_receipt")};
 `,
   );
   await build({

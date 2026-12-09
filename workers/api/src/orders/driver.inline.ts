@@ -6,6 +6,7 @@
 import type { Env } from "../types";
 import { stepLoad, stepRecheck, stepMasterCopy, stepSubmit, stepRefresh, stepNotifyShipped, stepFinish, type WorkflowParams } from "./steps";
 import type { SendMail } from "./notify";
+import { orderMailer } from "./mailer";
 
 export type TickResult =
   | { waiting: "hold"; until: number }
@@ -30,7 +31,7 @@ export async function tick(env: Env, p: WorkflowParams, now: number, opts: { sen
   }
   const rf = await stepRefresh(env, p, now);
   if ("end" in rf) return finish(env, p, rf.reason);
-  await stepNotifyShipped(env, p, opts.sendMail ?? null, statusUrl);
+  await stepNotifyShipped(env, p, opts.sendMail !== undefined ? opts.sendMail : ((orderMailer() as SendMail | null) ?? null), statusUrl);
   if (rf.delivered) return finish(env, p, "delivered");
   return { waiting: "supplier", stage: rf.stage };
 }

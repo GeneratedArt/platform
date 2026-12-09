@@ -13,6 +13,7 @@ import { verifySignature } from "../payments/webhook";
 import { recordWebhookStatement } from "../db/orders";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
 import { startOrderWorkflow, WorkflowStartError } from "./start";
+import { sendReceiptMail } from "./receipt";
 
 // Starts fulfilment for the order's queued job after the claim commits.
 // Never fails the webhook: a start that fails is logged, and the sweeper
@@ -25,6 +26,15 @@ async function startFulfilment(env: Env, db: D1Database, orderId: string): Promi
   } catch (e) {
     const code = e instanceof WorkflowStartError ? e.code : "start_failed";
     console.error(JSON.stringify({ event: "alert_workflow_start_failed", order_id: orderId, code }));
+  }
+}
+
+// One receipt per paid order (#65); the minute drain retries a failure.
+async function startReceipt(env: Env, orderId: string): Promise<void> {
+  try {
+    await sendReceiptMail(env, orderId);
+  } catch {
+    console.error(JSON.stringify({ event: "receipt_mail_failed", order_id: orderId, code: "storage" }));
   }
 }
 
@@ -125,7 +135,8 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       .bind(Math.floor(Date.now() / 1000), outcome, orderId, PROVIDER, eventId)
       .run();
     if (startOrder) {
-      const inline = defer(c, startFulfilment(env, db, startOrder));
+      const work = Promise.all([startFulfilment(env, db, startOrder), startReceipt(env, startOrder)]).then(() => undefined);
+      const inline = defer(c, work);
       if (inline) await inline;
     }
     return c.json({ received: true });
