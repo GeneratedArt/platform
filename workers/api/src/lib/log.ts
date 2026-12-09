@@ -27,8 +27,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   alert: [...BASE, "alert", "severity", "result", "sink"],
   alert_unrouted: [...BASE, "alert", "severity", "reason", "error_code"],
   // What an alert may carry to the webhook (not a log line of its own).
-  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code",
-    "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s"],
+  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code", "check", "order_id", "job_id", "refund_id", "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s"],
   alert_eval: [...BASE, "ok", "reason", "rule", "error_code", "ms", "fired", "reminded", "resolved", "firing", "unavailable", "disabled"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
   backup: [...BASE, "ok", "reason", "bytes", "tables", "ms", "error_code"],
@@ -49,6 +48,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   retention: [...BASE, "dry_run", "counts", "errors"],
   retention_rule_failed: [...BASE, "alert", "rule"],
   reprint_window_unset: [...BASE, "alert"],
+  // REL-108 (#91): outcome code only; never an address.
+  wallet_link: [...BASE, "outcome"],
   // REL-309 (#77): a paid order before production waits for REL-406 cancel.
   deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
 };

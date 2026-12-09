@@ -165,6 +165,7 @@ binding = "AI"
 
 # --- Production env vars (non-secret). JWT_SECRET is set via:
 #       wrangler secret put JWT_SECRET --env production
+#     wrangler secret put SIGNAL_SALT --env production   (REL-303 #45, ≥ 32 chars, backed up by OPS)
 # --- Consumer data (REL-002 #23) --------------------------------------------
 # Kept commented until OPS creates the EU resources; a binding to an id that
 # does not exist would make `wrangler deploy --env production` fail.
@@ -276,12 +277,14 @@ SENTRY_ENVIRONMENT   = "production"
 cron = "0 4 * * *"
 [[env.production.triggers.crons]]
 cron = "* * * * *"
+[[env.production.triggers.crons]]
+cron = "*/5 * * * *"
 
 # Local-dev cron trigger (matches the production schedule). Wrangler
 # dev with --test-scheduled lets you trigger this manually for
 # integration testing.
 [triggers]
-crons = ["0 4 * * *", "* * * * *"]
+crons = ["0 4 * * *", "* * * * *", "*/5 * * * *"]
 
 # REL-503 (#63): order fulfilment Workflow, one instance per production job.
 # Local and staging only for now; production is added by the owner with the
@@ -396,3 +399,5 @@ class_name = "OrderWorkflow"
 cron = "0 4 * * *"
 [[env.staging.triggers.crons]]
 cron = "* * * * *"
+[[env.staging.triggers.crons]]
+cron = "*/5 * * * *"

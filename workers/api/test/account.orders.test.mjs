@@ -40,9 +40,8 @@ async function unpaidOrder() {
   const account = seedMember(db, email);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
-  const proof = seedOrderableProof(db, account);
-  db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
-  db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  // the real proofs trigger forbids an UPDATE after approval: the sha is seeded at insert
+  const proof = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
   if (q.status !== 201) throw new Error(q.text);
   const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `uo-${n}-0123456789abcdef` } });

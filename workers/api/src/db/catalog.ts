@@ -115,6 +115,10 @@ export interface PublicVariant {
   price: { amount_minor: number; currency: string; tax_included: true };
   available: boolean;
   unavailable_reason?: "not_shippable" | "region_unavailable";
+  // Print geometry for the maker's safe-area overlay: the master the
+  // supplier receives and the inset (mm) from the trimmed edge that must
+  // hold no essential mark. Inset px = round(safe_area_mm * master_px.w / width_mm).
+  print: { master_px: { w: number; h: number }; safe_area_mm: number };
 }
 
 export interface PublicCatalog {
@@ -176,6 +180,7 @@ export function toPublicCatalog(data: CatalogData, country: string | null, versi
             paper: v.paper,
             aspect: `${v.aspect_w / g}:${v.aspect_h / g}`,
             price: { amount_minor: v.unit_amount_minor, currency: v.currency, tax_included: true as const },
+            print: { master_px: { w: v.master_px_w, h: v.master_px_h }, safe_area_mm: v.safe_area_mm },
           };
           if (country) {
             if (!shippable) return { ...base, size_label: null, available: false, unavailable_reason: "not_shippable" };
