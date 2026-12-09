@@ -39,6 +39,18 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
     "kind", "lease_s", "basis", "until", "attempt_no", "session_ref"],
   supplier_call: [...BASE, "supplier", "apiVersion", "op", "attempt", "status", "ms", "code"],
   maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
+  // Consumer mail (REL-110 #33): never the address, subject or body.
+  mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
+  // One-shot wearable connection (REL-203 #70): never a code, state, verifier, token or provider text.
+  connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
+  // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
+  export_failed: [...BASE, "error_code"],
+  deletion_incomplete: [...BASE, "alert", "participants"],
+  retention: [...BASE, "dry_run", "counts", "errors"],
+  retention_rule_failed: [...BASE, "alert", "rule"],
+  reprint_window_unset: [...BASE, "alert"],
+  // REL-309 (#77): a paid order before production waits for REL-406 cancel.
+  deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
