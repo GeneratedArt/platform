@@ -20,8 +20,8 @@ export function playwright() {
   }
 }
 
-export async function routedContext(browser, { worker, env, ip = "203.0.113.9", turnstileMock = true }) {
-  const ctx = await browser.newContext({ baseURL: ORIGIN });
+export async function routedContext(browser, { worker, env, ip = "203.0.113.9", turnstileMock = true, rewrite = null, viewport = null }) {
+  const ctx = await browser.newContext({ baseURL: ORIGIN, ...(viewport ? { viewport } : {}) });
   const wctx = makeCtx();
   const stray = [];
   const calls = [];
@@ -39,7 +39,9 @@ export async function routedContext(browser, { worker, env, ip = "203.0.113.9", 
       let p = join(SITE, decodeURIComponent(url.pathname));
       if (existsSync(p) && statSync(p).isDirectory()) p = join(p, "index.html");
       if (!existsSync(p)) return route.fulfill({ status: 404, body: "not found" });
-      return route.fulfill({ status: 200, body: readFileSync(p), headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
+      let body = readFileSync(p);
+      if (rewrite && extname(p) === ".html") body = Buffer.from(rewrite(url.pathname, body.toString("utf8")));
+      return route.fulfill({ status: 200, body, headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
     }
     if (url.origin === API) {
       calls.push({ method: req.method(), path: url.pathname, body: req.postData() });

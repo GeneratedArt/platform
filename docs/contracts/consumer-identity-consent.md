@@ -116,3 +116,46 @@ The connect token route (REL-203 #70) mounts `requireConsent('make_artwork')`. P
 - `seedAccount`, `seedSession`, `seedMember` and `captureLogs`
 
 `npm run check:consumer-migrations` applies the same migrations with `wrangler --local`.
+
+## Account deletion and retention (REL-309 #77)
+
+`DELETE /v1/account` and the daily retention job live in `workers/api/src/account/` and `workers/api/src/jobs/retention.ts`. Neither knows about the pieces or orders tables. Those owners register a participant at module load:
+
+```ts
+import { registerDeletionParticipant } from "../account/deletion";
+registerDeletionParticipant({
+  name: "pieces",            // or "orders"
+  slot: "pieces",            // "orders" runs at step 2, "pieces" at step 3
+  async immediate(env, { accountId, requestId, now }) {
+    // delete recipes, previews, draft masters, unapproved proofs, piece_inputs,
+    // and the pieces rows that no kept order references
+    return { deleted: [{ kind: "piece", id }, { kind: "r2_object", id: key }] };
+  },
+  // orders only:
+  async preview(env, accountId) { return [{ order_ref, effect, kept, kept_until }]; },
+  async keepsAccount(env, accountId) { return /* a live order still needs the account */ false; },
+  async blocksGuestPurge(env, accountId) { return /* any order or open checkout attempt */ false; },
+  async deferred(env, { now, reprintWindowDays, dryRun }) { return { deleted: [...], released: [accountIds] }; },
+});
+```
+
+- **Idempotency.** `immediate` must be safe to run twice. A crash resumes from the last completed step, and the daily job finishes requests left in `requested` or `failed`. `deletion_ledger` is UNIQUE on (kind, id).
+- **Ledger content.** Return ids and object keys only: never content, never an address. Each subject is written to `deletion_ledger` and, when `CONSUMER_BUCKET` is bound, to `ops/deletion-ledger/yyyy/mm/dd/` in R2.
+- **Step order:**
+  1. Mark the account `requested` and revoke its sessions.
+  2. Orders.
+  3. Pieces.
+  4. Server draft.
+  5. Confirmation mail (`account_deleted`).
+  6. Identities and pending codes. Consent principals are unlinked, and their events stay.
+  7. The account row is deleted, or kept as `pending_orders` while `keepsAccount` is true.
+- **Re-verification.** A member needs a code verified in the last 10 minutes (`sessions.reauth_at`, set by `POST /v1/auth/email/verify`). While signed in, a member may start a code only for their own address. Guests need no code.
+- **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is unset until the owner decides; while unset, the deferred phase deletes nothing and logs an `alert` line.
+- **Retention rules (daily).**
+  - Resume unfinished deletions.
+  - Deferred order phase.
+  - Purge guests idle for more than 30 days, unless a participant blocks it.
+  - Purge sessions expired or revoked more than 1 day ago.
+  - Purge email codes past expiry.
+  - Purge `order_lookups` older than 24 hours.
+  - Purge drafts past expiry.

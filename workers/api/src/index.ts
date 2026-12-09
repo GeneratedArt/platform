@@ -121,6 +121,8 @@ import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
+import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
+import { runRetention } from "./jobs/retention";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
@@ -175,6 +177,12 @@ v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftH
 // Email code sign-in and guest upgrade (REL-103 #43).
 v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
 v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
+
+// Account deletion (REL-309 #77). Preview for any consumer; DELETE only
+// with ACCOUNT_DELETE_ENABLED=1 and, for members, a code verified in the
+// last 10 minutes.
+v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
+v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
 
 // Order lookup without an account (REL-105 #78). Off unless
 // ORDER_LOOKUP_ENABLED=1 and the order seams are registered.
@@ -425,6 +433,13 @@ export default {
     }
     ctx.waitUntil(runFrozenAudit(env));
     ctx.waitUntil(pruneOldViewEvents(env.DB).catch((e) => console.error("prune_views_failed", e)));
+    // REL-309 (#77): consumer retention. Gated by RETENTION_ENABLED; a
+    // failure is an alert line, not just an error.
+    ctx.waitUntil(
+      runRetention(env).catch(() =>
+        console.error(JSON.stringify({ level: "error", alert: true, msg: "retention_failed" })),
+      ),
+    );
     ctx.waitUntil(
       pruneOldMetrics(env.DB).catch((e) =>
         console.error("prune_metrics_failed", (e as Error).message),

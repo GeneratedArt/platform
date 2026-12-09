@@ -160,29 +160,88 @@ async function renderPrivacy(s: SessionView): Promise<void> {
   await mountConsentList(consents, status!);
 }
 
+const DELETED_LABELS: Record<string, string> = {
+  recipes: "Your kept pieces and their recipes",
+  previews: "Their previews",
+  draft_masters: "Print files made for pieces that were never ordered",
+  drafts: "The draft step stored on our side",
+  sign_in_identities: "Your email address as a sign-in",
+  sessions: "Every signed-in browser",
+};
+
+interface Preview {
+  deleted_now: string[];
+  orders: { order_ref: string; effect: string; kept: string[]; kept_until: string | null }[];
+  kept_always: string[];
+  tails: { backups_days: number; logs_days: number };
+}
+
+function idempotencyKey(): string {
+  const b = new Uint8Array(18);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function renderDeleted(ref: string, tails: Preview["tails"], live: number): void {
+  if (!root) return;
+  root.replaceChildren(
+    h("h1", { class: "ga-h1", tabindex: "-1" }, "Your account is deleted"),
+    h("p", {}, "Your pieces, their recipes and previews, your drafts and your email address as a sign-in are gone now."),
+    live > 0 ? h("p", {}, `${live === 1 ? "One order is" : `${live} orders are`} already being made and will be delivered. Its delivery details and print file are deleted after the reprint window.`) : "",
+    h("p", { class: "ga-meta" }, `Backups are overwritten after ${tails.backups_days} days and server logs after ${tails.logs_days} days. A record of each consent stays under a random id that no longer points to you.`),
+    h("p", { class: "ga-meta" }, `Reference: ${ref}`),
+    h("a", { class: "ga-btn", href: "/" }, "Go to the home page"),
+  );
+  focusHeading(root);
+}
+
 function renderDeleteIntro(section: HTMLElement): void {
   const open = h("button", { type: "button", class: "ga-btn" }, "Delete my account…");
   section.append(open);
-  open.addEventListener("click", () => {
+  open.addEventListener("click", async () => {
+    const pr = await api<Preview>("GET", "/v1/account/deletion-preview");
+    if (!pr.ok) {
+      announce(status, "The deletion details could not be loaded. Try again.");
+      status?.focus();
+      return;
+    }
+    const p = pr.data;
+    const live = p.orders.filter((o) => o.effect === "finish_then_delete");
+    const cancelled = p.orders.filter((o) => o.effect === "cancel_and_refund");
     const ack = h("input", { type: "checkbox", id: "acct-del-ack" });
     const confirm = h("button", { type: "button", class: "ga-btn ga-btn--ink", disabled: true, "aria-describedby": "acct-del-why" }, "Delete my account");
     const cancel = h("button", { type: "button", class: "ga-btn" }, "Cancel");
+    const reauth = h("div", { "data-reauth": true });
     const box = h(
       "div",
-      { class: "ga-confirm", role: "group", "aria-labelledby": "acct-del-h" },
+      { class: "ga-confirm", role: "group", "aria-labelledby": "acct-del-h", "data-variant": live.length ? "liveorder" : "default" },
       h("h3", { id: "acct-del-h", class: "ga-h4", tabindex: "-1" }, "Delete your account?"),
       h("h4", { class: "ga-label" }, "Deleted at once"),
-      h("ul", {}, h("li", {}, "Your kept pieces, their recipes and previews"), h("li", {}, "Your email address and sign-in"), h("li", {}, "The draft step stored on our side")),
+      h("ul", {}, ...p.deleted_now.map((k) => h("li", {}, DELETED_LABELS[k] ?? k))),
+      cancelled.length ? h("p", {}, `${cancelled.length === 1 ? "An order that has not gone to production is" : `${cancelled.length} orders that have not gone to production are`} cancelled and refunded.`) : null,
+      live.length
+        ? h(
+            "div",
+            { class: "ga-notice ga-notice--warn" },
+            h("h4", { class: "ga-label" }, "Already being made"),
+            h(
+              "p",
+              {},
+              `${live.map((o) => o.order_ref).join(", ")} ${live.length === 1 ? "is" : "are"} in production, so ${live.length === 1 ? "it" : "they"} will be finished and delivered. Kept until the reprint window ends: the order record, the print file, the delivery contact and the email for that order. After deletion you can still follow it with the order number and your email.`,
+            ),
+          )
+        : null,
       h("h4", { class: "ga-label" }, "Still kept afterwards"),
       h(
         "ul",
         {},
         h("li", {}, "Order and tax records for the period the law requires, without the artwork or anything it was made from"),
         h("li", {}, "A record of each consent given and withdrawn, under a random id that no longer points to you"),
-        h("li", {}, "Server logs for 7 days and backups for 30 days, after which they are overwritten"),
+        h("li", {}, `Server logs for ${p.tails.logs_days} days and backups for ${p.tails.backups_days} days, after which they are overwritten`),
       ),
       h("p", {}, ack, " ", h("label", { for: "acct-del-ack" }, "I understand that this cannot be undone.")),
       h("p", { id: "acct-del-why", class: "ga-meta" }, "Tick the box to enable deletion."),
+      reauth,
       h("div", { class: "ga-row" }, confirm, cancel),
     );
     ack.addEventListener("change", () => (ack.checked ? confirm.removeAttribute("disabled") : confirm.setAttribute("disabled", "")));
@@ -191,28 +250,37 @@ function renderDeleteIntro(section: HTMLElement): void {
       open.hidden = false;
       open.focus();
     });
-    confirm.addEventListener("click", async () => {
-      const r = await api<{ orders?: { number: string }[] }>("DELETE", "/v1/account");
-      if (r.status === 204) {
+    const key = idempotencyKey();
+    const fail = (text: string) => {
+      box.querySelector("[data-del-alert]")?.remove();
+      const a = h("p", { role: "alert", class: "ga-notice ga-notice--warn", tabindex: "-1", "data-del-alert": true }, text);
+      box.insertBefore(a, box.querySelector(".ga-row"));
+      a.focus();
+    };
+    const attempt = async (): Promise<void> => {
+      const r = await api<{ deletion_ref?: string; state?: string; error?: string }>("DELETE", "/v1/account", { confirm: "DELETE", idempotency_key: key });
+      if (r.status === 202 && r.data.deletion_ref) {
         await clearLocalDraft().catch(() => undefined);
-        sessionStorage.setItem("ga.flash", "Your account is deleted.");
-        location.assign("/");
+        renderDeleted(r.data.deletion_ref, p.tails, live.length);
         return;
       }
-      if (r.status === 409 && r.data.error === "live_order") {
-        box.prepend(
-          h(
-            "p",
-            { class: "ga-notice ga-notice--warn", role: "alert" },
-            "The print is already being made, so it will be finished and delivered. Before production starts, deleting cancels an order and refunds it; this order has passed that point. After deletion you can still follow it with the order number and your email.",
-          ),
-        );
-        box.querySelector<HTMLElement>("[role=alert]")!.focus();
+      if (r.status === 403 && r.data.error === "reauth_required") {
+        mountCodeEntry(reauth, {
+          headingLevel: "h2",
+          emailHeading: "Confirm it is you: we send a code to your email.",
+          onVerified: () => {
+            reauth.replaceChildren();
+            void attempt();
+          },
+        });
+        reauth.querySelector<HTMLElement>("h2")?.focus();
         return;
       }
-      box.prepend(h("p", { role: "alert", class: "ga-notice ga-notice--warn" }, r.status === 404 || r.status === 501 ? "Deleting an account is not open yet." : "The account could not be deleted. Try again."));
-      box.querySelector<HTMLElement>("[role=alert]")!.focus();
-    });
+      if (r.status === 409) return fail("Deletion is already in progress for this account.");
+      if (r.status === 404) return fail("Deleting an account is not open yet.");
+      fail("The account could not be deleted. Try again.");
+    };
+    confirm.addEventListener("click", () => void attempt());
     open.hidden = true;
     section.append(box);
     box.querySelector<HTMLElement>("h3")!.focus();

@@ -155,6 +155,15 @@ export interface Env {
   EMAIL_CODE_KEY?: string;
   /** REL-105 (#78): "1" opens POST /v1/orders/lookup{,/verify}; unset → 404. */
   ORDER_LOOKUP_ENABLED?: string;
+  /** REL-309 (#77): "1" opens DELETE /v1/account; unset → 404. */
+  ACCOUNT_DELETE_ENABLED?: string;
+  /** REL-309: "1" lets the daily job run; RETENTION_DRY_RUN=1 counts only. */
+  RETENTION_ENABLED?: string;
+  RETENTION_DRY_RUN?: string;
+  /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
+  REPRINT_WINDOW_DAYS?: string;
+  /** Private consumer bucket (REL-305 #46); deletion ledger copy goes here. */
+  CONSUMER_BUCKET?: R2Bucket;
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
   // dev | staging | production (declared by REL-002 #23). Mail also treats

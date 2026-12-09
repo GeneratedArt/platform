@@ -96,7 +96,17 @@ export async function emailStartHandler(c: Ctx) {
   if (!email) return c.json({ error: "invalid_email" }, 400);
 
   const session = await lookupLiveSession(env, getCookie(c, CONSUMER_COOKIE));
-  if (session?.kind === "member") return c.json({ error: "already_signed_in" }, 409);
+  // A member may only ask for a code to their own address: that is the
+  // re-verification DELETE /v1/account (REL-309 #77) requires. Any other
+  // address while signed in is a 409, as before.
+  if (session?.kind === "member") {
+    const own = email
+      ? await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM identities WHERE account_id = ? AND type = 'email' AND subject = ? AND verified_at IS NOT NULL")
+          .bind(session.account_id, email)
+          .first()
+      : null;
+    if (!own) return c.json({ error: "already_signed_in" }, 409);
+  }
 
   const ip = c.req.header("cf-connecting-ip") ?? null;
   if (session) {
@@ -225,6 +235,9 @@ export async function emailVerifyHandler(c: Ctx) {
 
   const email = row.email_norm;
   const outcome = await completeSignIn(env, db, email, session ? { accountId: session.account_id, kind: session.kind, idHash: session.id_hash } : null, now);
+  // A fresh code is the re-verification that DELETE /v1/account (REL-309
+  // #77) asks of members: it is valid for 10 minutes on this session.
+  await db.prepare("UPDATE sessions SET reauth_at = ? WHERE id_hash = ?").bind(now, outcome.session.idHash).run();
   issueSessionCookie(c, outcome.session);
   for (const hook of SIGN_IN_HOOKS) {
     c.executionCtx.waitUntil(
