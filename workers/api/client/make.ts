@@ -32,7 +32,7 @@ import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
-import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
+import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
 import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
 import { ensureGuest } from "./consumer/session";
@@ -754,10 +754,11 @@ function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: 
 }
 function draftHooks() {
   return {
-    snapshot: () => {
+    // The store validates every record at runtime (validateDraft); the shell's shape is checked there.
+    snapshot: (): DraftSnapshot | null => {
       if (!hasWin() || !M.windowPath) return null;
       const w = curWin();
-      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1);
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
     },
     restore: (d: LocalDraft, step: number) => {
       restoring = true;
