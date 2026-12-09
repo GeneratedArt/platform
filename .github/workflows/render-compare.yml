@@ -58,6 +58,8 @@ jobs:
           node --test --test-concurrency=1 test/browser/engine.test.mjs | tee "$RUNNER_TEMP/engine.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/engine.tap" || { echo "::error::a browser did not launch"; exit 1; }
       - name: Comparison against the full-size master (6 styles)
+        # runs even when an engine test failed, so the metrics are still recorded
+        if: success() || failure()
         working-directory: workers/render-spike
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

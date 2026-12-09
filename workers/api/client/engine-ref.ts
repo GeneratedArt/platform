@@ -75,9 +75,9 @@ const api = {
     return diffMetrics({ width: a.width, height: a.height, data: dec(a.rgba_b64) }, { width: b.width, height: b.height, data: dec(b.rgba_b64) }, channel);
   },
   /** Live player on a visible canvas; resolves when it reaches `untilT` ms. */
-  playUntil(job: Omit<Job, "captureT">, untilT: number) {
+  playUntil(job: Omit<Job, "captureT">, untilT: number, opts: { attach?: boolean } = {}) {
     const cv = canvasFor(job.width, job.height);
-    document.body.appendChild(cv);
+    if (opts.attach !== false) document.body.appendChild(cv);
     return new Promise<{ frame: number; captureT: number; sha256_pixels: string }>((resolve) => {
       const target = frameIndex(untilT);
       const player = createPlayer(cv, job, { maxFrame: target });
