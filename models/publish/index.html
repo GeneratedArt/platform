@@ -11,4 +11,5 @@ meta_description: Publish an AI art model with its provenance.
   <a class="ga-btn ga-btn--accent" href="/models/?new=1">Open the publish form</a>
   <p class="ga-meta" style="margin-top:12px">Not sure which kind? <a href="/models/new/">Compare the kinds</a>.</p>
 </main>
-<script>location.replace("/models/?new=1" + (location.search ? "&" + location.search.slice(1) : ""));</script>
+<div hidden data-ga-redirect="/models/?new=1" data-ga-redirect-keep-query></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>

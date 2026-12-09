@@ -4,8 +4,16 @@
   .navbar-other .navbar-nav; ga-chrome fills the account slot.
 {%- endcomment -%}
 {%- assign here = page.url -%}
-{%- assign items = site.data.ga_nav.main -%}
-<header class="ga-header" data-ga-header>
+{%- assign nav = site.data.ga_nav -%}
+{%- assign items = nav.main -%}
+{%- comment -%} Section (REL-107, #49): consumer | maker | shared. {%- endcomment -%}
+{%- assign section = "shared" -%}
+{%- for p in nav.maker_paths -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "maker" -%}{%- endif -%}{%- endfor -%}
+{%- for item in items -%}{%- if item.audience == "makers" -%}{%- for p in item.match -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "maker" -%}{%- endif -%}{%- endfor -%}{%- endif -%}{%- endfor -%}
+{%- for p in nav.consumer_paths -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "consumer" -%}{%- endif -%}{%- endfor -%}
+{%- if page.surface == "consumer" -%}{%- assign section = "consumer" -%}{%- endif -%}
+{%- if section == "maker" -%}{%- assign signin = nav.account.maker_sign_in -%}{%- else -%}{%- assign signin = nav.account.sign_in -%}{%- endif -%}
+<header class="ga-header" data-ga-header data-ga-section="{{ section }}">
   <div class="ga-wrap ga-header-in">
     <div class="ga-header-left">
       <a href="/" class="ga-markicon" aria-label="GeneratedArt — home">{% include ga/mark.html %}</a>
@@ -20,7 +28,8 @@
     <div class="ga-header-right navbar-other">
       <a class="ga-search-link" href="/search/"><span>Search artists, pieces</span><kbd>⌘K</kbd></a>
       <ul class="navbar-nav"></ul>
-      <a class="ga-btn ga-btn--ink ga-btn--sm" href="/connect/" data-ga-account>Sign in</a>
+      <nav class="ga-member" data-ga-member aria-label="Your account" hidden></nav>
+      <a class="ga-btn ga-btn--ink ga-btn--sm" href="{{ signin.url }}" data-ga-account>{{ signin.label }}</a>
       <button type="button" class="ga-menu-btn" data-ga-menu aria-expanded="false" aria-controls="ga-drawer">Menu</button>
     </div>
   </div>
@@ -33,5 +42,6 @@
       {%- endfor %}
       <a href="/search/">Search</a>
     </nav>
+    <nav class="ga-wrap ga-drawer-member" data-ga-member-drawer aria-label="Your account, small screens" hidden></nav>
   </div>
 </header>
