@@ -19,6 +19,10 @@ on:
       - "workers/api/client/connect/**"
       - "workers/api/test/connect.*.test.mjs"
       - "workers/api/test/e2e/connections.e2e.mjs"
+      - "workers/api/test/e2e/connect-make.e2e.mjs"
+      - "workers/api/test/browser/connect-harness.ts"
+      - "workers/api/client/make/**"
+      - "assets/css/ga-connect.css"
       - "account/connections/**"
       - ".github/workflows/connect.yml"
 
@@ -59,7 +63,7 @@ jobs:
           '
 
   connections-page:
-    name: connections page · Playwright (keyboard, 1440 and 320 px)
+    name: connections page and connect panel · Playwright
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,3 +89,6 @@ jobs:
       - name: Connections page e2e
         working-directory: workers/api
         run: node --test test/e2e/connections.e2e.mjs
+      - name: Connect panel e2e (REL-205, harness shell, mock provider)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-make.e2e.mjs

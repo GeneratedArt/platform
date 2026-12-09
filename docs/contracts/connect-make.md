@@ -1,0 +1,59 @@
+# Connect panel on /make/: module contract for the /make/ shell
+
+REL-205 (#72). **Owner of this module:** wearables (S04). **Owner of the /make/ shell:** S03 (REL-106 #48).
+
+The shell decides where the panel goes, when it is mounted and what the entry cards do. The panel owns everything inside the Connect panel. That covers consent, the invite-only notice, the leaving notice, the return from the provider, the data states and reading one window.
+
+## Mount
+
+```ts
+import { mountConnectPanel } from "workers/api/client/connect/panel";
+
+const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
+  originId: "make-connect-card",            // saved in sessionStorage ga.connect.origin before leaving
+  onSeries: (series, sourceLine) => { /* same callback shape as mountImportPanel: hand to the REL-206 picker */ },
+  onImportInstead: () => { /* switch to the Import tab and focus its card */ },
+  onBackToEntry: () => { /* focus the Connect card (Not now, Stay here, Try again, Choose another source) */ },
+  ensureSession: async () => { /* optional: create the guest session if GET /v1/connect is 401 */ return true; },
+  emit: (event, payload) => { /* REL-604a emitter: window_selected { source_class, coverage_band } */ },
+});
+// panel.state() → "consent" | "invite" | "leaving" | "granted" | … ; panel.destroy() ends any held grant.
+```
+
+- **When to mount:** when the Connect card is chosen, and also on page load when the URL has `?connect=…`. On a return the panel reads the outcome from `POST /v1/connect/:provider/token`, never from the query value, and then removes the parameter with `history.replaceState`.
+- **Styles:** load `/assets/css/ga-connect.css` on `/make/`, next to `ga-ui.css` and `ga-window-picker.css`. It uses ga-ui tokens only. It gives one column at every width and controls at least 44 px high.
+- **Focus:** every state change focuses the panel's state heading (`[data-connect-heading]` or `[data-picker-heading]`) and writes one line to the panel's own `role=status`. Leaving a state calls `onImportInstead` or `onBackToEntry`. The shell moves focus there.
+- **`onSeries`** gets a `Series` with `source_class: "connect"`, exactly what the import path gives. Pass it to the same picker step, which then shows coverage and trim.
+
+## What the panel guarantees
+- **The token** lives in the panel's closure only. It is dropped after the one window is read, on a 401, on `destroy()` and on `pagehide`, the last with a keepalive `DELETE /v1/connect/:provider {reason:"after_import"}`. After a read the grant is ended at the provider (REL-207 #73).
+- **Storage:** nothing is stored except `sessionStorage["ga.connect.origin"]`, the control id, which is removed as soon as it is read.
+- **The provider's zone name** (location) never reaches the picker. Times carry UTC offsets only.
+- **Calls:**
+  - `GET /v1/connect` and `GET /v1/consents`.
+  - `GET /v1/consents/texts` and `POST /v1/consents` (`make_artwork`, 18+).
+  - `POST /v1/connect/:provider/invite`.
+  - A real navigation to `/v1/connect/:provider/start?return=make`.
+  - `POST /v1/connect/:provider/token`.
+  - `DELETE /v1/connect/:provider` (`after_import` or `provider_401`).
+
+## States (the issue's state table)
+
+| State | Next action | Primary |
+|---|---|---|
+| not_open | Import a file instead | Import a file instead |
+| consent | Agree and continue (18+ checkbox), Not now → Connect card | Agree and continue |
+| invite | Use this code, Import a file instead | Use this code |
+| leaving | Continue to the provider (real link), Stay here → Connect card | Continue |
+| granted | the picker with the account's windows | (picker) |
+| partial | Continue with what was granted, Connect again | Continue with what was granted |
+| denied | Import a file instead, Try again → Connect card | Import a file instead |
+| error | Try again → Connect card, Import a file instead | Try again |
+| expired (reload after grant, 401 on read) | Reconnect | Reconnect |
+| abandoned (an attempt still `started`) | Import a file instead, Try again | Import a file instead |
+| nodevice | Import a file instead, Reconnect | Import a file instead |
+| empty | Choose another source → Connect card | Choose another source |
+| stale (newest data older than 36 h) | Refresh, Import a file instead | Refresh |
+| timezone | picker, with a notice and both offsets per window | (picker) |
+
+Tests: `test/connect.panel.test.mjs` (node) and `test/e2e/connect-make.e2e.mjs` (Playwright against a harness shell, `test/browser/connect-harness.ts`).

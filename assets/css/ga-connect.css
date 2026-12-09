@@ -1,0 +1,17 @@
+/* REL-205 (#72): connect panel states inside the /make/ Connect panel. Uses ga-ui tokens only.
+   One column at every width; every control at least 44 px high (narrow phones, touch). */
+.gk-connect { max-width: 42rem; }
+.gk-connect-body > * + * { margin-top: 12px; }
+.gk-connect h3[tabindex="-1"]:focus { outline: 2px solid var(--ga-accent); outline-offset: 4px; }
+.gk-connect-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.gk-connect .ga-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; white-space: normal; text-align: center; max-width: 100%; box-sizing: border-box; }
+.gk-connect .ga-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.gk-connect .ga-check input { width: 24px; height: 24px; flex: none; margin: 0; }
+.gk-connect .ga-check label { min-height: 44px; display: flex; align-items: center; }
+.gk-connect input[type="text"] { display: block; width: 100%; max-width: 24rem; min-height: 44px; box-sizing: border-box; padding: 8px 12px; font: inherit; }
+.gk-connect [data-leaving-scopes] { margin: 8px 0 0; padding-left: 1.2em; }
+.gk-connect .gk-notice { border-left: 3px solid var(--ga-accent); padding: 8px 12px; }
+@media (max-width: 480px) {
+  .gk-connect-actions { flex-direction: column; align-items: stretch; }
+  .gk-connect .ga-btn { width: 100%; }
+}

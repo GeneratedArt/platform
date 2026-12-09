@@ -55,3 +55,113 @@ export function armPagehideRevoke(provider: string, getToken: () => string | nul
   target.addEventListener("pagehide", onHide);
   return () => target.removeEventListener("pagehide", onHide);
 }
+
+// ---------------------------------------------------------------------------------------------
+// REL-205 (#72): entry decision, the navigation to the provider and the return.
+
+export const RETURN_PARAM = "connect";
+/** sessionStorage: the id of the control that began the flow. No health-derived value. */
+export const ORIGIN_KEY = "ga.connect.origin";
+
+export interface ProviderEntry {
+  key: string;
+  configured: boolean;
+  access: "invite_only" | "open";
+  invited: boolean;
+  scopes: { key: string; label: string }[];
+  connection: { state: "none" | "pending" | "live" | "ended" | "disconnected" };
+}
+
+export type EntryState = "not_open" | "abandoned" | "consent" | "invite" | "leaving";
+
+/**
+ * Which screen the Connect card opens. `abandoned`: an attempt is still `started`, so the
+ * person went to the provider and never came back (for example an account the provider has
+ * not listed for this app); it is only shown when the page did not load with a return.
+ */
+export function decideEntry(p: ProviderEntry | null | undefined, consentGiven: boolean, returning = false): EntryState {
+  if (!p || !p.configured) return "not_open";
+  if (!returning && p.connection.state === "pending") return "abandoned";
+  if (!consentGiven) return "consent";
+  if (p.access === "invite_only" && !p.invited) return "invite";
+  return "leaving";
+}
+
+export function startUrl(provider: string, returnTo: "make" | "connections"): string {
+  return `${apiBase()}/v1/connect/${encodeURIComponent(provider)}/start?return=${returnTo}`;
+}
+
+/** Records which control began the flow, then returns the URL the Continue link navigates to. */
+export function beginLeaving(provider: string, returnTo: "make" | "connections", originId: string, store: Pick<Storage, "setItem"> = sessionStorage): string {
+  try { store.setItem(ORIGIN_KEY, originId); } catch { /* storage off: focus falls back to the panel heading */ }
+  return startUrl(provider, returnTo);
+}
+
+/** The control id saved before leaving, removed as it is read. */
+export function takeOrigin(store: Pick<Storage, "getItem" | "removeItem"> = sessionStorage): string | null {
+  try {
+    const v = store.getItem(ORIGIN_KEY);
+    store.removeItem(ORIGIN_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+/** True when the page loaded with ?connect=…; the value itself is never trusted. */
+export function hasReturnParam(loc: Pick<Location, "search"> = location): boolean {
+  return new URLSearchParams(loc.search).has(RETURN_PARAM);
+}
+
+/** Removes ?connect=… from the address bar without a navigation. */
+export function clearReturnParam(loc: Pick<Location, "href"> = location, hist: Pick<History, "replaceState" | "state"> = history): void {
+  const u = new URL(loc.href);
+  if (!u.searchParams.has(RETURN_PARAM)) return;
+  u.searchParams.delete(RETURN_PARAM);
+  hist.replaceState(hist.state, "", u.pathname + (u.search === "?" ? "" : u.search) + u.hash);
+}
+
+export type ReturnState = "granted" | "partial" | "denied" | "error" | "expired";
+export interface ReturnOutcome {
+  state: ReturnState;
+  /** Only for granted and partial. Held by the caller in memory; never stored. */
+  token?: string;
+  api_base?: string;
+  scopes_granted?: string[];
+  scopes_missing?: string[];
+}
+
+/** Maps a POST /v1/connect/:provider/token answer to a return state (the issue's state table). */
+export function outcomeOf(status: number, body: Record<string, unknown>): ReturnOutcome {
+  if (status === 200 && typeof body.access_token === "string") {
+    const missing = Array.isArray(body.scopes_missing) ? (body.scopes_missing as string[]) : [];
+    return {
+      state: missing.length ? "partial" : "granted",
+      token: body.access_token,
+      api_base: String(body.api_base ?? ""),
+      scopes_granted: Array.isArray(body.scopes_granted) ? (body.scopes_granted as string[]) : [],
+      scopes_missing: missing,
+    };
+  }
+  const e = String(body.error ?? "");
+  if (e === "connect_denied") return { state: "denied" };
+  // A reload after a grant (the code is spent) reads as expired: Reconnect.
+  if (e === "connect_expired" || e === "connect_already_used") return { state: "expired" };
+  return { state: "error" };
+}
+
+/** The one token exchange after a return. The outcome comes from this answer, not the query. */
+export async function exchangeToken(provider: string): Promise<ReturnOutcome> {
+  try {
+    const r = await fetch(`${apiBase()}/v1/connect/${encodeURIComponent(provider)}/token`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    return outcomeOf(r.status, j);
+  } catch {
+    return { state: "error" };
+  }
+}
