@@ -21,8 +21,8 @@ import { getCookie } from "hono/cookie";
 import type { Env } from "../types";
 import type { AuthVariables } from "./middleware";
 import { SESSION_COOKIE } from "../lib/cookies";
-import { isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
 import { logEvent, routeTemplate } from "../lib/log";
+import { isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 
@@ -52,11 +52,8 @@ export const makerOriginGuard: MiddlewareHandler<Ctx> = async (c, next) => {
   }
   if (!problem) return next();
   if ((c.env.MAKER_ORIGIN_CHECK || "enforce") === "report") {
-    logEvent("maker_origin_check_report", {
-      error_code: problem.error,
-      route: routeTemplate(c.req.routePath),
-      request_id: c.get("requestId"),
-    }, "warn");
+    // Route template only, never the raw path (REL-510 #40 allow-list).
+    logEvent("maker_origin_check_report", { error_code: problem.error, method: c.req.method, route: routeTemplate(c.req.routePath), request_id: c.get("requestId") }, "warn");
     return next();
   }
   return c.json({ error: problem.error }, problem.status);

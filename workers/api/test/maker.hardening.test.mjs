@@ -91,19 +91,22 @@ test("origin: MAKER_ORIGIN_CHECK=report lets the request through", async () => {
   const env = makeEnv({ MAKER_ORIGIN_CHECK: "report" });
   const call = caller(worker, env);
   const { cookie } = await maker(env);
-  const real = { log: console.log, warn: console.warn };
+  const realLog = console.log;
+  const realWarn = console.warn;
   const lines = [];
   console.log = (...a) => lines.push(a.join(" "));
-  console.warn = (...a) => lines.push(a.join(" "));
+  console.warn = (...a) => lines.push(a.join(" ")); // logEvent writes warn-level lines here
   let r;
   try {
     r = await call("POST", "/v1/projects", { cookie, origin: "https://evil.example", body: newProject });
   } finally {
-    Object.assign(console, real);
+    console.log = realLog;
+    console.warn = realWarn;
   }
   assert.equal(r.status, 201);
   assert.ok(lines.some((l) => l.includes("maker_origin_check_report")));
   assert.ok(!lines.some((l) => l.includes(cookie.split("=")[1])), "the JWT is never logged");
+  assert.ok(lines.some((l) => l.includes('"msg":"maker_origin_check_report"') && l.includes('"error_code":"bad_origin"')));
 });
 
 // ---------------------------------------------------------------- body limit
