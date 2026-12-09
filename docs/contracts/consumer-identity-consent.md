@@ -116,3 +116,76 @@ The connect token route (REL-203 #70) mounts `requireConsent('make_artwork')`. P
 - `seedAccount`, `seedSession`, `seedMember` and `captureLogs`
 
 `npm run check:consumer-migrations` applies the same migrations with `wrangler --local`.
+
+## Account deletion and retention (REL-309 #77)
+
+`DELETE /v1/account` and the daily retention job live in `workers/api/src/account/` and `workers/api/src/jobs/retention.ts`. Neither knows about the pieces or orders tables. Those owners register a participant at module load:
+
+```ts
+import { registerDeletionParticipant } from "../account/deletion";
+registerDeletionParticipant({
+  name: "pieces",            // or "orders"
+  slot: "pieces",            // "orders" runs at step 2, "pieces" at step 3
+  async immediate(env, { accountId, requestId, now }) {
+    // delete recipes, previews, draft masters, unapproved proofs, piece_inputs,
+    // and the pieces rows that no kept order references
+    return { deleted: [{ kind: "piece", id }, { kind: "r2_object", id: key }] };
+  },
+  // orders only:
+  async preview(env, accountId) { return [{ order_ref, effect, kept, kept_until }]; },
+  async keepsAccount(env, accountId) { return /* a live order still needs the account */ false; },
+  async blocksGuestPurge(env, accountId) { return /* any order or open checkout attempt */ false; },
+  async deferred(env, { now, reprintWindowDays, dryRun }) { return { deleted: [...], released: [accountIds] }; },
+});
+```
+
+- **Idempotency.** `immediate` must be safe to run twice. A crash resumes from the last completed step, and the daily job finishes requests left in `requested` or `failed`. `deletion_ledger` is UNIQUE on (kind, id).
+- **Ledger content.** Return ids and object keys only: never content, never an address. Each subject is written to `deletion_ledger` and, when `CONSUMER_BUCKET` is bound, to `ops/deletion-ledger/yyyy/mm/dd/` in R2.
+- **Step order:**
+  1. Mark the account `requested` and revoke its sessions.
+  2. Orders.
+  3. Pieces.
+  4. Server draft.
+  5. Confirmation mail (`account_deleted`).
+  6. Identities and pending codes. Consent principals are unlinked, and their events stay.
+  7. The account row is deleted, or kept as `pending_orders` while `keepsAccount` is true.
+- **Re-verification.** A member needs a code verified in the last 10 minutes (`sessions.reauth_at`, set by `POST /v1/auth/email/verify`). While signed in, a member may start a code only for their own address. Guests need no code.
+- **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is unset until the owner decides; while unset, the deferred phase deletes nothing and logs an `alert` line.
+- **Retention rules (daily).**
+  - Resume unfinished deletions.
+  - Deferred order phase.
+  - Purge guests idle for more than 30 days, unless a participant blocks it.
+  - Purge sessions expired or revoked more than 1 day ago.
+  - Purge email codes past expiry.
+  - Purge `order_lookups` older than 24 hours.
+  - Purge drafts past expiry.
+
+## Data export (REL-310 #94)
+
+Off unless `EXPORT_ENABLED=1` (every route 404). Consumer cookie, member only.
+
+| Route | Notes |
+|---|---|
+| `POST /v1/account/exports` | Origin check; code verified in the last 10 min (`reauth_at`). 202 `{id, status:"queued"}`; 200 with the same id while one is queued or building. 403 `member_required` / `reauth_required`; 409 `deletion_pending`; 429 `export_rate_limited` (+ `Retry-After`, `retry_at`) within 24 h of a ready or expired one |
+| `GET /v1/account/exports` | `{exports:[{id, status, requested_at, ready_at, expires_at, bytes, file_count}], ttl_days}`, latest first |
+| `GET /v1/account/exports/:id/manifest` | `generatedart-export.json` attachment, `private, no-store`. 404 other account; 409 `not_ready`; 410 `export_expired` |
+| `GET /v1/account/exports/:id/files/:n` | File n of `manifest.files`. Same errors |
+
+**Contributing a section (pieces S05, proofs S05, orders S07).** Call once at module load:
+
+```ts
+import { registerExportSection } from "../account/export";
+registerExportSection({
+  name: "pieces",            // "pieces" | "proofs" | "orders"
+  async collect(env, { accountId, addFile }) {
+    // rows for this member; addFile({kind, key, content_type}) returns file_n
+    return [...];
+  },
+});
+```
+
+Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
+
+**Storage.** `exports/{account_id}/{export_id}/manifest.json` in `CONSUMER_BUCKET`, sealed with AES-256-GCM in the REL-305 envelope layout under the `PIECE_KEY_V*` ring, AAD `ga-export-v1|{export_id}`. No key → the build fails with `key_unconfigured`. Files expire after `EXPORT_TTL_DAYS` (default 7, owner decision); the minute cron purges them and fails builds stalled > 15 min. Account deletion (step 4) removes rows and objects.
+
+**Mail.** `export_ready` (param `expires_days` only) links to `/account/privacy/`; no token, id or data.
