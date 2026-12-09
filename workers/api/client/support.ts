@@ -5,18 +5,20 @@
  *   GET  /v1/orders/:id                 the order it is about (?o=), if readable
  *   POST /v1/support/uploads            one redrawn JPEG per photo
  *   POST /v1/support/requests           the report itself
- * The upload and request routes are S07's (#85); until they land this page
- * is built against the contract proposed on the issue and tested against a
- * synthetic fixture. Photos are redrawn to a canvas (long side ≤ 2400 px)
- * and re-encoded as JPEG, so no EXIF location leaves the browser.
+ * The upload and request routes are S07's #215 (contract in
+ * docs/release/commerce-contract.md, "Support intake (#85)"). Photos are
+ * redrawn to a canvas (long side ≤ 2400 px) and re-encoded as JPEG, so no
+ * EXIF location leaves the browser; the server strips metadata as well.
+ * An order report needs the session that owns the order (or a grant), so
+ * the page binds a report to an order only for a signed-in reader.
  */
 import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import { turnstileToken } from "./consumer/turnstile";
 import { isOrderId, statusWords, type OrderRead } from "./checkout/model";
 import {
-  DESCRIPTION_MAX, ORDER_REASONS, PHOTO_HELPS, PHOTO_MAX, SENT_KEY, bytesText, nextSteps, parseSent, photoProblem, reasonLabel, scaleTo,
-  supportErrors, supportFailure, type SentReport, type SupportError, type SupportField,
+  CATEGORY, DESCRIPTION_MAX, ORDER_REASONS, PHOTO_HELPS, PHOTO_MAX, SENT_KEY, UPLOAD_BYTES_MAX, bytesText, nextSteps, parseSent, photoProblem,
+  reasonLabel, scaleTo, stepsAfter, supportErrors, supportFailure, type SentReport, type SupportError, type SupportField, type SupportReason,
 } from "./support/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -27,7 +29,7 @@ const store = {
 };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
-interface Photo { id: string; name: string; blob: Blob; url: string; uploadId: string | null; key: string }
+interface Photo { id: string; name: string; blob: Blob; url: string; photoId: string | null }
 
 function views(root: HTMLElement, view: string) {
   root.dataset.view = view;
@@ -66,13 +68,16 @@ async function main(root: HTMLElement) {
     replyEmail = s.has_email && s.email ? s.email : null;
   } catch { replyEmail = null; }
 
-  const orderBound = !!order;
+  // #215: an order report needs the owner's session (or a grant); a status-link reader asks a general question
+  const orderBound = !!order && !!replyEmail;
   h.textContent = orderBound ? "Report a problem" : "Ask us a question";
   $("ga-sp-order")!.hidden = !orderBound;
   if (order) $("ga-sp-order-text")!.textContent = `Order ${order.public_number} · ${order.items[0]?.title ?? "Print"}${order.items[0]?.size_label ? `, ${order.items[0].size_label}` : ""} · ${statusWords(order.status).replace(/\.$/, "")}`;
   const noOrder = $("ga-sp-noorder")!;
   noOrder.hidden = orderBound;
-  noOrder.textContent = q
+  noOrder.textContent = order
+    ? `To report a problem with order ${order.public_number}, sign in with the email you ordered with. You can ask a question below without signing in.`
+    : q
     ? "We could not open that order here. Sign in with the email you ordered with to report a problem with it, or ask your question below."
     : "For a problem with an order, open the order and choose “Report a problem”. For anything else, ask here.";
   $("ga-sp-reason")!.hidden = !orderBound;
@@ -80,6 +85,7 @@ async function main(root: HTMLElement) {
   $("ga-sp-description-label")!.textContent = orderBound ? "What happened" : "Your question";
   const back = $<HTMLAnchorElement>("ga-sp-back")!;
   if (order) back.href = `/orders/view/?o=${encodeURIComponent(order.id)}`;
+  if (order && !orderBound) { $("ga-sp-order")!.hidden = false; }
 
   // reasons
   const box = $("ga-sp-reasons")!;
@@ -95,10 +101,11 @@ async function main(root: HTMLElement) {
     });
   }
 
-  // where we reply
+  // where we reply: the account for an order report; for a question, the account email or the one typed
   $("ga-sp-reply")!.hidden = !replyEmail;
   if (replyEmail) $("ga-sp-reply")!.textContent = `${replyEmail} (your account email)`;
   $("ga-sp-email-wrap")!.hidden = !!replyEmail;
+  $("ga-sp-send")!.textContent = orderBound ? "Send report" : "Send question";
 
   // what happens next
   const ol = $("ga-sp-next")!;
@@ -144,7 +151,8 @@ async function main(root: HTMLElement) {
       status.textContent = `Preparing ${f.name}…`;
       const blob = await redraw(f);
       if (!blob) { refused.push(`${f.name} could not be read in this browser. Save it as a JPEG and add it again.`); continue; }
-      photos.push({ id: uuid(), name: f.name, blob, url: URL.createObjectURL(blob), uploadId: null, key: `up-${uuid()}` });
+      if (blob.size > UPLOAD_BYTES_MAX) { refused.push(`${f.name} is still larger than 8 MB after shrinking. Take it again at a lower size.`); continue; }
+      photos.push({ id: uuid(), name: f.name, blob, url: URL.createObjectURL(blob), photoId: null });
     }
     drawPhotos();
     const err = $("ga-sp-photos-error")!;
@@ -189,34 +197,39 @@ async function main(root: HTMLElement) {
     busy = true; send.disabled = true;
     const progress = $("ga-sp-progress")!;
     const KEY = "ga.support.key";
-    const key = store.get(KEY) ?? `sup-${uuid()}`;
+    const key = store.get(KEY) ?? `sup_${uuid().replace(/[^A-Za-z0-9_-]/g, "")}`;
     store.set(KEY, key);
     try {
-      for (const [i, p] of photos.entries()) {
-        if (p.uploadId) continue;
-        progress.textContent = `Sending photo ${i + 1} of ${photos.length}…`;
-        const res = await consumerFetch("/v1/support/uploads", {
-          method: "POST", rawBody: p.blob,
-          headers: { "content-type": "image/jpeg", "Idempotency-Key": p.key, ...(order ? { "X-Order-Id": order.id } : {}) },
-        });
-        p.uploadId = ((await res.json()) as { upload: { id: string } }).upload.id;
+      // photos only with an order (#215 refuses them on a general question); each is uploaded once and reused on retry
+      if (orderBound && order) {
+        for (const [i, p] of photos.entries()) {
+          if (p.photoId) continue;
+          progress.textContent = `Sending photo ${i + 1} of ${photos.length}…`;
+          const res = await consumerFetch("/v1/support/uploads", {
+            method: "POST", rawBody: p.blob, headers: { "content-type": "image/jpeg", "X-Order-Ref": order.id },
+          });
+          p.photoId = ((await res.json()) as { photo_id: string }).photo_id;
+        }
       }
-      progress.textContent = "Sending the report…";
-      const body: Record<string, unknown> = {
-        reason: orderBound ? reason : "question", description: text.value.trim(), upload_ids: photos.map((p) => p.uploadId),
-      };
-      if (order) body.order_id = order.id;
-      if (!replyEmail) {
-        body.email = email.trim();
+      progress.textContent = orderBound ? "Sending the report…" : "Sending the question…";
+      const sentReason = (orderBound ? reason : "question") as SupportReason;
+      // exactly the #215 fields: the server refuses an unknown one
+      const body: Record<string, unknown> = { category: CATEGORY[sentReason], description: text.value.trim(), idempotency_key: key };
+      if (orderBound && order) {
+        body.order_ref = order.id;
+        if (photos.length) body.photo_ids = photos.map((p) => p.photoId);
+      } else {
+        body.contact_email = (replyEmail ?? email).trim();
         const t = await turnstileToken("support_request");
         if (t) body.turnstile_token = t;
       }
-      const r = await consumerJson<{ request: { id: string; reference: string; reason: string; photos: number } }>("/v1/support/requests", {
-        method: "POST", body, headers: { "Idempotency-Key": key },
-      });
+      const r = await consumerJson<{ request_ref: string; policy: string; next_steps: string[]; reply_within_days: number | null }>("/v1/support/requests", { method: "POST", body });
       store.del(KEY);
       for (const p of photos) URL.revokeObjectURL(p.url);
-      const done: SentReport = { reference: r.request.reference, reason: r.request.reason, photos: r.request.photos, order_number: order?.public_number ?? null, reply_to: replyEmail ?? email.trim() };
+      const done: SentReport = {
+        reference: r.request_ref, reason: sentReason, photos: orderBound ? photos.length : 0, order_number: orderBound ? order?.public_number ?? null : null,
+        reply_to: replyEmail ?? email.trim(), steps: Array.isArray(r.next_steps) ? r.next_steps : [], reply_within_days: typeof r.reply_within_days === "number" ? r.reply_within_days : null,
+      };
       store.set(SENT_KEY, JSON.stringify(done));
       progress.textContent = "";
       showSent(root, done);
@@ -225,7 +238,8 @@ async function main(root: HTMLElement) {
       const err = e instanceof ApiError ? e : new ApiError("http", 0, "error");
       // a refusal starts a new report next time; a dropped reply replays the same key
       if (err.kind === "http") store.del(KEY);
-      const f = supportFailure(err.kind === "http" ? err.status : 0, err.code);
+      const f = supportFailure(err.kind === "http" ? err.status : 0, err.code, typeof err.detail?.field === "string" ? err.detail.field : undefined);
+      if (f.reupload) for (const p of photos) p.photoId = null;
       $("ga-sp-problem-msg")!.textContent = f.message;
       $("ga-sp-problem")!.hidden = false;
       if (f.field) { const el = $(`ga-sp-${f.field}-error`)!; el.textContent = f.message; el.hidden = false; }
@@ -239,8 +253,14 @@ async function main(root: HTMLElement) {
 
 function showSent(root: HTMLElement, s: SentReport) {
   views(root, "sent");
-  $("ga-sp-h")!.textContent = "Report received";
-  $("ga-sp-sent-h")!.textContent = `Report ${s.reference} · received`;
+  const question = s.reason === "question";
+  $("ga-sp-h")!.textContent = question ? "Question received" : "Report received";
+  $("ga-sp-sent-h")!.textContent = `${question ? "Question" : "Report"} ${s.reference} · received`;
+  $("ga-sp-keep")!.hidden = question;
+  const steps = stepsAfter(s.steps, s.reply_within_days);
+  const ol = $("ga-sp-sent-next")!; ol.textContent = "";
+  for (const t of steps) { const li = document.createElement("li"); li.textContent = t; ol.append(li); }
+  $("ga-sp-sent-next-wrap")!.hidden = !steps.length;
   const dl = $("ga-sp-sent-summary")!; dl.textContent = "";
   const rows: Array<[string, string]> = [["Reference", s.reference]];
   if (s.order_number) rows.push(["Order", s.order_number]);
@@ -248,7 +268,7 @@ function showSent(root: HTMLElement, s: SentReport) {
   if (s.reply_to) rows.push(["We reply to", s.reply_to]);
   for (const [k, v] of rows) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
   $("ga-sp-another")!.onclick = () => { store.del(SENT_KEY); location.reload(); };
-  announce(`Report ${s.reference} received.`);
+  announce(`${question ? "Question" : "Report"} ${s.reference} received.`);
   $("ga-sp-sent")!.focus();
 }
 
