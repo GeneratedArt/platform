@@ -65,7 +65,7 @@ test("signal kind: the server's closed list; an imported column of another kind 
   const R = await (await import("./helpers/app.mjs")).loadModule("src/consumer/recipe.ts", "keep-model-kinds");
   assert.deepEqual([...M.KEEP_SIGNAL_KINDS], [...R.KEEP_SIGNAL_KINDS], "pinned to the server's list");
   assert.equal(M.keepSignalKind("import", "value"), "other");
-  assert.equal(M.keepSignalKind("import", null), "other");
+  for (const k of [null, undefined, "", "unknown"]) assert.throws(() => M.keepSignalKind("import", k), /provenance/, `a missing kind (${k}) is not a claim`);
   assert.equal(M.keepSignalKind("import", "heart_rate"), "heart_rate");
   assert.equal(M.keepSignalKind("connect", "sleep_stage"), "sleep_stage");
   assert.throws(() => M.keepSignalKind("connect", "value"), (e) => e.code === "provenance");
@@ -88,7 +88,6 @@ test("payload contract: engine and signal kind, each body run through the server
     // [source_class, kind from the window picker, signal_kind sent, server]
     ["file_import", "value", "other", "ok"],
     ["file_import", "heart_rate", "heart_rate", "ok"],
-    ["file_import", undefined, "other", "ok"],
     ["oauth_api", "heart_rate", "heart_rate", "ok"],
     ["oauth_api", "sleep_stage", "sleep_stage", "ok"],
     ["oauth_api", "workout_heart_rate", "workout_heart_rate", "ok"],
@@ -100,6 +99,8 @@ test("payload contract: engine and signal kind, each body run through the server
   }
   // refused before any request, never sent
   assert.throws(() => body("oauth_api", "value"), /provenance/, "a connect kind outside the list");
+  assert.throws(() => body("file_import", undefined), /provenance/, "an import with no kind");
+  assert.throws(() => body("file_import", "unknown"), /provenance/, "the shell's old `?? \"unknown\"`");
   assert.throws(() => body("oauth_api", "other"), /provenance/, "connect may not be `other`");
   assert.throws(() => body("file_import", "value", "make-preview-1"), /engine/, "the /make/ preview renderer is not engine v1");
   // must-fail control: the same body with the preview engine is what the server refuses
