@@ -19,6 +19,10 @@ on:
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
       - "tests/e2e/slice-a/**"
+      - "checkout/**"
+      - "orders/**"
+      - "assets/js/ga-checkout.js"
+      - "assets/js/ga-order-status.js"
   push:
     branches: [main]
     paths:
@@ -193,29 +197,38 @@ jobs:
         run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"
 
   slice-a-commerce:
-    name: slice A commerce journey (local Worker, fakes)
+    name: slice A commerce + buyer UI (local Worker, fakes) · chromium + webkit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      - name: Build site (the #197 checkout pages)
+        run: bundle exec jekyll build
+
       - name: Install
         run: |
           (cd workers/api && npm ci)
-          (cd tests && npm ci)
+          (cd tests && npm ci && npx playwright install --with-deps chromium webkit)
 
+      # 6 accounts for the API journey, 6 for the browser projects.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 6
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 12
 
-      - name: Commerce journey
+      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
         working-directory: tests
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
-        run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs
+        run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs
 
       - name: Evidence summary
         if: always()
