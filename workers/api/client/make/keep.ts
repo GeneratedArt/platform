@@ -133,7 +133,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
       try { body = keepBody(input, await imageSize(input.capture.src)); }
       catch (e) {
         steps(["done", "not_done", "not_done", "not_done"]);
-        show(e instanceof KeepInputError && e.code === "example" ? { kind: "failed", retry: false, message: EXAMPLE_GUARD } : keepFailure(400, "invalid_body"));
+        show(e instanceof KeepInputError && e.code === "example" ? { kind: "failed", retry: false, message: EXAMPLE_GUARD } : keepFailure(400, e instanceof KeepInputError && e.code === "engine" ? "unsupported_engine" : "invalid_body"));
         return state;
       }
       try {
