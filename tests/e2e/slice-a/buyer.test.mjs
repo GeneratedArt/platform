@@ -1,11 +1,16 @@
 // Slice A buyer journey through the real checkout UI (REL-608a #69, with
 // S05's #197 pages and S07's #198 contracts).
 //
-// The built _site (/checkout/, /checkout/return/, /orders/view/) runs in all
-// six projects against the local Worker from workers/api/scripts/
-// slice_a_local.sh (fake payment client, mock supplier, test hooks). Per
-// project, on its own synthetic account:
-//   details -> price -> handoff -> the fake hosted page (pay.example.test)
+// The built _site (/make/, /pieces/proof/, /checkout/, /checkout/return/,
+// /orders/view/) runs in all six projects against the local Worker from
+// workers/api/scripts/slice_a_local.sh (fake payment client, mock supplier,
+// mock master renderer, test hooks). Per project, on its own synthetic account:
+//   /make/: import the synthetic sentinel file -> its window -> render -> capture
+//   -> Keep: POST /v1/pieces with the recipe of that window and the captured
+//      frame (an API step: /make/ has no Keep control yet, REL-306 #52)
+//   -> /pieces/proof/: print option -> placement -> the mock master -> proof
+//      ready -> acknowledge -> approve -> "Continue to delivery"
+//   -> /checkout/ details -> price -> handoff -> the fake hosted page (pay.example.test)
 //   -> return with the session complete but unpaid, delivered 3x: the page
 //      says "confirming with the bank" and polls
 //   -> the paid event, delivered 3x -> "Check now" -> paid
@@ -15,7 +20,9 @@
 // order paid exactly once. Pages see the Worker's real answers; the session
 // cookie is attached by the test's proxy (route.fetch), so no engine-specific
 // cookie rule decides the outcome. Nothing leaves for a host outside
-// tests/e2e/third-party-hosts.json.
+// tests/e2e/third-party-hosts.json, and no sentinel of the imported file
+// leaves for any host but the API's Keep request (its recipe is numbers only).
+// The seeded proofs remain for the focused recovery cases in commerce.test.mjs.
 //
 //   SLICE_A_STATE=<dir from slice_a_local.sh, seeded with >= 13 accounts>
 //   node --test --test-concurrency=1 e2e/slice-a/buyer.test.mjs
@@ -39,6 +46,8 @@ const THIRD_PARTY = (() => {
   const p = join(ROOT, "tests/e2e/third-party-hosts.json");
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")).third_party : ["fonts.googleapis.com"];
 })();
+const FIXTURE = join(ROOT, "workers/api/test/fixtures/leak/sentinel_import.csv");
+const CAPTURE_WAIT_MS = Number(process.env.SLICE_A_CAPTURE_WAIT_MS || 60000);
 const SHIP = { name: "Test Käuferin", line1: "Musterstraße 1", line2: "", postal_code: "10115", city: "Berlin", region: "", country: "DE" };
 
 function stackUnavailable() {
@@ -63,6 +72,17 @@ async function hook(path, body, method = "POST") {
   return { status: r.status, json, text };
 }
 
+// The recipe of the imported window, as /make/ derives it (client/make.ts
+// normalise(): 2nd-98th percentile scaling, <= 600 points), in Keep's q16 form.
+export function recipeQ16(csv) {
+  const v = csv.trim().split("\n").slice(1).map((l) => Number(l.split(",")[1])).filter(Number.isFinite);
+  const step = Math.max(1, Math.ceil(v.length / 600));
+  const ds = [];
+  for (let i = 0; i < v.length; i += step) { const seg = v.slice(i, i + step); ds.push(seg.reduce((a, b) => a + b, 0) / seg.length); }
+  const sorted = [...ds].sort((a, b) => a - b), lo = sorted[Math.floor(sorted.length * 0.02)], hi = sorted[Math.floor(sorted.length * 0.98)];
+  return ds.map((x) => Math.round(Math.max(0, Math.min(1, (x - lo) / (hi - lo))) * 65535));
+}
+
 let site;
 test.before(async () => {
   if (!why) site = await serveSite();
@@ -83,11 +103,12 @@ for (const [i, p] of PROJECTS.entries()) {
   const skip = why ?? engineUnavailable(p.engine) ?? (acct ? null : `seed has no account ${FIRST_BROWSER_ACCOUNT + i} (slice_a_local.sh STATE 13)`);
   test(`${SPEC} · ${p.name}`, { skip: skip ?? false, timeout: 180000 }, async () => {
     const t0 = Date.now();
-    const notes = ["import/Keep/proof: seeded (S05 make/keep/proof screens drive their own specs)"];
+    const notes = [];
     const offsite = [];
     const browser = await launchEngine(p.engine);
     let status = "fail";
     const apiLog = [];
+    const apiBodies = []; // what the pages sent to the API (the file must not be in it)
     try {
       const origin = `http://127.0.0.1:${site.port}`;
       const context = await browser.newContext({ viewport: p.viewport, hasTouch: p.hasTouch, isMobile: p.hasTouch && p.engine === "chromium" });
@@ -111,6 +132,7 @@ for (const [i, p] of PROJECTS.entries()) {
           }
           const body = Buffer.from(await res.arrayBuffer());
           apiLog.push(`${req.method()} ${url.pathname} ${res.status}`);
+          apiBodies.push(`${req.method()} ${req.url()}\n${req.postData() ?? ""}`);
           if (req.method() === "POST" && url.pathname === "/v1/orders" && res.status < 300) {
             try { orderId = JSON.parse(body.toString()).order?.id ?? orderId; } catch {}
           }
@@ -137,8 +159,73 @@ for (const [i, p] of PROJECTS.entries()) {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
 
+      // /make/: the synthetic file, its window, a render and a capture.
+      await page.goto(`${origin}/make/`);
+      await page.locator('[data-entry="file"]').click();
+      await page.setInputFiles("[data-file]", FIXTURE);
+      await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
+      await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
+      await page.locator('[data-next="2"]:visible').click();
+      await page.locator('[data-next="3"]:visible').click();
+      await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
+      await page.locator("[data-capture]").click();
+      const frame = await page.evaluate(() => {
+        const c = document.querySelector("[data-gen]");
+        const k = Math.min(1, 1200 / Math.max(c.width, c.height));
+        const o = document.createElement("canvas");
+        o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k));
+        o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
+        return { png: o.toDataURL("image/png").split(",")[1], width: o.width, height: o.height };
+      });
+      notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}`);
+
+      // Keep: the real route, from the test (no /make/ Keep control yet, REL-306 #52).
+      const keepBody = {
+        schema_version: 1, engine_version: "1.0.0", style_id: "flow", capture_t_ms: 1000,
+        recipe: { points_q16: recipeQ16(readFileSync(FIXTURE, "utf8")) },
+        provenance: { source_class: "import", signal_kind: "other", duration_band: "15–60 min", coverage_band: "full" },
+        preview: { png_base64: frame.png, width: frame.width, height: frame.height },
+      };
+      const idem = crypto.randomUUID();
+      const keep = async () => {
+        const r = await fetch(`${API}/v1/pieces`, { method: "POST", headers: { origin: ALLOWED_ORIGIN, cookie: acct.cookie, "content-type": "application/json", "idempotency-key": idem }, body: JSON.stringify(keepBody) });
+        return { status: r.status, json: await r.json().catch(() => null) };
+      };
+      const kept = await keep();
+      assert.equal(kept.status, 201, `keep: ${JSON.stringify(kept.json)}`);
+      const pieceId = kept.json.piece.id;
+      const again = await keep();
+      assert.equal(again.status, 200, "Keep replayed with the same Idempotency-Key returns the piece");
+      assert.equal(again.json.piece.id, pieceId);
+      notes.push("keep: POST /v1/pieces 201, replay 200 (API step, REL-306 #52)");
+
+      // /pieces/proof/: option -> placement -> proof (mock master) -> approve.
+      await page.goto(`${origin}/pieces/proof/?id=${encodeURIComponent(pieceId)}`);
+      await page.locator('#ga-proof > [data-screen="option"]:not([hidden])').waitFor({ timeout: 20000 });
+      await page.locator("#ga-option-next").click();
+      await page.locator('#ga-proof > [data-screen="placement"]:not([hidden])').waitFor({ timeout: 10000 });
+      await page.locator("#ga-place-next").click();
+      await page.locator('#ga-proof > [data-screen="proof"]:not([hidden])').waitFor({ timeout: 20000 });
+      const ack = page.locator("#ga-proof-ack");
+      for (let i = 0; i < 30 && !(await ack.isEnabled().catch(() => false)); i++) {
+        if (await page.locator("#ga-proof-check").isVisible().catch(() => false)) await page.locator("#ga-proof-check").click().catch(() => {});
+        await page.waitForTimeout(1000);
+      }
+      await ack.check();
+      await page.locator("#ga-proof-approve").click();
+      const cont = page.locator('#ga-proof-continue[aria-disabled="false"]');
+      await cont.waitFor({ timeout: 20000 });
+      const href = await cont.getAttribute("href");
+      assert.match(href ?? "", /^\/checkout\/\?proof=/, `continue link: ${href}`);
+      notes.push("proof: option -> placement -> mock master -> approved -> Continue to delivery");
+      if (p.viewport.width <= 390) {
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(over <= 1, `proof page overflows by ${over}px at ${p.viewport.width}`);
+      }
+
       // 04 details
-      await page.goto(`${origin}/checkout/?proof=${encodeURIComponent(acct.proofId)}`);
+      await cont.click();
+      await page.waitForURL((u) => u.pathname === "/checkout/", { timeout: 20000 });
       await page.locator('#ga-checkout[data-screen="details"]').waitFor({ timeout: 20000 });
       for (const [k, v] of Object.entries(SHIP)) {
         const el = page.locator(`#ga-co-${k}`);
@@ -201,7 +288,11 @@ for (const [i, p] of PROJECTS.entries()) {
       const bad = offsite.filter((r) => !THIRD_PARTY.includes(r.host));
       assert.deepEqual(bad.map((r) => r.host), [], "off-site hosts");
       writeCapture(`buyer-${p.name}`, offsite);
-      const hits = scan([{ name: `buyer-${p.name} offsite`, kind: "http_out", content: JSON.stringify(offsite) }], { includeReserved: true });
+      const hits = scan([
+        { name: `buyer-${p.name} offsite`, kind: "http_out", content: JSON.stringify(offsite) },
+        { name: `buyer-${p.name} page->API`, kind: "http_out", content: apiBodies.join("\n") },
+        { name: `buyer-${p.name} keep body`, kind: "http_out", content: JSON.stringify({ ...keepBody, preview: undefined }) },
+      ], { includeReserved: true });
       assert.deepEqual(hits, []);
       assert.deepEqual(errors, [], "no page errors");
       status = "pass";
