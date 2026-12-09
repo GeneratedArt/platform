@@ -133,6 +133,7 @@ binding = "AI"
 
 # --- Production env vars (non-secret). JWT_SECRET is set via:
 #       wrangler secret put JWT_SECRET --env production
+#     wrangler secret put SIGNAL_SALT --env production   (REL-303 #45, ≥ 32 chars, backed up by OPS)
 [env.production.vars]
 COOKIE_DOMAIN        = ".generatedart.com"
 ALLOWED_ORIGINS      = "https://generatedart.com,https://www.generatedart.com"
