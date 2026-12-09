@@ -15,6 +15,8 @@ import { purgeQuotes } from "./db/quotes";
 import { getSupplierClient } from "./suppliers";
 import { refreshSupplierAvailability } from "./suppliers/availability";
 import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
+import { settleOpenCancellations } from "./orders/cancel";
+import { sweepFailedJobs } from "./orders/failsafe";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
 // the supplier is not configured, so preview and maker-only deploys are quiet.
@@ -34,6 +36,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
   // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.
   "*/5 * * * *": {
     sweeper: withConsumer((env) => runSweeper(env)),
+    cancel_settle: withConsumer((env) => settleOpenCancellations(env)), // #66
+    failed_jobs: withConsumer((env) => sweepFailedJobs(env)), // #66
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,

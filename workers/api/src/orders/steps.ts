@@ -11,6 +11,14 @@ import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { settleCancellation } from "./cancel";
+import { onJobFailed } from "./failsafe";
+
+// An open cancellation (#66) for this order, if any.
+async function openCancellationId(env: Env, orderId: string): Promise<string | null> {
+  const r = await env.CONSUMER_DB!.prepare(`SELECT id FROM order_cancellations WHERE order_id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(orderId).first<{ id: string }>();
+  return r?.id ?? null;
+}
 
 export interface WorkflowParams {
   order_id: string;
@@ -130,6 +138,10 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
   }
   if (r.state === "submitted") {
     await advanceOrderStatus(env, p.order_id, "in_production", { kind: "workflow", ref: p.job_id }, { job_id: p.job_id });
+    // A cancel that arrived while the create was in flight (#66): now that
+    // the supplier order is known, ask the supplier to cancel it.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
   if (r.state === "cancelled") return end("job_cancelled");
@@ -143,7 +155,11 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
   const r = await refreshJob(env, p.job_id, source);
   const actor = { kind: "supplier" as const, ref: p.job_id };
   if (r.supplier_cancelled) {
-    await advanceOrderStatus(env, p.order_id, "cancelled", actor, { code: "supplier_cancelled" });
+    // Our cancellation confirmed (refund after the observed cancel), or a
+    // supplier-side cancel we did not ask for: job failed, fail-safe refund.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
+    else await onJobFailed(env, p.job_id, "supplier_cancelled");
     return end("supplier_cancelled");
   }
   if (r.has_issue) await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
