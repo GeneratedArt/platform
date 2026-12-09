@@ -160,6 +160,7 @@ import { listOrdersHandler } from "./orders/list";
 import { reportIssueHandler, listIssuesHandler } from "./orders/issues";
 import { requireOperator } from "./admin/access";
 import { adminMeHandler, adminRolesHandler } from "./admin/handlers";
+import { adminQueueHandler, adminOrderHandler, adminActionHandler, adminAuditHandler } from "./admin/orders";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -289,6 +290,10 @@ v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 // for anyone without an active role or while ADMIN_WORKBENCH_ENABLED is unset.
 v1.get("/admin/me", requireOperator(), adminMeHandler);
 v1.post("/admin/roles", requireAllowedOrigin, requireOperator(), adminRolesHandler);
+v1.get("/admin/orders", requireOperator("view_queue"), adminQueueHandler);
+v1.get("/admin/orders/:id", requireOperator("view_order"), adminOrderHandler);
+v1.post("/admin/orders/:id/actions", requireAllowedOrigin, requireOperator(), adminActionHandler);
+v1.get("/admin/audit", requireOperator("view_audit"), adminAuditHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
