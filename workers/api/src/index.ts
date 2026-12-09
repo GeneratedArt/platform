@@ -130,6 +130,15 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { requireMember } from "./consumer/middleware";
+import { requireConsent } from "./consent/gate";
+import {
+  createPieceHandler,
+  listPiecesHandler,
+  getPieceHandler,
+  getPiecePreviewHandler,
+  deletePieceHandler,
+} from "./consumer/pieces/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -143,7 +152,7 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ["Content-Type"],
+    allowHeaders: ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -182,6 +191,14 @@ v1.post("/consents", requireAllowedOrigin, requireConsumer, createConsentHandler
 v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
+
+// Kept pieces (REL-305 #46). Keep needs a member with both consents
+// (contract: docs/contracts/consumer-identity-consent.md section 2).
+v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
+v1.get("/pieces", requireConsumer, listPiecesHandler);
+v1.get("/pieces/:id", requireConsumer, getPieceHandler);
+v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
+v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
