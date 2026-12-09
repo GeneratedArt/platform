@@ -117,6 +117,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
 
   const s = await call("GET", "/v1/connect/mock/start?return=make", { cookie: v.jar.header(), origin: null });
   assert.equal(s.status, 302);
+  const conn = async () => (await call("GET", "/v1/connect", { cookie: v.jar.header(), origin: null })).json.providers.find((p) => p.key === "mock").connection.state;
+  assert.equal(await conn(), "pending", "at the provider, not back yet");
   const auth = new URL(s.headers.get("location"));
   assert.equal(auth.origin + auth.pathname, `${API}/v1/connect/mock/provider/authorize`);
   assert.match(auth.searchParams.get("state"), /^[A-Za-z0-9_-]{43}$/);
@@ -146,6 +148,9 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   assert.equal(cb.headers.get("cache-control"), "no-store");
   assert.match(cb.setCookies.find((x) => x.startsWith("__Host-ga_cx=")), /Max-Age=120/);
   v.jar.add(cb.setCookies);
+  // Back on the page but not exchanged yet (e.g. the token request was lost): not "pending",
+  // so the Connect card never calls a returned person "abandoned".
+  assert.equal(await conn(), "none", "returned, not exchanged");
 
   const tok = await call("POST", "/v1/connect/mock/token", { cookie: v.jar.header(), body: {} });
   assert.equal(tok.status, 200, JSON.stringify(tok.json));
@@ -282,7 +287,7 @@ test("expiry (fake clock): callback at 601 s → expired; token 121 s after the 
   assert.equal(calls.exchange, 0);
 });
 
-test("session binding and consent: other session refused with no exchange; no consent → 403 and no row; withdrawn before token → attempt ended, 409", async () => {
+test("session binding and consent: other session refused with no exchange; no consent → 403 and no row; withdrawn before token → attempt ended, 403 consent_required", async () => {
   const env = cEnv();
   const { provider, calls } = fakeProvider();
   const { call } = fakeApp(env, { provider });
@@ -308,10 +313,10 @@ test("session binding and consent: other session refused with no exchange; no co
   // Consent withdrawn between callback and token: 403, no exchange.
   const w = await real("POST", `/v1/consents/${v.consentId}/withdraw`, { cookie: v.jar.header() });
   assert.equal(w.status, 200);
-  // REL-608b (#74): the withdrawal itself ends the returned attempt, so the token step finds
-  // no attempt to exchange (409); before that effect existed the consent check answered 403.
+  // REL-608b (#74): the withdrawal itself ends the returned attempt (error/consent_withdrawn);
+  // the token step says why (403 consent_required), so the page asks for consent again.
   const tok = await call("POST", "/v1/connect/fake/token", { cookie: v.jar.header(), body: {} });
-  assert.deepEqual([tok.status, tok.json.error], [409, "connect_error"]);
+  assert.deepEqual([tok.status, tok.json.error], [403, "consent_required"]);
   assert.deepEqual(rows(env).map((r) => [r.status, r.error_code]), [["error", "consent_withdrawn"]]);
   assert.equal(calls.exchange, 0);
 
