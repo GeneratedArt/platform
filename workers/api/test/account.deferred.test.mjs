@@ -275,7 +275,11 @@ test("reserved account: no session resolves to it (no sign-in, buying, export or
   assert.equal(orderRow(t, o.orderId).account_id, UNLINKED);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM accounts WHERE id = ?", A.account)[0].n, 0);
 
-  // A session row for the reserved account (none can be made by any route) resolves to nothing.
+  // 0047 refuses a session for the reserved account (S07, #248 @ 5a542f1).
+  assert.throws(() => seedSession(t.db, UNLINKED), /reserved_account/);
+  // Defence in depth (S06's findSession): even a row that got past the
+  // trigger (e.g. a restore without it) resolves to nothing.
+  t.db.raw.exec("DROP TRIGGER sessions_unlinked_none");
   const { cookie } = seedSession(t.db, UNLINKED);
   for (const [m, p, body] of [
     ["GET", "/v1/me"],
@@ -291,7 +295,7 @@ test("reserved account: no session resolves to it (no sign-in, buying, export or
   // Migration 0047's guards.
   assert.throws(() => t.db.raw.prepare("INSERT INTO identities (id, account_id, type, subject, created_at) VALUES ('idn_r', ?, 'email', 'x@example.test', 1)").run(UNLINKED), /reserved_account/);
   assert.throws(() => t.db.raw.prepare("DELETE FROM accounts WHERE id = ?").run(UNLINKED), /reserved_account/);
-  await assert.rejects(() => seedOrder(t.db, UNLINKED), /order_must_start_awaiting_payment/);
+  await assert.rejects(() => seedOrder(t.db, UNLINKED), /reserved_account|order_must_start_awaiting_payment/);
   // The deleted account is not unlinked twice, and the reserved one is never a deletion subject.
   assert.deepEqual(await W.unlinkErasedOrders(t.env, UNLINKED), { unlinked: 0, remaining: 0 });
   await quiet(() => retention(t.env, terminalAt(t, o.orderId) + 2));
