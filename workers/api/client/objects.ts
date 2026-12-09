@@ -1,16 +1,16 @@
 /**
  * /objects/jewellery/ and /objects/cloth/ — configurators from the
  * Wearables design. Every check is computed from the same ridge geometry
- * that is drawn (art/ridges.ts). Prices are indicative; ordering is not live,
- * so the order button only ever says what would block it or that it opens
- * at launch.
+ * that is drawn (art/ridges.ts). These are previews: none of these objects is
+ * in the catalogue (REL-401 #36), so no price is shown and nothing can be
+ * ordered. The status line only says what the checks found.
  */
 import { EXAMPLES, drawBody, drawForm, drawRepeat, drawTrace, formGeom, hex, measure, type Signal } from "./art/ridges";
 
 const MATS = {
-  silver: { label: "925 silver", min: 0.8, price: 210, sub: "0.8 mm min" },
-  steel: { label: "316L steel", min: 0.5, price: 120, sub: "0.5 mm min" },
-  gold: { label: "18k yellow gold", min: 0.9, price: 1480, sub: "0.9 mm min" },
+  silver: { label: "925 silver", min: 0.8, sub: "0.8 mm min" },
+  steel: { label: "316L steel", min: 0.5, sub: "0.5 mm min" },
+  gold: { label: "18k yellow gold", min: 0.9, sub: "0.9 mm min" },
 } as const;
 const SIZES = {
   pendant18: { label: "Pendant 18 mm", mm: 18, ref: "neckline · 42 cm chain" },
@@ -19,15 +19,12 @@ const SIZES = {
   cuff: { label: "Cuff 58 mm", mm: 58, ref: "wrist · 165 mm circumference" },
   earring: { label: "Earring 14 mm", mm: 14, ref: "lobe · 14 mm drop" },
 } as const;
-const CASTING = 340;
 const COLOURS: Record<string, { label: string; c: [string, string]; inGamut: boolean; hexv: string }> = {
   bone: { label: "Bone / ash", c: ["#ECE8DF", "#55534E"], inGamut: true, hexv: "#ECE8DF" },
   slate: { label: "Slate", c: ["#46505E", "#E8E6E0"], inGamut: true, hexv: "#46505E" },
   indigo: { label: "Indigo", c: ["#2A3A6B", "#E8E6E0"], inGamut: false, hexv: "#2A3A6B" },
 };
-const CLOTH = { jacquard: { label: "Jacquard scarf", line: "merino jacquard · 200 × 70 cm", price: 380, print: false }, print: { label: "Printed scarf", line: "silk twill · 90 × 90 cm", price: 240, print: true }, panel: { label: "Textile panel", line: "cotton jacquard panel · 60 × 80 cm", price: 290, print: false }, knit: { label: "Knit", line: "merino knit · 4 mm stitch · 180 × 40 cm", price: 420, print: false } } as const;
-const LOOM = 180;
-const chf = (n: number) => "CHF " + n.toLocaleString("en-US");
+const CLOTH = { jacquard: { label: "Jacquard scarf", line: "merino jacquard · 200 × 70 cm", print: false }, print: { label: "Printed scarf", line: "silk twill · 90 × 90 cm", print: true }, panel: { label: "Textile panel", line: "cotton jacquard panel · 60 × 80 cm", print: false }, knit: { label: "Knit", line: "merino knit · 4 mm stitch · 180 × 40 cm", print: false } } as const;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const root = document.querySelector<HTMLElement>("[data-ga-objects]");
@@ -82,9 +79,7 @@ function renderJewellery() {
     fail.querySelector("[data-fixes]")!.innerHTML = fixes.map(([label], i) => `<button type="button" class="ga-btn ga-btn--sm ${i === 0 ? "ga-btn--ink" : ""}" data-fix="${i}">${esc(label as string)}</button>`).join("");
     fail.querySelectorAll<HTMLButtonElement>("[data-fix]").forEach((b) => b.addEventListener("click", () => { Object.assign(S, fixes[Number(b.dataset.fix)][1]); render(); }));
   }
-  root!.querySelector("[data-price]")!.innerHTML = `<span>material · ${esc(mat.label)}</span><span>${chf(mat.price)}</span><span>casting &amp; finishing</span><span>${chf(CASTING)}</span><span>render · our models</span><span>at launch</span><span class="gk-total">total · indicative</span><span class="gk-total">${m.any ? "—" : chf(mat.price + CASTING)}</span>`;
-  const order = root!.querySelector<HTMLButtonElement>("[data-order]")!;
-  order.textContent = m.any ? "Blocked · fix the span first" : "Ordering opens at launch";
+  root!.querySelector<HTMLElement>("[data-order]")!.textContent = m.any ? "Checks: blocked · fix the span first" : "Checks: all pass in " + mat.label;
   drawForm(root!.querySelector<HTMLCanvasElement>("canvas[data-form]")!, m.g, m.thin ? m.worst : null);
   drawBody(root!.querySelector<HTMLCanvasElement>("canvas[data-body]")!, m.g, mm, size.ref);
   drawTrace(root!.querySelector<HTMLCanvasElement>("canvas[data-trace]")!, s);
@@ -116,8 +111,7 @@ function renderCloth() {
   root!.querySelector("[data-valid-sub]")!.textContent = col.label;
   root!.querySelector<HTMLElement>("[data-valid]")!.classList.toggle("is-bad", fail);
   root!.querySelector("[data-checks]")!.innerHTML = checksHtml(checks);
-  root!.querySelector("[data-price]")!.innerHTML = `<span>cloth · ${esc(cl.line)}</span><span>${chf(cl.price)}</span><span>setup · ${cl.print ? "screens" : "loom dressing"}</span><span>${chf(LOOM)}</span><span>render · our models</span><span>at launch</span><span class="gk-total">total · indicative</span><span class="gk-total">${fail ? "—" : chf(cl.price + LOOM)}</span>`;
-  root!.querySelector<HTMLButtonElement>("[data-order]")!.textContent = fail ? "Blocked · resolve the checks" : "Ordering opens at launch";
+  root!.querySelector<HTMLElement>("[data-order]")!.textContent = fail ? "Checks: blocked · resolve the checks" : "Checks: all pass · " + cl.line;
   drawRepeat(root!.querySelector<HTMLCanvasElement>("canvas[data-repeat]")!, formGeom(s, S.variation), S.repeat, col.c);
   drawTrace(root!.querySelector<HTMLCanvasElement>("canvas[data-trace]")!, s);
   root!.querySelector("[data-seed]")!.textContent = hex(s.seed) + " · example number";
