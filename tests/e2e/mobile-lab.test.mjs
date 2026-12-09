@@ -29,7 +29,8 @@ const CPU = 4;
 const PAINT_WINDOW_MS = 4000;
 // Shell interaction limit on the phone profile: Make the artwork answers (event duration,
 // input to next paint) within 200 ms. The longest task after it is recorded, not asserted:
-// the style previews still raster in 100–350 ms tasks at 4× CPU (open on #96).
+// since 7f9b8fa the style previews run in slices sized with their canvas copy (95–134 ms
+// longest locally at 4× CPU, down from 200–285 ms); runner speed varies too much for a limit.
 const EVENT_MS_MAX = LAB.event_ms_max ?? 200;
 const NET = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 };
 
@@ -119,8 +120,8 @@ const NIGHT = { name: "synthetic-night.csv", mimeType: "text/csv", buffer: Buffe
 
 // "/" is measured and reported but does not fail the run yet: ga-landing.js builds its series
 // and offscreen art in one 0.9 s task at 1× CPU (3.4 s at 4×) before first paint. That is the
-// landing owner's fix (open on #96); drop `todo` when it lands.
-const LANDING_TODO = "landing startup task over the TBT limit at 4× CPU (GeneratedArt/platform#96)";
+// landing owner's fix (GeneratedArt/platform#254, from #96); drop `todo` when it lands.
+const LANDING_TODO = "landing startup task over the TBT limit at 4× CPU (GeneratedArt/platform#254)";
 for (const [route, opts, todo] of [["/", {}, LANDING_TODO], ["/make/", { importFile: NIGHT }]]) {
   test(`${route} on a phone (390×844, 4× CPU, slow 4G): ${RUNS} consecutive runs within LCP ${LAB.lcp_ms_max} ms, CLS ${LAB.cls_max}, TBT ${LAB.tbt_ms_max} ms`, { timeout: 300_000, todo }, async (t) => {
     for (let i = 1; i <= RUNS; i++) {
