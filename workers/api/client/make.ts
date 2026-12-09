@@ -42,6 +42,7 @@ import { hasReturnParam } from "./connect/flow";
 import { signInHref } from "./lib/accountSlot";
 // REHEARSAL (#247 only; S03 owns make.ts): the owner-binding call S05 hands off on #241.
 import { bindKeepKeys } from "./consumer/keep-scope";
+import { keepSignalKind } from "./make/keep-model";
 import { getSession } from "./consumer/api";
 
 const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
@@ -256,7 +257,10 @@ let ownSource: { series: Series; line: string; path: Path; candidates: WindowCan
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  // REHEARSAL: keep the kind Keep sends (#232 keepSignalKind: an imported `value` column is `other`), which the
+  // v2 draft accepts (#243), so a reload restores it; a missing kind stays missing and Keep says so.
+  const keepKind = (() => { try { return keepSignalKind(summary.source_class === "connect" ? "connect" : "import", summary.kind); } catch { return undefined; } })();
+  ownProvenance = { source_class: summary.source_class, signal_kind: keepKind, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }
