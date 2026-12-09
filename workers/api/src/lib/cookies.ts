@@ -42,3 +42,16 @@ export function setConsumerCookie(c: Context, token: string, maxAgeSeconds: numb
 export function clearConsumerCookie(c: Context): void {
   c.header("Set-Cookie", consumerCookieHeader("", 0), { append: true });
 }
+
+// REL-104 (#88): 5-minute passkey login challenge binding. Host-only,
+// HttpOnly; the value is random and only its hash is stored.
+export const PASSKEY_CHALLENGE_COOKIE = "__Host-ga_pk";
+export const PASSKEY_CHALLENGE_TTL_S = 300;
+
+export function setPasskeyChallengeCookie(c: Context, value: string): void {
+  c.header("Set-Cookie", `${PASSKEY_CHALLENGE_COOKIE}=${value}; Max-Age=${PASSKEY_CHALLENGE_TTL_S}; Path=/; HttpOnly; Secure; SameSite=Strict`, { append: true });
+}
+
+export function clearPasskeyChallengeCookie(c: Context): void {
+  c.header("Set-Cookie", `${PASSKEY_CHALLENGE_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`, { append: true });
+}
