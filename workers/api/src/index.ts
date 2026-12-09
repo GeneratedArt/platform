@@ -4,8 +4,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
 import { requireAuth, type AuthVariables } from "./auth/middleware";
+import { makerBodyLimit, makerOriginGuard } from "./auth/makerGuard";
+import { routeRateLimit } from "./lib/routeRateLimit";
 import { nonceHandler, verifyHandler } from "./auth/siwe";
-import { meHandler, logoutHandler, patchMeHandler } from "./auth/me";
+import { meHandler, logoutHandler, logoutAllHandler, patchMeHandler } from "./auth/me";
 import {
   createProject,
   getProject,
@@ -89,6 +91,7 @@ import {
   renderHandler,
   myJobsHandler,
   getJobHandler,
+  jobOutputHandler,
 } from "./render/handlers";
 import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
@@ -143,9 +146,13 @@ app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
 app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+// REL-606 (#97): body cap before any handler, then the maker Origin check.
+v1.use("*", makerBodyLimit);
+v1.use("*", makerOriginGuard);
 v1.post("/auth/siwe/nonce", nonceHandler);
 v1.post("/auth/siwe/verify", verifyHandler);
 v1.post("/auth/logout", logoutHandler);
+v1.post("/auth/logout-all", requireAuth, logoutAllHandler);
 v1.get("/me", requireAuth, meHandler);
 
 // Consumer identity (REL-101 #32). Separate cookie (`__Host-ga_c`),
@@ -163,7 +170,7 @@ v1.post("/projects/:id{[0-9]+}/archive", requireAuth, archiveProject);
 v1.get("/projects/:id{[0-9]+}/file", requireAuth, getProjectFileHandler);
 v1.post("/projects/:id{[0-9]+}/commit", requireAuth, commitProjectFileHandler);
 v1.post("/projects/:id{[0-9]+}/captures", requireAuth, uploadCaptureHandler);
-v1.get("/captures/:rest{.+}", getCaptureHandler);
+v1.get("/captures/:rest{.+}", routeRateLimit("capture"), getCaptureHandler);
 
 // Studio Copilot (owner-only — distinct from the render-model
 // marketplace's public /v1/models/:slug/render). Each debits the
@@ -179,9 +186,9 @@ v1.post("/projects/:id{[0-9]+}/ai/params", requireAuth, aiParamsHandler);
 // confirm-mint is public + verified against an on-chain receipt.
 v1.get("/mint/config", mintConfigHandler);
 v1.get("/projects/:id{[0-9]+}/mint/state", mintStateHandler);
-v1.post("/projects/:id{[0-9]+}/mint/prepare", prepareMint);
-v1.post("/projects/:id{[0-9]+}/mint/confirm-deploy", requireAuth, confirmDeploy);
-v1.post("/projects/:id{[0-9]+}/mint/confirm-mint", confirmMint);
+v1.post("/projects/:id{[0-9]+}/mint/prepare", routeRateLimit("mint_prepare"), prepareMint);
+v1.post("/projects/:id{[0-9]+}/mint/confirm-deploy", requireAuth, routeRateLimit("mint_confirm"), confirmDeploy);
+v1.post("/projects/:id{[0-9]+}/mint/confirm-mint", routeRateLimit("mint_confirm"), confirmMint);
 
 // Task #18: traits + per-token detail. All public; the mint row + its
 // trait fan-out are written by `confirmMint`.
@@ -212,7 +219,7 @@ v1.post(
 // Task #15: frozen artifact + provenance pipeline. POST /freeze and
 // activate are owner-only; GET /frozen is public (the bundle CID and
 // hash will be on-chain anyway).
-v1.post("/projects/:id{[0-9]+}/freeze", requireAuth, freezeProject);
+v1.post("/projects/:id{[0-9]+}/freeze", requireAuth, routeRateLimit("freeze"), freezeProject);
 v1.get("/projects/:id{[0-9]+}/frozen", listFrozen);
 v1.post(
   "/projects/:id{[0-9]+}/frozen/:fid{[0-9]+}/activate",
@@ -240,19 +247,19 @@ v1.get("/briefs/:id{[0-9]+}", getBriefHandler);
 v1.post("/briefs", requireAuth, createBriefHandler);
 
 // Discovery & search surfaces. All public; no auth.
-v1.get("/explore", exploreHandler);
-v1.get("/search", searchHandler);
+v1.get("/explore", routeRateLimit("explore"), exploreHandler);
+v1.get("/search", routeRateLimit("search"), searchHandler);
 // Server-rendered OG landing — used by social crawlers when sharing
 // /v1/og/projects/:id; humans get an instant meta-refresh to /p/?id=N.
-v1.get("/og/projects/:id{[0-9]+}", projectOgHandler);
+v1.get("/og/projects/:id{[0-9]+}", routeRateLimit("og"), projectOgHandler);
 // JSON variant consumed by the /p/ Pages Function so the static
 // project page itself carries project-specific OG meta.
-v1.get("/og/projects/:id{[0-9]+}/data", projectOgDataHandler);
+v1.get("/og/projects/:id{[0-9]+}/data", routeRateLimit("og"), projectOgDataHandler);
 
 // Activity feed + in-app notifications. All three are personal — the
 // handlers set Cache-Control: private,no-store so the edge cache
 // never mixes one viewer's feed with another's.
-v1.get("/feed", requireAuth, feedHandler);
+v1.get("/feed", requireAuth, routeRateLimit("feed"), feedHandler);
 v1.get("/notifications", requireAuth, notificationsHandler);
 v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 
@@ -276,6 +283,7 @@ v1.post("/models/:slug{[a-z0-9-]+}/render", requireAuth, renderHandler);
 
 v1.get("/jobs", requireAuth, myJobsHandler);
 v1.get("/jobs/:id{[0-9]+}", requireAuth, getJobHandler);
+v1.get("/jobs/:id{[0-9]+}/output", requireAuth, jobOutputHandler);
 
 // Dataset Library. Everything here is owner-scoped for now (see
 // datasets/handlers.ts — datasets are private by default and there's

@@ -10,7 +10,7 @@ import { readStats } from "../lib/metrics";
 import { logError } from "../lib/log";
 import { captureException } from "../lib/sentry";
 import { SESSION_COOKIE } from "../lib/cookies";
-import { verifySession } from "../auth/jwt";
+import { resolveLiveSession } from "../auth/jwt";
 
 // Opportunistic session resolution: returns the JWT payload if a
 // valid, non-revoked session cookie is present, else null. Used by
@@ -22,11 +22,8 @@ async function tryResolveSession(
   try {
     const token = getCookie(c, SESSION_COOKIE);
     if (!token) return null;
-    const payload = await verifySession(c.env.JWT_SECRET, token);
-    if (!payload) return null;
-    const revoked = await c.env.SESSIONS.get(`revoked:${payload.jti}`);
-    if (revoked) return null;
-    return payload;
+    const live = await resolveLiveSession(c.env, token);
+    return live.ok ? live.payload : null;
   } catch {
     return null;
   }

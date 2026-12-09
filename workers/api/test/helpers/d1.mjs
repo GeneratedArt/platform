@@ -116,12 +116,17 @@ export function freshConsumerDb() {
 export class KVShim {
   constructor() {
     this.map = new Map();
+    this.ttls = new Map();
+  }
+  ttlOf(k) {
+    return this.ttls.get(k);
   }
   async get(k) {
     return this.map.has(k) ? this.map.get(k) : null;
   }
-  async put(k, v) {
+  async put(k, v, opts) {
     this.map.set(k, String(v));
+    if (opts?.expirationTtl !== undefined) this.ttls.set(k, opts.expirationTtl);
   }
   async delete(k) {
     this.map.delete(k);

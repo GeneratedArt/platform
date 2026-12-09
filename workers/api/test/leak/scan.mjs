@@ -8,6 +8,7 @@
 // larger encoded blob is still found), and for the window epoch also its
 // leading digits, ISO date and clock time.
 
+import { gunzipSync, inflateSync, brotliDecompressSync } from "node:zlib";
 import {
   SAMPLE_VALUE,
   RECIPE_FRAGMENT,
@@ -17,7 +18,22 @@ import {
   RESERVED,
 } from "./sentinels.mjs";
 
-export const KINDS = ["log", "http_out", "d1_dump", "r2_list", "r2_object", "mail", "analytics", "workflow", "url", "filename", "kv_list"];
+export const KINDS = ["log", "http_out", "d1_dump", "r2_list", "r2_object", "mail", "analytics", "workflow", "url", "filename", "kv_list", "image_meta", "har", "alert", "error_report"];
+
+// REL-510b (#82): class H = health-derived (allowed only in the draft store,
+// the Keep request and the encrypted recipe); class P = personal or secret
+// (allowed only in the sinks listed in docs/release/leak-scan-register.md).
+export const SENTINEL_CLASS = {
+  sample_value: "H",
+  recipe_fragment: "H",
+  window_start: "H",
+  device_label: "H",
+  provider_label: "H",
+  kept_number: "H",
+  email: "P",
+  postal_line: "P",
+  token_prefix: "P",
+};
 
 const b64 = (buf) => Buffer.from(buf).toString("base64");
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
@@ -127,29 +143,100 @@ export function buildNeedles({ includeReserved = false } = {}) {
   return list.map((n) => ({ ...n, _n: n.ci ? n.needle.toLowerCase() : n.needle }));
 }
 
+// Captured bodies are decompressed before the search (gzip and zlib by magic
+// bytes; brotli when the capture says `encoding: "br"`).
+export function decode(c) {
+  if (!Buffer.isBuffer(c.content)) return String(c.content ?? "");
+  const b = c.content;
+  try {
+    if (c.encoding === "br") return brotliDecompressSync(b).toString("latin1");
+    if (b[0] === 0x1f && b[1] === 0x8b) return gunzipSync(b).toString("latin1");
+    if (b[0] === 0x78 && [0x01, 0x5e, 0x9c, 0xda].includes(b[1])) return inflateSync(b).toString("latin1");
+  } catch {
+    // not actually compressed: scan the bytes as they are
+  }
+  return b.toString("latin1");
+}
+
+// JSON leaves as [path, text] so a hit can name its field. A body that is one
+// JSON value, or JSON lines (logs, analytics), is flattened; anything else has
+// no fields.
+export function leaves(text) {
+  const out = [];
+  const walk = (v, path) => {
+    if (v && typeof v === "object") {
+      for (const [k, x] of Object.entries(v)) {
+        out.push([`${path}{key}`, k]);
+        walk(x, Array.isArray(v) ? `${path}[${k}]` : path ? `${path}.${k}` : k);
+      }
+    } else out.push([path || "$", String(v)]);
+  };
+  const t = text.trim();
+  if (!t) return out;
+  try {
+    walk(JSON.parse(t), "");
+    return out;
+  } catch {}
+  const lines = t.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    try {
+      walk(JSON.parse(lines[i]), `[${i}]`);
+    } catch {
+      return [];
+    }
+  }
+  return out;
+}
+
+function hit(n, hay) {
+  let at = hay.indexOf(n._n);
+  while (at >= 0) {
+    // A numeric needle must start a number, not sit inside a longer one.
+    const okStart = !n.numeric || !/[0-9.]/.test(hay[at - 1] || "");
+    if (okStart && (!n.guard || n.guard(hay, at))) return at;
+    at = hay.indexOf(n._n, at + 1);
+  }
+  return -1;
+}
+
+const view = (n, raw) => (n.normalizeWhitespace ? raw.replace(/\s+/g, "") : n.ci ? raw.toLowerCase() : raw);
+
 export function scan(captures, opts = {}) {
   const needles = buildNeedles(opts);
   const findings = [];
   for (const c of captures) {
     if (!KINDS.includes(c.kind)) throw new Error(`capture ${c.name}: unknown kind ${c.kind}`);
-    const raw = Buffer.isBuffer(c.content) ? c.content.toString("latin1") : String(c.content ?? "");
-    const lower = raw.toLowerCase();
-    const squashed = raw.replace(/\s+/g, "");
+    const raw = decode(c);
+    let fields = null;
     for (const n of needles) {
-      const hay = n.normalizeWhitespace ? squashed : n.ci ? lower : raw;
-      let at = hay.indexOf(n._n);
-      while (at >= 0) {
-        // A numeric needle must start a number, not sit inside a longer one.
-        const okStart = !n.numeric || !/[0-9.]/.test(hay[at - 1] || "");
-        if (okStart && (!n.guard || n.guard(hay, at))) {
-          findings.push({ capture: c.name, kind: c.kind, sentinel: n.sentinel, encoding: n.encoding, at });
-          break;
-        }
-        at = hay.indexOf(n._n, at + 1);
-      }
+      const at = hit(n, view(n, raw));
+      if (at < 0) continue;
+      fields ??= leaves(raw);
+      const leaf = fields.find(([, v]) => hit(n, view(n, v)) >= 0);
+      findings.push({ capture: c.name, kind: c.kind, sentinel: n.sentinel, class: SENTINEL_CLASS[n.sentinel] ?? "H", encoding: n.encoding, at, field: leaf ? leaf[0] : null });
     }
   }
   return findings;
+}
+
+// leak-report.json: surface x class matrix, bytes scanned per surface, and
+// hits as {surface, field, sentinel}. Never a sentinel value.
+export function buildReport(captures, findings) {
+  const surfaces = {};
+  for (const c of captures) {
+    const s = (surfaces[c.name] ??= { kind: c.kind, bytes: 0, H: 0, P: 0 });
+    s.bytes += Buffer.byteLength(decode(c), "latin1");
+  }
+  const seen = new Set();
+  const hits = [];
+  for (const f of findings) {
+    const k = `${f.capture}\0${f.sentinel}\0${f.field}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    surfaces[f.capture][f.class] += 1;
+    hits.push({ surface: f.capture, field: f.field, sentinel: f.sentinel, class: f.class });
+  }
+  return { surfaces, hits, empty: Object.entries(surfaces).filter(([, s]) => s.bytes === 0).map(([n]) => n) };
 }
 
 // Known leaks are listed with the issue that removes them; an entry that no
