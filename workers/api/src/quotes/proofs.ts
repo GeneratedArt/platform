@@ -2,7 +2,7 @@
 // (REL-305 #46). DEPENDENT SEAM: neither table exists on main yet. Column
 // names follow those issues' data contracts. While the tables are absent the
 // read reports `unavailable` and the quote route answers 503 checkout_closed;
-// the tests create the tables from test/fixtures/consumer/proofs_pieces.sql.
+// the tests create the tables from test/fixtures/consumer/proofs_pieces.mjs.
 
 export interface ProofForQuote {
   proof_id: string;
