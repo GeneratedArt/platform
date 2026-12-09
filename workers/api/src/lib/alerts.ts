@@ -29,6 +29,9 @@ export const SUMMARIES = {
   rule_firing: "Ops rule firing",
   rule_reminder: "Ops rule still firing",
   rule_resolved: "Ops rule resolved",
+  // REL-506a (#67); runbook docs/release/runbooks/order-exceptions.md.
+  order_needs_attention: "Order needs an action",
+  attention_deadline_blocked: "Attention deadline passed but the supplier refused the cancel",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 

@@ -219,7 +219,7 @@ test("runs are pruned after 14 days; SWEEP_ENABLED=0 skips", async () => {
 });
 
 test("scheduled dispatch: */5 runs only the sweeper, 0 4 runs the daily jobs, an unknown string runs nothing", () => {
-  assert.deepEqual(Object.keys(W.JOBS["*/5 * * * *"]), ["sweeper", "cancel_settle", "failed_jobs"]);
+  assert.deepEqual(Object.keys(W.JOBS["*/5 * * * *"]), ["sweeper", "cancel_settle", "failed_jobs", "attention_expiry"]);
   assert.ok(!("frozen_audit" in W.JOBS["*/5 * * * *"]));
   assert.ok("frozen_audit" in W.JOBS["0 4 * * *"] && "sweeper_prune" in W.JOBS["0 4 * * *"]);
   return W.runScheduled("7 7 7 7 7", {}, { waitUntil() {} }).then((r) => assert.deepEqual(r, []));

@@ -227,6 +227,12 @@ export interface Env {
   SWEEP_SUBMITTING_AFTER_S?: string;
   SWEEP_REFUND_PENDING_AFTER_S?: string;
   REFUND_STUCK_ALERT_H?: string;
+  // --- Exceptions (REL-506a #67) --------------------------------------------
+  // ATTENTION_AUTO_REFUND_HOURS: deadline before the automatic refund, default
+  // 120 (owner decision, #26). OPS_ACTION_TOKEN (secret, >= 32 bytes) opens
+  // /v1/internal/orders/*; unset, those routes answer 503.
+  ATTENTION_AUTO_REFUND_HOURS?: string;
+  OPS_ACTION_TOKEN?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------
   // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
   // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
