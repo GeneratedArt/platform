@@ -13,5 +13,7 @@ fi
   echo "COOKIE_DOMAIN=localhost"
   echo "ALLOWED_ORIGINS=http://localhost:5000"
   for m in GITHUB_MOCK PINNING_MOCK RENDER_MOCK TRAINING_MOCK AI_MOCK; do echo "$m=1"; done
+  # REL-510 #40: an unlisted log field or message type throws in CI.
+  echo "LOG_STRICT=1"
 } > "$OUT"
 echo "ci_dev_vars: wrote $OUT (mocks on, random JWT_SECRET)"

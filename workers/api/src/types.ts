@@ -10,6 +10,8 @@ export interface Env {
   // "dev" | "staging" | "production", from wrangler.toml vars. Reported by
   // GET /health; never used to relax a production guard.
   ENVIRONMENT?: string;
+  // "1" in tests and CI only: an unlisted log field or message type throws (REL-510 #40).
+  LOG_STRICT?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).

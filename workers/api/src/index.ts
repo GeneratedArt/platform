@@ -92,7 +92,7 @@ import {
   getJobHandler,
 } from "./render/handlers";
 import { accessMiddleware } from "./middleware/access";
-import { logError } from "./lib/log";
+import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
 import { runUptimeProbe } from "./lib/uptime";
 import { pruneOldMetrics } from "./lib/metrics";
@@ -324,7 +324,7 @@ app.notFound((c) =>
 );
 app.onError((err, c) => {
   const requestId = c.get("requestId");
-  const route = c.req.routePath || c.req.path;
+  const route = routeTemplate(c.req.routePath);
   logError(requestId, "unhandled_exception", err, { route });
   // Tie the Sentry beacon to the request lifecycle via waitUntil so
   // the runtime keeps the worker alive until the POST completes —

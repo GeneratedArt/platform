@@ -2,6 +2,7 @@
 // an optional public project URL; pages Slack on failure with a
 // per-URL 5-min mute via KV. No-op when UPTIME_PUBLIC_BASE is unset.
 
+import { logEvent } from "./log";
 import type { Env } from "../types";
 
 const MUTE_SECONDS = 5 * 60;
@@ -19,7 +20,7 @@ interface ProbeResult {
 export async function runUptimeProbe(env: Env): Promise<ProbeResult[]> {
   const base = (env.UPTIME_PUBLIC_BASE ?? "").replace(/\/$/, "");
   if (!base) {
-    console.log(JSON.stringify({ msg: "uptime_skip", reason: "no_base" }));
+    logEvent("uptime_skip", { reason: "no_base" });
     return [];
   }
 
@@ -36,14 +37,11 @@ export async function runUptimeProbe(env: Env): Promise<ProbeResult[]> {
     results.push(await probeOne(t.url, t.expect));
   }
 
-  console.log(
-    JSON.stringify({
-      msg: "uptime",
-      checked: results.length,
-      failed: results.filter((r) => !r.ok).length,
-      results,
-    }),
-  );
+  logEvent("uptime", {
+    checked: results.length,
+    failed: results.filter((r) => !r.ok).length,
+    results,
+  });
 
   const failures = results.filter((r) => !r.ok);
   if (failures.length === 0) return results;
@@ -55,7 +53,7 @@ export async function runUptimeProbe(env: Env): Promise<ProbeResult[]> {
     const muteKey = `uptime:mute:${await shortHash(f.url)}`;
     const muted = await env.RATE_LIMIT.get(muteKey);
     if (muted) {
-      console.log(JSON.stringify({ msg: "uptime_muted", url: f.url }));
+      logEvent("uptime_muted", { url: f.url });
       continue;
     }
     await env.RATE_LIMIT.put(muteKey, "1", { expirationTtl: MUTE_SECONDS });
