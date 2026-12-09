@@ -125,7 +125,9 @@ for (const [i, p] of PROJECTS.entries()) {
           assert.ok(orderId, "order created before the payment page");
           const u = await hook("payment/complete", { order_id: orderId, outcome: "unpaid", times: 3 });
           assert.equal(u.status, 200, `unpaid: ${u.text}`);
-          return route.fulfill({ status: 302, headers: { location: `${origin}/checkout/return/?o=${orderId}` } });
+          // A page, not a 302: WebKit's route.fulfill refuses redirect statuses.
+          const back = JSON.stringify(`${origin}/checkout/return/?o=${orderId}`);
+          return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Fake hosted payment</title><p>Returning…</p><script>location.replace(${back})</script>` });
         }
         offsite.push({ method: req.method(), url: req.url(), host: url.hostname, body: req.postData() ?? null });
         if (url.hostname === "fonts.googleapis.com") return route.fulfill({ status: 200, contentType: "text/css", body: "" });
