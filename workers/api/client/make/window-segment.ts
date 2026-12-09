@@ -35,6 +35,33 @@ export interface ColumnsInput {
  * When no offset was written anywhere, times are wall-clock and are read in `deviceZone`.
  */
 export function fromColumns(c: ColumnsInput, meta: { kind: string; unit: string; source_class: SourceClass; deviceZone: string }): Series {
+  const run = buildSeries(c, meta, Infinity);
+  let r = run.next();
+  while (!r.done) r = run.next();
+  return r.value;
+}
+
+/** Rows built between two yields by fromColumnsSliced: about 25 ms of main thread at 4× CPU. */
+export const SERIES_SLICE_ROWS = 1 << 17;
+
+/**
+ * fromColumns for the main thread (REL-603 #96): the same series, built in slices of `sliceRows`
+ * rows with a yield to the event loop between them, so a two-million-reading import never holds
+ * the page in one task. `yieldFn` is the scheduler (tests pass their own).
+ */
+export async function fromColumnsSliced(
+  c: ColumnsInput,
+  meta: { kind: string; unit: string; source_class: SourceClass; deviceZone: string },
+  { sliceRows = SERIES_SLICE_ROWS, yieldFn = () => new Promise<void>((res) => setTimeout(res, 0)) }: { sliceRows?: number; yieldFn?: () => Promise<void> } = {},
+): Promise<Series> {
+  const run = buildSeries(c, meta, sliceRows);
+  let r = run.next();
+  while (!r.done) { await yieldFn(); r = run.next(); }
+  return r.value;
+}
+
+/** The one implementation: pauses (yields undefined) after every `sliceRows` rows of each pass. */
+function* buildSeries(c: ColumnsInput, meta: { kind: string; unit: string; source_class: SourceClass; deviceZone: string }, sliceRows: number): Generator<void, Series, void> {
   const n = c.n;
   const idx = new Uint32Array(n);
   for (let i = 0; i < n; i++) idx[i] = i;
@@ -49,6 +76,7 @@ export function fromColumns(c: ColumnsInput, meta: { kind: string; unit: string;
   let lastOff = 0;
   const offCache = new Map<number, number>(); // hour bucket -> offset, for wall-clock times
   for (let k = 0; k < n; k++) {
+    if (k > 0 && k % sliceRows === 0) yield;
     const i = idx[k];
     let ti = c.t[i];
     let oi: number;
@@ -193,6 +221,25 @@ function makeCandidate(series: Series, i0: number, i1: number, label: CandidateL
  * runs were dropped for having fewer than 8 samples.
  */
 export function segmentWindows(series: Series): { candidates: WindowCandidate[]; dropped: number } {
+  const run = segmentRuns(series);
+  let r = run.next();
+  while (!r.done) r = run.next();
+  return r.value;
+}
+
+/**
+ * segmentWindows for the main thread (REL-603 #96): the same candidates, with a yield to the
+ * event loop after the run split and after each candidate's coverage, so a long import does not
+ * measure every window in one task.
+ */
+export async function segmentWindowsSliced(series: Series, { yieldFn = () => new Promise<void>((res) => setTimeout(res, 0)) }: { yieldFn?: () => Promise<void> } = {}): Promise<{ candidates: WindowCandidate[]; dropped: number }> {
+  const run = segmentRuns(series);
+  let r = run.next();
+  while (!r.done) { await yieldFn(); r = run.next(); }
+  return r.value;
+}
+
+function* segmentRuns(series: Series): Generator<void, { candidates: WindowCandidate[]; dropped: number }, void> {
   const t = series.t;
   const n = t.length;
   if (n === 0) return { candidates: [], dropped: 0 };
@@ -205,14 +252,18 @@ export function segmentWindows(series: Series): { candidates: WindowCandidate[];
   let s = 0;
   for (let i = 1; i < n; i++) if (t[i] - t[i - 1] > split) { runs.push([s, i]); s = i; }
   runs.push([s, n]);
+  yield;
   const kept = runs.filter(([a, b]) => b - a >= MIN_SAMPLES);
   const counters: Record<string, number> = {};
-  const candidates = kept.map(([a, b], k) => {
+  const candidates: WindowCandidate[] = [];
+  for (let k = 0; k < kept.length; k++) {
+    const [a, b] = kept[k];
     const startLocalHour = new Date((t[a] + series.offset_s[a]) * 1000).getUTCHours();
     const label = labelFor(series.kind, startLocalHour, t[b - 1] - t[a]);
     counters[label] = (counters[label] ?? 0) + 1;
-    return makeCandidate(series, a, b, label, counters[label], `w${k + 1}`);
-  });
+    candidates.push(makeCandidate(series, a, b, label, counters[label], `w${k + 1}`));
+    yield;
+  }
   if (kept.length > 1) candidates.push(makeCandidate(series, 0, n, "Whole file", 1, "w0"));
   return { candidates, dropped: runs.length - kept.length };
 }

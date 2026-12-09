@@ -62,8 +62,8 @@ async function open(opts = {}) {
       rows.forEach(([a, b, c], i) => { t[i] = a; v[i] = b; offset[i] = c; });
       return GA.fromColumns({ t, v, offset, n, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone: "Europe/Zurich" });
     };
-    window.showPicker = (series, sourceLine) => {
-      const { candidates, dropped } = GA.segmentWindows(series);
+    window.showPicker = async (series, sourceLine) => {
+      const { candidates, dropped } = await GA.segmentWindowsSliced(series);
       return GA.mountPicker(document.getElementById("picker"), { source_class: "import", source_line: sourceLine, candidates, status: "ok", dropped_runs: dropped }, {
         series, locale: "en-GB", deviceZone: "Europe/Zurich", statusDelayMs: 50,
         emit: (e, p) => window.events.push([e, p]),

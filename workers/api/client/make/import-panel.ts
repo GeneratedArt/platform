@@ -9,7 +9,7 @@
 import type { ColumnInfo } from "../import/engine";
 import type { ImportClient, ReadMessage, ScanMessage } from "../import/client";
 import { ImportError, isPhone, limitFor, limitSentence, precheck, kindOf, mbText, type ImportErrorCode, type FileKind } from "../import/limits";
-import { fromColumns } from "./window-segment";
+import { fromColumnsSliced } from "./window-segment";
 import type { Series } from "./window-types";
 
 export interface ImportPanelOptions {
@@ -262,7 +262,9 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       return;
     }
     const { kind, unit } = kindForColumn(colName);
-    const series = fromColumns(r, { kind, unit, source_class: "import", deviceZone });
+    // Built in slices with yields between them (REL-603 #96): one pass over two million readings
+    // was a 235–373 ms task at 4× CPU.
+    const series = await fromColumnsSliced(r, { kind, unit, source_class: "import", deviceZone });
     // Yield between building the series and drawing the picker so neither shares one long task.
     await new Promise((res) => setTimeout(res, 0));
     body.textContent = "";

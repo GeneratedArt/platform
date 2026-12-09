@@ -2,6 +2,6 @@
 import { mountPicker } from "../../client/make/window-picker";
 import { mountImportPanel } from "../../client/make/import-panel";
 import { ImportClient } from "../../client/import/client";
-import { fromColumns, segmentWindows } from "../../client/make/window-segment";
+import { fromColumns, segmentWindows, segmentWindowsSliced } from "../../client/make/window-segment";
 
-(window as unknown as { GA: unknown }).GA = { mountPicker, mountImportPanel, ImportClient, fromColumns, segmentWindows };
+(window as unknown as { GA: unknown }).GA = { mountPicker, mountImportPanel, ImportClient, fromColumns, segmentWindows, segmentWindowsSliced };
