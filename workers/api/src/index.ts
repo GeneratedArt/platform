@@ -122,6 +122,13 @@ import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
+import {
+  consentTextsHandler,
+  createConsentHandler,
+  listConsentsHandler,
+  consentReceiptHandler,
+  withdrawConsentHandler,
+} from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
 import { mailMockReadHandler } from "./mail/handlers";
 
@@ -168,6 +175,13 @@ v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftH
 v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
 v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
 v1.post("/session/logout", requireAllowedOrigin, consumerLogoutHandler);
+
+// Consent events (REL-302 #44). Gate for other routes: consent/gate.ts.
+v1.get("/consents/texts", consentTextsHandler);
+v1.post("/consents", requireAllowedOrigin, requireConsumer, createConsentHandler);
+v1.get("/consents", requireConsumer, listConsentsHandler);
+v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
+v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
