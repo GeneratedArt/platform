@@ -61,6 +61,7 @@
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
     "client/order-lookup.ts",
+    "client/admin.ts",
     "client/consumer/passkeys.ts",
     "client/connect/adapter.ts",
     "client/connect/mapV1.ts",
