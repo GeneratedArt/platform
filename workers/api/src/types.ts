@@ -134,6 +134,13 @@ export interface Env {
   // "dev" | "staging" | "production" (REL-002 #23). Mock refusals also
   // treat SENTRY_ENVIRONMENT = "production" as production.
   ENVIRONMENT?: string;
+  // --- Quotes and checkout (REL-402 #57) ------------------------------------
+  // CHECKOUT_ENABLED must be exactly "1" to issue quotes (else 503
+  // checkout_closed). TERMS_VERSION is the published terms version a quote
+  // records; unset keeps checkout closed. QUOTE_TTL_MIN: 5..120, default 30.
+  CHECKOUT_ENABLED?: string;
+  TERMS_VERSION?: string;
+  QUOTE_TTL_MIN?: string;
 }
 
 
