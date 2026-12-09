@@ -12,6 +12,7 @@ on:
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
       - "workers/api/test/apple.parse.test.mjs"
+      - "workers/api/test/apple.client.test.mjs"
       - "scripts/fixtures/apple-export-fixture.mjs"
       - "assets/css/ga-window-picker.css"
       - "workers/api/client/make.ts"
@@ -46,10 +47,11 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
           npx playwright install --with-deps chromium
-      - name: Built worker matches the source
+      - name: Built workers match the source
         run: |
           npm run build:import-worker
-          git diff --exit-code -- ../../assets/js/ga-import-worker.js
+          npm run build:apple-worker
+          git diff --exit-code -- ../../assets/js/ga-import-worker.js ../../assets/js/ga-apple-worker.js
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
