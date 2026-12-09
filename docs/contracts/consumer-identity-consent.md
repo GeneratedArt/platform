@@ -159,3 +159,33 @@ registerDeletionParticipant({
   - Purge email codes past expiry.
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
+
+## Data export (REL-310 #94)
+
+Off unless `EXPORT_ENABLED=1` (every route 404). Consumer cookie, member only.
+
+| Route | Notes |
+|---|---|
+| `POST /v1/account/exports` | Origin check; code verified in the last 10 min (`reauth_at`). 202 `{id, status:"queued"}`; 200 with the same id while one is queued or building. 403 `member_required` / `reauth_required`; 409 `deletion_pending`; 429 `export_rate_limited` (+ `Retry-After`, `retry_at`) within 24 h of a ready or expired one |
+| `GET /v1/account/exports` | `{exports:[{id, status, requested_at, ready_at, expires_at, bytes, file_count}], ttl_days}`, latest first |
+| `GET /v1/account/exports/:id/manifest` | `generatedart-export.json` attachment, `private, no-store`. 404 other account; 409 `not_ready`; 410 `export_expired` |
+| `GET /v1/account/exports/:id/files/:n` | File n of `manifest.files`. Same errors |
+
+**Contributing a section (pieces S05, proofs S05, orders S07).** Call once at module load:
+
+```ts
+import { registerExportSection } from "../account/export";
+registerExportSection({
+  name: "pieces",            // "pieces" | "proofs" | "orders"
+  async collect(env, { accountId, addFile }) {
+    // rows for this member; addFile({kind, key, content_type}) returns file_n
+    return [...];
+  },
+});
+```
+
+Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
+
+**Storage.** `exports/{account_id}/{export_id}/manifest.json` in `CONSUMER_BUCKET`, sealed with AES-256-GCM in the REL-305 envelope layout under the `PIECE_KEY_V*` ring, AAD `ga-export-v1|{export_id}`. No key → the build fails with `key_unconfigured`. Files expire after `EXPORT_TTL_DAYS` (default 7, owner decision); the minute cron purges them and fails builds stalled > 15 min. Account deletion (step 4) removes rows and objects.
+
+**Mail.** `export_ready` (param `expires_days` only) links to `/account/privacy/`; no token, id or data.
