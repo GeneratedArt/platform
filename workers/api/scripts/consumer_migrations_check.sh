@@ -53,12 +53,31 @@ expect_ok   "delete account" "DELETE FROM accounts WHERE id='a1';"
 left="$(sql "SELECT (SELECT COUNT(*) FROM identities) + (SELECT COUNT(*) FROM sessions) AS n;")"
 if grep -q '"n": 0' <<<"$left"; then echo "PASS  cascade removes identities and sessions"; else echo "FAIL  cascade"; echo "$left"; fail=1; fi
 
+# REL-203 (#70): one open connect attempt per account and provider; no token column.
+if [ -f migrations-consumer/0007_connect.sql ]; then
+  expect_ok   "seed connect attempt" "INSERT INTO accounts VALUES ('c1','guest',1,1); INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x1','c1','s','mock','h1','started','make','[]','e',1,601);"
+  expect_fail "second open attempt for one provider" "INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x2','c1','s','mock','h2','returned','make','[]','e',1,601);" "UNIQUE"
+  expect_fail "connect_attempts.status CHECK" "INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x3','c1','s','mock','h3','stored','make','[]','e',1,601);" "CHECK"
+  cols="$(sql "SELECT group_concat(name) AS c FROM pragma_table_info('connect_attempts');")"
+  if grep -qiE 'token\b|access_token|refresh|verifier|\bcode\b|email|device' <<<"$(grep -o '"c": "[^"]*"' <<<"$cols")"; then echo "FAIL  connect_attempts has a secret-shaped column"; fail=1; else echo "PASS  connect_attempts has no code, verifier or token column"; fi
+  expect_ok   "delete connect account" "DELETE FROM accounts WHERE id='c1';"
+fi
+
 # REL-302 (#44): consent_events is append-only on real D1 too.
 if [ -f migrations-consumer/0006_consent.sql ]; then
   expect_ok   "seed consent event" "INSERT INTO consent_principals VALUES ('p1', NULL, 1); INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES ('e1','p1','keep_recipe','given','v','h','en',1,'[]','\"\"',1);"
   expect_fail "consent_events UPDATE aborts" "UPDATE consent_events SET purpose = 'make_artwork';" "append-only"
   expect_fail "consent_events DELETE aborts" "DELETE FROM consent_events;" "append-only"
   expect_fail "second withdrawal of one event" "INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, supersedes_id, created_at) VALUES ('w1','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',2), ('w2','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',3);" "UNIQUE"
+fi
+
+# REL-207 (#73): one append-only disconnect record per attempt.
+if [ -f migrations-consumer/0010_connect_disconnect.sql ]; then
+  expect_ok   "seed connection event" "INSERT INTO consent_principals VALUES ('p7', NULL, 1); INSERT INTO connection_events VALUES ('ce1','p7','att1','connection_revoked','mock','keep',0,'user_disconnect',1);"
+  expect_fail "second connection event for one attempt" "INSERT INTO connection_events VALUES ('ce2','p7','att1','connection_revoked','mock','delete',0,'user_disconnect',2);" "UNIQUE"
+  expect_fail "connection_events.choice CHECK" "INSERT INTO connection_events VALUES ('ce3','p7','att3','connection_revoked','mock','maybe',0,'user_disconnect',2);" "CHECK"
+  expect_fail "connection_events UPDATE aborts" "UPDATE connection_events SET choice = 'delete';" "append-only"
+  expect_fail "connection_events DELETE aborts" "DELETE FROM connection_events;" "append-only"
 fi
 
 # Down files, newest first.

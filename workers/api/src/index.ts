@@ -141,6 +141,7 @@ import {
 } from "./consumer/pieces/handlers";
 import { reapStuck as reapStuckMasters } from "./masters/service";
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
+import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -154,7 +155,8 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ["Content-Type", "Idempotency-Key"],
+    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Idempotency-Key", "Authorization"] : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -205,6 +207,8 @@ v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandl
 v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
 v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
 v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
+// Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
+v1.route("/connect", connectRoutes());
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox

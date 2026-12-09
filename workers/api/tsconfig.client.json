@@ -32,6 +32,15 @@
     "client/engine/compare.ts",
     "client/engine-ref.ts",
     "client/engine/examples.ts",
-    "src/signals/schema.ts"
+    "src/signals/schema.ts",
+    "client/account.ts",
+    "client/consumer/api.ts",
+    "client/consumer/code-entry.ts",
+    "client/consumer/consent-receipt.ts",
+    "client/consumer/draft-store.ts",
+    "client/consumer/other-device.ts",
+    "client/consumer/turnstile.ts",
+    "client/connections.ts",
+    "client/connect/flow.ts"
   ]
 }
