@@ -75,7 +75,9 @@ if (!playwright) {
     const ctx = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const off = [];
-    page.on("request", (r) => { if (!r.url().startsWith(base)) off.push(r.url()); });
+    // WebKit reports the page's own in-memory blob: URLs (File/Blob reads) as requests; Chromium does not.
+    // A blob: URL of this origin never leaves the browser, so only those are allowed besides the harness.
+    page.on("request", (r) => { const u = r.url(); if (!u.startsWith(base) && !u.startsWith(`blob:${base}/`)) off.push(u); });
     await page.goto(base + "/");
     await page.evaluate(() => {
       window.series = null;
