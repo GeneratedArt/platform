@@ -92,5 +92,6 @@ test("0 4 * * *: a throwing frozen audit raises exactly one cron_task_failed:fro
 
 test("the real job table covers both crons", () => {
   assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "0 4 * * *"]);
-  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "consumer_retention", "frozen_audit", "prune_metrics", "prune_ops_counters", "prune_views"]);
+  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "consumer_retention", "frozen_audit", "prune_metrics", "prune_ops_counters", "prune_views", "quote_purge", "supplier_availability"]);
+  assert.deepEqual(Object.keys(C.JOBS["* * * * *"]).sort(), ["alert_eval", "consumer_exports", "master_reap", "receipt_drain", "training_dispatch", "training_poll", "uptime_probe"]);
 });

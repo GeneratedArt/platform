@@ -37,7 +37,7 @@ test("backup (REL-605 #80): staging binds an EU CONSUMER_BACKUPS bucket and the 
   const b = s.r2_buckets.find((x) => x.binding === "CONSUMER_BACKUPS");
   assert.equal(b.jurisdiction, "eu");
   assert.notEqual(b.bucket_name, s.r2_buckets.find((x) => x.binding === "CONSUMER_BUCKET").bucket_name, "backups live in a separate bucket");
-  assert.deepEqual(s.workflows.map((w) => [w.binding, w.class_name]), [["BACKUP_WORKFLOW", "BackupWorkflow"]]);
+  assert.deepEqual(s.workflows.map((w) => [w.binding, w.class_name]).sort(), [["BACKUP_WORKFLOW", "BackupWorkflow"], ["ORDER_WORKFLOW", "OrderWorkflow"]]);
   assert.ok(!s.vars.BACKUP_ENABLED, "backup is switched on by OPS, not by this config");
   assert.ok(!envs.production.r2_buckets.some((x) => x.binding === "CONSUMER_BACKUPS"));
   assert.ok(!(envs.production.workflows ?? []).length);
