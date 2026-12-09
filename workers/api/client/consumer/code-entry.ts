@@ -23,7 +23,7 @@ export interface CodeEntryOptions {
   onVerified: (r: VerifiedResult) => void;
   // Turnstile token provider for callers without a session (optional).
   turnstile?: () => Promise<string | null>;
-  headingLevel?: "h1" | "h2";
+  headingLevel?: "h1" | "h2" | "h3";
 }
 
 const STORE_KEY = "ga.signin";
@@ -74,7 +74,8 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
       id: "ga-signin-email",
       type: "email",
       name: "email",
-      autocomplete: "email",
+      // "webauthn" lets the browser offer a saved passkey here (REL-104 #88).
+      autocomplete: "username webauthn",
       inputmode: "email",
       required: true,
       class: "ga-input",

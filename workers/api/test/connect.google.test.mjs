@@ -57,7 +57,7 @@ test("fixtures: every file validates against the pinned v4 discovery schemas and
   assert.equal(disc.revision, "20261207");
   const kinds = { "sleep-list.json": "ListDataPointsResponse", "exercise-list.json": "ListDataPointsResponse" };
   for (const f of readdirSync(fx)) {
-    if (f === "discovery-v4.subset.json") continue;
+    if (f === "discovery-v4.subset.json" || f === "MANIFEST.json") continue;
     const body = load(f);
     if (f.startsWith("error-")) { assert.ok(Number.isInteger(body.error.code) && typeof body.error.status === "string", f); continue; }
     const ref = kinds[f] ?? (f.startsWith("hr-rollup") ? "RollUpDataPointsResponse" : null);

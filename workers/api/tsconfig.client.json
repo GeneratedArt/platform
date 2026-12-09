@@ -62,6 +62,8 @@
     "client/connect/googleHealth.ts",
     "client/connect/mockAdapter.ts",
     "client/connect/candidates.ts",
-    "client/connect/panel.ts"
+    "client/connect/panel.ts",
+    "client/order-lookup.ts",
+    "client/consumer/passkeys.ts"
   ]
 }

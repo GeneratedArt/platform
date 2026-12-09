@@ -20,7 +20,7 @@ const M = await loadModule("src/masters/mock.ts", "master-mock");
 const P = await loadModule("src/masters/png.ts", "master-png");
 const S = await loadModule("src/masters/service.ts", "master-service");
 
-const VARIANTS = readFileSync(join(apiDir, "test/fixtures/masters/variants.sql"), "utf8");
+const VARIANTS = readFileSync(join(apiDir, "test/helpers/masters-variants.sql"), "utf8");
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const streamOf = (bytes, size = bytes.length) => new ReadableStream({
   start(c) { for (let i = 0; i < bytes.length; i += size) c.enqueue(bytes.subarray(i, i + size)); c.close(); },
