@@ -134,6 +134,7 @@ import {
   deletePasskeyHandler,
 } from "./auth/passkey";
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
+import { walletNonceHandler, walletLinkHandler, walletUnlinkHandler } from "./auth/walletLink";
 import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
@@ -251,6 +252,11 @@ v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePas
 // last 10 minutes.
 v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
 v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
+
+// Wallet link, association only (REL-108 #91). Off unless WALLET_LINK_ENABLED=1.
+v1.post("/account/wallet/nonce", requireAllowedOrigin, requireConsumer, walletNonceHandler);
+v1.post("/account/wallet/link", requireAllowedOrigin, requireConsumer, walletLinkHandler);
+v1.delete("/account/wallet", requireAllowedOrigin, requireConsumer, walletUnlinkHandler);
 
 // Self-serve export (REL-310 #94). Off unless EXPORT_ENABLED=1.
 v1.post("/account/exports", requireAllowedOrigin, exportGate, requireConsumer, requireMember, requestExportHandler);
