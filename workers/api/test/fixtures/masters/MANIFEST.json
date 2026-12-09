@@ -1,0 +1,9 @@
+[
+  {
+    "file": "variants.sql",
+    "generator": "hand-written test catalogue rows (no personal data): ids, names, pixel sizes, safe area",
+    "seed": null,
+    "sha256": "5fae533742640b5e25bd627e67cc6313bebcc4d16cb76ba4a53e50797d63f0f0",
+    "synthetic": true
+  }
+]
