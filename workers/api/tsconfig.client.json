@@ -35,6 +35,7 @@
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
     "client/consumer/make-draft.ts",
+    "client/notfound.ts",
     "client/mount.ts",
     "client/connect.ts",
     "client/boot.ts",
