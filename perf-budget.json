@@ -1,0 +1,50 @@
+{
+  "_comment": "REL-603 (#96). Compressed (gzip -9) bytes each page loads from the built _site, per route class. Consumer limits are the issue's proposed starting values, to be confirmed by OWNER. Maker bundles are pinned to their size at merge; growth over growth_pct fails. Changing this file is a reviewed change. Checked by workers/api/scripts/perf_budget.mjs.",
+  "consumer": {
+    "routes": [
+      "/",
+      "/moments/",
+      "/make/",
+      "/make/how/",
+      "/objects/",
+      "/objects/jewellery/",
+      "/objects/cloth/",
+      "/orders/",
+      "/verify/",
+      "/privacy/",
+      "/privacy/health-data/",
+      "/how/",
+      "/about/"
+    ],
+    "script_gzip_max": 153600,
+    "style_gzip_max": 40960,
+    "third_party_origins_max": 0,
+    "forbidden_scripts": [
+      "/assets/js/ga-auth.js",
+      "/assets/js/ga-mint.js",
+      "/assets/js/ga-wallet.js"
+    ]
+  },
+  "maker": {
+    "growth_pct": 5,
+    "bundles_gzip": {
+      "/assets/js/ga-auth.js": 49592,
+      "/assets/js/ga-briefs.js": 3519,
+      "/assets/js/ga-dashboard.js": 3249,
+      "/assets/js/ga-datasets.js": 4130,
+      "/assets/js/ga-explore.js": 1893,
+      "/assets/js/ga-galleries.js": 5794,
+      "/assets/js/ga-makers.js": 3530,
+      "/assets/js/ga-mint.js": 107903,
+      "/assets/js/ga-models.js": 3978,
+      "/assets/js/ga-profile-editor.js": 1539,
+      "/assets/js/ga-profile.js": 1450,
+      "/assets/js/ga-project-detail.js": 4019,
+      "/assets/js/ga-search.js": 1361,
+      "/assets/js/ga-site.js": 4522,
+      "/assets/js/ga-studio.js": 173213,
+      "/assets/js/ga-token-detail.js": 1488,
+      "/assets/js/ga-wallet.js": 102681
+    }
+  }
+}

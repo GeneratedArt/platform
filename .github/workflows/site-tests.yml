@@ -13,6 +13,8 @@ on:
       - "_includes/**"
       - "_config.yml"
       - "_data/**"
+      - "perf-budget.json"
+      - "workers/api/scripts/perf_budget.mjs"
       - "docs/release/retired-phrases.txt"
       - "workers/api/test/copy.retired.test.mjs"
       - "assets/**"
@@ -79,6 +81,9 @@ jobs:
         env:
           SITE_DIR: _site
         run: node --test workers/api/test/copy.retired.test.mjs
+
+      - name: perf-budget — consumer page weight, no wallet bundle, no third party (REL-603)
+        run: node workers/api/scripts/perf_budget.mjs _site
 
       - name: Browser tests
         working-directory: tests
