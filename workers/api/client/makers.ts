@@ -9,6 +9,8 @@
  * Sections the API cannot serve yet are rendered by the page as
  * unavailable, never filled with sample rows.
  */
+import { readKept, clearKept, tabStore } from "./lib/sandboxKeep";
+
 const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s);
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const api = () => (document.body.dataset.gaApiBase || "").trim();
@@ -128,9 +130,31 @@ async function send<T>(path: string, method: string, body: unknown): Promise<Res
     return r.ok ? { ok: true, data: j as T } : { ok: false, status: r.status, body: j };
   } catch { return { ok: false, status: 0 }; }
 }
+/**
+ * Create a p5 project and commit `content` as its first version. A retry
+ * after a failed commit reuses the project already created.
+ */
+async function createFromCode(title: string, content: string, existingId = 0): Promise<{ ok: true; id: number } | { ok: false; id: number; msg: string }> {
+  let id = existingId;
+  if (!id) {
+    const p = await send<{ project: { id: number } }>("/v1/projects", "POST", { title, engine: "p5" });
+    if (!p.ok) return { ok: false, id: 0, msg: "Could not create the project (" + (p.status || "network") + "). The sketch is still kept in this tab." };
+    id = p.data.project.id;
+  }
+  const f = await get<{ file: { sha: string } } & { sha?: string }>(`/v1/projects/${id}/file`);
+  const sha = f.ok ? (f.data.file?.sha ?? f.data.sha) : undefined;
+  const c = await send(`/v1/projects/${id}/commit`, "POST", { content, sha, message: "From the sandbox" });
+  if (!c.ok) return { ok: false, id, msg: "The project exists but the sketch was not saved (" + (c.status || "network") + "). Try again: it will go into the same project." };
+  return { ok: true, id };
+}
+
 async function promptStart(root: HTMLElement) {
+  const kept = new URLSearchParams(location.search).get("from") === "sandbox" ? readKept(tabStore()) : null;
   const me = await get<{ user: { handle: string } }>("/v1/me");
-  if (!me.ok) { signedOut(root); return; }
+  if (!me.ok) {
+    const note = $("[data-kept-note]", root); if (note && kept) note.hidden = false;
+    signedOut(root); return;
+  }
   const form = $<HTMLFormElement>("form[data-prompt-form]", root)!, status = $("[data-status]", root)!, codeEl = $("[data-code]", root)!;
   const frame = $<HTMLIFrameElement>("iframe[data-preview]", root)!, keep = $<HTMLButtonElement>("[data-keep]", root)!;
   const seedEl = $("[data-seed]", root)!;
@@ -162,6 +186,33 @@ async function promptStart(root: HTMLElement) {
     say(`complete · ${code.split("\n").length} lines · ${g.data.price_tokens} tokens`, "mk-ok");
     keep.disabled = false; run();
   });
+  if (kept) {
+    // Sandbox → Studio handoff (REL-601, #95).
+    const box = $("[data-from-sandbox]", root)!, kform = $<HTMLFormElement>("form[data-keep-form]", root)!, kstatus = $("[data-keep-status]", root)!;
+    code = kept.code; seed = kept.seed; codeEl.textContent = code;
+    $("[data-kept-seed]", root)!.textContent = String(seed);
+    box.hidden = false;
+    frame.addEventListener("load", () => run());
+    run();
+    $<HTMLElement>("#ga-kept-h", root)?.focus();
+    let createdId = 0;
+    kform.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = String(new FormData(kform).get("title") || "").trim();
+      if (!title) return;
+      const btn = kform.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      btn.disabled = true; kstatus.className = "ga-meta"; kstatus.textContent = "creating the project and saving the sketch…";
+      const r = await createFromCode(title, kept.code, createdId);
+      if (!r.ok) { createdId = r.id; kstatus.className = "ga-meta mk-bad"; kstatus.textContent = r.msg; btn.disabled = false; return; }
+      clearKept(tabStore());
+      location.href = "/studio/?project=" + r.id;
+    });
+    $("[data-discard]", root)!.addEventListener("click", () => {
+      clearKept(tabStore());
+      box.hidden = true; code = ""; codeEl.textContent = "no partial renders — the code appears when it is complete";
+      $<HTMLInputElement>("input[name=title]", form)?.focus();
+    });
+  }
   $("[data-reseed]", root)!.addEventListener("click", () => run());
   $("[data-newseed]", root)!.addEventListener("click", () => { seed = Math.floor(Math.random() * 1e6); run(); });
   keep.addEventListener("click", async () => {
