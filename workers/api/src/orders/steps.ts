@@ -109,15 +109,15 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
 // 6. submit: job queued -> submitting in the same batch as the order's
 //    in_hold -> submitting; then submitting -> in_production, or
 //    needs_attention on a supplier refusal.
-export async function stepSubmit(env: Env, p: WorkflowParams): Promise<{ state: string } | StepEnd> {
-  const db = env.CONSUMER_DB!;
+export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Promise<{ state: string } | StepEnd> {
   let r;
   try {
     r = await submitJob(env, p.job_id, {
+      now,
       onSubmitting: async (d) => {
         const o = (await findOrder(d, p.order_id))!;
         if (o.status !== "in_hold") return [];
-        return transitionStatements(d, { orderId: o.id, from: "in_hold", to: "submitting", version: o.version, actor: { kind: "workflow", ref: p.job_id }, now: Math.floor(Date.now() / 1000) });
+        return transitionStatements(d, { orderId: o.id, from: "in_hold", to: "submitting", version: o.version, actor: { kind: "workflow", ref: p.job_id }, now: now ?? Math.floor(Date.now() / 1000) });
       },
     });
   } catch (e) {

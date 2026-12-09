@@ -29,7 +29,7 @@ export async function tick(env: Env, p: WorkflowParams, now: number, opts: { sen
     if ("end" in rc) return finish(env, p, rc.reason);
     const mc = await stepMasterCopy(env, p);
     if ("end" in mc) return finish(env, p, mc.reason);
-    const sb = await stepSubmit(env, p);
+    const sb = await stepSubmit(env, p, now);
     if ("end" in sb) return finish(env, p, sb.reason);
   }
   const rf = await stepRefresh(env, p, now);
