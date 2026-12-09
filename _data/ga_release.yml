@@ -1,0 +1,7 @@
+# Release flags for consumer pages (REL-109 #47). A flag set to false renders
+# a "NOT OPEN YET" block instead of the control. Flip only when the backing
+# endpoint is merged and its acceptance evidence is attached to the issue.
+account_delete: false   # REL-309 DELETE /v1/account
+account_export: false   # REL-310 /v1/account/exports
+orders: false           # REL-407 orders list
+connections: false      # REL-2xx wearable connections (invite-only)

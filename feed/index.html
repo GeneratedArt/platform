@@ -63,14 +63,5 @@ robots: noindex, nofollow
   .ga-feed-suggestions li { padding: 10px 0; display: flex; gap: 10px; align-items: center; justify-content: center; }
 </style>
 
-<!-- ga-auth.js + ga-feed.js are loaded globally from
-     _includes/core/scripts/scripts.html — don't double-load here.
-     Mirror window.GA_API_BASE (set by ga/api-base.html) onto the feed root so bootFeedPage()
-     can read it from data-api-base. -->
-<script>
-  (function () {
-    var apiBase = window.GA_API_BASE;
-    var root = document.getElementById("ga-feed-root");
-    if (root) root.dataset.apiBase = apiBase;
-  })();
-</script>
+<!-- ga-feed.js is loaded globally from _includes/ga/scripts.html — don't
+     double-load here. bootFeedPage() reads window.GA_API_BASE (ga-boot.js). -->

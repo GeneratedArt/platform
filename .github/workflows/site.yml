@@ -96,16 +96,30 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: tests/package-lock.json
+          cache-dependency-path: |
+            tests/package-lock.json
+            workers/api/package-lock.json
 
       - name: Build site
         run: bundle exec jekyll build
+
+      # The matrix completeness test bundles src/orders/state.ts with
+      # esbuild once that file exists (REL-400 #58 on the tree).
+      - name: Install worker dependencies
+        working-directory: workers/api
+        run: npm ci
 
       - name: Install browsers (Chromium, WebKit)
         working-directory: tests
         run: |
           npm ci
           npx playwright install --with-deps chromium webkit
+
+      # The matrix completeness test bundles src/orders/state.ts with esbuild
+      # once REL-400 (#58) is on the tree.
+      - name: Install API test dependencies
+        working-directory: workers/api
+        run: npm ci
 
       - name: Matrix completeness
         run: node --test workers/api/test/matrix.complete.test.mjs

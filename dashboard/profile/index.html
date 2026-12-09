@@ -102,18 +102,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-profile-editor.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAProfileEditor) return setTimeout(tryMount, 50);
-    window.GAProfileEditor.mount({
-      apiBase: apiBase,
-      formEl: document.getElementById("ga-profile-editor"),
-      signedOutEl: document.getElementById("ga-profile-editor-signed-out"),
-    });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAProfileEditor" data-ga-mount-target="ga-profile-editor" data-ga-mount-root-key="formEl" data-ga-mount-signed-out-el="ga-profile-editor-signed-out"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

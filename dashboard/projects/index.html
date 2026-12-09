@@ -76,26 +76,5 @@ sub_title: "Your projects."
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-dashboard.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  var root = document.getElementById("ga-dashboard-root");
-  var signedOut = document.getElementById("ga-dashboard-signed-out");
-
-  function tryMount() {
-    if (!window.GADashboard) {
-      setTimeout(tryMount, 50);
-      return;
-    }
-    window.GADashboard.mount({
-      apiBase: apiBase,
-      rootEl: root,
-      onUnauthenticated: function () {
-        root.classList.add("d-none");
-        signedOut.classList.remove("d-none");
-      },
-    });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GADashboard" data-ga-mount-target="ga-dashboard-root" data-ga-mount-signed-out="ga-dashboard-signed-out"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>

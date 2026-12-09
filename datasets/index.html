@@ -83,24 +83,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-datasets.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  var root = document.getElementById("ga-datasets-root");
-  var signedOut = document.getElementById("ga-datasets-signed-out");
-  function tryMount() {
-    if (!window.GADatasets) { setTimeout(tryMount, 50); return; }
-    window.GADatasets.mount({
-      apiBase: apiBase,
-      rootEl: root,
-      mode: "library",
-      onUnauthenticated: function () {
-        root.classList.add("d-none");
-        signedOut.classList.remove("d-none");
-      },
-    });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GADatasets" data-ga-mount-target="ga-datasets-root" data-ga-mount-mode="library" data-ga-mount-signed-out="ga-datasets-signed-out"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

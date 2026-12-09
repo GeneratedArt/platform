@@ -26,6 +26,20 @@
     "client/art/ridges.ts",
     "client/site.ts",
     "client/makers.ts",
+    "client/account.ts",
+    "client/consumer/api.ts",
+    "client/consumer/code-entry.ts",
+    "client/consumer/consent-receipt.ts",
+    "client/consumer/draft-store.ts",
+    "client/consumer/other-device.ts",
+    "client/consumer/turnstile.ts",
+    "client/consumer/session.ts",
+    "client/consumer/make-draft.ts",
+    "client/notfound.ts",
+    "client/mount.ts",
+    "client/connect.ts",
+    "client/boot.ts",
+    "client/consumer-chrome.ts",
     "client/engine/v1/prng.ts",
     "client/engine/v1/recipe.ts",
     "client/engine/v1/painters.ts",
@@ -48,6 +62,11 @@
     "client/make/window-segment.ts",
     "client/make/window-recipe.ts",
     "client/make/window-picker.ts",
-    "client/make/import-panel.ts"
+    "client/make/import-panel.ts",
+    "client/order-lookup.ts",
+    "client/consumer/passkeys.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts"
   ]
 }

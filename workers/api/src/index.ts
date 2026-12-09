@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -102,7 +103,9 @@ import {
   statsHandler,
   throwHandler,
   clientErrorHandler,
+  cspReportHandler,
 } from "./internal/stats";
+import { consumerHeaders } from "./lib/surface";
 import {
   createDatasetHandler,
   myDatasetsHandler,
@@ -118,27 +121,82 @@ import {
   datasetTrainingJobsHandler,
   getTrainingJobHandler,
 } from "./datasets/handlers";
-import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { requireConsumer, requireAllowedOrigin, requireMember } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
+import { mailWebhookHandler } from "./mail/events";
+import { createGuestSessionHandler } from "./consumer/guest";
+import {
+  registerOptionsHandler,
+  registerVerifyHandler,
+  loginOptionsHandler,
+  loginVerifyHandler,
+  listPasskeysHandler,
+  deletePasskeyHandler,
+} from "./auth/passkey";
+import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
+import { walletNonceHandler, walletLinkHandler, walletUnlinkHandler } from "./auth/walletLink";
+import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
+import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
+import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
+import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
+import { registerDeletionParticipant } from "./account/deletion";
+import { registerExportSection } from "./account/export";
+import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
+import {
+  consentTextsHandler,
+  createConsentHandler,
+  listConsentsHandler,
+  consentReceiptHandler,
+  withdrawConsentHandler,
+} from "./consent/handlers";
+import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { connectRoutes } from "./connect/handlers";
+import { mailMockReadHandler } from "./mail/handlers";
+import { cancelOrderHandler } from "./orders/cancel";
+import { fixAddressHandler } from "./orders/address";
+import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
+import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
+import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
+import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
+import { requireOrderAccess } from "./orders/access";
+import { receiptHandler } from "./orders/receipt";
+import { testHooks } from "./internal/testhooks";
+import { paymentsWebhookHandler } from "./orders/webhook";
+import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
+import { catalogHandler } from "./catalog/handlers";
+
+// REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
+registerOrderDirectory(orderDirectory);
+registerOrderGrantIssuer(orderGrantIssuer);
+// REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
+registerDeletionParticipant(ordersDeletionParticipant);
+registerExportSection(ordersExportSection);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
 // access log + request_id must run first so even preflight / 4xx
 // carry x-request-id and a single access log line per request.
 app.use("*", accessMiddleware);
+// REL-607a: no-referrer / nosniff / no-store on consumer API responses.
+app.use("*", consumerHeaders);
 
 app.use("*", async (c, next) => {
   const allowed = c.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ["Content-Type"],
-    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
+    // PUT: /v1/drafts/current (REL-102 #42).
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
 });
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // REL-606 (#97): body cap before any handler, then the maker Origin check.
@@ -155,6 +213,84 @@ v1.get("/me", requireAuth, meHandler);
 // `requireAuth` and never accept a consumer session.
 v1.get("/session", requireConsumer, getSessionHandler);
 v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandler);
+
+// Guest session and server draft pointer (REL-102 #42).
+v1.post("/session/guest", requireAllowedOrigin, createGuestSessionHandler);
+v1.put("/drafts/current", requireAllowedOrigin, requireConsumer, putDraftHandler);
+v1.get("/drafts/current", requireConsumer, getDraftHandler);
+v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftHandler);
+
+// Email code sign-in and guest upgrade (REL-103 #43).
+v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
+v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
+
+// Passkeys (REL-104 #88). Off unless PASSKEYS_ENABLED=1.
+v1.post("/auth/passkey/register/options", requireAllowedOrigin, requireConsumer, registerOptionsHandler);
+v1.post("/auth/passkey/register/verify", requireAllowedOrigin, requireConsumer, registerVerifyHandler);
+v1.post("/auth/passkey/login/options", requireAllowedOrigin, loginOptionsHandler);
+v1.post("/auth/passkey/login/verify", requireAllowedOrigin, loginVerifyHandler);
+v1.get("/auth/passkeys", requireConsumer, listPasskeysHandler);
+v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePasskeyHandler);
+
+// Account deletion (REL-309 #77). Preview for any consumer; DELETE only
+// with ACCOUNT_DELETE_ENABLED=1 and, for members, a code verified in the
+// last 10 minutes.
+v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
+v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
+
+// Wallet link, association only (REL-108 #91). Off unless WALLET_LINK_ENABLED=1.
+v1.post("/account/wallet/nonce", requireAllowedOrigin, requireConsumer, walletNonceHandler);
+v1.post("/account/wallet/link", requireAllowedOrigin, requireConsumer, walletLinkHandler);
+v1.delete("/account/wallet", requireAllowedOrigin, requireConsumer, walletUnlinkHandler);
+
+// Self-serve export (REL-310 #94). Off unless EXPORT_ENABLED=1.
+v1.post("/account/exports", requireAllowedOrigin, exportGate, requireConsumer, requireMember, requestExportHandler);
+v1.get("/account/exports", exportGate, requireConsumer, requireMember, listExportsHandler);
+v1.get("/account/exports/:id/manifest", exportGate, requireConsumer, requireMember, exportManifestHandler);
+v1.get("/account/exports/:id/files/:n{[0-9]+}", exportGate, requireConsumer, requireMember, exportFileHandler);
+
+// Order lookup without an account (REL-105 #78). Off unless
+// ORDER_LOOKUP_ENABLED=1 and the order seams are registered.
+v1.post("/orders/lookup", requireAllowedOrigin, orderLookupStartHandler);
+v1.post("/orders/lookup/verify", requireAllowedOrigin, orderLookupVerifyHandler);
+v1.post("/session/logout", requireAllowedOrigin, consumerLogoutHandler);
+
+// Consent events (REL-302 #44). Gate for other routes: consent/gate.ts.
+v1.get("/consents/texts", consentTextsHandler);
+v1.post("/consents", requireAllowedOrigin, requireConsumer, createConsentHandler);
+v1.get("/consents", requireConsumer, listConsentsHandler);
+v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
+v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
+
+// Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
+v1.route("/connect", connectRoutes());
+
+// Transactional mail (REL-110 #33). The webhook is authenticated by an
+// HMAC over the raw body (no cookie, no Origin check). The mock outbox
+// reader answers 404 unless MAIL_TRANSPORT=mock outside production.
+v1.post("/webhooks/mail/:transport", mailWebhookHandler);
+v1.get("/internal/mail-mock", mailMockReadHandler);
+// REL-402 (#57): single-use quotes over an approved proof.
+v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
+v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+// REL-403 (#59): orders and hosted checkout.
+v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
+v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
+v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
+v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
+// REL-405 (#65): status links, receipt; order reads accept the owner, an
+// order grant or the one-order `__Host-ga_o` cookie.
+v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
+v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
+v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
+// REL-404 (#60): payment webhook; signature only, no cookie or Origin.
+v1.post("/webhooks/payments", paymentsWebhookHandler);
+// REL-502b (#62): supplier-facing token routes; no cookie, no Origin.
+v1.on(["GET", "HEAD"], "/supplier/assets/:token", supplierAssetHandler);
+v1.post("/webhooks/supplier/:token", supplierCallbackHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
@@ -266,6 +402,8 @@ v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 v1.get("/tokens/account", requireAuth, tokenAccountHandler);
 v1.get("/tokens/ledger", requireAuth, tokenLedgerHandler);
 v1.get("/tokens/packs", listPacksHandler);
+// Server catalogue (REL-401 #36): public, no cookie read, the one price source.
+v1.get("/catalog", catalogHandler);
 v1.post("/tokens/purchase/confirm", requireAuth, confirmPurchaseHandler);
 
 v1.get("/models", listModelsHandler);
@@ -321,8 +459,11 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
+// REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.
+v1.route("/internal/test", testHooks(async (req, env, ctx) => app.fetch(req, env, ctx)));
 
 app.route("/v1", v1);
 

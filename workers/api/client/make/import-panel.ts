@@ -105,12 +105,17 @@ export function readDeviceHints(): { coarsePointer: boolean; viewportWidth: numb
 
 export const phoneFromDevice = () => isPhone(readDeviceHints());
 
+/** Stage statement from /make/'s data-copy-before-keep (ga_copy.yml). Not copied here. */
+function beforeKeepCopy(): string {
+  return document.querySelector("[data-ga-make]")?.getAttribute("data-copy-before-keep") ?? "";
+}
+
 export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   const deviceZone = opts.deviceZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   root.textContent = "";
   root.classList.add("gk-import");
   const head = h("h2", { tabindex: "-1", "data-import-heading": "" }, "Import a file.");
-  const lede = h("p", {}, "Choose an export from your device or app. It is read in this browser and never uploaded. If the file holds more than one night or workout, you choose one on the next step.");
+  const lede = h("p", {}, "Choose an export from your device or app. It is read in this browser. If the file holds more than one night or workout, you choose one on the next step.");
   const body = h("div", { class: "gk-import-body" });
   const statusEl = h("p", { role: "status", "aria-live": "polite", class: "gk-import-status" });
   const alertEl = h("div", { role: "alert", class: "gk-import-alert" });
@@ -121,8 +126,8 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   acc(".tcx .gpx", "Workout files. We read heart rate and time only; route and location are ignored.");
   acc(".zip", "A Health app export (export.zip). We list its nights and workouts, then read heart rate for the one you choose. Routes, ECGs and everything else in the archive are not read.");
   acc("Size limit", limitSentence(opts.phone));
-  acc("Read where", "In this browser, in the background. Never uploaded.");
-  const truth = h("p", { class: "gk-import-true" }, "Your data stays in this browser. Nothing derived from it has been sent to us.");
+  acc("Read where", "In this browser, in the background.");
+  const truth = h("p", { class: "gk-import-true" }, beforeKeepCopy());
   root.append(head, lede, body, statusEl, alertEl, aside, truth);
 
   let file: File | null = null;

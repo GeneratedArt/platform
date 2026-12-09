@@ -35,6 +35,11 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 
 const STATE_PILL: Record<WindowCandidate["state"], string> = { ok: "Ready", partial: "Partial", stale: "Not synced", empty: "No data" };
 
+/** Stage statement from /make/'s data-copy-before-keep (ga_copy.yml). Not copied here. */
+function beforeKeepCopy(): string {
+  return document.querySelector("[data-ga-make]")?.getAttribute("data-copy-before-keep") ?? "";
+}
+
 const STATUS_SCREENS = {
   nodevice: { h: "No device on this account.", p: "This account has no wearable linked, so there is nothing to read.", action: "Import a file instead", key: "import" as const },
   empty: { h: "No nights or workouts yet.", p: "The account has no recorded nights or workouts in the period we can read. If you have just worn the device, sync its app first.", action: "Refresh list", key: "refresh" as const },
@@ -139,7 +144,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   const status = h("p", { role: "status", class: "gk-picker-status", "aria-live": "polite" });
   const cont = h("button", { type: "button", class: "ga-btn ga-btn--primary", "aria-describedby": `${groupName}-why` }, "Make the artwork");
   const why = h("p", { id: `${groupName}-why`, class: "gk-picker-why" }, "Choose a window first.");
-  const after = h("p", { class: "gk-picker-after" }, "Your browser reads this window when you continue. Your data stays in this browser. Nothing derived from it has been sent to us.");
+  const after = h("p", { class: "gk-picker-after" }, ["Your browser reads this window when you continue.", beforeKeepCopy()].filter(Boolean).join(" "));
   cont.disabled = true;
   const side = h("div", { class: "gk-picker-side" });
   side.append(detail, trim, status, cont, why, after);
