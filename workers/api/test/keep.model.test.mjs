@@ -48,7 +48,7 @@ test("failures: every state says nothing was lost; retry only where a retry can 
   assert.deepEqual([...M.STEP_LABELS], ["Consent recorded", "Recipe encrypted", "Number issued", "Preview stored"]);
 });
 
-test("the key: one per capture, reused until forgotten; a broken store still yields a key", () => {
+test("the key: one per capture_id (#243 §2), reused until forgotten; a broken store still yields a key", () => {
   const m = new Map(), store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
   let n = 0;
   const fresh = () => `0b7c3f2e-6a1d-4c8e-9f00-12345678900${n++}`;
@@ -59,4 +59,15 @@ test("the key: one per capture, reused until forgotten; a broken store still yie
   assert.notEqual(M.keyFor(store, "c1", fresh), a);
   const broken = { getItem() { throw new Error("x"); }, setItem() {}, removeItem() {} };
   assert.match(M.keyFor(broken, "c1", fresh), /^0b7c3f2e/);
+});
+
+test("signal kind: the server's closed list; an imported column of another kind is `other`; connect names its own", async () => {
+  const R = await (await import("./helpers/app.mjs")).loadModule("src/consumer/recipe.ts", "keep-model-kinds");
+  assert.deepEqual([...M.KEEP_SIGNAL_KINDS], [...R.KEEP_SIGNAL_KINDS], "pinned to the server's list");
+  assert.equal(M.keepSignalKind("import", "value"), "other");
+  assert.equal(M.keepSignalKind("import", null), "other");
+  assert.equal(M.keepSignalKind("import", "heart_rate"), "heart_rate");
+  assert.equal(M.keepSignalKind("connect", "sleep_stage"), "sleep_stage");
+  assert.throws(() => M.keepSignalKind("connect", "value"), (e) => e.code === "provenance");
+  assert.throws(() => M.keepSignalKind("connect", "other"), (e) => e.code === "provenance");
 });
