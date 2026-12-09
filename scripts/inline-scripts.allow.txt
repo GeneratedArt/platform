@@ -1,0 +1,30 @@
+# REL-607b (#98): pages that still carry inline script, with a count.
+# Shrink-only: scripts/check-inline.mjs fails on a new page, a higher count,
+# or an entry that is now cleaner than listed. Exempt: /studio/preview/.
+/404.html 1
+/@ga-curator/ 1
+/@ga-smoke/ 1
+/briefs/ 1
+/briefs/new/ 1
+/briefs/show/ 1
+/connect/ 1
+/dashboard/profile/ 1
+/dashboard/projects/ 1
+/datasets/ 1
+/datasets/detail/ 1
+/explore/ 1
+/feed/ 1
+/galleries/ 1
+/galleries/edit/ 1
+/galleries/new/ 1
+/galleries/show/ 1
+/mint/ 1
+/models/ 1
+/models/detail/ 1
+/models/mine/ 1
+/models/publish/ 1
+/p/ 1
+/search/ 1
+/studio/ 1
+/t/ 1
+/wallet/ 1
