@@ -137,13 +137,6 @@ async function toKeep(page) {
   await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
 }
 /** Recapture after a reload: the draft brings the visitor back to the window and style. */
-async function recapture(page) {
-  await page.waitForFunction(() => ["restored", "saved", "idle"].includes(document.querySelector("[data-ga-make]")?.dataset.draftState ?? ""), null, { timeout: 20000 }).catch(() => {});
-  if (await page.isVisible('[data-next="3"]')) await page.locator('[data-next="3"]:visible').click();
-  await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: 20000 });
-  await page.click("[data-capture]");
-  await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
-}
 async function tickPrompt(page) {
   for (const cb of await page.$$("[data-keep-consent-purpose], [data-keep-consent-age]")) await cb.check();
 }
@@ -196,7 +189,7 @@ for (const name of BROWSERS) {
     });
   }
 
-  test(`${name} 320: the answer is lost after the piece was kept; reload, recapture: the same key replays, one piece`, async (t) => {
+  test(`${name} 320: the answer is lost after the piece was kept; Retry replays the same key: one piece, the piece page`, async (t) => {
     if (!built) return t.skip("no _site: run bundle exec jekyll build");
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await member({ consent: true });
@@ -206,17 +199,43 @@ for (const name of BROWSERS) {
     await press(page, "[data-keep-own]");
     await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
     assert.match(await page.textContent("#ga-keep-status"), /nothing was lost/);
+    assert.equal(await active(page), "ga-keep-retry", "focus on Retry");
     assert.equal(s.pieces().length, 1, "the server kept it before the answer was lost");
-    await page.reload();
-    await recapture(page);
-    await press(page, "[data-keep-own]");
+    await press(page, "#ga-keep-retry");
     await keptUrl(page);
     const posts = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
     assert.equal(posts.length, 2);
-    assert.equal(posts[0].key, posts[1].key, "the recapture replays the same Idempotency-Key");
+    assert.equal(posts[0].key, posts[1].key, "Retry replays the same Idempotency-Key");
     assert.equal(s.pieces().length, 1, "nothing kept twice");
     assert.match(page.url(), new RegExp(`id=${s.pieces()[0].id}`));
     await ctx.close();
+  });
+
+  // #243 §2: the key is named by the capture's capture_id, and LocalDraft v2 carries that id so
+  // restore() brings back the capture in use after a reload. Until S03's restore(capture_id) is on
+  // #201 the reload drops the capture and this reports as TODO (it still runs). A recapture is a
+  // new capture by contract, so it is not a stand-in here.
+  test(`${name} 320: the answer is lost, then a reload: the draft restores the capture; Keep replays the same key, one piece`, { todo: "S03 #201: draftSnapshot/restore carry capture_id (#243 §2)" }, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent, fault } = await open(l.browser, s, "320");
+    try {
+      await toKeep(page);
+      fault("POST /v1/pieces", "lose");
+      await press(page, "[data-keep-own]");
+      await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+      assert.equal(s.pieces().length, 1, "the server kept it before the answer was lost");
+      await page.reload();
+      const ready = await page.waitForFunction(() => { const b = document.querySelector("[data-keep-own-host]:not([hidden]) [data-keep-own]"); return !!b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; }, null, { timeout: 20000 }).then(() => true, () => false);
+      assert.ok(ready, "after the reload the capture in use is back and Keep is ready, without a recapture");
+      await press(page, "[data-keep-own]");
+      await keptUrl(page);
+      const posts = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+      assert.equal(posts.length, 2);
+      assert.equal(posts[0].key, posts[1].key, "the reload replays the same Idempotency-Key");
+      assert.equal(s.pieces().length, 1, "nothing kept twice");
+    } finally { await ctx.close(); }
   });
 
   test(`${name} desktop: offline at Keep: the offline notice, nothing kept; back online, Retry keeps it once`, async (t) => {
