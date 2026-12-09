@@ -5,6 +5,10 @@
 //   - has MAIL_TRANSPORT missing or equal to "mock", or MAIL_FALLBACK_TRANSPORT = "mock"
 //   - contains any *_MOCK variable (RENDER_MOCK, TRAINING_MOCK, AI_MOCK,
 //     GITHUB_MOCK, PINNING_MOCK, TURNSTILE_MOCK, CONNECT_MOCK, …)
+//   - contains a test-only switch from the runbook's "must be absent in
+//     production" list (docs/release/runbook.md, S02): TEST_HOOKS,
+//     FAULT_INJECT, LOG_STRICT, PAYMENT_MODE/PAYMENT_PROVIDER = "fake",
+//     SUPPLIER_MODE/SUPPLIER = "mock" (#69, #55, #59, #40)
 // Wired as `predeploy:prod`, so `npm run deploy:prod` cannot proceed.
 //
 // Usage: node scripts/check_prod_config.mjs [path/to/wrangler.toml]
@@ -44,6 +48,16 @@ export function checkProductionVars(vars) {
   if (vars.MAIL_FALLBACK_TRANSPORT === "mock") errors.push("MAIL_FALLBACK_TRANSPORT = \"mock\" in production");
   for (const k of Object.keys(vars)) {
     if (/_MOCK$/.test(k)) errors.push(`${k} must not be set in production`);
+  }
+  // Runbook "must be absent in production" (S02, docs/release/runbook.md).
+  for (const k of ["TEST_HOOKS", "TEST_HOOKS_KEY", "FAULT_INJECT", "LOG_STRICT"]) {
+    if (vars[k] !== undefined) errors.push(`${k} is non-production only; remove it from production`);
+  }
+  for (const k of ["PAYMENT_MODE", "PAYMENT_PROVIDER"]) {
+    if (vars[k] === "fake") errors.push(`${k} = "fake" in production`);
+  }
+  for (const k of ["SUPPLIER_MODE", "SUPPLIER"]) {
+    if (vars[k] === "mock") errors.push(`${k} = "mock" in production`);
   }
   if (vars.MAIL_ALLOWED_RECIPIENT_DOMAINS !== undefined) {
     errors.push("MAIL_ALLOWED_RECIPIENT_DOMAINS is a non-production guard; remove it from production");
