@@ -29,13 +29,31 @@ export function listHtml(dir) {
 const ATTR = /\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const SRCSET = /\ssrcset\s*=\s*"([^"]*)"/gi;
 
+// Inline scripts and templates hold strings that are not rendered links. Their
+// ranges are skipped rather than stripped, so nothing here rewrites HTML.
+const SKIP = /<(script|template)\b[^>]*>/gi;
+function skippedRanges(html) {
+  const ranges = [];
+  const lower = html.toLowerCase();
+  let m;
+  SKIP.lastIndex = 0;
+  while ((m = SKIP.exec(html))) {
+    const close = lower.indexOf(`</${m[1].toLowerCase()}`, SKIP.lastIndex);
+    const end = close < 0 ? html.length : close;
+    ranges.push([m.index, end]);
+    SKIP.lastIndex = end;
+  }
+  return ranges;
+}
+
 export function extractLinks(html) {
-  // Ignore inline scripts and templates: their strings are not rendered links.
-  const body = html.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<template\b[\s\S]*?<\/template>/gi, "");
+  const ranges = skippedRanges(html);
+  const inside = (i) => ranges.some(([a, b]) => i >= a && i < b);
   const out = [];
   let m;
-  while ((m = ATTR.exec(body))) out.push(m[1] ?? m[2]);
-  while ((m = SRCSET.exec(body))) for (const part of m[1].split(",")) out.push(part.trim().split(/\s+/)[0]);
+  for (const re of [ATTR, SRCSET]) re.lastIndex = 0;
+  while ((m = ATTR.exec(html))) if (!inside(m.index)) out.push(m[1] ?? m[2]);
+  while ((m = SRCSET.exec(html))) if (!inside(m.index)) for (const part of m[1].split(",")) out.push(part.trim().split(/\s+/)[0]);
   return out.filter(Boolean);
 }
 
