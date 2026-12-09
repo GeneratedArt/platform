@@ -39,6 +39,9 @@ footer:
       - { label: Verify a certificate, url: /verify/ }
       - { label: Your data, url: /privacy/ }
       - { label: Consumer health data, url: /privacy/health-data/ }
+      - { label: Terms of sale, url: /terms/ }
+      - { label: Returns and damage, url: /returns/ }
+      - { label: Shipping and duties, url: /shipping/ }
   - title: Collect
     links:
       - { label: Explore, url: /explore/ }
