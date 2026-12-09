@@ -6,8 +6,7 @@ export interface Env {
   SUPPORT_RETURNS_ACCEPTED?: string;
   SUPPORT_REPLY_DAYS?: string;
   SUPPORT_PHOTO_RETENTION_DAYS?: string;
-  TURNSTILE_SECRET_KEY?: string;
-  TURNSTILE_MOCK?: string;
+  // Turnstile vars are declared below with REL-102 (#42); support shares them.
   DB: D1Database;
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
@@ -165,6 +164,78 @@ export interface Env {
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
+  // --- Transactional mail (REL-110 #33) ------------------------------------
+  // Cloudflare Email Sending binding (beta; shape grade B, see
+  // src/mail/transports/cloudflare.ts).
+  EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
+  // mock | cloudflare | http. `mock` is refused in production by sendMail
+  // and by scripts/check_prod_config.mjs.
+  MAIL_TRANSPORT?: string;
+  // http | none.
+  MAIL_FALLBACK_TRANSPORT?: string;
+  MAIL_FROM?: string;
+  MAIL_REPLY_TO?: string;
+  // Non-production only: comma-separated domains mail may be sent to, so
+  // staging cannot mail a real person. Unset outside production = only
+  // example.com / example.org / example.net.
+  MAIL_ALLOWED_RECIPIENT_DOMAINS?: string;
+  MAIL_HTTP_ENDPOINT?: string;
+  // Secrets.
+  MAIL_HMAC_KEY?: string;
+  MAIL_HTTP_API_KEY?: string;
+  MAIL_WEBHOOK_SECRET?: string;
+  // --- Guest sessions and drafts (REL-102 #42) ------------------------------
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  // OPT-IN ONLY, dev and CI. Refused in production by check_prod_config.
+  TURNSTILE_MOCK?: string;
+  // "0" turns POST /v1/session/guest off (503 guest_unavailable).
+  CONSUMER_GUEST_ENABLED?: string;
+  // --- Email code sign-in (REL-103 #43) -------------------------------------
+  // Secret: at least 32 random bytes (any encoding, >= 32 characters).
+  // Missing or short: start and verify fail closed with 503.
+  EMAIL_CODE_KEY?: string;
+  /** REL-105 (#78): "1" opens POST /v1/orders/lookup{,/verify}; unset → 404. */
+  ORDER_LOOKUP_ENABLED?: string;
+  /** REL-309 (#77): "1" opens DELETE /v1/account; unset → 404. */
+  ACCOUNT_DELETE_ENABLED?: string;
+  /** REL-104 (#88): "1" opens the passkey routes; unset → 404. */
+  PASSKEYS_ENABLED?: string;
+  /** Relying-party id, e.g. "generatedart.com" (owner decision; changing it invalidates every passkey). */
+  WEBAUTHN_RP_ID?: string;
+  /** Comma-separated site origins allowed in clientDataJSON. */
+  WEBAUTHN_ORIGINS?: string;
+  /** REL-309: "1" lets the daily job run; RETENTION_DRY_RUN=1 counts only. */
+  RETENTION_ENABLED?: string;
+  RETENTION_DRY_RUN?: string;
+  /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
+  REPRINT_WINDOW_DAYS?: string;
+  /** REL-310 (#94): "1" turns the export routes on; otherwise 404. */
+  EXPORT_ENABLED?: string;
+  /** REL-310: days an export stays downloadable (owner decision, default 7). */
+  EXPORT_TTL_DAYS?: string;
+  // CONSUMER_BUCKET (declared above by REL-002 #23): the REL-309 deletion
+  // ledger copy goes there.
+  // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
+  CONSUMER_EMAIL_SIGNIN?: string;
+  // --- Wearable connection, one-shot (REL-203 #70) ---------------------------
+  // Secret: 32 random bytes, one per environment. Seals __Host-ga_cx and keys the
+  // invite-code HMAC and the mock signatures. Missing or short: 503 connect_unconfigured.
+  CONNECT_STATE_KEY?: string;
+  // OPT-IN ONLY, local and CI: exactly "1" lists the built-in mock provider. Refused in
+  // production by check_prod_config and by a 503 connect_misconfigured on every route.
+  CONNECT_MOCK?: string;
+  // Site origin the callback returns to (/make/ or /account/connections/); also in ALLOWED_ORIGINS.
+  CONNECT_RETURN_ORIGIN?: string;
+  // API origin used to build the exact redirect_uri: {base}/v1/connect/{provider}/callback.
+  CONNECT_CALLBACK_BASE?: string;
+  // Google Health OAuth client (REL-204 #71 / REL-212 #31). Unset: google answers 503 connect_unconfigured.
+  GOOGLE_HEALTH_CLIENT_ID?: string;
+  GOOGLE_HEALTH_CLIENT_SECRET?: string;
+  // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
+  CONNECT_GOOGLE_HEALTH_MODE?: string;
+  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
+  // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------
   // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
   // SUPPLIER_API_KEY is a secret (`wrangler secret put SUPPLIER_API_KEY

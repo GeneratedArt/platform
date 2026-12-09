@@ -10,7 +10,7 @@ The contract is in `commerce-contract.md` (Support intake). The S05 client is `/
 | `SUPPORT_REPLY_DAYS` | Reply time shown and mailed | unset, so no number is shown |
 | `SUPPORT_PHOTO_RETENTION_DAYS` | Days after resolution before photos are deleted | unset, so photos are kept until the owner sets a value |
 | `TURNSTILE_SECRET_KEY` (secret) | Turnstile check for general questions; set with `wrangler secret put` | none |
-| `TURNSTILE_MOCK=1` | Accepts only `synthetic-pass`. Refused when `ENVIRONMENT` is production | tests only |
+| `TURNSTILE_MOCK=1` | Shared helper `src/lib/turnstile.ts` (also used by guest sessions and email sign-in): accepts `mock-pass` or `mock-pass:support_request`. With `ENVIRONMENT` production every token fails closed with 503 `turnstile_unconfigured`, and `check_prod_config` refuses the var | tests only |
 
 ## Ops
 

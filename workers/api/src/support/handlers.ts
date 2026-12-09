@@ -200,8 +200,10 @@ export async function createRequestHandler(c: Ctx) {
   const prior = await db.prepare(`SELECT * FROM support_requests WHERE idempotency_key = ?`).bind(scopedKey).first<RequestRow>();
   if (prior) return c.json(created(env, prior), 201, NO_STORE);
 
-  if (!p.order_ref && !(await verifyTurnstile(env, p.turnstile_token, "support_request", c.req.header("cf-connecting-ip") ?? null)))
-    return c.json({ error: "turnstile_failed" }, 403, NO_STORE);
+  if (!p.order_ref) {
+    const v = await verifyTurnstile(env, p.turnstile_token, { action: "support_request", remoteIp: c.req.header("cf-connecting-ip") ?? null });
+    if (!v.ok) return c.json({ error: v.code }, v.code === "turnstile_unconfigured" ? 503 : 403, NO_STORE);
+  }
   const rl = await checkRateLimit(env.RATE_LIMIT, { key: `support_request:${scope}`, limit: 5, windowSeconds: DAY });
   if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429, NO_STORE);
 

@@ -209,7 +209,7 @@ test("policy flag with an injected delivery date: 40 days after delivery with a 
 
 test("general question: Turnstile required; stored with no order; same response whether or not the email has an account; sentinel in no log, alert or analytics", async () => {
   const t = await setup();
-  const ask = (email, token = "synthetic-pass") => t.call("POST", "/v1/support/requests", { body: { category: "order_question", description: DESC, contact_email: email, idempotency_key: key(), turnstile_token: token } });
+  const ask = (email, token = "mock-pass:support_request") => t.call("POST", "/v1/support/requests", { body: { category: "order_question", description: DESC, contact_email: email, idempotency_key: key(), turnstile_token: token } });
   const { result, lines } = await captureLogs(async () => {
     const bad = await ask("someone@example.test", "wrong");
     const known = await ask(t.email);
@@ -226,9 +226,14 @@ test("general question: Turnstile required; stored with no order; same response 
   const all = JSON.stringify({ lines, alerts: W.mockAlerts, analytics: W.mockDatapoints });
   assert.ok(!all.includes(SENTINEL), "description leaked");
   assert.ok(!all.includes("nobody-here@example.test") && !all.includes(t.email), "email leaked");
-  // Turnstile mock is refused in production.
+  // The shared helper fails closed when the mock is on in production:
+  // 503 turnstile_unconfigured and no row, as for the consumer callers.
+  const before = t.db.q("SELECT COUNT(*) n FROM support_requests")[0].n;
   t.env.ENVIRONMENT = "production";
-  assert.equal((await quiet(() => ask("someone@example.test"))).status, 403);
+  const prod = await quiet(() => ask("someone@example.test"));
+  assert.equal(prod.status, 503);
+  assert.equal(prod.json.error, "turnstile_unconfigured");
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM support_requests")[0].n, before);
 });
 
 test("ops: support sees the queue, detail and photos, cannot resolve; admin resolves by reprint only after the reprint action; refund likewise; one job seq 2 and one refund row", async () => {

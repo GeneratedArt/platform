@@ -207,7 +207,7 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
   - `photo_ids` holds at most 4 ids, each uploaded by this session for this order.
   - `idempotency_key` matches `[A-Za-z0-9_-]{16,80}`.
 - **With `order_ref`:** needs the same session as the upload. No email and no Turnstile.
-- **Without `order_ref`:** a general question. It needs `contact_email` and a Turnstile token for action `support_request`, and photos are not allowed.
+- **Without `order_ref`:** a general question. It needs `contact_email` and a Turnstile token for action `support_request`, and photos are not allowed. The widget action is `support_request`; the server uses the same `verifyTurnstile` as guest sessions and email sign-in (action, hostname from `ALLOWED_ORIGINS`). In dev and CI with `TURNSTILE_MOCK=1` the token `mock-pass` or `mock-pass:support_request` passes.
 - `201 {request_ref: "SR-XXXXXXXXXX", policy: within_window|outside_window|not_applicable, next_steps: [code…], reply_within_days: number|null}`. A replay with the same key returns the same body.
 - `next_steps` codes: `we_review`, `track_on_order_page`, `carrier_check`, `resolution_by_reprint_or_refund_if_eligible`, `outside_window_policy_applies`, `privacy_request_route`, `reply_by_email`.
   - The page owns the wording.
@@ -218,6 +218,7 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
   - `401 unauthenticated`: an order request with no session
   - `404 not_found`
   - `403 turnstile_failed`
+  - `503 turnstile_unconfigured`: no Turnstile secret, or the mock switched on in production (fails closed; nothing is stored)
   - `409 photo_not_yours`
   - `409 order_not_paid`
   - `429 rate_limited`: 5 a day per session or email
