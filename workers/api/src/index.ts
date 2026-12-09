@@ -161,6 +161,7 @@ import {
   deletePieceHandler,
 } from "./consumer/pieces/handlers";
 import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
+import { piecesDeletionParticipant, piecesExportSection } from "./account/pieceParticipant";
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
@@ -182,6 +183,10 @@ registerDeletionParticipant(ordersDeletionParticipant);
 registerExportSection(ordersExportSection);
 // S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
 registerOrderMailer(orderMailAdapter);
+
+// REL-309 (#77) / REL-310 (#94): pieces in account deletion and export.
+registerDeletionParticipant(piecesDeletionParticipant);
+registerExportSection(piecesExportSection);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 

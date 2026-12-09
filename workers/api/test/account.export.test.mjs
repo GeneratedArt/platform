@@ -43,7 +43,7 @@ async function freshMember(call, email = `member${++ipN}@example.com`) {
 }
 
 const SENTINEL_POINTS = [7340033, 7340034, 7340035, 1234567];
-const SENTINEL_KEPT = 4242;
+const SENTINEL_KEPT = "4242aa";
 
 function seedFixtures(env, accountId) {
   const previewKey = `previews/pc_${randomBytes(6).toString("hex")}.png`;
@@ -105,9 +105,9 @@ test("sections not yet registered are reported as unavailable, not as empty", as
   assert.equal(r.status, 202);
   const man = await get(call, m.cookie, `/v1/account/exports/${r.json.id}/manifest`);
   assert.equal(man.status, 200, man.text);
-  // Orders are registered by src/index.ts (account/orderParticipant.ts);
-  // pieces and proofs wait for REL-305/308.
-  assert.deepEqual(man.json.section_status, { pieces: "unavailable", proofs: "unavailable", orders: "included" });
+  // Pieces and orders are registered by src/index.ts (account/pieceParticipant.ts,
+  // account/orderParticipant.ts); proofs (REL-308) are not exported yet.
+  assert.deepEqual(man.json.section_status, { pieces: "included", proofs: "unavailable", orders: "included" });
   assert.deepEqual(validate(schema, man.json), []);
 });
 
