@@ -34,6 +34,12 @@ export interface Env {
   // Defaults to w3s.link when unset.
   IPFS_GATEWAY?: string;
   JWT_SECRET: string;
+  /** Previous signing secret, accepted for verification only during a
+   *  rotation window (REL-606 #97). Unset outside a rotation. */
+  JWT_SECRET_PREVIOUS?: string;
+  /** Maker Origin check (REL-606 #97): unset or "enforce" blocks with 403
+   *  bad_origin; "report" only logs (rollback switch). */
+  MAKER_ORIGIN_CHECK?: string;
   COOKIE_DOMAIN: string;
   ALLOWED_ORIGINS: string;
   GITHUB_PAT: string;

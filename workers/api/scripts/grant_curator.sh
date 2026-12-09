@@ -25,7 +25,9 @@ TARGET="--local"
 VALUE=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --remote) TARGET="--remote" ;;
+    # Remote always means production: name the environment explicitly so the
+    # top-level (dev) bindings are never used against the remote API (#100).
+    --remote) TARGET="--env production --remote" ;;
     --local)  TARGET="--local"  ;;
     --revoke) VALUE=0 ;;
     *) echo "unknown flag: $1" >&2; exit 1 ;;
