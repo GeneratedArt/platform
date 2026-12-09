@@ -21,6 +21,13 @@ export const SCHEMA_VERSION = 2;
 // (16 random bytes as 32 hex characters, client/make/captures.ts).
 const CAPTURE_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9a-f]{32})$/;
 
+// The kind of signal, as a closed band (REL-303 D4): the server's own
+// KEEP_SIGNAL_KINDS (src/signals/schema.ts CONNECT_KINDS plus "other").
+// Never a column name, unit, device or reading. Version 2 only, optional:
+// a draft without it makes Keep send "other" for an import (S05's rule).
+export const DRAFT_SIGNAL_KINDS = ["heart_rate", "sleep_stage", "workout_heart_rate", "other"] as const;
+export type DraftSignalKind = (typeof DRAFT_SIGNAL_KINDS)[number];
+
 export interface LocalDraft {
   draft_id: string;
   schema_version: 1 | 2;
@@ -31,7 +38,7 @@ export interface LocalDraft {
   style_id: string;
   step: number;
   recipe: number[];
-  provenance: { source_class?: string; duration_band?: string; coverage_band?: string };
+  provenance: { source_class?: string; signal_kind?: DraftSignalKind; duration_band?: string; coverage_band?: string };
   capture_time: number | null;
   engine_version: string;
   updated_at: number;
@@ -52,8 +59,10 @@ export function validateDraft(d: LocalDraft): void {
   if (!Array.isArray(d.recipe) || d.recipe.length > MAX_RECIPE_POINTS) throw new Error("draft_recipe_too_long");
   for (const v of d.recipe) if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1) throw new Error("draft_recipe_not_normalised");
   for (const k of Object.keys(d.provenance ?? {})) {
-    if (!["source_class", "duration_band", "coverage_band"].includes(k)) throw new Error(`draft_unknown_provenance:${k}`);
+    if (!["source_class", "signal_kind", "duration_band", "coverage_band"].includes(k)) throw new Error(`draft_unknown_provenance:${k}`);
   }
+  const sk = (d.provenance as Record<string, unknown> | undefined)?.signal_kind;
+  if (sk !== undefined && (d.schema_version !== 2 || !(DRAFT_SIGNAL_KINDS as readonly unknown[]).includes(sk))) throw new Error("draft_signal_kind");
 }
 
 function open(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {

@@ -114,3 +114,15 @@ test("LocalDraft: capture_id must be a random id (UUIDv4 or 32 hex) on a version
   assert.throws(() => D.validateDraft(base({ schema_version: 3 })), /draft_schema_version/);
   assert.throws(() => D.validateDraft(base({ keep_key: randomUUID() })), /draft_unknown_field:keep_key/, "the Keep key itself never goes into the device store");
 });
+
+test("LocalDraft: provenance.signal_kind is the server's closed list only (no column name, unit, device or reading), v2 only", async () => {
+  const { CONNECT_KINDS } = await loadModule("src/signals/schema.ts", "signals-schema");
+  assert.deepEqual([...D.DRAFT_SIGNAL_KINDS], [...CONNECT_KINDS, "other"], "pinned to the server's KEEP_SIGNAL_KINDS");
+  for (const k of D.DRAFT_SIGNAL_KINDS) assert.doesNotThrow(() => D.validateDraft(base({ provenance: { source_class: "import", signal_kind: k } })), k);
+  for (const bad of ["value", "bpm", "Heart Rate", "steps", "Apple Watch", "2026-12-09", "72", 72, null]) {
+    assert.throws(() => D.validateDraft(base({ provenance: { source_class: "import", signal_kind: bad } })), /draft_signal_kind/, String(bad));
+  }
+  assert.throws(() => D.validateDraft(base({ schema_version: 1, provenance: { signal_kind: "heart_rate" } })), /draft_signal_kind/, "a v1 record never carried it");
+  assert.doesNotThrow(() => D.validateDraft(base({ provenance: { source_class: "import" } })), "optional: older v2 drafts without it stay valid");
+  assert.throws(() => D.validateDraft(base({ provenance: { device: "x" } })), /draft_unknown_provenance:device/);
+});
