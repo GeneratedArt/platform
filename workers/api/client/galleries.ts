@@ -1,6 +1,7 @@
 // Client bundle for Galleries (Task #19).
 // Exposes `window.GAGalleries` with mountList, mountDetail, mountNew, mountEdit.
 
+import { galleryEditUrl, galleryUrl, profileUrl } from "./lib/links";
 interface BaseConfig {
   apiBase: string;
   rootEl: HTMLElement;
@@ -252,10 +253,10 @@ function renderListCard(g: GalleryListItem): string {
   const loc = g.location ? escapeHtml(g.location) : "";
   const meta = [loc, range].filter(Boolean).join(" · ");
   const curator = g.curator
-    ? `Curated by <a href="/@${escapeHtml(g.curator.handle)}/">@${escapeHtml(g.curator.handle)}</a>`
+    ? `Curated by <a href="${escapeHtml(profileUrl(g.curator.handle))}">@${escapeHtml(g.curator.handle)}</a>`
     : "Uncurated";
   return `
-    <a class="ga-gallery-card" href="/galleries/${escapeHtml(g.slug)}/">
+    <a class="ga-gallery-card" href="${escapeHtml(galleryUrl(g.slug))}">
       <div class="ga-gallery-cover">${cover}</div>
       <div class="ga-gallery-card-body">
         <h3 class="h5 mb-1">${escapeHtml(g.title)}</h3>
@@ -292,7 +293,7 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
     : "";
   const curatorBlock = g.curator ? `
     <p class="ga-gallery-meta">
-      Curated by <a href="/@${escapeHtml(g.curator.handle)}/">${escapeHtml(g.curator.display_name || "@" + g.curator.handle)}</a>
+      Curated by <a href="${escapeHtml(profileUrl(g.curator.handle))}">${escapeHtml(g.curator.display_name || "@" + g.curator.handle)}</a>
     </p>` : "";
 
   let physicalBlock = "";
@@ -332,7 +333,7 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
     </header>
     ${cover}
     <div id="ga-gallery-actions" class="mt-3 d-none">
-      <a class="btn btn-sm btn-outline-primary rounded-0" href="/galleries/${escapeHtml(g.slug)}/edit/">Edit gallery</a>
+      <a class="btn btn-sm btn-outline-primary rounded-0" href="${escapeHtml(galleryEditUrl(g.slug))}">Edit gallery</a>
     </div>
     ${g.body_md ? `<section class="ga-gallery-body mt-4"></section>` : ""}
     ${physicalBlock}
@@ -561,7 +562,7 @@ async function mountNew(cfg: BaseConfig): Promise<void> {
     <header class="mb-4">
       <h1 class="h2 mb-1">New gallery</h1>
       <p class="small text-muted mb-0">
-        Curating as <a href="/@${escapeHtml(me.user.handle)}/" class="ga-mono">@${escapeHtml(me.user.handle)}</a>.
+        Curating as <a href="${escapeHtml(profileUrl(me.user.handle))}" class="ga-mono">@${escapeHtml(me.user.handle)}</a>.
         After creating, you can attach projects from the gallery's edit page.
       </p>
     </header>
@@ -589,7 +590,7 @@ async function mountNew(cfg: BaseConfig): Promise<void> {
       submit.disabled = false;
       return;
     }
-    window.location.href = `/galleries/${res.data.gallery.slug}/edit/`;
+    window.location.href = galleryEditUrl(res.data.gallery.slug);
   });
 }
 
@@ -623,7 +624,7 @@ async function mountEdit(cfg: BaseConfig): Promise<void> {
 
   cfg.rootEl.innerHTML = `
     <header class="mb-4">
-      <p class="small mb-2"><a href="/galleries/${escapeHtml(g.slug)}/">← View public page</a></p>
+      <p class="small mb-2"><a href="${escapeHtml(galleryUrl(g.slug))}">← View public page</a></p>
       <h1 class="h2 mb-1">Edit gallery</h1>
     </header>
     ${formHtml({

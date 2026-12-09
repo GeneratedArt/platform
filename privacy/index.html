@@ -8,27 +8,28 @@ styles: [/assets/css/ga-objects.css]
 <main class="ga-wrap ga-main">
   <p class="ga-eyebrow">Your data</p>
   <h1 class="ga-h1">What we hold</h1>
-  <p class="ga-lede">This is the complete list as the platform stands today. If it is not here, we do not have it. The list changes when a feature that needs new data goes live — and this page changes with it, before the feature does.</p>
+  <p class="ga-lede">This is the list as the platform stands today. Rows marked Not open yet describe what a feature will hold once it opens; the page changes before the feature does. How we handle data about your body is set out in the <a href="/privacy/health-data/">consumer health data policy</a>.</p>
 
   <section aria-labelledby="boundary-h" style="margin-bottom:40px">
     <h2 class="ga-h4" id="boundary-h" style="margin-bottom:12px">The boundary</h2>
     <div class="ga-cells ga-cells--220">
-      <div class="ga-cell"><span class="ga-label">Your device</span><p class="ga-small" style="margin:8px 0 0">The file you import, the voice you record, the series, its timestamps. Read in the tab, never sent.</p></div>
-      <div class="ga-cell"><span class="ga-label">The number</span><p class="ga-small" style="margin:8px 0 0">When ordering opens: a salted, one-way number made from a few rounded features. It cannot be turned back into your data.</p></div>
-      <div class="ga-cell"><span class="ga-label">Public, if you choose</span><p class="ga-small" style="margin:8px 0 0">The artwork, a window label you write, an optional token. Never anything about a body.</p></div>
+      <div class="ga-cell"><span class="ga-label">Before you keep</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.before_keep }}</p></div>
+      <div class="ga-cell ga-unavail"><span class="ga-label">At Keep · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.at_keep }}</p></div>
+      <div class="ga-cell ga-unavail"><span class="ga-label">At order · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.at_order }}</p></div>
+      <div class="ga-cell"><span class="ga-label">Public, if you choose</span><p class="ga-small" style="margin:8px 0 0">The artwork, a window label you write, an optional token. You choose what is published; we do not publish data about a body.</p></div>
+      <div class="ga-cell"><span class="ga-label">Fonts and page assets</span><p class="ga-small" style="margin:8px 0 0">Served from this site. Pages do not ask a third-party font host for anything.</p></div>
     </div>
   </section>
 
   <section aria-labelledby="held-h">
-    <h2 class="ga-h4" id="held-h" style="margin-bottom:12px">Held today</h2>
+    <h2 class="ga-h4" id="held-h" style="margin-bottom:12px">What we hold, and what we will hold</h2>
     <div class="ga-list">
-      {%- assign rows = "Moments you bring|Files, recordings, series and previews from Make a piece|nowhere · never leaves your browser|nothing to delete|ok;Your account|Wallet address, handle, and the profile fields you fill in (name, bio, avatar, cover, links)|our database|deletable on request|ok;Your session|A signed sign-in cookie|your browser · a session store|ends when you sign out|ok;What you publish as a maker|Projects and their code, captures, galleries, briefs, follows|our database and storage · public pages|deletable on request · minted tokens stay|warn;Datasets you upload|Images and video for training, with their captions and your rights declaration|private storage|deletable from the dataset page|ok;Render tokens|Balance, ledger and the on-chain transaction of each purchase|our database · purchases also on-chain|ledger kept for accounting · chain is permanent|warn;Request logs|IP address, path and time of each API request, for security and rate limits|operational logs|kept briefly, then rotated|ok;Wearable connections|Not offered yet|nowhere|—|ok;Orders and addresses|Not offered yet|nowhere|—|ok" | split: ";" %}
-      {%- for r in rows %}{% assign f = r | split: "|" %}
-      <div class="go-held">
-        <div><div style="font-weight:500">{{ f[0] }}</div><div class="ga-meta" style="margin-top:2px">{{ f[1] }}</div></div>
-        <span class="ga-meta">{{ f[2] }}</span>
-        <span class="ga-meta">{{ f[3] }}</span>
-        <span class="go-reach {% if f[4] == 'warn' %}go-bad{% else %}go-ok{% endif %}" style="{% if f[4] == 'warn' %}color:var(--ga-warn) !important{% endif %}">{% if f[4] == 'warn' %}partly{% else %}yes{% endif %}</span>
+      {%- for r in site.data.ga_data_map.rows %}
+      <div class="go-held" data-status="{{ r.status }}">
+        <div><div style="font-weight:500">{{ r.what }}{% if r.status == 'not_open' %} <span class="ga-label" style="margin-left:6px">Not open yet</span>{% endif %}</div><div class="ga-meta" style="margin-top:2px">{{ r.detail }}</div></div>
+        <span class="ga-meta">{{ r.where }}</span>
+        <span class="ga-meta">{{ r.deletion_note }}</span>
+        <span class="go-reach {% if r.deletion == 'partly' %}go-bad{% else %}go-ok{% endif %}" style="{% if r.deletion == 'partly' %}color:var(--ga-warn) !important{% endif %}">{% if r.deletion == 'partly' %}partly{% else %}yes{% endif %}</span>
       </div>
       {%- endfor %}
     </div>
@@ -43,6 +44,6 @@ styles: [/assets/css/ga-objects.css]
 
   <div class="ga-cells ga-cells--380">
     <div class="ga-cell"><span class="ga-label" style="color:var(--ga-ink)">Deletion reaches</span><p class="ga-small" style="margin:8px 0 0">Your account and profile, your sessions, your datasets and their files, your unpublished projects, and the link between your identity and anything you made.</p></div>
-    <div class="ga-cell"><span class="ga-label" style="color:var(--ga-ink)">Deletion does not reach</span><p class="ga-small" style="margin:8px 0 0">Anything already on a public chain: minted tokens, their transfer history, the content addresses they point at, and token purchases. We cannot delete a public ledger and will not claim we can. This is why a body's data never goes there.</p></div>
+    <div class="ga-cell"><span class="ga-label" style="color:var(--ga-ink)">Deletion does not reach</span><p class="ga-small" style="margin:8px 0 0">Anything already on a public chain: minted tokens, their transfer history, the content addresses they point at, and token purchases. We cannot delete a public ledger and will not claim we can. We do not put data about a body on a chain.</p></div>
   </div>
 </main>
