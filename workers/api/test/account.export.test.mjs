@@ -281,8 +281,8 @@ test("leak scan: recipe values, kept number and object keys appear only in the d
   assert.ok(manifestText.includes(String(SENTINEL_POINTS[0])));
 });
 
-test("migration 0014 down file drops the table", () => {
+test("migration 0015 down file drops the table", () => {
   const env = envFor();
-  env.CONSUMER_DB.raw.exec(readFileSync(join(apiDir, "migrations-consumer", "down", "0014_data_exports.down.sql"), "utf8"));
+  env.CONSUMER_DB.raw.exec(readFileSync(join(apiDir, "migrations-consumer", "down", "0015_data_exports.down.sql"), "utf8"));
   assert.equal(env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'data_exports'").get().n, 0);
 });
