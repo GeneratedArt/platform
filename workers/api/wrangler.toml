@@ -52,6 +52,12 @@ bucket_name = "generatedart-assets-dev"
 # /v1/captures/...?w=N resize pipeline. Local dev does not provision
 # this binding — the captures handler detects its absence and falls
 # back to serving the original PNG.
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events_dev"
+
 [images]
 binding = "IMAGES"
 
@@ -132,6 +138,12 @@ id      = "071e1e836716455d9e30fd37389c03fa"
 [[env.production.r2_buckets]]
 binding     = "CAPTURES"
 bucket_name = "generatedart-assets"
+
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[env.production.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events"
 
 [env.production.images]
 binding = "IMAGES"
@@ -225,10 +237,12 @@ GA_RPC_URL           = "https://sepolia.base.org"
 # code paths gate on truthy values.
 ADMIN_HANDLES        = ""
 UPTIME_PUBLIC_BASE   = "https://api.generatedart.com"
-# Third uptime probe — a known-public project page on the Jekyll
-# site so the cron also exercises the public, unauthenticated path
-# end to end. Update the slug if the canonical demo project moves.
-UPTIME_PROJECT_PROBE_URL = "https://generatedart.com/projects/genesis/"
+# Third uptime probe: a public page of the Jekyll site, so the cron also
+# exercises the unauthenticated site path end to end. It must exist in the
+# built _site (test/uptime.config.test.mjs). The old /projects/genesis/ is not
+# a route and could never succeed (REL-604a #41). On rollback set "" (the
+# probe skips an empty value), never the old URL.
+UPTIME_PROJECT_PROBE_URL = "https://generatedart.com/make/"
 SENTRY_ENVIRONMENT   = "production"
 
 # --- External log drain (deployment note) ---------------------------------
@@ -322,6 +336,12 @@ bucket_name = "generatedart-assets-staging"
 binding      = "CONSUMER_BUCKET"
 bucket_name  = "generatedart-consumer-staging"
 jurisdiction = "eu"
+
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[env.staging.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events_staging"
 
 [env.staging.images]
 binding = "IMAGES"

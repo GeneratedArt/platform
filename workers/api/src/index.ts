@@ -26,7 +26,6 @@ import {
   activateFrozen,
   retryPinFrozen,
 } from "./projects/freeze";
-import { runFrozenAudit } from "./jobs/frozenAudit";
 import {
   getProjectFileHandler,
   commitProjectFileHandler,
@@ -54,7 +53,6 @@ import {
 import { searchHandler } from "./search/handlers";
 import { exploreHandler } from "./explore/handlers";
 import { projectOgHandler, projectOgDataHandler } from "./og/handlers";
-import { pruneOldViewEvents } from "./db/events";
 import {
   feedHandler,
   notificationsHandler,
@@ -94,8 +92,8 @@ import {
 import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
-import { runUptimeProbe } from "./lib/uptime";
-import { pruneOldMetrics } from "./lib/metrics";
+import { runScheduled } from "./cron";
+import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
 import {
   statsHandler,
@@ -117,7 +115,6 @@ import {
   datasetTrainingJobsHandler,
   getTrainingJobHandler,
 } from "./datasets/handlers";
-import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 
@@ -316,6 +313,8 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+// REL-604a (#41): browser-side product events. No auth, no cookies read or set.
+v1.post("/events", requireAllowedOrigin, eventsHandler);
 
 app.route("/v1", v1);
 
@@ -357,35 +356,9 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
-    // "* * * * *" → uptime probe + training dispatch/poll;
-    // "0 4 * * *" → daily audit + prune.
-    if (event.cron === "* * * * *") {
-      ctx.waitUntil(
-        runUptimeProbe(env).catch((e) =>
-          console.error("uptime_probe_failed", (e as Error).message),
-        ),
-      );
-      // Training jobs are genuinely async at the provider (minutes to
-      // hours) — dispatch submits newly-queued jobs, poll checks
-      // in-flight ones for a result. See ai/training.ts.
-      ctx.waitUntil(
-        dispatchQueuedTrainingJobs(env).catch((e) =>
-          console.error("training_dispatch_failed", (e as Error).message),
-        ),
-      );
-      ctx.waitUntil(
-        pollTrainingJobs(env).catch((e) =>
-          console.error("training_poll_failed", (e as Error).message),
-        ),
-      );
-      return;
-    }
-    ctx.waitUntil(runFrozenAudit(env));
-    ctx.waitUntil(pruneOldViewEvents(env.DB).catch((e) => console.error("prune_views_failed", e)));
-    ctx.waitUntil(
-      pruneOldMetrics(env.DB).catch((e) =>
-        console.error("prune_metrics_failed", (e as Error).message),
-      ),
-    );
+    // "* * * * *" -> uptime probe + training dispatch/poll;
+    // "0 4 * * *" -> frozen-pin audit + prunes. Each job is isolated and a
+    // failure raises an alert (REL-604a #41); see src/cron.ts.
+    await runScheduled(event.cron, env, ctx);
   },
 };

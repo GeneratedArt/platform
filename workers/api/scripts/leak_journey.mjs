@@ -39,8 +39,15 @@ export const STEPS = [
   },
   { issue: "#40", name: "unauthenticated dataset upload carrying a sentinel series", method: "POST", path: "/v1/datasets", body: JSON.parse(series) },
   { issue: "#40", name: "unauthenticated project create carrying a recipe fragment", method: "POST", path: "/v1/projects", body: { title: "leak probe", points: RECIPE_FRAGMENT } },
+  // REL-604a (#41): one valid browser event reaches the (mock) sink; events
+  // carrying sentinels are rejected before it.
+  { issue: "#41", name: "browser event, valid", method: "POST", path: "/v1/events", body: { event: "entry_path_chosen", props: { path: "import" } }, expect: 204 },
+  { issue: "#41", name: "browser event with the window epoch as an extra property", method: "POST", path: "/v1/events", body: { event: "entry_path_chosen", props: { path: "import", t: WINDOW_START } }, expect: 400 },
+  { issue: "#41", name: "browser event with the device label as a value", method: "POST", path: "/v1/events", body: { event: "entry_path_chosen", props: { path: DEVICE_LABEL } }, expect: 400 },
+  { issue: "#41", name: "server-only event from the browser", method: "POST", path: "/v1/events", body: { event: "payment_result", props: { result: "paid" } }, expect: 400 },
 ];
 
+let mismatches = 0;
 for (const s of STEPS) {
   const res = await fetch(BASE + s.path, {
     method: s.method,
@@ -49,5 +56,11 @@ for (const s of STEPS) {
   });
   const text = await res.text();
   appendFileSync(join(dir, "responses.jsonl"), JSON.stringify({ step: s.name, status: res.status, body: text.slice(0, 2000) }) + "\n");
-  console.log(`${res.status}  ${s.issue}  ${s.name}`);
+  const bad = s.expect !== undefined && res.status !== s.expect;
+  if (bad) mismatches++;
+  console.log(`${res.status}  ${s.issue}  ${s.name}${bad ? `  (expected ${s.expect})` : ""}`);
+}
+if (mismatches) {
+  console.error(`leak_journey: ${mismatches} step(s) returned an unexpected status`);
+  process.exit(1);
 }
