@@ -212,6 +212,28 @@ evidence("partial step: a supplier create timeout fails one submit; the job is n
   assert.equal(after.length, 1, "still one create after more ticks");
 });
 
+evidence("kill after the supplier create, before the persist: recovery adopts the order by reference; one supplier order", async (notes) => {
+  assert.ok(seed.accounts.length >= 7, "seed 13 accounts (slice_a_local.sh STATE 13)");
+  const a = seed.accounts[6];
+  const { order } = await orderFor(a, "persist");
+  for (let i = 0; i < 2; i++) assert.equal((await hook("tick", { advance_s: HOLD_ADVANCE_S })).status, 200);
+  assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
+  const armed = await hook("fault", { point: "after_supplier_create_before_persist", count: 1 });
+  assert.equal(armed.json?.armed?.wired, true, armed.text);
+  const t1 = await hook("tick", { advance_s: HOLD_ADVANCE_S });
+  const errors = Object.values(t1.json.ran.inline_driver).filter((v) => v?.error);
+  assert.deepEqual(errors.map((v) => v.error), ["submit:supplier_unavailable"], JSON.stringify(t1.json.ran.inline_driver));
+  const ref = await jobRef(order.id);
+  const creates = async () => (await captures()).supplier.calls.filter((c) => c.op === "createOrder" && c.input?.payload?.reference === ref).length;
+  assert.equal(await creates(), 1, "the supplier has the order; we did not persist it");
+  assert.notEqual(await status(a, order.id), "in_production");
+  const seen = await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S + LEASE_S + 5, max: 3 });
+  notes.push(`recovered: ${seen.join(" -> ")}`);
+  assert.equal(await creates(), 1, "adopted by reference, not created again");
+  for (let i = 0; i < 2; i++) await hook("tick", { advance_s: HOLD_ADVANCE_S + LEASE_S + 5 });
+  assert.equal(await creates(), 1, "still one supplier order");
+});
+
 const cancelReq = (acct, id, key) => call("POST", `/v1/orders/${id}/cancel`, { cookie: acct.cookie, body: { reason_code: "changed_mind" }, headers: { "Idempotency-Key": key } });
 
 evidence("cancel in hold (#66): refunded once; the same key replays, a new key is refused; one cancelled mail", async (notes) => {

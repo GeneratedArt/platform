@@ -219,10 +219,10 @@ jobs:
           (cd workers/api && npm ci)
           (cd tests && npm ci && npx playwright install --with-deps chromium webkit)
 
-      # 6 accounts for the API journey, 6 for the browser projects.
+      # 7 accounts for the API journey, 6 for the browser projects.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 12
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 13
 
       - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
         working-directory: tests
