@@ -82,7 +82,8 @@
       "kind": "first_party",
       "publisher": "Apple",
       "link_checked_on": "2026-12-09",
-      "reachable_from_ci_session": true
+      "reachable_from_ci_session": true,
+      "note": "Read 2026-12-09 (page says Last Updated: October 16, 2026). 2.5.1: \"Apps should use APIs and frameworks for their intended purposes ... HealthKit should be used for health and fitness purposes and integrate with the Health app.\" 5.1.3(i): health data may not be used or disclosed to third parties \"for advertising, marketing, or other use-based data mining purposes other than improving health management, or for the purpose of health research, and then only with permission\"; \"You must disclose the specific health data that you are collecting from the device.\" 5.1.3(ii): may not store personal health information in iCloud. Whether an art-first app passes 2.5.1 is not stated: inference only."
     },
     {
       "id": "apple-dpla",
@@ -549,6 +550,11 @@
               "date": "2026-12-09",
               "by": "session 04",
               "change": "Re-read protecting-user-privacy and HKCategoryValueSleepAnalysis through their JSON form; quotes added to the reference notes. No grade changed: the history cell still rests on community reports for the window choice, and the export cells on unread support.apple.com pages."
+            },
+            {
+              "date": "2026-12-09",
+              "by": "session 04",
+              "change": "App Review Guidelines (updated 2026-10-16) re-read: 2.5.1 and 5.1.3 quoted in the reference note for REL-210 (#92). No grade changed."
             }
           ],
           "paths_possible_under_d3": [
