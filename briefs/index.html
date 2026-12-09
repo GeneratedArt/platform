@@ -52,10 +52,7 @@ meta_description: |
 <script type="module" src="{{ '/assets/js/ga-briefs.js' | relative_url }}"></script>
 <script>
 (function () {
-  var params = new URLSearchParams(window.location.search);
-  var apiBase = params.get("api") || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
-    ? "http://" + location.hostname + ":8787"
-    : "https://api.generatedart.com");
+  var apiBase = window.GA_API_BASE;
   function tryMount() {
     if (!window.GABriefs) return setTimeout(tryMount, 50);
     window.GABriefs.mountList({ apiBase: apiBase, rootEl: document.getElementById("ga-briefs-root") });
