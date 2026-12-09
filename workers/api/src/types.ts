@@ -40,6 +40,11 @@ export interface Env {
   /** Maker Origin check (REL-606 #97): unset or "enforce" blocks with 403
    *  bad_origin; "report" only logs (rollback switch). */
   MAKER_ORIGIN_CHECK?: string;
+  // REL-303 (#45): HMAC key for the kept number, ≥ 32 random characters,
+  // per environment (wrangler secret put SIGNAL_SALT). Keep reads 503
+  // derivation_unconfigured without it. OPS backs it up; losing it loses
+  // the numbers, not the pictures.
+  SIGNAL_SALT?: string;
   COOKIE_DOMAIN: string;
   ALLOWED_ORIGINS: string;
   GITHUB_PAT: string;
@@ -139,6 +144,17 @@ export interface Env {
   // the binding is absent instead of throwing. Nothing in this database is
   // joined with `DB`.
   CONSUMER_DB?: D1Database;
+  // REL-305 (#46): 32 random bytes, base64. A rotation adds PIECE_KEY_V2
+  // and keeps V1 for reads. Keep is 503 storage_unconfigured without it.
+  PIECE_KEY_V1?: string;
+  PIECE_KEY_V2?: string;
+  // REL-305 (#46): "1" enables POST /v1/pieces; anything else gives 503
+  // keep_unavailable while list, read and delete keep working (rollback).
+  CONSUMER_KEEP_ENABLED?: string;
+  // REL-307 (#53): "1" selects the deterministic mock master renderer.
+  // Ignored when ENVIRONMENT is "production"; without a renderer, master
+  // requests get 503 renderer_unconfigured.
+  MASTER_RENDER_MOCK?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
@@ -197,6 +213,22 @@ export interface Env {
   // ledger copy goes there.
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
+  // --- Wearable connection, one-shot (REL-203 #70) ---------------------------
+  // Secret: 32 random bytes, one per environment. Seals __Host-ga_cx and keys the
+  // invite-code HMAC and the mock signatures. Missing or short: 503 connect_unconfigured.
+  CONNECT_STATE_KEY?: string;
+  // OPT-IN ONLY, local and CI: exactly "1" lists the built-in mock provider. Refused in
+  // production by check_prod_config and by a 503 connect_misconfigured on every route.
+  CONNECT_MOCK?: string;
+  // Site origin the callback returns to (/make/ or /account/connections/); also in ALLOWED_ORIGINS.
+  CONNECT_RETURN_ORIGIN?: string;
+  // API origin used to build the exact redirect_uri: {base}/v1/connect/{provider}/callback.
+  CONNECT_CALLBACK_BASE?: string;
+  // Google Health OAuth client (REL-204 #71 / REL-212 #31). Unset: google answers 503 connect_unconfigured.
+  GOOGLE_HEALTH_CLIENT_ID?: string;
+  GOOGLE_HEALTH_CLIENT_SECRET?: string;
+  // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
+  CONNECT_GOOGLE_HEALTH_MODE?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
 }

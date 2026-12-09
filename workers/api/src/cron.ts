@@ -12,6 +12,7 @@ import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { errorCode, logEvent } from "./lib/log";
+import { reapStuck as reapStuckMasters } from "./masters/service";
 
 export type Job = (env: Env) => Promise<unknown>;
 
@@ -22,6 +23,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     training_poll: pollTrainingJobs,
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
+    // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
+    master_reap: async (env) => (env.CONSUMER_DB ? reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)) : undefined),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
