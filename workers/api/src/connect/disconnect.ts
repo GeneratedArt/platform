@@ -70,6 +70,23 @@ function log(fields: { attempt_id: string; provider: string; reason: string; pro
   logEvent("connect_disconnect", fields);
 }
 
+/**
+ * Paid-order holds (REL-207 #73, D12/D13 in REL-004b #26). A Delete choice never deletes a
+ * piece that an order still needs: such pieces are counted as deferred_live_order and left
+ * in place. The rule itself belongs to commerce (REL-400 #58) and the deletion service
+ * (REL-309 #77), which register it here; until one does, nothing is held.
+ */
+export type OrderHold = (env: Env, pieceId: string) => Promise<boolean>;
+const ORDER_HOLDS: OrderHold[] = [];
+export function registerOrderHold(fn: OrderHold): () => void {
+  if (!ORDER_HOLDS.includes(fn)) ORDER_HOLDS.push(fn);
+  return () => { const i = ORDER_HOLDS.indexOf(fn); if (i >= 0) ORDER_HOLDS.splice(i, 1); };
+}
+async function heldByOrder(env: Env, pieceId: string): Promise<boolean> {
+  for (const h of ORDER_HOLDS) if (await h(env, pieceId)) return true;
+  return false;
+}
+
 export function disconnectHandler(deps: DisconnectDeps) {
   return async (c: C) => {
     c.header("Cache-Control", "no-store");
@@ -147,6 +164,7 @@ export function disconnectHandler(deps: DisconnectDeps) {
     const pieces = await connectPieceIds(db, consumer.accountId, after, disconnectedAt);
     if (applied === "delete") {
       for (const piece of pieces) {
+        if (await heldByOrder(c.env, piece.id)) { result.pieces.deferred_live_order++; continue; }
         if (!c.env.CONSUMER_BUCKET) { result.pieces.failed++; continue; }
         try {
           await deletePiece(c.env, piece.id);
