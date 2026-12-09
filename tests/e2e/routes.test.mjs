@@ -141,6 +141,10 @@ test("/@handle/ without an author page lands on /u/; /@ga-smoke/ keeps its stati
   const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/@synthetic-handle/");
   await page.waitForURL(/\/u\/\?handle=synthetic-handle$/);
+  // The Workers assets layer serves this path as /%40synthetic-handle/
+  // (see tests/e2e/wrangler-headers.test.mjs); the fallback must match it.
+  await page.goto(origin() + "/%40Synthetic-Handle/");
+  await page.waitForURL(/\/u\/\?handle=synthetic-handle$/);
   const smoke = await page.goto(origin() + "/@ga-smoke/");
   assert.equal(smoke.status(), 200);
   await page.goto(origin() + "/galleries/synthetic-slug/");

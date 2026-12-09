@@ -77,7 +77,9 @@ title: "404 — GeneratedArt"
   // Profiles: /@{handle}/ has a static page only for handles with an
   // _authors/ file; every other handle goes to the generic /u/ page
   // (REL-601, #95).
-  var userPath = location.pathname.match(/^\/@([A-Za-z0-9_.-]{1,64})\/?$/);
+  // Cloudflare's assets layer redirects /@handle/ to /%40handle/ before the
+  // 404 page runs, so match both spellings.
+  var userPath = location.pathname.match(/^\/(?:@|%40)([A-Za-z0-9_.-]{1,64})\/?$/i);
   if (userPath) {
     location.replace("/u/?handle=" + encodeURIComponent(userPath[1].toLowerCase()));
     return;
