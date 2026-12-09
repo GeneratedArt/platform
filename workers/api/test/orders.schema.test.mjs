@@ -142,7 +142,7 @@ test("public numbers are random, GA- prefixed, without I L O U", () => {
 // recipe, a kept/preview number or a window time.
 const ALLOWED = {
   order_transitions: "from_status to_status",
-  orders: "id public_number account_id piece_id proof_id quote_id status resume_status currency total_minor captured_minor refunded_minor payment_intent_id current_attempt_no client_idempotency_key hold_until paid_at cancelled_at shipped_at delivered_at dispute_outcome version created_at updated_at",
+  orders: "id public_number account_id piece_id proof_id quote_id status resume_status currency total_minor captured_minor refunded_minor payment_intent_id current_attempt_no client_idempotency_key hold_until paid_at cancelled_at shipped_at delivered_at dispute_outcome version created_at updated_at contact_erase_after contact_erased_at",
   order_snapshots: "order_id variant_id product_title size_label supplier supplier_sku region currency item_minor shipping_minor shipping_method tax_behavior total_minor delivery_days_min delivery_days_max proof_id proof_version crop_json master_id master_key ordered_master_key master_sha256 master_width_px master_height_px master_format renderer_version engine_version ship_to_json contact_email terms_version terms_text_sha256 print_consent_event_id supplier_cost_json created_at sealed_at checkout_session_id payment_intent_id amount_paid_minor tax_included_minor",
   order_addresses: "order_id seq ship_to_json reason actor created_at",
   order_events: "id order_id seq kind from_status to_status actor_kind actor_ref detail_json created_at",

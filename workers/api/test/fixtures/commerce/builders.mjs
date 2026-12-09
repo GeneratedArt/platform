@@ -270,6 +270,7 @@ export { requestCancel, settleCancellation, settleOpenCancellations } from ${src
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
 export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
+export { eraseOrderContact, eraseContactStatements, unlinkErasedOrders, isErasedShipTo, ERASED_RETAINS, UNLINKED_ACCOUNT } from ${src("orders/contact")};
 export { mockDatapoints } from ${src("analytics/sinks")};
 export { resetAccessKeyCache } from ${src("admin/access")};
 export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
