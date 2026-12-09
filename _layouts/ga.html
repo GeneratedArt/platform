@@ -9,11 +9,18 @@
                                        ga-legacy.css, for pages whose clients
                                        still render Bootstrap markup
     legacy_js: true                  — also load Bootstrap's JS (modals)
+    surface: consumer                — consumer page (REL-607a): strict CSP and
+                                       no-referrer from _headers, no wallet or
+                                       notification bundles, no inline script
 {%- endcomment -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   {% include ga/api-base.html %}
+  {%- if page.surface == "consumer" %}
+  {%- comment -%} Fallback if the _headers rule is not applied (REL-607a). {%- endcomment %}
+  <meta name="referrer" content="no-referrer" />
+  {%- endif %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
   <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />
@@ -32,7 +39,9 @@
   {%- for css in page.styles %}
   <link rel="stylesheet" href="{{ css | relative_url }}" />
   {%- endfor %}
+  {%- unless page.surface == "consumer" %}
   {% include utilities/analytics.html %}
+  {%- endunless %}
 </head>
 <body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}">
   <a class="ga-skip" href="#ga-content">Skip to content</a>

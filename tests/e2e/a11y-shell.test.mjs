@@ -72,7 +72,7 @@ for (const width of [390, 320]) {
 
 for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
   test(`axe: no color-contrast violation on ${path}`, { timeout: 60_000 }, async () => {
-    const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
     await page.goto(origin() + path);
     await settle(page);
     await page.addScriptTag({ content: axeSource });

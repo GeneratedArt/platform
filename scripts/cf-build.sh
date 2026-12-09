@@ -33,3 +33,8 @@ bundle exec jekyll build
 
 test -f "_site/index.html"
 echo "cf-build: Jekyll build succeeded; generated _site/index.html"
+
+# REL-607a (#39): consumer-surface security headers. Jekyll skips
+# underscore files, so _headers is rendered into _site here.
+node scripts/render-headers.mjs _site
+test -f "_site/_headers"

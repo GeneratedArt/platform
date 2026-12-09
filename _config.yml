@@ -30,6 +30,7 @@ exclude:
   - contracts
   - functions
   - tests
+  - _headers.tmpl
   - node_modules
   - .github
   - .agents

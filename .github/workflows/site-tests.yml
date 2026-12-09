@@ -14,6 +14,9 @@ on:
       - "assets/**"
       - "**/*.html"
       - "scripts/check-*.mjs"
+      - "scripts/render-headers.mjs"
+      - "scripts/cf-build.sh"
+      - "_headers.tmpl"
       - "tests/**"
       - "workers/api/client/**"
       - ".github/workflows/site-tests.yml"
@@ -61,6 +64,9 @@ jobs:
         env:
           JEKYLL_ENV: production
         run: bundle exec jekyll build
+
+      - name: Render consumer security headers (as scripts/cf-build.sh does)
+        run: node scripts/render-headers.mjs _site
 
       - name: Static check — one API-base resolver
         run: node scripts/check-api-base.mjs _site

@@ -161,7 +161,7 @@ test("reduced motion with your own data: the description names style and colours
 });
 
 test("axe: no color-contrast violation on /make/ steps 1 to 5", { timeout: 90_000 }, async () => {
-  const { context, page } = await open({ reducedMotion: "reduce" });
+  const { context, page } = await open({ reducedMotion: "reduce", bypassCSP: true });
   const found = [];
   found.push(...await axeViolations(page, ["color-contrast"]));
   await page.click('[data-next="2"]'); await settle(page, 150);

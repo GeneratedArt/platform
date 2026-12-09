@@ -1,10 +1,15 @@
 {%- comment -%}
-  The API base is decided once, in <head>, by ga/api-base.html (REL-001).
-  Bundles that read body[data-ga-api-base] get the same value here.
-  ga-auth exposes window.GAAuth; ga-feed mounts the bell into the header;
-  ga-chrome fills the account slot and runs the small-screen menu.
+  The API base is decided once, in <head>, by ga/api-base.html (REL-001);
+  ga-boot.js also mirrors it onto body[data-ga-api-base].
+  Consumer pages (`surface: consumer`, REL-607a #39) load only the consumer
+  chrome: no wallet code (ga-auth), no notifications (ga-feed), no inline
+  script. Every other page: ga-auth exposes window.GAAuth; ga-feed mounts
+  the bell into the header; ga-chrome fills the account slot and runs the
+  small-screen menu.
 {%- endcomment -%}
-<script>document.body.dataset.gaApiBase = window.GA_API_BASE;</script>
+{%- if page.surface == "consumer" %}
+<script type="module" src="{{ '/assets/js/ga-consumer-chrome.js' | relative_url }}"></script>
+{%- else %}
 {%- if page.legacy_js %}
 <script src="{{ '/assets/js/popper.min.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/bootstrap.min.js' | relative_url }}"></script>
@@ -12,6 +17,7 @@
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-feed.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-chrome.js' | relative_url }}"></script>
+{%- endif %}
 {%- for js in page.scripts %}
 <script type="module" src="{{ js | relative_url }}"></script>
 {%- endfor %}
