@@ -1,0 +1,80 @@
+// REL-604b (GeneratedArt/platform#81): collectors for the rules whose source
+// is a commerce table. Each returns counts and ages only, never a row, an id,
+// an order number or an amount, so an alert body cannot carry one. A table
+// that does not exist on this database reports `unavailable` (null); any
+// other error propagates, so evaluateAlerts records the rule as failed.
+//
+//   W3 sweeper_repaired_paid_claim  sweeper_runs.unclaimed_repaired in the last 30 min
+//   W4 paid_unfulfillable           orders in status paid_unfulfillable
+//   S1 paid_without_job             paid or held orders with no production job, aged from paid_at
+//   S2 job_stuck_submitting         production_jobs in submitting, aged from updated_at
+//   S3 production_overdue           production_jobs in in_production, aged from updated_at
+//   S4 needs_attention_stale        open order_attention rows, aged from opened_at
+//   R1 refund_failed                refunds in state failed
+//   R2 refund_pending_long          refunds in state pending, aged from created_at
+//   R3 dispute_opened               open disputes, with hours until the earliest due_by
+//
+// S5 workflow_errored keeps `pending`: nothing on main stores an errored
+// Workflow instance yet.
+import type { Env } from "../types";
+import type { Sample } from "./alertRules";
+
+export type TableSource =
+  | "sweeper_repaired" | "paid_unfulfillable" | "paid_without_job" | "jobs_submitting" | "jobs_in_production"
+  | "attention_open" | "refunds_failed" | "refunds_pending" | "disputes_open";
+
+export const SWEEPER_REPAIR_WINDOW_S = 30 * 60;
+
+type Db = NonNullable<Env["CONSUMER_DB"]>;
+
+function missingTable(e: unknown): boolean {
+  return /no such table/i.test(String((e as Error)?.message ?? e));
+}
+
+async function count(db: Db, sql: string, ...binds: unknown[]): Promise<number> {
+  const row = await db.prepare(sql).bind(...binds).first<{ n: number | null }>();
+  return Number(row?.n ?? 0);
+}
+
+async function ages(db: Db, sql: string, ...binds: unknown[]): Promise<number[]> {
+  const { results } = await db.prepare(sql).bind(...binds).all<{ age: number }>();
+  return (results ?? []).map((r) => Math.max(0, Number(r.age)));
+}
+
+const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
+  sweeper_repaired: async (db, now) => ({
+    count: await count(db, "SELECT COALESCE(SUM(unclaimed_repaired), 0) AS n FROM sweeper_runs WHERE started_at >= ?", now - SWEEPER_REPAIR_WINDOW_S),
+  }),
+  paid_unfulfillable: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid_unfulfillable'") }),
+  paid_without_job: async (db, now) => ({
+    ages: await ages(db,
+      `SELECT ? - o.paid_at AS age FROM orders o
+        WHERE o.status IN ('paid', 'in_hold') AND o.paid_at IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id)`, now),
+  }),
+  jobs_submitting: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'submitting'", now) }),
+  jobs_in_production: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'in_production'", now) }),
+  attention_open: async (db, now) => ({ ages: await ages(db, "SELECT ? - opened_at AS age FROM order_attention WHERE resolved_at IS NULL", now) }),
+  refunds_failed: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM refunds WHERE state = 'failed'") }),
+  refunds_pending: async (db, now) => ({ ages: await ages(db, "SELECT ? - created_at AS age FROM refunds WHERE state = 'pending'", now) }),
+  disputes_open: async (db, now) => {
+    const row = await db.prepare("SELECT COUNT(*) AS n, MIN(due_by) AS due FROM disputes WHERE closed_at IS NULL").first<{ n: number; due: number | null }>();
+    const n = Number(row?.n ?? 0);
+    const sample: Sample = { count: n };
+    if (n > 0 && row?.due != null) sample.due_in_h = Math.max(0, Math.floor((Number(row.due) - now) / 3600));
+    return sample;
+  },
+};
+
+/** A collector for one table source: null when the database or the table is absent. */
+export function tableCollector(source: TableSource) {
+  return async (env: Env, now: number): Promise<Sample | null> => {
+    if (!env.CONSUMER_DB) return null;
+    try {
+      return await READERS[source](env.CONSUMER_DB, now);
+    } catch (e) {
+      if (missingTable(e)) return null;
+      throw e;
+    }
+  };
+}
