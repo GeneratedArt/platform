@@ -39,6 +39,10 @@ import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
 import { signInHref } from "./lib/accountSlot";
+// REHEARSAL (#247 only; S03 owns make.ts): the two calls S05 hands off on #201/#241.
+import { renderKeepCapture } from "./make/keep-capture";
+import { bindKeepKeys } from "./consumer/keep-scope";
+import { getSession } from "./consumer/api";
 
 const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
 const PX_MM = 3.7795;
@@ -387,7 +391,11 @@ function mountKeepSite() {
     recipe: () => { const c = using(); return c && keepable(c) && c.own ? c.own.recipe : null; },
     provenance: () => using()?.own?.bands ?? {},
     draftId: () => draft?.draftId() ?? null,
-  }, { signInHref: () => signInHref(location.pathname + location.search + location.hash) });
+  }, {
+    signInHref: () => signInHref(location.pathname + location.search + location.hash),
+    // REHEARSAL: #243 §2 owner binding, right before Keep reads the key.
+    bindKeys: async () => { await bindKeepKeys(await getSession().catch(() => null)); },
+  });
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -543,7 +551,9 @@ function wireGen() {
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
     const w = curWin();
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
+    // REHEARSAL: an own capture is the engine v1 image Keep sends (#35; S05 keep-capture.ts); examples are unchanged.
+    const v1 = own ? renderKeepCapture({ recipe: own.recipe, style: curStyle().id, tMs: t * 1000 }) : null;
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: v1?.engine_version ?? ENGINE_VERSION, tSeconds: v1 ? v1.t_ms / 1000 : t, src: v1?.src ?? src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
     renderCaptures();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);

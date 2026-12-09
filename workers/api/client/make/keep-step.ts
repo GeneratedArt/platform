@@ -34,6 +34,8 @@ export interface KeepStepOptions {
   /** Where "Sign in" goes; a function is read when Keep starts, so it can carry the draft's current URL. */
   signInHref?: string | (() => string);
   onKept?: (pieceId: string) => void;
+  /** #243 §2 owner binding (bindKeepKeys), handed to keep.ts and awaited before the key is read. REHEARSAL: S09 to adopt. */
+  bindKeys?: () => Promise<void>;
   /** Tests only: the Idempotency-Key store handed to keep.ts. */
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 }
@@ -160,6 +162,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
         // keep.ts reads a function when the sign-in link is shown, so it carries the draft's URL then
         signInHref: opts.signInHref,
         onKept: opts.onKept,
+        ...(opts.bindKeys ? { bindKeys: opts.bindKeys } : {}),
         ...(opts.storage !== undefined ? { storage: opts.storage } : {}),
       });
       await keep.start();
