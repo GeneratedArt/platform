@@ -5,6 +5,8 @@
 //   - TURNSTILE_MOCK="1" (dev and CI only; refused in production by
 //     scripts/check_prod_config.mjs): the token "mock-pass" or
 //     "mock-pass:<action>" passes, anything else fails. No network call.
+//     If the mock is ever on in production anyway, every token fails
+//     closed with turnstile_unconfigured (REL-507 #85).
 //   - Otherwise POSTs to siteverify with TURNSTILE_SECRET_KEY and checks
 //     success, action and hostname. Tokens are single use and last 300 s
 //     (Cloudflare docs; grade A per the plan, re-read in REL-004a #25).
@@ -17,8 +19,11 @@ export type TurnstileResult =
   | { ok: true }
   | { ok: false; code: "turnstile_failed" | "turnstile_unconfigured" };
 
+const isProduction = (env: Env) => env.ENVIRONMENT === "production" || env.SENTRY_ENVIRONMENT === "production";
+
 export function turnstileConfigured(env: Env): boolean {
-  return env.TURNSTILE_MOCK === "1" || !!env.TURNSTILE_SECRET_KEY;
+  if (env.TURNSTILE_MOCK === "1") return !isProduction(env);
+  return !!env.TURNSTILE_SECRET_KEY;
 }
 
 // Hostnames allowed for the widget: the hosts of ALLOWED_ORIGINS.
@@ -40,6 +45,7 @@ export async function verifyTurnstile(
   opts: { action: string; remoteIp?: string | null },
 ): Promise<TurnstileResult> {
   if (env.TURNSTILE_MOCK === "1") {
+    if (isProduction(env)) return { ok: false, code: "turnstile_unconfigured" };
     return token === "mock-pass" || token === `mock-pass:${opts.action}`
       ? { ok: true }
       : { ok: false, code: "turnstile_failed" };

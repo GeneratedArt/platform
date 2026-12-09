@@ -11,6 +11,9 @@ import { consentReceipt } from "./consent_receipt";
 import { orderLookupCode } from "./order_lookup_code";
 import { accountDeleted } from "./account_deleted";
 import { exportReady } from "./export_ready";
+import { orderReceipt } from "../../orders/templates/order_receipt";
+import { orderShipped } from "./order_shipped";
+import { orderCancelled } from "../../orders/templates/order_cancelled";
 
 export interface TemplateDef<P = unknown> {
   name: string;
@@ -26,6 +29,11 @@ export const TEMPLATES: Record<string, TemplateDef<any>> = {
   [orderLookupCode.name]: orderLookupCode,
   [accountDeleted.name]: accountDeleted,
   [exportReady.name]: exportReady,
+  // S07 order mail (REL-405 #65, REL-503 #63), sent through src/mail/orderMail.ts.
+  [orderReceipt.name]: orderReceipt,
+  [orderShipped.name]: orderShipped,
+  // REL-406 (#66): cancellation, sent once per order (cancelled:{order_id}).
+  [orderCancelled.name]: orderCancelled,
 };
 
 // Param names that would carry artwork or health-derived inputs. A
