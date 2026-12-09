@@ -144,6 +144,11 @@ export interface TransitionInput {
   // Codes and ids only; never an address, email or free text from a customer.
   detail?: Record<string, string | number | boolean | null>;
   now: number;
+  // Extra column assignments, e.g. { payment_intent_id, captured_minor }.
+  set?: Record<string, string | number | null>;
+  // Extra condition on the UPDATE (SQL over the `orders` row, with args),
+  // e.g. the claim's sample and master guards.
+  guard?: { sql: string; args: unknown[] };
 }
 
 const STAMP: Partial<Record<OrderStatus, string>> = {
@@ -170,9 +175,15 @@ export function transitionStatements(db: D1Database, input: TransitionInput): [D
     args.push(input.from);
   }
   if (stamp) sets.push(`${stamp} = COALESCE(${stamp}, ?)`), args.push(input.now);
+  for (const [k, v] of Object.entries(input.set ?? {})) {
+    if (!/^[a-z_]+$/.test(k) || k === "status" || k === "version") throw new Error(`bad column ${k}`);
+    sets.push(`${k} = ?`);
+    args.push(v);
+  }
+  const guard = input.guard ? ` AND (${input.guard.sql})` : "";
   const update = db
-    .prepare(`UPDATE orders SET ${sets.join(", ")} WHERE id = ? AND status = ? AND version = ?`)
-    .bind(...args, input.orderId, input.from, input.version);
+    .prepare(`UPDATE orders SET ${sets.join(", ")} WHERE id = ? AND status = ? AND version = ?${guard}`)
+    .bind(...args, input.orderId, input.from, input.version, ...(input.guard?.args ?? []));
   const event = db
     .prepare(
       `INSERT INTO order_events (order_id, seq, kind, from_status, to_status, actor_kind, actor_ref, detail_json, created_at)

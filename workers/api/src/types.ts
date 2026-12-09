@@ -153,6 +153,10 @@ export interface Env {
   SITE_ORIGIN?: string;
   CHECKOUT_SESSION_TTL_MIN?: string;
   ORDER_PAYABLE_HOURS?: string;
+  // Webhook signing secrets (REL-404 #60), per environment; PREV only
+  // during rotation. Secrets: wrangler secret put ... --env <env>.
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET_PREV?: string;
 }
 
 

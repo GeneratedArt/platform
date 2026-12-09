@@ -255,7 +255,7 @@ test("GET /v1/orders/:id: same 404 body for unknown id, other account and no ses
   for (const leak of ["Musterstra", "10115", t.email, "pay.example.test"]) assert.ok(!r.text.includes(leak), leak);
 });
 
-test("display states from server state: abandoned, declined, pending (complete, claim deferred), expired, paid", async () => {
+test("display states from server state: abandoned, declined, expired, pending (complete, not yet paid), paid via the refresh claim", async () => {
   const t = setup();
   const { proofId } = seedOrderableProof(t.db, t.account);
   const id = (await order(t, (await quote(t, proofId)).id)).json.order.id;
@@ -272,10 +272,11 @@ test("display states from server state: abandoned, declined, pending (complete, 
   pay.lapse(sid);
   assert.equal(await view(), "expired");
   pay.sessions.get(sid).status = "open";
-  pay.complete(sid);
+  pay.complete(sid, { paymentStatus: "unpaid" });
   assert.equal(await view(), "pending");
-  t.db.raw.prepare("UPDATE orders SET status = 'paid' WHERE id = ?").run(id);
+  pay.complete(sid);
   assert.equal(await view(), "paid");
+  assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", id)[0].status, "paid");
 });
 
 test("refresh is limited to one provider read per 5 s per order", async () => {

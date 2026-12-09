@@ -4,9 +4,9 @@
 // session), records every call for payload assertions, and lets a test
 // complete, decline or expire a session.
 
-import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient } from "./types";
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type CollectedAddress, type PaymentClient, type ProviderRefund, type RefundRequest } from "./types";
 
-export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession";
+export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession" | "createRefund";
 export interface FakeCall {
   op: FakeOp;
   input: unknown;
@@ -17,6 +17,9 @@ export class FakePayments implements PaymentClient {
   readonly apiVersion = "fake-1";
   readonly calls: FakeCall[] = [];
   readonly sessions = new Map<string, CheckoutSession>();
+  readonly refunds = new Map<string, ProviderRefund>();
+  private readonly refundByKey = new Map<string, string>();
+  livemode = false;
   private readonly byKey = new Map<string, string>();
   script: Partial<Record<FakeOp, (input: any) => unknown | Promise<unknown>>> = {};
   private n = 0;
@@ -53,7 +56,9 @@ export class FakePayments implements PaymentClient {
         metadata: { order_id: req.orderId, attempt_no: String(req.attemptNo) },
         lastPaymentError: null,
         shippingCountry: null,
+        shippingAddress: null,
         amountTaxMinor: null,
+        livemode: this.livemode,
       };
       this.sessions.set(id, s);
       this.byKey.set(req.idempotencyKey, id);
@@ -80,15 +85,35 @@ export class FakePayments implements PaymentClient {
     });
   }
 
+  createRefund(req: RefundRequest): Promise<ProviderRefund> {
+    return this.run("createRefund", req, () => {
+      const existing = this.refundByKey.get(req.idempotencyKey);
+      if (existing) return structuredClone(this.refunds.get(existing)!);
+      const r: ProviderRefund = { id: `re_fake_${++this.n}`, status: "pending", amountMinor: req.amountMinor };
+      this.refunds.set(r.id, r);
+      this.refundByKey.set(req.idempotencyKey, r.id);
+      return structuredClone(r);
+    });
+  }
+
   // ── test controls ──
-  complete(id: string, opts: { amount?: number; country?: string; tax?: number } = {}): CheckoutSession {
+  complete(
+    id: string,
+    opts: { amount?: number; currency?: string; country?: string; tax?: number; address?: Partial<CollectedAddress>; paymentStatus?: "paid" | "unpaid"; intent?: string; ref?: string; attemptNo?: string } = {},
+  ): CheckoutSession {
     const s = this.sessions.get(id)!;
     s.status = "complete";
-    s.paymentStatus = "paid";
+    s.paymentStatus = opts.paymentStatus ?? "paid";
     s.url = null;
-    s.paymentIntentId = `pi_fake_${id.slice(8)}`;
+    s.paymentIntentId = opts.intent ?? `pi_fake_${id.slice(8)}`;
     if (opts.amount !== undefined) s.amountTotalMinor = opts.amount;
-    s.shippingCountry = opts.country ?? null;
+    if (opts.currency !== undefined) s.currency = opts.currency;
+    if (opts.ref !== undefined) s.clientReferenceId = opts.ref;
+    if (opts.attemptNo !== undefined) s.metadata.attempt_no = opts.attemptNo;
+    if (opts.address) {
+      s.shippingAddress = { name: null, line1: null, line2: null, city: null, state: null, postal_code: null, country: null, ...opts.address };
+      s.shippingCountry = s.shippingAddress.country;
+    } else s.shippingCountry = opts.country ?? null;
     s.amountTaxMinor = opts.tax ?? null;
     return structuredClone(s);
   }

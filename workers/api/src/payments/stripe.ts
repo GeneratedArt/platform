@@ -4,7 +4,7 @@
 // mapping is checked against the sandbox (REL-004a #25): getPaymentClient
 // refuses this adapter in production while it is false.
 
-import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient } from "./types";
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient, type ProviderRefund } from "./types";
 
 export const MAPPING_VERIFIED = false;
 export const TIMEOUT_MS = 10_000;
@@ -92,8 +92,21 @@ export function mapSession(j: any): CheckoutSession {
     metadata: j.metadata ?? {},
     lastPaymentError: j.payment_intent?.last_payment_error?.code ?? null,
     shippingCountry: j.collected_information?.shipping_details?.address?.country ?? j.shipping_details?.address?.country ?? null,
+    shippingAddress: mapAddress(j.collected_information?.shipping_details ?? j.shipping_details ?? null),
     amountTaxMinor: j.total_details?.amount_tax ?? null,
+    livemode: j.livemode === true,
   };
+}
+
+function mapAddress(d: any) {
+  const a = d?.address;
+  if (!a) return null;
+  return { name: d.name ?? null, line1: a.line1 ?? null, line2: a.line2 ?? null, city: a.city ?? null, state: a.state ?? null, postal_code: a.postal_code ?? null, country: a.country ?? null };
+}
+
+export function mapRefund(j: any): ProviderRefund {
+  if (!j || typeof j.id !== "string" || typeof j.status !== "string") throw new PaymentError("bad_response");
+  return { id: j.id, status: j.status, amountMinor: j.amount };
 }
 
 export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): PaymentClient {
@@ -147,6 +160,10 @@ export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): Payment
     },
     async retrieveSession(id) {
       return mapSession(await call("GET", `/v1/checkout/sessions/${encodeURIComponent(id)}?expand[]=payment_intent`));
+    },
+    async createRefund(req) {
+      const form = formEncode({ payment_intent: req.paymentIntentId, amount: req.amountMinor, reason: req.reason ?? undefined, metadata: req.metadata });
+      return mapRefund(await call("POST", "/v1/refunds", form, req.idempotencyKey));
     },
     async expireSession(id) {
       return mapSession(await call("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams()));
