@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GeneratedArt/platform/docs/release/schemas/apple-export-structure.schema.json",
+  "title": "Apple Health export structure report (REL-209a)",
+  "description": "Structure only. The executable privacy lint is scripts/lib/apple-structure.mjs (lintStructureReport): numbers are refused except schema_version; strings with a digit other than 9 are refused except owner_context.ios_version and closed band values; free text only in owner_context.notes_by_owner.",
+  "type": "object",
+  "required": ["schema_version", "source", "tool", "archive", "main_xml", "run"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "source": { "enum": ["owner_device", "synthetic"] },
+    "tool": { "type": "object", "required": ["name", "version"] },
+    "archive": {
+      "type": ["object", "null"],
+      "required": ["size_band", "zip64", "compression_methods", "entry_count_band", "entries", "cda_xml_present", "workout_routes", "electrocardiograms"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": { "type": "object", "required": ["pattern", "count_band", "uncompressed_size_band", "compressed_size_band"] }
+        }
+      }
+    },
+    "main_xml": {
+      "type": ["object", "null"],
+      "properties": {
+        "entry_pattern": { "type": "string" },
+        "root_element": { "type": ["string", "null"] },
+        "root_attributes": { "type": "array", "items": { "type": "string" } },
+        "inline_dtd_present": { "type": "boolean" },
+        "elements": { "type": "array", "items": { "type": "object", "required": ["name", "count_band", "attributes"] } },
+        "record_types": {
+          "type": "object",
+          "required": ["heart_rate", "heart_rate_variability", "sleep_analysis", "respiratory_rate", "step_count", "oxygen_saturation"],
+          "additionalProperties": false
+        },
+        "other_record_types": { "type": "object", "required": ["distinct_count_band"], "additionalProperties": false },
+        "sleep_category_values": { "type": "array", "items": { "type": "string", "pattern": "^HKCategoryValueSleepAnalysis[A-Za-z]+$|^\\(unrecognised value\\)$" } },
+        "time_format_masks": { "type": "array", "items": { "type": "string", "pattern": "^[9a\\-: +T.Z]+$" } },
+        "multiple_utc_offsets": { "type": "boolean" },
+        "hrv_child_elements": { "type": "array", "items": { "type": "string" } },
+        "workout_hr_density": { "type": "object", "required": ["computed"] }
+      }
+    },
+    "run": { "type": "object", "required": ["completed", "stopped_at_stage"] },
+    "owner_context": {
+      "type": "object",
+      "properties": {
+        "ios_version": { "type": ["string", "null"], "pattern": "^\\d{1,2}(\\.\\d{1,2}){0,2}$" },
+        "export_duration_band": { "type": ["string", "null"] },
+        "ran_on": { "enum": ["phone", "computer", null] },
+        "notes_by_owner": { "type": ["string", "null"], "maxLength": 500 }
+      },
+      "additionalProperties": false
+    }
+  }
+}
