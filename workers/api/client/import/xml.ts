@@ -36,6 +36,8 @@ export class TrackScanner {
   private text = "";
   private cur: TrackPoint | null = null;
   private sawRoot = false;
+  private root = "";
+  private rootClosed = false;
   points = 0;
 
   constructor(private onPoint: (p: TrackPoint) => void) {}
@@ -78,13 +80,19 @@ export class TrackScanner {
     }
   }
 
+  /**
+   * A file that never closes its root element was cut off (a partial download or copy). It is
+   * refused as not_xml rather than read as a shorter workout (#51 "malformed XML").
+   */
   end(): void {
-    if (!this.sawRoot) throw new XmlError("not_xml");
+    if (!this.sawRoot || !this.rootClosed || this.buf.includes("<")) throw new XmlError("not_xml");
   }
 
   private open(name: string, self: boolean): void {
     if (!this.sawRoot) {
       this.sawRoot = true;
+      this.root = name;
+      if (self) this.rootClosed = true;
       if (name === "healthdata") throw new XmlError("health_export_unsupported");
       if (name !== "gpx" && name !== "trainingcenterdatabase") throw new XmlError("not_xml");
     }
@@ -108,6 +116,7 @@ export class TrackScanner {
   }
 
   private close(name: string): void {
+    if (name === this.root) this.rootClosed = true;
     if (this.capture && this.cur) {
       const t = this.text.trim();
       if (this.capture === "time") this.cur.time = t;
