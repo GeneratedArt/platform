@@ -44,6 +44,53 @@ CREATE TRIGGER identities_unlinked_none BEFORE INSERT ON identities
 WHEN NEW.account_id = 'acc_unlinked'
 BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
 
+-- Nothing may act as the reserved account: no update (deletion_state would
+-- send it through S06's deletion run), no session, passkey, sign-in
+-- challenge, grant, export, deletion request, quote, draft or connection.
+CREATE TRIGGER accounts_unlinked_frozen BEFORE UPDATE ON accounts
+WHEN OLD.id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER sessions_unlinked_none BEFORE INSERT ON sessions
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER passkey_credentials_unlinked_none BEFORE INSERT ON passkey_credentials
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER email_challenges_unlinked_none BEFORE INSERT ON email_challenges
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER order_grants_unlinked_none BEFORE INSERT ON order_grants
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER data_exports_unlinked_none BEFORE INSERT ON data_exports
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER deletion_requests_unlinked_none BEFORE INSERT ON deletion_requests
+WHEN NEW.account_ref = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER quotes_unlinked_none BEFORE INSERT ON quotes
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER drafts_unlinked_none BEFORE INSERT ON drafts
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER connect_attempts_unlinked_none BEFORE INSERT ON connect_attempts
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
+CREATE TRIGGER connect_invites_unlinked_none BEFORE INSERT ON connect_invites
+WHEN NEW.account_id = 'acc_unlinked'
+BEGIN SELECT RAISE(ABORT, 'reserved_account'); END;
+
 DROP TRIGGER orders_insert_guard;
 CREATE TRIGGER orders_insert_guard BEFORE INSERT ON orders
 WHEN NEW.status <> 'awaiting_payment' OR NEW.version <> 0 OR NEW.account_id = 'acc_unlinked'
