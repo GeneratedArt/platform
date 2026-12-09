@@ -265,15 +265,25 @@ export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${s
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
-export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { runSweeper, pruneSweeperRuns, sweepConfig } from ${src("orders/sweeper")};
 export { requestCancel, settleCancellation, settleOpenCancellations } from ${src("orders/cancel")};
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
 export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
 export { mockDatapoints } from ${src("analytics/sinks")};
+export { resetAccessKeyCache } from ${src("admin/access")};
+export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
+export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
+export { renderNotice } from ${src("notify/templates")};
+export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
+export { cleanPhoto, readCapped, MAX_PHOTO_BYTES } from ${src("support/photos")};
+export { purgeSupportPhotos } from ${src("support/purge")};
+export { drainSupportMail } from ${src("support/handlers")};
+export { supportReceived } from ${src("support/template")};
+export { newCertificateId, validCertificateId, clearTitlesStatement } from ${src("certificates/issue")};
 export { JOBS, runScheduled } from ${src("cron")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
