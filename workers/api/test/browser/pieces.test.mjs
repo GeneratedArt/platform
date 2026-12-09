@@ -1,0 +1,158 @@
+// REL-306 (#52) library and piece page in a real browser, against a
+// route-mocked REL-305 API. Run with `npm run test:browser`.
+// The stored preview is produced by the REL-304 engine in the same
+// browser, so the match check compares like with like.
+import assert from "node:assert/strict";
+import { test, after } from "node:test";
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadPlaywright, launch, openRef, BROWSERS } from "./harness.mjs";
+import { syntheticRecipe } from "../fixtures/engine/synthetic.mjs";
+
+const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const site = resolve(api, "..", "..");
+const pw = await loadPlaywright();
+const bundle = (await build({ entryPoints: [join(api, "client", "pieces.ts")], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
+const css = readFileSync(join(site, "assets/css/ga-pieces.css"), "utf8");
+const body = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "");
+const shell = (p, title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${css}</style>
+<script>window.GA_API_BASE="https://api.test";</script></head><body><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body(p)}<script>${bundle}</script></body></html>`;
+const LIB = shell("pieces/index.html", "Your pieces"), VIEW = shell("pieces/view/index.html", "Your piece");
+
+const ID = "0b7c3f2e-6a1d-4c8e-9f00-1234567890ab", ID2 = "1c8d4a3f-7b2e-4d9f-8a11-234567890abc";
+const NUMBER = "9e".repeat(32);
+const q16 = (seed) => syntheticRecipe(seed).points.map((p) => Math.round(p * 65535));
+const detail = (recipeSeed = 1) => ({
+  id: ID, status: "kept", is_sample: false, orderable: true, style_id: "flow", engine_version: "1.0.0", kept_number: NUMBER,
+  provenance: { source_class: "import", signal_kind: "heart_rate", duration_band: "7–8 h", coverage_band: "most" },
+  kept_at: 1_900_000_000, preview_url: `/v1/pieces/${ID}/preview`, schema_version: 1, capture_t_ms: 12000, recipe: { points_q16: q16(recipeSeed) },
+});
+
+const browsers = [];
+after(async () => { for (const b of browsers) await b.close(); });
+
+async function storedPreview(browser) {
+  const { page, close } = await openRef(browser);
+  const recipe = { v: 1, points: q16(1).map((q) => q / 65535) };
+  await page.evaluate((r) => window.__engineRef.render({ recipe: r, style: "flow", captureT: 12000, width: 300, height: 400 }), recipe);
+  const png = Buffer.from((await page.evaluate(() => window.__engineRef.lastPng({ withBytes: true }))).png_b64, "base64");
+  await close();
+  return png;
+}
+
+/** A context whose site and API are both mocked. `apiFn(method, path)` returns {status, json|bytes} or "abort". */
+async function open(browser, path, apiFn, { viewport = { width: 1280, height: 900 }, hasTouch = false } = {}) {
+  const ctx = await browser.newContext({ viewport, hasTouch });
+  const calls = [];
+  await ctx.route("https://site.test/**", (r) => {
+    const u = new URL(r.request().url());
+    r.fulfill({ contentType: "text/html", body: u.pathname.startsWith("/pieces/view/") ? VIEW : LIB });
+  });
+  await ctx.route("https://api.test/**", async (r) => {
+    const req = r.request(), u = new URL(req.url());
+    const cors = { "access-control-allow-origin": "https://site.test", "access-control-allow-credentials": "true", "access-control-allow-methods": "GET, DELETE", "access-control-allow-headers": "content-type" };
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    calls.push(`${req.method()} ${u.pathname}${u.search}`);
+    const out = await apiFn(req.method(), u.pathname + u.search);
+    if (out === "abort") return r.abort("internetdisconnected");
+    if (out.bytes) return r.fulfill({ status: out.status ?? 200, headers: { ...cors, "content-type": "image/png" }, body: out.bytes });
+    return r.fulfill({ status: out.status ?? 200, headers: { ...cors, "content-type": "application/json" }, body: out.json === undefined ? "" : JSON.stringify(out.json) });
+  });
+  const page = await ctx.newPage();
+  await page.goto("https://site.test" + path);
+  return { page, ctx, calls };
+}
+
+for (const name of BROWSERS) {
+  test(`${name}: piece page reaches data-preview-match=ok; seven provenance fields; number only as text`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const { page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: detail(1) } });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    const diff = Number(await page.getAttribute("#ga-piece-art", "data-diff-ratio"));
+    assert.ok(diff <= 0.02, `diff ${diff}`);
+    assert.equal(await page.isHidden("#ga-piece-engine-notice"), true);
+    assert.deepEqual(await page.$$eval("#ga-piece-provenance dt", (d) => d.map((x) => x.textContent)), ["Source", "Signal", "Length", "Coverage", "Style", "Engine", "Capture time"]);
+    assert.equal(await page.textContent("#ga-piece-nodates"), "No dates or measured values are stored.");
+    const alt = await page.getAttribute("#ga-piece-art img", "alt");
+    assert.equal(alt, await page.textContent("#ga-piece-description"));
+    assert.equal(await page.textContent("#ga-piece-number"), NUMBER);
+    const leaks = await page.evaluate((n) => [location.href, document.title, ...Array.from(document.querySelectorAll("[href],[download]"), (e) => (e.getAttribute("href") ?? "") + (e.getAttribute("download") ?? ""))].filter((s) => s.includes(n)), NUMBER);
+    assert.deepEqual(leaks, []);
+    assert.equal(await page.getAttribute("#ga-piece-print", "href"), `/pieces/proof/?id=${ID}`);
+    await ctx.close();
+  });
+
+  test(`${name}: a different recipe keeps the stored preview, sets mismatch and shows the engine notice`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const { page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: detail(2) } });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="mismatch"]', { timeout: 15000 });
+    assert.ok(Number(await page.getAttribute("#ga-piece-art", "data-diff-ratio")) > 0.02);
+    assert.match(await page.textContent("#ga-piece-engine-notice"), /renders with engine 1\.0\.0/);
+    assert.equal(await page.locator("#ga-piece-art img").count(), 1);
+    await ctx.close();
+  });
+
+  test(`${name}: another account's piece is one not-found state with no detail; signed-out library links to sign-in`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const nf = await open(l.browser, `/pieces/view/?id=${ID}`, () => ({ status: 404, json: { error: "not_found" } }));
+    await nf.page.waitForSelector('[data-state="notfound"]:not([hidden])');
+    assert.equal(await nf.page.locator("#ga-piece-art img").count(), 0);
+    assert.equal(await nf.page.textContent("#ga-piece-number"), "");
+    assert.equal(await nf.page.textContent("#ga-piece-description"), "");
+    await nf.ctx.close();
+    const so = await open(l.browser, "/pieces/", () => ({ status: 401, json: { error: "unauthorized" } }));
+    await so.page.waitForSelector('[data-state="signin"]:not([hidden])');
+    assert.equal(await so.page.getAttribute('[data-state="signin"] a', "href"), "/account/?next=/pieces/");
+    await so.ctx.close();
+  });
+
+  test(`${name}: offline library shows the offline notice with Retry, then the grid; alt equals caption; no horizontal scroll at 320`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    let offline = true;
+    const list = { pieces: [ID, ID2].map((id, i) => ({ id, is_sample: i === 1, orderable: i === 0, style_id: i ? "geo" : "flow", engine_version: "1.0.0", kept_at: 1, preview_url: `/v1/pieces/${id}/preview` })), next_cursor: null };
+    const { page, ctx } = await open(l.browser, "/pieces/", (m, p) => offline ? "abort" : p.endsWith("/preview") ? { bytes: png } : { json: list }, { viewport: { width: 320, height: 700 }, hasTouch: true });
+    await page.waitForSelector('[data-state="offline"]:not([hidden])');
+    assert.equal(await page.locator('[data-state="list"]:not([hidden])').count(), 0);
+    offline = false;
+    await page.click('[data-state="offline"] [data-retry]');
+    await page.waitForSelector("#ga-pieces-grid li:nth-child(2) img");
+    const pairs = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => [x.querySelector("img")?.alt, x.querySelector(".ga-piece-caption")?.textContent]));
+    for (const [alt, cap] of pairs) assert.equal(alt, cap);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await ctx.close();
+  });
+
+  test(`${name}: keyboard delete: panel heading focused, Cancel returns focus, confirm deletes and announces on /pieces/`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    let deleted = false;
+    const { page, ctx, calls } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => {
+      if (m === "DELETE") { deleted = true; return { status: 204 }; }
+      if (p.endsWith("/preview")) return { bytes: png };
+      if (p.startsWith("/v1/pieces?") || p === "/v1/pieces") return { json: { pieces: [], next_cursor: null } };
+      return deleted ? { status: 404, json: { error: "not_found" } } : { json: { piece: detail(1) } };
+    });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    await page.focus("#ga-piece-delete");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-delete-heading");
+    assert.match(await page.textContent("#ga-delete-consequences"), /cannot be undone/);
+    await page.focus("#ga-delete-cancel");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-delete");
+    assert.equal(await page.isHidden("#ga-delete-panel"), true);
+    await page.keyboard.press("Enter");
+    await page.focus("#ga-delete-confirm");
+    await Promise.all([page.waitForURL("https://site.test/pieces/"), page.keyboard.press("Enter")]);
+    await page.waitForFunction(() => document.getElementById("ga-status")?.textContent === "Piece deleted.");
+    assert.ok(calls.includes(`DELETE /v1/pieces/${ID}`));
+    await page.goto(`https://site.test/pieces/view/?id=${ID}`);
+    await page.waitForSelector('[data-state="notfound"]:not([hidden])');
+    await ctx.close();
+  });
+}

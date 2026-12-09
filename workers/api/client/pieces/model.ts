@@ -1,0 +1,63 @@
+/**
+ * REL-306 (#52): what the library and piece pages show, as pure functions
+ * (unit-tested in node). The provenance panel shows exactly the seven
+ * fields D4 allows, then one fixed sentence. The kept number is page text
+ * only: never a URL, href, download attribute, filename, title or event.
+ */
+import { describeArtwork } from "../lib/describe";
+
+export interface PieceSummary { id: string; is_sample: boolean; orderable: boolean; style_id: string; engine_version: string; kept_at: number | null; preview_url: string }
+export interface PieceDetail extends PieceSummary {
+  kept_number: string;
+  capture_t_ms: number;
+  provenance: { source_class: string; signal_kind: string; duration_band: string; coverage_band: string };
+  recipe?: { points_q16: number[] };
+}
+
+export const NO_DATES_SENTENCE = "No dates or measured values are stored.";
+export const PROVENANCE_FIELDS = ["Source", "Signal", "Length", "Coverage", "Style", "Engine", "Capture time"] as const;
+
+const SOURCE: Record<string, string> = { connect: "Connected service", import: "Imported file", sample: "Example" };
+const SIGNAL: Record<string, string> = {
+  heart_rate: "Heart rate", workout_heart_rate: "Workout heart rate", sleep_stage: "Sleep stages", steps: "Steps", other: "Other series",
+};
+const STYLE: Record<string, string> = { flow: "Flow", pigment: "Pigment", diffuse: "Diffuse", light: "Light", geo: "Geometric", type: "Type" };
+const COVERAGE: Record<string, string> = { complete: "Complete", most: "Most of the window", partial: "Partial", sparse: "Sparse" };
+
+const label = (m: Record<string, string>, v: string) => m[v] ?? v.replace(/_/g, " ");
+
+/** "12.0 s into the animation": the capture time is animation time, never a clock time. */
+export function captureLabel(ms: number): string {
+  return `${(Math.max(0, ms) / 1000).toFixed(1)} s into the animation`;
+}
+
+export function provenanceRows(p: PieceDetail): Array<[string, string]> {
+  return [
+    ["Source", label(SOURCE, p.provenance.source_class)],
+    ["Signal", label(SIGNAL, p.provenance.signal_kind)],
+    ["Length", p.provenance.duration_band],
+    ["Coverage", label(COVERAGE, p.provenance.coverage_band)],
+    ["Style", label(STYLE, p.style_id)],
+    ["Engine", p.engine_version],
+    ["Capture time", captureLabel(p.capture_t_ms)],
+  ];
+}
+
+export function describe(p: Pick<PieceSummary, "style_id">): string {
+  return describeArtwork(p.style_id);
+}
+
+/** D12 default; D13 text replaces it when the piece reports a live order (REL-309 #77). */
+export function deleteConsequences(liveOrder: "none" | "before_production" | "in_production" = "none"): string[] {
+  const base = [
+    "Deleting removes the recipe, the stored preview and the kept number from our servers now.",
+    "Backups are purged within 30 days and logs within 7 days.",
+    "This cannot be undone.",
+  ];
+  if (liveOrder === "before_production") return ["This piece has an order that is not in production yet: the order is cancelled and refunded.", ...base];
+  if (liveOrder === "in_production") return ["This piece is being printed: the print is finished and sent, and the print file and recipe are deleted after the reprint window.", ...base];
+  return base;
+}
+
+export const viewHref = (id: string) => `/pieces/view/?id=${encodeURIComponent(id)}`;
+export const proofHref = (id: string) => `/pieces/proof/?id=${encodeURIComponent(id)}`;
