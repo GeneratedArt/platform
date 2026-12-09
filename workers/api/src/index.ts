@@ -118,7 +118,8 @@ import {
   datasetTrainingJobsHandler,
   getTrainingJobHandler,
 } from "./datasets/handlers";
-import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { requireConsumer, requireAllowedOrigin, requireMember } from "./consumer/middleware";
+import { cancelOrderHandler } from "./orders/cancel";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -170,6 +171,7 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
