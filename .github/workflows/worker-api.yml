@@ -128,6 +128,10 @@ jobs:
       - name: Consumer migrations up -> down -> up (local D1)
         run: bash scripts/consumer_updown_local.sh
 
+      # REL-605 #80: export -> manifest -> import into a fresh DB -> counts.
+      - name: Backup rehearsal (local D1, synthetic rows)
+        run: bash scripts/backup_rehearsal_local.sh
+
       # Owned by Session 06 (REL-101 #32); run when present.
       - name: Consumer constraint checks (REL-101)
         run: |
