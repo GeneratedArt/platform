@@ -10,7 +10,7 @@ layout: ga
 <section class="wrapper" style="border-top: 1px solid var(--ga-rule);">
   <div class="container py-10 py-md-12">
     <div id="ga-profile-root"
-         data-handle="{{ page.handle | default: page.slug | escape }}"
+         {% if page.generic_profile %}data-generic="1" data-handle=""{% else %}data-handle="{{ page.handle | default: page.slug | escape }}"{% endif %}
          data-display-name="{{ page.display_name | default: page.title | escape }}">
 
       {% if page.cover_image %}

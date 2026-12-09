@@ -9,6 +9,7 @@
  * which one it's rendering into.
  */
 import { installClientErrorReporter } from "./lib/clientErrors";
+import { profileUrl } from "./lib/links";
 
 interface ModelsConfig {
   apiBase: string;
@@ -108,7 +109,7 @@ function provenanceTag(v: Pick<ModelVersion, "base_model" | "training_method">):
 
 function renderModelCard(m: ModelSummary): string {
   const owner = m.owner
-    ? `<a href="/@${escapeHtml(m.owner.handle)}/" class="ga-model-owner">@${escapeHtml(m.owner.handle)}</a>`
+    ? `<a href="${escapeHtml(profileUrl(m.owner.handle))}" class="ga-model-owner">@${escapeHtml(m.owner.handle)}</a>`
     : "";
   const price =
     m.latest_price_tokens !== null

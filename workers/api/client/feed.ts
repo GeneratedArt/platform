@@ -3,6 +3,7 @@
 // boots only when its root is on the document; the bell boots from
 // any page that includes the nav partial.
 
+import { profileUrl } from "./lib/links";
 interface Actor {
   id: number;
   handle: string;
@@ -68,7 +69,7 @@ function actorName(a: Actor): string {
 }
 
 function actorLink(a: Actor): string {
-  return `<a href="/@${encodeURIComponent(a.handle)}/">${escapeHtml(actorName(a))}</a>`;
+  return `<a href="${escapeHtml(profileUrl(a.handle))}">${escapeHtml(actorName(a))}</a>`;
 }
 
 function projectLink(id: number | null, title: string): string {
@@ -87,7 +88,7 @@ function avatarMarkup(a: Actor): string {
 function deepLinkFor(ev: FeedEvent): string {
   switch (ev.kind) {
     case "follow":
-      return `/@${encodeURIComponent(ev.actor.handle)}/`;
+      return profileUrl(ev.actor.handle);
     case "brief_posted":
     case "brief_application":
       return ev.target_id ? `/briefs/?id=${ev.target_id}` : "/briefs/";
@@ -225,7 +226,7 @@ async function bootFeedPage(root: HTMLElement) {
             .filter((s) => s.handle)
             .map(
               (s) =>
-                `<li>${avatarMarkup(s)} <a href="/@${encodeURIComponent(s.handle)}/">${escapeHtml(actorName(s))}</a></li>`,
+                `<li>${avatarMarkup(s)} <a href="${escapeHtml(profileUrl(s.handle))}">${escapeHtml(actorName(s))}</a></li>`,
             )
             .join("");
         }

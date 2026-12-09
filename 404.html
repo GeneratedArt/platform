@@ -74,6 +74,14 @@ title: "404 — GeneratedArt"
   // `?slug=…` page so the gallery's own bundle takes over.
   var galPath = location.pathname.match(/^\/galleries\/([a-z0-9-]+)\/?$/);
   var galEditPath = location.pathname.match(/^\/galleries\/([a-z0-9-]+)\/edit\/?$/);
+  // Profiles: /@{handle}/ has a static page only for handles with an
+  // _authors/ file; every other handle goes to the generic /u/ page
+  // (REL-601, #95).
+  var userPath = location.pathname.match(/^\/@([A-Za-z0-9_.-]{1,64})\/?$/);
+  if (userPath) {
+    location.replace("/u/?handle=" + encodeURIComponent(userPath[1].toLowerCase()));
+    return;
+  }
   if (!pPath && !mintPath && !briefPath && !galPath && !galEditPath) {
     document.getElementById("ga-project-root").hidden = true;
     document.getElementById("ga-404-default").hidden = false;
