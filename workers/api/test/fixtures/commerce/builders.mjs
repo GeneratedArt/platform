@@ -238,6 +238,7 @@ export { resetAccessKeyCache } from ${src("admin/access")};
 export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
 export { JOBS, runScheduled } from ${src("cron")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
@@ -255,6 +256,8 @@ export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/test
         setup(b) {
           b.onResolve({ filter: /(^|\/)(p5|three)\.min\.js$/ }, (a) => ({ path: a.path, namespace: "stub" }));
           b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: `export default "";`, loader: "js" }));
+          b.onResolve({ filter: /^cloudflare:workers$/ }, (a) => ({ path: a.path, namespace: "stub-cf" }));
+          b.onLoad({ filter: /.*/, namespace: "stub-cf" }, () => ({ contents: `export class WorkflowEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }`, loader: "js" }));
         },
       },
     ],

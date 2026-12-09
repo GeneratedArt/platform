@@ -1,5 +1,6 @@
 // /search?q=… — single FTS query, three grouped lists.
 
+import { briefUrl, profileUrl } from "./lib/links";
 interface SearchHitProject {
   kind: "project";
   id: number;
@@ -81,7 +82,7 @@ function renderProject(p: SearchHitProject, apiBase: string): string {
 function renderArtist(a: SearchHitArtist): string {
   const name = a.display_name || a.handle;
   return `
-    <a class="ga-search-hit" href="/@${escapeHtml(a.handle)}/">
+    <a class="ga-search-hit" href="${escapeHtml(profileUrl(a.handle))}">
       <h4>${escapeHtml(name)}</h4>
       <p class="ga-search-meta">@${escapeHtml(a.handle)}</p>
       ${a.bio ? `<p>${escapeHtml(a.bio.slice(0, 160))}</p>` : ""}
@@ -90,7 +91,7 @@ function renderArtist(a: SearchHitArtist): string {
 }
 function renderBrief(b: SearchHitBrief): string {
   return `
-    <a class="ga-search-hit" href="/briefs/${b.id}/">
+    <a class="ga-search-hit" href="${briefUrl(b.id)}">
       <h4>${escapeHtml(b.title)}</h4>
       <p>${escapeHtml(b.body_snippet)}</p>
       <p class="ga-search-meta">brief · ${escapeHtml(b.status)}${

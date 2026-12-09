@@ -118,21 +118,5 @@ overflow: true
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-studio.js' | relative_url }}"></script>
-<script>
-(function () {
-  var params = new URLSearchParams(window.location.search);
-  var apiBase = window.GA_API_BASE;
-  var projectId = parseInt(params.get("project") || "0", 10);
-  function tryMount() {
-    if (!window.GAStudio) { setTimeout(tryMount, 50); return; }
-    window.GAStudio.mount({
-      apiBase: apiBase,
-      projectId: projectId,
-      onUnauthenticated: function () {
-        document.getElementById("ga-studio-signed-out").classList.remove("d-none");
-      },
-    });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAStudio" data-ga-mount-root="none" data-ga-mount-signed-out="ga-studio-signed-out" data-ga-mount-query-int="projectId:project"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>

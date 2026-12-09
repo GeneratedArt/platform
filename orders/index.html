@@ -4,6 +4,7 @@ title: Orders — GeneratedArt
 meta_title: Your orders — GeneratedArt
 meta_description: Track an object while it is made — real stages with the maker's own dates.
 styles: [/assets/css/ga-objects.css]
+surface: consumer
 ---
 <main class="ga-wrap ga-main">
   <p class="ga-eyebrow"><a href="/objects/">Objects</a> / Orders</p>
@@ -13,7 +14,7 @@ styles: [/assets/css/ga-objects.css]
 
   <div class="ga-example" data-label="Example order · how tracking will look" style="max-width:900px">
     <div class="ga-row" style="justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="ga-h3" style="margin:0">Order GA-EXAMPLE-0001</span><span class="ga-meta">pendant 26 mm · 925 silver</span></div>
-    {%- assign stages = "done|Number derived|The number is written to your draft. Nothing about the window is kept.;done|Geometry validated|Minimum wall measured against the alloy's floor, then the wax model is cut.;now|In production · casting|If a pour fails at a thin span it is scrapped and re-poured at the maker's cost, and the new date is shown here.;next|Finishing|Sprue removal, tumbling, hand-brushing. The ridge tops stay bright; the valleys stay dark.;next|Quality check|Dimensional check against the frozen geometry, then hallmarking. A piece that misses tolerance is re-cast, not shipped.;next|Ready|Certificate printed and paired, then tracked delivery to your address." | split: ";" %}
+    {%- assign stages = "done|Number derived|The recipe of the piece is written to your draft: up to 600 unitless points, with no times, units or device name.;done|Geometry validated|Minimum wall measured against the alloy's floor, then the wax model is cut.;now|In production · casting|If a pour fails at a thin span it is scrapped and re-poured at the maker's cost, and the new date is shown here.;next|Finishing|Sprue removal, tumbling, hand-brushing. The ridge tops stay bright; the valleys stay dark.;next|Quality check|Dimensional check against the frozen geometry, then hallmarking. A piece that misses tolerance is re-cast, not shipped.;next|Ready|Certificate printed and paired, then tracked delivery to your address." | split: ";" %}
     {%- for s in stages %}{% assign f = s | split: "|" %}
     <div class="go-stage"><span class="go-dot{% if f[0] == 'done' %} is-done{% elsif f[0] == 'now' %} is-now{% endif %}"></span><div><div style="font-weight:{% if f[0] == 'now' %}600{% else %}400{% endif %}">{{ f[1] }}</div><p class="ga-small ga-muted" style="margin:4px 0 0">{{ f[2] }}</p></div></div>
     {%- endfor %}
