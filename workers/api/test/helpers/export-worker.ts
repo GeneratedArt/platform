@@ -4,7 +4,7 @@
 import worker from "../../src/index";
 import { registerExportSection, runExportJobs, buildExport } from "../../src/account/export";
 
-type Piece = { id: string; accountId: string; style_id: string; engine_version: string; captured_at: number; kept_number: number | null; points_q16: number[]; previewKey: string | null };
+type Piece = { id: string; accountId: string; style_id: string; engine_version: string; captured_at: number; kept_number: string | null; points_q16: number[]; previewKey: string | null };
 type Proof = { id: string; accountId: string; piece_id: string; master_sha256: string; renderer_version: string; crop: Record<string, number> | null; imageKey: string | null };
 type Order = { ref: string; accountId: string; snapshot: Record<string, unknown>; events: unknown[]; address: Record<string, unknown> | null };
 
