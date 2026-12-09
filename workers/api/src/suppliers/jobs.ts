@@ -109,6 +109,10 @@ export interface SubmitHooks {
   // A job already in `submitting` is resumed only when its lease is older
   // than this (default 120 s), so two live actors never both create.
   leaseSeconds?: number;
+  // Clock seam (#62/#69): epoch seconds used for the lease and the
+  // write-ahead timestamps. Defaults to the wall clock; the inline driver
+  // and the sweeper pass their own `now` so a test can age the lease.
+  now?: number;
 }
 
 export const SUBMIT_LEASE_S = 120;
@@ -136,7 +140,8 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     throw new SubmitError("supplier_unavailable");
   }
   const tokens = await jobTokens(env, jobId, sj?.token_version ?? 1);
-  const now = nowS();
+  const clock = hooks.now === undefined ? nowS : () => hooks.now!;
+  const now = clock();
 
   if (job.state === "queued") {
     const extra = hooks.onSubmitting ? await hooks.onSubmitting(db, job) : [];
@@ -202,8 +207,8 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
         } else if (e instanceof SupplierError && e.code === "rejected") {
           const cls = ["address", "asset", "sku"].includes(e.message) ? e.message : "other";
           await db.batch([
-            db.prepare(`UPDATE production_jobs SET state = 'failed', last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(`rejected_${cls}`, nowS(), jobId),
-            db.prepare(`UPDATE supplier_jobs SET failure_class = ?, failure_code = 'rejected', updated_at = ? WHERE job_id = ?`).bind(cls, nowS(), jobId),
+            db.prepare(`UPDATE production_jobs SET state = 'failed', last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(`rejected_${cls}`, clock(), jobId),
+            db.prepare(`UPDATE supplier_jobs SET failure_class = ?, failure_code = 'rejected', updated_at = ? WHERE job_id = ?`).bind(cls, clock(), jobId),
           ]);
           log("supplier_job_rejected", { job_id: jobId, failure_class: cls });
           return { state: "failed", failure_class: cls };
@@ -219,7 +224,7 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     throw e;
   }
 
-  const t = nowS();
+  const t = clock();
   await db.batch([
     db.prepare(`UPDATE production_jobs SET state = 'submitted', supplier_order_id = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(order.id, t, jobId),
     db.prepare(`UPDATE supplier_jobs SET supplier_order_id = ?, submitted_at = COALESCE(submitted_at, ?), stage = CASE WHEN stage_rank < 10 THEN 'accepted' ELSE stage END, stage_rank = MAX(stage_rank, 10), updated_at = ? WHERE job_id = ?`).bind(order.id, t, t, jobId),

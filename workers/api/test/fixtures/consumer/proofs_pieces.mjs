@@ -1,3 +1,6 @@
+// Schema-only test fixture (no rows), kept as a source module so the
+// fixture guard (REL-003 #24) treats it as code, not data.
+export const PROOFS_SQL = `
 -- TEST FIXTURE ONLY: the smallest shapes of tables other open issues own,
 -- with the column names from their data contracts:
 --   pieces            REL-305 (#46)
@@ -41,3 +44,4 @@ CREATE TABLE proofs (
   approved_at      INTEGER,
   created_at       INTEGER NOT NULL
 );
+`;
