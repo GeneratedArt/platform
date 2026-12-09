@@ -133,7 +133,10 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       const a = await latestAttempt(db, consumer.accountId, p.key);
       let state: "none" | "pending" | "live" | "ended" | "disconnected" = "none";
       if (a) {
-        if (a.status === "started" || a.status === "returned" || a.status === "exchanging") state = a.expires_at > t ? "pending" : "none";
+        // pending = went to the provider and has not come back. An attempt that returned but was
+        // never exchanged (the token request was lost, the tab closed) is not "abandoned": the
+        // person came back, so the Connect card opens normally and a retry starts afresh.
+        if (a.status === "started") state = a.expires_at > t ? "pending" : "none";
         else if (a.status === "granted") state = a.token_expires_at && a.token_expires_at > t ? "live" : "ended";
         else if (a.status === "revoked") state = "disconnected";
       }
@@ -309,6 +312,9 @@ export function connectRoutes(opts: ConnectOptions = {}) {
     if (a.status !== "returned") {
       if (a.status === "started" && a.expires_at <= t) return c.json({ error: "connect_expired" }, 409);
       clear();
+      // make_artwork was withdrawn while the person was at the provider (REL-608b #74): say so,
+      // so the page asks for consent again instead of reporting a failed connection.
+      if (a.status === "error" && a.error_code === "consent_withdrawn") return c.json({ error: "consent_required", purpose: "make_artwork" }, 403);
       return c.json({ error: STATUS_ERROR[a.status] ?? "connect_error" }, 409);
     }
     if (!cookie || cookie.phase !== "returned" || cookie.exp <= t) return c.json({ error: "connect_not_returned" }, 409);
