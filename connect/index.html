@@ -34,11 +34,6 @@ sub_title: "Sign in with your wallet."
         </div>
 
         <pre id="ga-connect-result" class="text-start small bg-light p-4 d-none" style="border:1px solid var(--ga-rule);"></pre>
-
-        <p class="small text-muted mt-6">
-          API endpoint: <code id="ga-api-base"></code>. Override with
-          <code>?api=http://localhost:8787</code>.
-        </p>
       </div>
     </div>
   </div>
@@ -47,9 +42,7 @@ sub_title: "Sign in with your wallet."
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script>
 (function () {
-  var params = new URLSearchParams(window.location.search);
-  var apiBase = params.get("api") || "http://localhost:8787";
-  document.getElementById("ga-api-base").textContent = apiBase;
+  var apiBase = window.GA_API_BASE;
 
   var statusEl = document.getElementById("ga-connect-status");
   var resultEl = document.getElementById("ga-connect-result");

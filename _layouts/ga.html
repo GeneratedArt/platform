@@ -13,6 +13,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  {% if site.staging %}<meta name="robots" content="noindex, nofollow" />{% endif %}
+  {% include ga/api-base.html %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
   {%- if page.robots %}
@@ -37,13 +39,16 @@
   {% include utilities/analytics.html %}
 </head>
 <body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}">
-  <a class="ga-sr" href="#ga-content">Skip to content</a>
+  <a class="ga-skip" href="#ga-content">Skip to content</a>
   {%- unless page.chrome == "none" or page.header == false %}
   {% include ga/nav.html %}
   {%- endunless %}
-  <div id="ga-content">
+  <div id="ga-content" tabindex="-1">
     {{ content }}
   </div>
+  {%- comment -%} Shared live regions: client/lib/a11y.ts announce() writes here. {%- endcomment %}
+  <div id="ga-status" class="ga-live" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="ga-alert" class="ga-live" role="alert" aria-live="assertive" aria-atomic="true"></div>
   {%- unless page.chrome == "none" or page.footer == false %}
   {% include ga/footer.html %}
   {%- endunless %}

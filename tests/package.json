@@ -1,0 +1,14 @@
+{
+  "name": "@generatedart/site-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser and static tests for the built Jekyll site. Build the site first (bundle exec jekyll build) and install workers/api dependencies (the wallet stub signs with viem).",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 e2e/*.test.mjs",
+    "check:api-base": "node ../scripts/check-api-base.mjs ../_site"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}

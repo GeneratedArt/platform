@@ -1,3 +1,4 @@
+import { healthBody } from "./lib/health";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -149,9 +150,8 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
-app.get("/health", (c) =>
-  c.json({ ok: true, service: "generatedart-api", ts: Date.now() }),
-);
+// REL-002 (#23): `env` and binding presence only; never an id or a name.
+app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 v1.post("/auth/siwe/nonce", nonceHandler);
