@@ -122,6 +122,15 @@ import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
+import {
+  registerOptionsHandler,
+  registerVerifyHandler,
+  loginOptionsHandler,
+  loginVerifyHandler,
+  listPasskeysHandler,
+  deletePasskeyHandler,
+} from "./auth/passkey";
+import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
@@ -179,6 +188,20 @@ v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftH
 // Email code sign-in and guest upgrade (REL-103 #43).
 v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
 v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
+
+// Passkeys (REL-104 #88). Off unless PASSKEYS_ENABLED=1.
+v1.post("/auth/passkey/register/options", requireAllowedOrigin, requireConsumer, registerOptionsHandler);
+v1.post("/auth/passkey/register/verify", requireAllowedOrigin, requireConsumer, registerVerifyHandler);
+v1.post("/auth/passkey/login/options", requireAllowedOrigin, loginOptionsHandler);
+v1.post("/auth/passkey/login/verify", requireAllowedOrigin, loginVerifyHandler);
+v1.get("/auth/passkeys", requireConsumer, listPasskeysHandler);
+v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePasskeyHandler);
+
+// Account deletion (REL-309 #77). Preview for any consumer; DELETE only
+// with ACCOUNT_DELETE_ENABLED=1 and, for members, a code verified in the
+// last 10 minutes.
+v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
+v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
 
 // Order lookup without an account (REL-105 #78). Off unless
 // ORDER_LOOKUP_ENABLED=1 and the order seams are registered.

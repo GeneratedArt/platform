@@ -74,7 +74,8 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
       id: "ga-signin-email",
       type: "email",
       name: "email",
-      autocomplete: "email",
+      // "webauthn" lets the browser offer a saved passkey here (REL-104 #88).
+      autocomplete: "username webauthn",
       inputmode: "email",
       required: true,
       class: "ga-input",

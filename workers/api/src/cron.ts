@@ -8,6 +8,7 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { runFrozenAudit } from "./jobs/frozenAudit";
 import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
+import { runRetention } from "./jobs/retention";
 import { alert } from "./lib/alerts";
 import { errorCode, logEvent } from "./lib/log";
 
@@ -23,6 +24,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
+    consumer_retention: runRetention,
   },
 };
 

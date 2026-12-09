@@ -46,9 +46,9 @@ expect_ok() {
   if sql "$stmt" >/dev/null; then echo "PASS  $label"; else echo "FAIL  $label"; fail=1; fi
 }
 
-expect_ok   "seed account" "INSERT INTO accounts VALUES ('a1','member',1,1); INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i1','a1','email','visitor@example.com',1); INSERT INTO sessions VALUES ('h1','a1',1,1,9999999999,NULL);"
+expect_ok   "seed account" "INSERT INTO accounts (id,kind,created_at,updated_at) VALUES ('a1','member',1,1); INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i1','a1','email','visitor@example.com',1); INSERT INTO sessions (id_hash,account_id,created_at,last_seen_at,expires_at,revoked_at) VALUES ('h1','a1',1,1,9999999999,NULL);"
 expect_fail "identities (type, subject) unique" "INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i2','a1','email','visitor@example.com',1);" "UNIQUE"
-expect_fail "accounts.kind CHECK" "INSERT INTO accounts VALUES ('a2','admin',1,1);" "CHECK"
+expect_fail "accounts.kind CHECK" "INSERT INTO accounts (id,kind,created_at,updated_at) VALUES ('a2','admin',1,1);" "CHECK"
 expect_ok   "delete account" "DELETE FROM accounts WHERE id='a1';"
 left="$(sql "SELECT (SELECT COUNT(*) FROM identities) + (SELECT COUNT(*) FROM sessions) AS n;")"
 if grep -q '"n": 0' <<<"$left"; then echo "PASS  cascade removes identities and sessions"; else echo "FAIL  cascade"; echo "$left"; fail=1; fi

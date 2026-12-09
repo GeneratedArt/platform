@@ -9,6 +9,7 @@ import type { RenderedMail } from "./layout";
 import { signInCode } from "./email_code";
 import { consentReceipt } from "./consent_receipt";
 import { orderLookupCode } from "./order_lookup_code";
+import { accountDeleted } from "./account_deleted";
 
 export interface TemplateDef<P = unknown> {
   name: string;
@@ -22,6 +23,7 @@ export const TEMPLATES: Record<string, TemplateDef<any>> = {
   [signInCode.name]: signInCode,
   [consentReceipt.name]: consentReceipt,
   [orderLookupCode.name]: orderLookupCode,
+  [accountDeleted.name]: accountDeleted,
 };
 
 // Param names that would carry artwork or health-derived inputs. A
