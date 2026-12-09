@@ -9,8 +9,11 @@
 <script src="{{ '/assets/js/popper.min.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/bootstrap.min.js' | relative_url }}"></script>
 {%- endif %}
+{%- unless page.consumer_page %}
+{%- comment -%} Consumer pages (/account/, REL-109) never load the wallet bundle. {%- endcomment %}
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-feed.js' | relative_url }}"></script>
+{%- endunless %}
 <script type="module" src="{{ '/assets/js/ga-chrome.js' | relative_url }}"></script>
 {%- for js in page.scripts %}
 <script type="module" src="{{ js | relative_url }}"></script>

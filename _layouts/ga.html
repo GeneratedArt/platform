@@ -16,6 +16,9 @@
   {% include ga/api-base.html %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
+  {%- if page.robots %}
+  <meta name="robots" content="{{ page.robots }}" />
+  {%- endif %}
   <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

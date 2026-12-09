@@ -1,0 +1,218 @@
+// REL-109 (#47) browser tests for /account/ and /account/privacy/.
+//
+// Real Chromium, real built pages (run `bundle exec jekyll build` at the repo
+// root and `npm run build:account` first), real Worker bundle in-process.
+// Both hosts are routed inside the browser: https://generatedart.com serves
+// _site/, https://api.generatedart.com goes to worker.fetch with the node
+// D1/KV shims and the mock mail transport. Any other request is aborted and
+// recorded, so the test also proves the pages call no third party.
+// Synthetic addresses only.
+import assert from "node:assert/strict";
+import { test, before, after } from "node:test";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, extname } from "node:path";
+import { createRequire } from "node:module";
+import { loadWorker, makeCtx, caller, ORIGIN } from "../helpers/app.mjs";
+import { makeEnv } from "../helpers/env.mjs";
+import { apiDir } from "../helpers/d1.mjs";
+
+const SITE = join(apiDir, "..", "..", "_site");
+const API = "https://api.generatedart.com";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".map": "application/json", ".json": "application/json" };
+
+// Playwright is preinstalled globally in the dev/cloud image; CI that lacks
+// it skips with a reason instead of failing.
+let chromium = null;
+try {
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
+} catch {}
+
+if (!chromium) {
+  test("account e2e", { skip: "playwright not installed" }, () => {});
+} else if (!existsSync(join(SITE, "account", "index.html"))) {
+  test("account e2e", { skip: "_site/account missing: run `bundle exec jekyll build` at the repo root" }, () => {});
+} else {
+  const worker = await loadWorker();
+  let browser;
+  before(async () => {
+    browser = await chromium.launch();
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  const envFor = () =>
+    makeEnv({ TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
+
+  async function newContext(env) {
+    const ctx = await browser.newContext({ baseURL: ORIGIN });
+    const wctx = makeCtx();
+    const stray = [];
+    await ctx.addInitScript((api) => {
+      window.GA_API_BASE = api;
+      document.addEventListener("DOMContentLoaded", () => (document.body.dataset.gaTurnstileMock = "1"));
+    }, API);
+    await ctx.route("**/*", async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (url.origin === ORIGIN) {
+        let p = join(SITE, decodeURIComponent(url.pathname));
+        if (existsSync(p) && statSync(p).isDirectory()) p = join(p, "index.html");
+        if (!existsSync(p)) return route.fulfill({ status: 404, body: "not found" });
+        return route.fulfill({ status: 200, body: readFileSync(p), headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
+      }
+      if (url.origin === API) {
+        const headers = new Headers(await req.allHeaders());
+        headers.set("cf-connecting-ip", "203.0.113.9");
+        const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
+        const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body }), env, wctx);
+        await wctx.flush();
+        const out = {};
+        res.headers.forEach((v, k) => {
+          if (k !== "set-cookie") out[k] = v;
+        });
+        const sc = res.headers.getSetCookie();
+        if (sc.length) out["set-cookie"] = sc.join("\n");
+        return route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
+      }
+      stray.push(url.host);
+      return route.abort();
+    });
+    return { ctx, stray };
+  }
+
+  async function latestCode(env, email) {
+    const row = env.CONSUMER_DB.q("SELECT text AS t FROM mail_mock_outbox WHERE to_address = ? ORDER BY rowid DESC LIMIT 1", email)[0];
+    return row ? /\b(\d{6})\b/.exec(row.t)[1] : null;
+  }
+
+  const focusedText = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
+
+  async function signIn(page, env, email) {
+    await page.goto("/account/");
+    await page.getByLabel("Email address").fill(email);
+    await page.getByRole("button", { name: "Send the code" }).click();
+    await page.getByLabel("6-digit code").waitFor();
+    const code = await latestCode(env, email);
+    assert.ok(code, "a code was mailed through the mock transport");
+    return code;
+  }
+
+  test("signed out → email → wrong code → right code: home with focus on h1, survives reload, sign out", async () => {
+    const env = envFor();
+    const { ctx, stray } = await newContext(env);
+    const page = await ctx.newPage();
+    const code = await signIn(page, env, "buyer@example.com");
+    // Focus moved to the code field's heading/step on the step change.
+    const wrong = String((Number(code) + 1) % 1e6).padStart(6, "0");
+    await page.getByLabel("6-digit code").fill(wrong);
+    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByRole("alert").filter({ hasText: "not right" }).waitFor();
+    await page.getByLabel("6-digit code").fill(code.slice(0, 3) + " " + code.slice(3));
+    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
+    assert.equal(await focusedText(page), "Your account");
+    await page.getByText("Signed in as buyer@example.com").waitFor();
+    assert.equal(await page.getByText("NOT OPEN YET").count(), 2, "orders and connections are flagged off");
+    assert.equal(await page.locator("h1").count(), 1);
+    assert.equal(await page.locator("main").count(), 1);
+    assert.equal(await page.evaluate(() => location.href), `${ORIGIN}/account/`, "no id, email or code in the URL");
+    const cookies = await ctx.cookies(API);
+    const c = cookies.find((x) => x.name === "__Host-ga_c");
+    assert.ok(c && c.httpOnly && c.secure && c.sameSite === "Lax" && c.path === "/");
+    assert.equal(await page.evaluate(() => document.cookie.includes("ga_c")), false, "cookie not readable from script");
+
+    await page.reload();
+    await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Email address").waitFor();
+    assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n, 0);
+    await page.reload();
+    await page.getByLabel("Email address").waitFor();
+    // The shared ga layout loads Google Fonts on every page (tracked in the
+    // #125 host list); the account pages add no other host.
+    const LAYOUT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
+    assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), [], "no third-party requests beyond the layout's fonts");
+    await ctx.close();
+  });
+
+  test("expired and reused codes show their own state; the email step stays recoverable", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    const code = await signIn(page, env, "late@example.com");
+    env.CONSUMER_DB.raw.prepare("UPDATE email_challenges SET expires_at = 1").run();
+    await page.getByLabel("6-digit code").fill(code);
+    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByRole("alert").filter({ hasText: "run out" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Verify" }).count(), 0, "no Verify on a dead code");
+    await page.getByRole("button", { name: "Use a different email address" }).click();
+    await page.getByLabel("Email address").waitFor();
+    await ctx.close();
+  });
+
+  test("privacy: consent listed, withdraw announces and keeps focus in the status region; clear this device", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    const code = await signIn(page, env, "privacy@example.com");
+    await page.getByLabel("6-digit code").fill(code);
+    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
+
+    // Give a consent through the same session, as the Keep flow would.
+    const t = await page.evaluate(async (api) => (await fetch(`${api}/v1/consents/texts?locale=en`, { credentials: "include" })).json(), API);
+    const text = t.texts.find((x) => x.purpose === "make_artwork");
+    const given = await page.evaluate(
+      async ([api, body]) => (await fetch(`${api}/v1/consents`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).status,
+      [API, { purpose: "make_artwork", policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" }],
+    );
+    assert.equal(given, 201);
+
+    await page.goto("/account/privacy/");
+    await page.getByRole("heading", { level: 1, name: "Privacy" }).waitFor();
+    assert.equal(await focusedText(page), "Privacy");
+    const row = page.locator('[data-purpose="make_artwork"]');
+    await row.locator('[data-state="given"]').waitFor();
+    await row.getByRole("button", { name: "Withdraw" }).click();
+    await page.locator('[data-purpose="make_artwork"] [data-state="withdrawn"]').waitFor();
+    const status = page.locator("[data-account-status]");
+    await status.filter({ hasText: /Consent withdrawn/ }).waitFor({ state: "attached" });
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-account-status")), true);
+    assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'withdrawn'")[0].n, 1);
+    assert.equal(await page.getByText("NOT OPEN YET").count(), 1, "delete is flagged off");
+
+    await page.getByRole("button", { name: "Clear this device" }).click();
+    await status.filter({ hasText: "This device is cleared" }).waitFor({ state: "attached" });
+    await ctx.close();
+  });
+
+  test("safeReturnTo: only same-origin allow-listed paths", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    for (const [rt, expectPath] of [
+      ["/make/?d=1", "/make/"],
+      ["//evil.example/make/", "/account/"],
+      ["https://evil.example/make/", "/account/"],
+      ["/\\evil.example", "/account/"],
+      ["/admin/", "/account/"],
+    ]) {
+      await page.goto(`/account/?return_to=${encodeURIComponent(rt)}`);
+      const code = await (async () => {
+        await page.getByLabel("Email address").fill("ret@example.com");
+        await page.getByRole("button", { name: "Send the code" }).click();
+        await page.getByLabel("6-digit code").waitFor();
+        return latestCode(env, "ret@example.com");
+      })();
+      await page.getByLabel("6-digit code").fill(code);
+      await Promise.all([page.waitForURL((u) => u.pathname === expectPath || u.pathname === "/account/"), page.getByRole("button", { name: "Verify" }).click()]);
+      await page.waitForFunction((p) => location.pathname === p, expectPath);
+      await page.evaluate(async (api) => fetch(`${api}/v1/session/logout`, { method: "POST", credentials: "include" }), API);
+      env.CONSUMER_DB.raw.prepare("DELETE FROM email_challenges").run();
+      env.RATE_LIMIT.map.clear();
+    }
+    await ctx.close();
+  });
+}
