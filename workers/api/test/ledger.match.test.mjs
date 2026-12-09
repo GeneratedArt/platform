@@ -150,6 +150,11 @@ test("resume and stale: a page budget of 1 leaves a partial run that the next ti
   assert.equal(await quiet(() => W.checkLedgerStale(t.env, lastOk + 27 * 3600)), true);
   assert.equal(await quiet(() => W.checkLedgerStale(t.env, lastOk + 27 * 3600 + 60)), false, "once a day");
   assert.equal(W.mockAlerts.filter((a) => a.key === "ledger_match_stale").length, 1);
+  // Across UTC midnight: still one page per 24 h, then one more after.
+  const midnight = (Math.floor((lastOk + 27 * 3600) / 86400) + 2) * 86400;
+  assert.equal(await quiet(() => W.checkLedgerStale(t.env, midnight - 30)), true);
+  assert.equal(await quiet(() => W.checkLedgerStale(t.env, midnight + 30)), false, "no second page a minute later on the next day");
+  assert.equal(await quiet(() => W.checkLedgerStale(t.env, midnight - 30 + 86400)), true);
 });
 
 test("supplier without list-by-date: reverse check not_supported; disabled flag does nothing", async () => {
