@@ -177,8 +177,13 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       await keep.start();
     } finally {
       busy = false;
-      if (keep?.state.kind === "failed" && (keep.state as { consent?: boolean }).consent) await loadConsent();
+      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent;
+      if (refused) await loadConsent();
       sync();
+      // Consent given when the page loaded but withdrawn or expired since: keep.ts focused the
+      // consent control before the prompt existed (the Keep button, now disabled), so focus moves
+      // to the first box of the prompt that has just reappeared (S05's d026cfa on #247).
+      if (refused) ([...boxes.values()][0] ?? age)?.focus();
     }
   });
 

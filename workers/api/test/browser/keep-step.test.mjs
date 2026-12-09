@@ -82,13 +82,15 @@ async function mount(page) {
     const c = cv.getContext("2d"); c.fillStyle = "#1a3a6b"; c.fillRect(0, 0, 300, 400);
     const cap = (example) => ({ capture_id: example ? "cap-ex" : "cap-own", source_class: example ? "sample" : "file_import", is_example: example, style: "flow", engine_version: "1.0.0", t_ms: 12000, src: cv.toDataURL("image/png"), preview: "ab12cd34", desc: "Flow" });
     let cur = null;
+    let bands = { signal_kind: "heart_rate", duration_band: "7–8 h", coverage_band: "most" };
     window.__kept = null;
     const step = window.__mountKeepStep(document.getElementById("host"), {
       capture: () => cur,
       recipe: () => (cur && !cur.is_example ? RECIPE : null),
-      provenance: () => ({ signal_kind: "heart_rate", duration_band: "7–8 h", coverage_band: "most" }),
+      provenance: () => bands,
     }, { onKept: (id) => { window.__kept = id; } });
     window.__set = (k) => { cur = k === null ? null : cap(k === "example"); step.refresh(); };
+    window.__bands = (b) => { bands = b; step.refresh(); };
   }, { RECIPE });
 }
 const why = (p) => p.textContent("[data-keep-why]");
@@ -152,6 +154,44 @@ for (const name of BROWSERS) {
     await page.waitForFunction(() => window.__kept);
     assert.equal(posts(sent, "/v1/consents").length, 0);
     assert.equal(s.pieces().length, 1);
+    await ctx.close();
+  });
+
+  test(`${name}: a window whose signal kind was not kept: Keep is disabled with the reason, no guess is sent`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s);
+    await mount(page);
+    await page.waitForFunction(() => document.querySelector("[data-keep-consent]")?.hidden === true);
+    await page.evaluate(() => { window.__set("own"); window.__bands({ duration_band: "7–8 h", coverage_band: "most" }); });
+    assert.equal(await disabled(page), true);
+    assert.match(await why(page), /Choose your window again/);
+    await page.$eval("[data-keep-own]", (b) => b.click());
+    assert.equal(posts(sent, "/v1/pieces").length, 0);
+    await page.evaluate(() => window.__bands({ signal_kind: "other", duration_band: "7–8 h", coverage_band: "most" }));
+    assert.equal(await disabled(page), false);
+    assert.equal(await why(page), "");
+    await ctx.close();
+  });
+
+  test(`${name}: consent withdrawn after the page loaded: Keep is refused, the prompt returns and focus is on its first box`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s);
+    await mount(page);
+    await page.waitForFunction(() => document.querySelector("[data-keep-consent]")?.hidden === true);
+    await page.evaluate(() => window.__set("own"));
+    const call = caller(worker, s.env);
+    const mine = (await call("GET", "/v1/consents", { cookie: s.cookie })).json;
+    const rows = (mine.consents ?? mine.items ?? mine).filter((c) => c.purpose === "keep_recipe" && !c.withdrawn_at);
+    assert.ok(rows.length, "a keep_recipe consent to withdraw");
+    for (const c of rows) assert.ok((await quietly(() => call("POST", `/v1/consents/${c.id}/withdraw`, { cookie: s.cookie }))).status < 300);
+    await page.click("[data-keep-own]");
+    await page.waitForFunction(() => document.querySelector("[data-keep-consent]")?.hidden === false);
+    await page.waitForFunction(() => document.activeElement?.matches("[data-keep-consent-purpose]"));
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-keep-consent-purpose")), "keep_recipe");
+    assert.equal(s.pieces().length, 0);
+    assert.equal(posts(sent, "/v1/pieces").length, 1);
     await ctx.close();
   });
 }
