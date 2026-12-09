@@ -29,6 +29,7 @@ import {
   type RevokeReason,
 } from "../db/connect";
 import { deletePiece } from "../consumer/pieces/delete";
+import { secureOrderedMasters } from "../account/orderParticipant";
 import { checkRateLimit } from "../lib/rateLimit";
 import { logEvent } from "../lib/log";
 import type { ProviderAdapter } from "./providers";
@@ -73,8 +74,13 @@ function log(fields: { attempt_id: string; provider: string; reason: string; pro
 /**
  * Paid-order holds (REL-207 #73, D12/D13 in REL-004b #26). A Delete choice never deletes a
  * piece that an order still needs: such pieces are counted as deferred_live_order and left
- * in place. The rule itself belongs to commerce (REL-400 #58) and the deletion service
- * (REL-309 #77), which register it here; until one does, nothing is held.
+ * in place. Two checks run before each delete:
+ *   - secureOrderedMasters (S06, REL-309 #77) copies the print master of every paid order still
+ *     in its hold, so deleting the draft never leaves an order with nothing to print; a piece
+ *     whose order could not be secured is deferred.
+ *   - registered holds: the retention rule itself (D12/D13 in #26, an owner decision that is
+ *     still open) belongs to commerce (REL-400 #58) and the deletion service, which register
+ *     it here; until one does, nothing beyond the master copy is held.
  */
 export type OrderHold = (env: Env, pieceId: string) => Promise<boolean>;
 const ORDER_HOLDS: OrderHold[] = [];
@@ -166,6 +172,17 @@ export function disconnectHandler(deps: DisconnectDeps) {
       for (const piece of pieces) {
         if (await heldByOrder(c.env, piece.id)) { result.pieces.deferred_live_order++; continue; }
         if (!c.env.CONSUMER_BUCKET) { result.pieces.failed++; continue; }
+        // REL-309 (#77, S06): a paid order whose hold has not ended still reads its print master
+        // from masters/draft/{piece}/. Copy it to masters/ordered/{order}/ first (S07's own
+        // idempotent, hash-checked step). If any order could not be secured, keep the piece:
+        // S07 holds that job and alerts, and a repeated disconnect tries again.
+        try {
+          const { unsecured } = await secureOrderedMasters(c.env, { pieceId: piece.id });
+          if (unsecured.length) { result.pieces.deferred_live_order++; continue; }
+        } catch {
+          result.pieces.failed++;
+          continue;
+        }
         try {
           await deletePiece(c.env, piece.id);
           result.pieces.deleted++;
