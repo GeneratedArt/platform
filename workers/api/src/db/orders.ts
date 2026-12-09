@@ -160,11 +160,15 @@ export function createOrderStatements(
     clientIdempotencyKey: string;
     snapshot: SnapshotInput;
     now: number;
+    // Insert the order only when this order redeemed the quote in the same
+    // batch (REL-403 #59). With zero rows inserted, the snapshot insert fails
+    // its foreign key and the whole batch rolls back.
+    requireRedeemedQuote?: boolean;
+    currentAttemptNo?: number;
   },
 ): D1PreparedStatement[] {
   const s = input.snapshot;
-  return [
-    insert(db, "orders", {
+  const orderRow = {
       id: input.id,
       public_number: input.publicNumber,
       account_id: input.accountId,
@@ -175,10 +179,22 @@ export function createOrderStatements(
       currency: s.currency,
       total_minor: s.total_minor,
       client_idempotency_key: input.clientIdempotencyKey,
+      current_attempt_no: input.currentAttemptNo ?? 0,
       version: 0,
       created_at: input.now,
       updated_at: input.now,
-    }),
+  };
+  const cols = Object.keys(orderRow);
+  const orderInsert = input.requireRedeemedQuote
+    ? db
+        .prepare(
+          `INSERT INTO orders (${cols.join(", ")}) SELECT ${cols.map(() => "?").join(", ")}
+            WHERE EXISTS (SELECT 1 FROM quotes WHERE id = ? AND account_id = ? AND state = 'redeemed' AND redeemed_order_id = ?)`,
+        )
+        .bind(...cols.map((k) => (orderRow as Record<string, unknown>)[k] ?? null), input.quoteId, input.accountId, input.id)
+    : insert(db, "orders", orderRow);
+  return [
+    orderInsert,
     insert(db, "order_snapshots", { order_id: input.id, ...s, created_at: input.now }),
     insert(db, "order_addresses", { order_id: input.id, seq: 1, ship_to_json: s.ship_to_json, reason: "order_created", actor: "customer", created_at: input.now }),
     insert(db, "order_events", {

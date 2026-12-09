@@ -59,6 +59,12 @@ jobs:
 
       # No Cloudflare credentials needed — --dry-run builds and reports the
       # binding set without touching the account.
+      - name: Payment and supplier config guard (REL-403)
+        run: node scripts/check_payment_config.mjs
+
+      - name: Order state document is current (REL-400)
+        run: node scripts/gen_order_state_doc.mjs --check
+
       - name: Build Worker (production config)
         run: npx wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/worker-build"
 
