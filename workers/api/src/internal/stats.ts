@@ -12,6 +12,7 @@ import { captureException } from "../lib/sentry";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { resolveLiveSession } from "../auth/jwt";
 import { scrubUrls } from "../lib/scrub";
+import { clientErrorMessage, clientErrorPage, clientErrorStack } from "../lib/clientErrorText";
 
 // Opportunistic session resolution: returns the JWT payload if a
 // valid, non-revoked session cookie is present, else null. Used by
@@ -120,9 +121,11 @@ export async function clientErrorHandler(
   // REL-607a: no query string, fragment or id-like path segment from the
   // browser reaches the log line or the error tracker, even if the client
   // skipped its own scrub.
-  const message = typeof b.message === "string" ? scrubUrls(b.message.slice(0, 500)) : "(no message)";
-  const stack = typeof b.stack === "string" ? scrubUrls(b.stack.slice(0, 4000)) : null;
-  const page = typeof b.page === "string" ? scrubUrls(b.page.slice(0, 200)) : null;
+  // REL-510a (#40): free text never reaches the log either: the message keeps
+  // its error class, the stack its frame locations, the page its section.
+  const message = clientErrorMessage(b.message);
+  const stack = clientErrorStack(b.stack);
+  const page = clientErrorPage(b.page);
   const ua = c.req.header("user-agent")?.slice(0, 200) ?? null;
   // /v1/internal/client-error is intentionally public so error
   // reporting still works for logged-out crashes. When a valid

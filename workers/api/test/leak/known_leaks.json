@@ -1,11 +1,4 @@
 {
   "_comment": "Leaks that exist on main today, each with the change that removes it. The scan fails on any finding not listed here AND on any entry that no longer matches, so this list only shrinks. Observed 2026-12-09 with scripts/leak_journey.mjs against local wrangler dev.",
-  "known": [
-    { "capture": "worker log lines", "sentinel": "sample_value", "issue": "#40 part 2", "why": "client_error logs the browser message verbatim (src/internal/stats.ts)" },
-    { "capture": "worker log lines", "sentinel": "window_start", "issue": "#40 part 2", "why": "client_error logs page query string and stack verbatim" },
-    { "capture": "worker log lines", "sentinel": "device_label", "issue": "#40 part 2", "why": "client_error logs the browser message verbatim" },
-    { "capture": "client_error reports", "sentinel": "sample_value", "issue": "#40 part 2", "why": "message kept" },
-    { "capture": "client_error reports", "sentinel": "window_start", "issue": "#40 part 2", "why": "page query string and stack kept" },
-    { "capture": "client_error reports", "sentinel": "device_label", "issue": "#40 part 2", "why": "message kept" }
-  ]
+  "known": []
 }
