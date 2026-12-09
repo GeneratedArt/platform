@@ -11,7 +11,9 @@ import { launch, openPage, serveSite, mockApi, settle, PROD_HOST, SITE_DIR } fro
 
 // Not linked on purpose: framed or opened by other pages' code, admin
 // tooling behind Access, or error pages.
-const UNLINKED = new Set(["/404.html", "/studio/preview/", "/embed/view/", "/admin/stats/", "/u/"]);
+const UNLINKED = new Set(["/404.html", "/studio/preview/", "/embed/view/", "/admin/stats/", "/u/",
+  // REL-304 (#35) engine reference harness: noindex, driven by a script call, not a page anyone navigates to.
+  "/engine/ref/"]);
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
