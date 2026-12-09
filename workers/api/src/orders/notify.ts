@@ -11,7 +11,7 @@ export interface ShippedMail {
   params: { order_number: string; carrier: string | null; tracking_url: string | null; status_url: string };
 }
 
-export type SendMail = (m: ShippedMail) => Promise<{ ok: boolean }>;
+export type SendMail = (m: ShippedMail, env?: import("../types").Env) => Promise<{ ok: boolean }>;
 
 export function renderOrderShipped(p: ShippedMail["params"]): { subject: string; text: string } {
   const lines = [
