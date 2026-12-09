@@ -210,15 +210,18 @@ function syncExample() {
   const ex = hasWin() && isExampleWindow(M);
   ($("[data-example-band]", root!) as HTMLElement).hidden = !ex;
   ($("[data-example-guard]", root!) as HTMLElement).hidden = !ex;
+  // One Keep control at a time: the refused one for an example, the own-data mount site otherwise.
+  const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (keepHost) keepHost.hidden = ex;
+  keepStep?.refresh();
 }
 
-let importMounted = false;
+let importPanel: { destroy(): void } | null = null;
 function mountImport() {
-  if (importMounted) return;
-  importMounted = true;
+  if (importPanel) return;
   const host = $<HTMLElement>("[data-import-host]", root!)!, pickHost = $<HTMLElement>("[data-picker-host]", root!)!;
   const client = new ImportClient("/assets/js/ga-import-worker.js");
-  mountImportPanel(host, {
+  importPanel = mountImportPanel(host, {
     client,
     phone: phoneFromDevice(),
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
@@ -226,7 +229,6 @@ function mountImport() {
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
 let ownProvenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string } = {};
-let keepStep: KeepStep | null = null;
 function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
   const ok = points.length >= 8;
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
@@ -322,10 +324,18 @@ function renderChosen() {
   });
   $("[data-change-window]", box)!.addEventListener("click", () => {
     if (M.path === "connect") { restartConnect(); return; }
-    (entry as Entry | null)?.set("import");
-    mountImport();
-    focusHeading($<HTMLElement>("[data-import-heading]", root!));
+    restartImport();
   });
+}
+
+/** "Choose another file": a fresh import panel with its file input; the chosen window stays until a new one is read. */
+function restartImport() {
+  (entry as Entry | null)?.set("import");
+  importPanel?.destroy();
+  importPanel = null;
+  $<HTMLElement>("[data-picker-host]", root!)!.replaceChildren();
+  mountImport();
+  focusHeading($<HTMLElement>("[data-import-heading]", root!));
 }
 
 let connectPanel: ConnectPanel | null = null;
@@ -357,12 +367,27 @@ function wireEntries() {
   // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
   $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
-  const keepHost = $("[data-keep-own-host]", root!);
-  if (keepHost) keepStep = mountKeepStep(keepHost, {
-    capture: () => S.captures[S.useCap],
-    recipe: () => { const w = curWin(); const c = S.captures[S.useCap]; return !w.example && c && !c.is_example && w.samples?.length ? w.samples : null; },
-    provenance: () => ownProvenance,
-  }, { signInHref: "/account/?next=/make/" });
+  mountKeepSite();
+}
+
+let keepStep: KeepStep | null = null;
+/**
+ * The one Keep site for own data (REL-306 #52, S05's mountKeep via keep-step).
+ * Everything Keep reads comes from the capture in use: its recipe and D4 bands
+ * were pinned when it was taken, so a later window change cannot alter what is
+ * kept, and an example capture has none (Keep stays refused with the reason).
+ * Sign-in is computed at click time so it returns to this draft and step.
+ */
+function mountKeepSite() {
+  const host = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (!host || keepStep) return;
+  const using = () => S.captures[S.useCap];
+  keepStep = mountKeepStep(host, {
+    capture: using,
+    recipe: () => { const c = using(); return c && keepable(c) && c.own ? c.own.recipe : null; },
+    provenance: () => using()?.own?.bands ?? {},
+    draftId: () => draft?.draftId() ?? null,
+  }, { signInHref: () => signInHref(location.pathname + location.search + location.hash) });
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -476,7 +501,9 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, curWin()) }) });
+    const w = curWin();
+    const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
     renderCaptures();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);

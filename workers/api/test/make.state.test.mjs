@@ -13,6 +13,7 @@ const repo = resolve(api, "..", "..");
 const M = await bundleClient({
   "client/make/state": ["initialState", "reduce", "continueBlocker", "draftSnapshot", "toDraftPath", "fromDraftPath", "PATHS"],
   "client/make/captures": ["newCapture", "keepable", "sourceClassFor", "DOWNLOAD_NAME"],
+  "client/consumer/draft-store": ["validateDraft"],
 });
 
 const STYLES = ["marathon", "sleepless", "flow", "pigment"];
@@ -109,6 +110,29 @@ test("draft snapshot (S06 REL-102 shape): path, style, step-free piece; example 
   assert.equal(M.draftSnapshot(s, [0.5, 172.4], {}, "e1"), null, "a value outside 0..1 never reaches the draft");
   assert.equal(M.fromDraftPath(M.toDraftPath("example")), "example");
   for (const p of M.PATHS) assert.equal(M.fromDraftPath(M.toDraftPath(p)), p);
+});
+
+test("draft snapshot keeps only the provenance keys S06's LocalDraft accepts (signal_kind for Keep would fail every save)", () => {
+  let s = M.initialState("", STYLES);
+  s = M.reduce(s, { type: "path", path: "import" });
+  s = M.reduce(s, { type: "window", id: "own-import", path: "import" });
+  s = M.reduce(s, { type: "style", id: "flow" });
+  const snap = M.draftSnapshot(s, [0, 0.4, 1], { source_class: "file_import", signal_kind: "heart_rate", duration_band: "4–8 h", coverage_band: "most", note: 7 }, "e1");
+  assert.deepEqual(snap.provenance, { source_class: "file_import", duration_band: "4–8 h", coverage_band: "most" });
+  // S06's own check accepts the record the shell builds from it.
+  const rec = { ...snap, draft_id: "00000000-0000-4000-8000-000000000000", step: 2, schema_version: 1, updated_at: 1, expires_at: 2 };
+  assert.doesNotThrow(() => M.validateDraft(rec));
+  assert.throws(() => M.validateDraft({ ...rec, provenance: { ...rec.provenance, signal_kind: "heart_rate" } }), /draft_unknown_provenance:signal_kind/);
+});
+
+test("an own capture is pinned to its window's recipe and bands (memory only); an example capture carries none", () => {
+  const own = { recipe: [0, 0.5, 1], bands: { signal_kind: "heart_rate", duration_band: "4–8 h", coverage_band: "full" } };
+  const c = M.newCapture({ path: "import", style: "flow", engineVersion: "e1", tSeconds: 2, src: "data:,", preview: "0x1", desc: "d", own });
+  own.recipe.push(0.2); own.bands.coverage_band = "sparse";
+  assert.deepEqual(c.own, { recipe: [0, 0.5, 1], bands: { signal_kind: "heart_rate", duration_band: "4–8 h", coverage_band: "full" } }, "a copy, not the live window");
+  const e = M.newCapture({ path: "example", style: "flow", engineVersion: "e1", tSeconds: 2, src: "data:,", preview: "0x1", desc: "d", own });
+  assert.equal(e.own, undefined);
+  assert.equal(M.keepable(e), false);
 });
 
 test("build: the /make/ client has no voice, no token balance and no price constants in the new modules", () => {
