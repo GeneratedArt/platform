@@ -21,6 +21,19 @@ export const SUMMARIES = {
   rule_firing: "Ops rule firing",
   rule_reminder: "Ops rule still firing",
   rule_resolved: "Ops rule resolved",
+  // REL-407a (#64) sweeper; runbook docs/release/runbooks/sweeper.md.
+  sweeper_repaired_claim: "Sweeper claimed a paid order the webhook missed",
+  paid_without_job: "Paid order has no production job",
+  job_not_started: "Order workflow not started",
+  supplier_duplicate_order: "More than one supplier order for one job",
+  refund_stuck: "Refund still pending",
+  refund_failed: "Refund failed at the payment provider",
+  sweeper_failed: "Sweeper check failed",
+  // REL-506a (#67); runbook docs/release/runbooks/order-exceptions.md.
+  order_needs_attention: "Order needs an action",
+  attention_deadline_blocked: "Attention deadline passed but the supplier refused the cancel",
+  // REL-504 (#68): a customer reported a problem; never carries the text.
+  order_issue_reported: "Customer reported a problem with an order",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 

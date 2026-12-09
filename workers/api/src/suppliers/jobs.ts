@@ -206,12 +206,15 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
           order = again[0];
         } else if (e instanceof SupplierError && e.code === "rejected") {
           const cls = ["address", "asset", "sku"].includes(e.message) ? e.message : "other";
+          // An address or asset problem can be fixed and resubmitted (#67):
+          // the job is held; a SKU or other refusal is failed for good.
+          const to = cls === "address" || cls === "asset" ? "held" : "failed";
           await db.batch([
-            db.prepare(`UPDATE production_jobs SET state = 'failed', last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(`rejected_${cls}`, clock(), jobId),
+            db.prepare(`UPDATE production_jobs SET state = ?, last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(to, `rejected_${cls}`, clock(), jobId),
             db.prepare(`UPDATE supplier_jobs SET failure_class = ?, failure_code = 'rejected', updated_at = ? WHERE job_id = ?`).bind(cls, clock(), jobId),
           ]);
           log("supplier_job_rejected", { job_id: jobId, failure_class: cls });
-          return { state: "failed", failure_class: cls };
+          return { state: to === "held" ? "on_hold" : "failed", failure_class: cls };
         } else throw e;
       }
       faultPoint(env, "after_supplier_create_before_persist");

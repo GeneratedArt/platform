@@ -13,8 +13,13 @@ export class WorkflowStartError extends Error {
   }
 }
 
+export interface WorkflowInstanceHandle {
+  status(): Promise<{ status: string }>;
+  restart(): Promise<void>;
+}
 export interface WorkflowBinding {
   create(opts: { id: string; params: { order_id: string; job_id: string } }): Promise<unknown>;
+  get?(id: string): Promise<WorkflowInstanceHandle>;
 }
 
 export async function recordFulfilment(env: Env, jobId: string): Promise<{ order_id: string; instance_id: string } | null> {
