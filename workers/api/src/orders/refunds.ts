@@ -10,6 +10,7 @@
 // Lives under src/orders/ (the #61 spec says src/payments/refunds.ts): it
 // is order logic over the payment seam, next to claim.ts which calls it.
 
+import { revokeStatement } from "../certificates/issue";
 import type { Env } from "../types";
 import { getPaymentClient } from "../payments";
 import { PaymentError, type ProviderRefund } from "../payments/types";
@@ -59,6 +60,9 @@ export interface RefundRequestInput {
   reason: RefundReason;
   requestedBy: string; // "system", "ops:{id}", "customer"
   dedupeKey?: string | null;
+  // #76: statements committed in the same D1 batch as the refund row (an
+  // audit row). They must guard themselves on the refund row existing.
+  withStatements?: (refundId: string, now: number) => D1PreparedStatement[];
 }
 
 // Every caller goes through here: #60 (unfulfillable, duplicate payment),
@@ -87,15 +91,16 @@ export async function requestRefund(env: Env, input: RefundRequestInput): Promis
   const now = nowS();
   let changes = 0;
   try {
-    const r = await db
+    const ins = db
       .prepare(
         `INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, dedupe_key, requested_by, created_at, updated_at)
          SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?, ?, ?, ?
           WHERE ? + (SELECT COALESCE(SUM(amount_minor), 0) FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')) <= ?
             AND NOT EXISTS (SELECT 1 FROM disputes WHERE order_id = ? AND closed_at IS NULL)`,
       )
-      .bind(id, order.id, pi, captured, input.amountMinor, order.currency, input.reason, `refund:${id}`, input.dedupeKey ?? null, input.requestedBy, now, now, input.amountMinor, pi, captured, order.id)
-      .run();
+      .bind(id, order.id, pi, captured, input.amountMinor, order.currency, input.reason, `refund:${id}`, input.dedupeKey ?? null, input.requestedBy, now, now, input.amountMinor, pi, captured, order.id);
+    const extra = input.withStatements?.(id, now) ?? [];
+    const r = extra.length ? (await db.batch([ins, ...extra]))[0] : await ins.run();
     changes = r.meta.changes ?? 0;
   } catch (e) {
     if (/UNIQUE/i.test((e as Error).message) && input.dedupeKey) {
@@ -249,6 +254,9 @@ export async function settleOrder(env: Env, orderId: string, actor: { kind: Acto
     if (to) stmts = transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor: kind, detail: { refunded_minor: s.refunded_all }, now, set });
     else if (o.refunded_minor !== s.refunded_all) stmts = orderEventStatements(db, { orderId, version: o.version, kind: "refund_state", actor, detail: { refunded_minor: s.refunded_all }, now, set });
     else return o.status;
+    // REL-508 (#86): fully refunded after shipment → the certificate is
+    // revoked in the same batch (no row exists before shipment).
+    if (o.captured_minor > 0 && s.done >= o.captured_minor) stmts = [...stmts, revokeStatement(db, orderId, now, "full_refund")];
     try {
       const [u] = await db.batch(stmts);
       if ((u.meta.changes ?? 0) === 0) continue; // stale version: re-read

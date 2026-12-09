@@ -428,7 +428,7 @@ export async function getOrderHandler(c: Ctx) {
     .all<{ amount_minor: number; state: string; created_at: number }>();
   const refunds = (refundRows.results ?? []).map((r) => ({
     amount_minor: r.amount_minor,
-    state: r.state === "succeeded" ? "done" : r.state === "failed" ? "failed" : "pending",
+    state: (r.state === "succeeded" ? "done" : r.state === "failed" ? "failed" : "pending") as "done" | "failed" | "pending",
     created_at: r.created_at,
   }));
   const underReview = (order.status === "disputed" && order.dispute_outcome === null) || (await hasOpenDispute(db, order.id));
@@ -436,6 +436,15 @@ export async function getOrderHandler(c: Ctx) {
   const cx = await cancelView(env, order);
   if (!isOwner) cx.actions = { can_cancel: false, cancel_until: null };
   const attention = await attentionView(env, order.id); // #67
+  // #68: timeline, shipments, delivery; the latest address revision (#67)
+  // in full for the owner, city and country for any other reader.
+  const issues = await issueSummary(env, order);
+  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds, delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
+  const rev = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ ship_to_json: string }>();
+  const cur = rev ? (JSON.parse(rev.ship_to_json) as ShipTo) : ship;
+  const destination = isOwner
+    ? { name: cur.name, city: cur.city, postal_code: cur.postal_code, country: cur.country }
+    : { name: null, city: cur.city, postal_code: null, country: cur.country };
   return c.json(
     {
       order: {
@@ -453,9 +462,13 @@ export async function getOrderHandler(c: Ctx) {
         can_resume: payable,
         refunds,
         under_review: underReview,
-        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address" },
+        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address", can_report: issues.can_report },
         attention,
         cancellation: cx.cancellation,
+        timeline: tl.timeline,
+        shipments: tl.shipments,
+        delivery: tl.delivery,
+        destination,
       },
     },
     200,
@@ -471,6 +484,8 @@ import type { MiddlewareHandler } from "hono";
 import { hasOpenDispute } from "./disputes";
 import { cancelView } from "./cancel";
 import { attentionView } from "./attention";
+import { loadTimeline } from "./timeline";
+import { issueSummary } from "./issues";
 import { requireConsumer } from "../consumer/middleware";
 import { commerceLog } from "../lib/commerceLog";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {

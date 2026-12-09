@@ -4,6 +4,13 @@
 //   POST /v1/internal/test/supplier/script    schedule mock supplier stage changes for an order
 //   POST /v1/internal/test/fault              arm a named fault point for `count` hits
 //   POST /v1/internal/test/tick               run the background work now, with the clock advanced
+//                                             (inline driver, receipt drain, and the "*/5" cron set:
+//                                             sweeper, cancel settlement, failed jobs, attention expiry);
+//                                             {driver:"inline"} runs the inline driver even with a
+//                                             Workflow binding
+//   GET  /v1/internal/test/captures           what the fakes sent out: payment calls, supplier
+//                                             calls, order mail (leak scan rows 2a-2c, #82);
+//                                             ?order_id= adds that order's job id
 //
 // SECURITY-RELEVANT. Three guards, all required:
 //   1. never outside non-production: isProduction(env) → 404, whatever else is set;
@@ -25,6 +32,11 @@ import { hmacHex } from "../payments/webhook";
 import { armFault, disarmAllFaults, FAULT_POINTS, WIRED_FAULT_POINTS } from "../lib/faults";
 import { tick as driverTick } from "../orders/driver.inline";
 import { drainReceiptMail } from "../orders/receipt";
+import { runSweeper } from "../orders/sweeper";
+import { settleOpenCancellations } from "../orders/cancel";
+import { sweepFailedJobs } from "../orders/failsafe";
+import { expireAttention } from "../orders/attention";
+import { orderMailer, registerOrderMailer, type OrderMail, type OrderMailer } from "../orders/mailer";
 import type { SupplierStage } from "../suppliers/types";
 import { commerceAlert } from "../lib/commerceLog";
 
@@ -120,7 +132,7 @@ async function paymentComplete(c: C, dispatch: Dispatch) {
 }
 
 // ── supplier ────────────────────────────────────────────────────────────────
-export const SUPPLIER_EVENTS = ["accept", "in_production", "ship", "deliver", "issue_address", "hold", "cancel", "reject", "refuse_cancel"] as const;
+export const SUPPLIER_EVENTS = ["accept", "in_production", "ship", "deliver", "issue_address", "hold", "cancel", "reject", "refuse_cancel", "reject_create"] as const;
 type SupplierEvent = (typeof SUPPLIER_EVENTS)[number];
 interface Pending {
   reference: string;
@@ -129,6 +141,28 @@ interface Pending {
 }
 // Per isolate, like the mock itself. Applied by /tick (and at once when due).
 export const supplierQueue: Pending[] = [];
+
+// reject_create: the supplier refuses this job's next create, the way a real
+// supplier does (a 400 at create). The mock itself decides the refusal: the
+// create it receives names a SKU it does not stock ("sku", failed for good) or
+// a country it does not ship to ("address", held and recoverable, #67). One
+// create per arming; the call is recorded by the mock as usual.
+export type RejectClass = "sku" | "address";
+export const createRejections = new Map<string, RejectClass>();
+const REJECTED_SKU = "TEST-NOT-STOCKED";
+const wrapped = new WeakSet<object>(); // per mock instance (tests swap the instance)
+function wrapMockCreate(): void {
+  const m = mockSupplier();
+  if (wrapped.has(m)) return;
+  const create = m.createOrder.bind(m);
+  m.createOrder = (payload, opts) => {
+    const cls = createRejections.get(payload.reference);
+    if (!cls) return create(payload, opts);
+    createRejections.delete(payload.reference);
+    return create(cls === "sku" ? { ...payload, sku: REJECTED_SKU } : { ...payload, recipient: { ...payload.recipient, country: "ZZ" } }, opts);
+  };
+  wrapped.add(m);
+}
 
 /** Applies one scripted event to the mock order for `reference`; false while that order does not exist yet. */
 export function applySupplierEvent(reference: string, event: SupplierEvent, nowS: number): boolean | "unsupported" {
@@ -161,6 +195,8 @@ export function applySupplierEvent(reference: string, event: SupplierEvent, nowS
     case "reject":
       m.flag(o.id, { failure: { class: "other", code: "rejected" } });
       break;
+    case "reject_create":
+      return "unsupported"; // armed at once by supplierScript, never queued
     case "refuse_cancel":
       // The SupplierClient has no cancel operation yet (#62); nothing to refuse.
       return "unsupported";
@@ -194,20 +230,27 @@ async function supplierScript(c: C) {
   if (c.env.SUPPLIER !== "mock") return notFound(c);
   const b = await body(c);
   const orderId = typeof b?.order_id === "string" ? b.order_id : null;
-  const steps = Array.isArray(b?.steps) ? (b!.steps as Array<{ after_ms?: unknown; event?: unknown }>) : null;
+  const steps = Array.isArray(b?.steps) ? (b!.steps as Array<{ after_ms?: unknown; event?: unknown; class?: unknown }>) : null;
   if (!orderId || !steps || steps.length === 0 || steps.length > 20) return c.json({ error: "invalid_request" }, 400);
   for (const s of steps) {
     if (!SUPPLIER_EVENTS.includes(s.event as SupplierEvent)) return c.json({ error: "unknown_event" }, 400);
     const ms = s.after_ms === undefined ? 0 : Number(s.after_ms);
     if (!Number.isInteger(ms) || ms < 0 || ms > 86_400_000) return c.json({ error: "invalid_request" }, 400);
+    if (s.event === "reject_create" && s.class !== undefined && s.class !== "sku" && s.class !== "address") return c.json({ error: "invalid_request" }, 400);
   }
   if (!c.env.CONSUMER_DB) return c.json({ error: "unconfigured" }, 503);
   const job = await c.env.CONSUMER_DB.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
   if (!job) return notFound(c);
   const now = Date.now();
-  for (const s of steps) supplierQueue.push({ reference: job.id, due_ms: now + Number(s.after_ms ?? 0), event: s.event as SupplierEvent });
+  let armed = 0;
+  for (const s of steps.filter((x) => x.event === "reject_create")) {
+    wrapMockCreate();
+    createRejections.set(job.id, (s.class as RejectClass | undefined) ?? "sku");
+    armed++;
+  }
+  for (const s of steps.filter((x) => x.event !== "reject_create")) supplierQueue.push({ reference: job.id, due_ms: now + Number(s.after_ms ?? 0), event: s.event as SupplierEvent });
   const r = drainSupplierQueue(now);
-  return c.json({ scheduled: steps.length, applied_now: r.applied, unsupported: r.unsupported });
+  return c.json({ scheduled: steps.length - armed, armed_create_rejections: armed, applied_now: r.applied, unsupported: r.unsupported });
 }
 
 // ── fault ───────────────────────────────────────────────────────────────────
@@ -234,8 +277,13 @@ async function tickRoute(c: C) {
 
   if (c.env.SUPPLIER === "mock") ran.supplier_script = drainSupplierQueue(nowMs);
 
-  // The inline driver stands in for the Workflow when no binding exists.
-  if (!c.env.ORDER_WORKFLOW) {
+  // The inline driver stands in for the Workflow when no binding exists, or
+  // when the caller asks for it ({driver: "inline"}): a Workflow instance
+  // sleeps through the hold on the wall clock, which the tick cannot advance,
+  // so a journey drives the same idempotent steps on the injected clock and
+  // the sleeping instance stays a second actor for the exactly-once checks.
+  if (b.driver !== undefined && b.driver !== "inline" && b.driver !== "auto") return c.json({ error: "invalid_request" }, 400);
+  if (!c.env.ORDER_WORKFLOW || b.driver === "inline") {
     const { results } = await db
       .prepare(`SELECT job_id, order_id FROM job_fulfilment WHERE ended_at IS NULL ORDER BY job_id LIMIT 50`)
       .all<{ job_id: string; order_id: string }>();
@@ -253,17 +301,85 @@ async function tickRoute(c: C) {
   } else ran.inline_driver = "workflow_binding_present";
 
   ran.receipt_drain = await drainReceiptMail(c.env, now);
-  // Not in the codebase yet; reported so a journey cannot assume they ran.
-  ran.sweeper = "not_available (#64)";
-  ran.cancellation_settlement = "not_available (#61)";
-  ran.attention_expiry = "not_available (#76)";
+  // The "*/5 * * * *" set from src/cron.ts, in its order, on the injected
+  // clock (#198 contract). Each runs on its own: one failure is reported as
+  // an enum and does not stop the others, as in runScheduled.
+  const t0 = Date.now();
+  const guard = async (fn: () => Promise<unknown>) => {
+    try {
+      return await fn();
+    } catch (e) {
+      return { error: (e as Error).name === "InjectedFault" ? (e as Error).message : "error" };
+    }
+  };
+  ran.sweeper = await guard(() => runSweeper(c.env, { now, clock: () => nowMs + (Date.now() - t0) }));
+  ran.cancel_settle = await guard(() => settleOpenCancellations(c.env, now));
+  ran.failed_jobs = await guard(() => sweepFailedJobs(c.env));
+  ran.attention_expiry = await guard(() => expireAttention(c.env, now));
   return c.json({ ran, now });
 }
 
-/** Clears per-isolate hook state (scripted supplier steps, armed faults). Tests only. */
+// ── captures (#82 rows 2a-2c) ───────────────────────────────────────────────
+// With no mail adapter registered (REL-110 #33 / #189 not on this tree), the
+// hooks register a capture mailer so the journey can scan order mail. Every
+// captures answer says which transport ran: a journey cannot mistake it for
+// the real adapter.
+export const mailOutbox: OrderMail[] = [];
+/** What the registered adapter answered for each captured mail (REL-110 #33). */
+export const mailResults: Array<{ template: string; idempotencyKey: string; ok: boolean; code?: string }> = [];
+// "capture": no adapter is registered, so the hook stands in for it and
+// answers ok. "adapter": the registered adapter (src/mail/orderMail.ts) is
+// wrapped: each mail is recorded, then sent through it, and its answer kept.
+let captureMode: "capture" | "adapter" | null = null;
+let innerMailer: OrderMailer | null = null;
+function ensureCaptureMailer(): void {
+  if (captureMode) return;
+  const inner = orderMailer();
+  innerMailer = inner;
+  registerOrderMailer(async (m, env) => {
+    mailOutbox.push(structuredClone(m));
+    const r = inner ? await inner(m, env) : { ok: true };
+    mailResults.push({ template: m.template, idempotencyKey: m.idempotencyKey, ok: r.ok, ...(r.code ? { code: r.code } : {}) });
+    return r;
+  });
+  captureMode = inner ? "adapter" : "capture";
+}
+
+async function captures(c: C) {
+  const pay = c.env.PAYMENT_PROVIDER === "fake" ? fakePayments().calls : null;
+  const sup = c.env.SUPPLIER === "mock" ? mockSupplier().calls : null;
+  // ?order_id=ord_… adds that order's production job ids (the supplier
+  // reference), so a journey can count supplier calls per order.
+  const orderId = c.req.query("order_id") ?? "";
+  let jobIds: Record<string, string> | undefined;
+  if (/^ord_[0-9a-f]{32}$/.test(orderId) && c.env.CONSUMER_DB) {
+    const r = await c.env.CONSUMER_DB.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
+    jobIds = r ? { [orderId]: r.id } : {};
+  }
+  return c.json(
+    {
+      ...(jobIds ? { job_ids: jobIds } : {}),
+      payment: pay,
+      supplier: sup ? { calls: sup } : null,
+      mail: mailOutbox,
+      mail_transport: captureMode === "adapter" ? "adapter (REL-110 #33), captured" : "capture (no mail adapter on this tree, #33)",
+      mail_results: mailResults,
+    },
+    200,
+    { "cache-control": "no-store" },
+  );
+}
+
+/** Clears per-isolate hook state (scripted supplier steps, armed faults, captured mail). Tests only. */
 export function resetTestHooks(): void {
   supplierQueue.splice(0);
+  createRejections.clear();
   disarmAllFaults();
+  mailOutbox.splice(0);
+  mailResults.splice(0);
+  if (captureMode) registerOrderMailer(innerMailer);
+  captureMode = null;
+  innerMailer = null;
 }
 
 /** The /v1/internal/test sub-app. `dispatch` is the Worker's own fetch, for webhook delivery. */
@@ -276,12 +392,14 @@ export function testHooks(dispatch: Dispatch) {
     }
     const key = c.req.header("x-test-key") ?? "";
     if (!safeEqual(key, c.env.TEST_HOOKS_KEY!)) return c.json({ error: "unauthorized" }, 401);
+    ensureCaptureMailer();
     await next();
   });
   r.post("/payment/complete", (c) => paymentComplete(c, dispatch));
   r.post("/supplier/script", supplierScript);
   r.post("/fault", fault);
   r.post("/tick", tickRoute);
+  r.get("/captures", captures);
   r.all("*", notFound);
   return r;
 }
