@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+  @keyframes rel-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.28 } }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ u.rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:break-word;-webkit-font-smoothing:antialiased">
+
+<!-- ── site header · REL-107 ── -->
+<header style="border-bottom:1px solid rgba(10,10,10,0.12)"><div style="max-width:1392px;margin:0 auto;padding:{{ u.headPad }};min-height:56px;display:flex;align-items:center;gap:{{ u.navGap }};box-sizing:border-box">
+<a href="Release 1 Entry and Account.dc.html" aria-label="GeneratedArt, start page" style="width:30px;height:44px;flex-shrink:0;display:flex;align-items:center"><svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block"><path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path><g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g></svg></a>
+<nav aria-label="Main" style="display:flex;align-items:center;gap:{{ u.navGap }};flex:1;min-width:0">
+<a href="Release 1 Entry and Account.dc.html" aria-current="{{ nav.makeCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.makeRule }}">Make</a>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ goLibrary }}" aria-current="{{ nav.piecesCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.piecesRule }}">{{ nav.piecesLabel }}</button>
+<a href="Release 5 Orders and Delivery.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Orders</a>
+</sc-if>
+</nav>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
+<a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;border-bottom:2px solid transparent;text-transform:{{ nav.accountCase }};letter-spacing:{{ nav.accountTrack }};white-space:{{ nav.accountWrap }};overflow-wrap:anywhere;min-width:0">{{ nav.accountLabel }}</a>
+</sc-if>
+<sc-if value="{{ guest }}" hint-placeholder-val="{{ true }}">
+<a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Sign in</a>
+</sc-if></div>
+</header>
+
+<!-- ── 01 · render · /make/ · REL-304 ── -->
+<sc-if value="{{ isRender }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="01 Render" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Render</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Here is your piece.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">It is drawn in this browser from the window you chose. Capture it at any moment; you do not have to wait for the drawing to finish.</p>
+<div style="display:grid;grid-template-columns:{{ u.colsArt }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+<canvas data-rel-art="live" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artW }};height:{{ u.artH }}"></canvas><div style="display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:12px">
+<p role="status" style="margin:0;font-size:14px;display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ rn.pulse }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="display:inline-block;width:7px;height:7px;background:#E63946;flex-shrink:0;animation:rel-pulse 1s ease-in-out infinite"></span></sc-if><span><sc-if value="{{ rn.drawing }}" hint-placeholder-val="{{ true }}"><span>Drawing. You can capture at any moment.</span></sc-if><sc-if value="{{ rn.finished }}" hint-placeholder-val="{{ false }}"><span>Drawing finished. This is the whole piece.</span></sc-if><sc-if value="{{ rn.stopped }}" hint-placeholder-val="{{ false }}"><span>Motion stopped. The finished piece is shown.</span></sc-if><sc-if value="{{ rn.reduced }}" hint-placeholder-val="{{ false }}"><span>Reduced motion is on. The finished piece is shown without animation.</span></sc-if></span></p><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;white-space:nowrap">{{ rn.readout }}</span></div>
+<div role="progressbar" aria-label="Drawing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ rn.pct }}" style="height:2px;background:rgba(10,10,10,0.12);margin-top:10px"><div style="height:2px;background:#0A0A0A;width:{{ rn.barW }}"></div></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" data-rel-focus="motion" onClick="{{ rn.toggle }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:13px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer"><sc-if value="{{ rn.drawing }}" hint-placeholder-val="{{ true }}"><span>Stop motion</span></sc-if><sc-if value="{{ rn.finished }}" hint-placeholder-val="{{ false }}"><span>Draw again</span></sc-if><sc-if value="{{ rn.still }}" hint-placeholder-val="{{ false }}"><span>Play the drawing</span></sc-if></button><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);min-width:0"><sc-if value="{{ rn.drawing }}" hint-placeholder-val="{{ true }}"><span>Stops the animation and shows the finished piece.</span></sc-if><sc-if value="{{ rn.finished }}" hint-placeholder-val="{{ false }}"><span>Plays the drawing once more, about 11 seconds.</span></sc-if><sc-if value="{{ rn.still }}" hint-placeholder-val="{{ false }}"><span>Plays once, about 11 seconds. Nothing moves until you ask.</span></sc-if></span></div><figcaption style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure>
+<aside aria-label="About this piece" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">This piece</p>
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">drawn from</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.source }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">style</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">Flow</dd><dt style="color:rgba(10,10,10,0.66);margin:0">engine</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">preview number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.previewNumber }}</dd>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:14px 0 0">preview, not your kept number</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">This number is made in this browser so you can tell drafts apart. Your kept number is issued when you keep the piece, and it will be different.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Capture</p>
+<div style="display:grid;grid-template-columns:{{ rn.capCols }};gap:16px;align-items:start">
+<sc-if value="{{ rn.hasImg }}" hint-placeholder-val="{{ false }}">
+<img src="{{ rn.capSrc }}" alt="{{ rn.capAlt }}" style="display:block;width:72px;height:96px;object-fit:cover;border:1px solid rgba(10,10,10,0.12);box-sizing:border-box" />
+</sc-if><div style="min-width:0">
+<p role="status" style="font-size:14px;font-weight:{{ rn.capWeight }};margin:0;text-wrap:pretty"><sc-if value="{{ rn.noCap }}" hint-placeholder-val="{{ true }}"><span>No capture yet. You can capture while the piece is still drawing, or wait until it has finished.</span></sc-if><sc-if value="{{ rn.capMid }}" hint-placeholder-val="{{ false }}"><span>Captured at {{ rn.capPct }} of the drawing.</span></sc-if><sc-if value="{{ rn.capFull }}" hint-placeholder-val="{{ false }}"><span>Captured the finished piece.</span></sc-if></p>
+<sc-if value="{{ rn.hasCap }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">Keeping asks for your consent and an email address on the next step. Capture again to replace this one.</p>
+</sc-if></div></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<sc-if value="{{ rn.hasCap }}" hint-placeholder-val="{{ false }}">
+<a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Keep this piece</a>
+</sc-if>
+<button type="button" data-rel-focus="capture" onClick="{{ rn.capture }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:{{ rn.capBg }};color:#0A0A0A;border:1px solid {{ rn.capBorder }};cursor:pointer"><sc-if value="{{ rn.noCap }}" hint-placeholder-val="{{ true }}"><span>Capture this frame</span></sc-if><sc-if value="{{ rn.hasCap }}" hint-placeholder-val="{{ false }}"><span>Capture again</span></sc-if></button>
+<sc-if value="{{ rn.noCap }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-disabled="true" aria-describedby="rel-keep-why" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:none;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed">Keep this piece</button>
+</sc-if></div>
+<sc-if value="{{ rn.noCap }}" hint-placeholder-val="{{ true }}">
+<p id="rel-keep-why" style="font-size:14px;text-wrap:pretty;margin:12px 0 0">Capture a frame first. Keep uses the frame you captured.</p>
+</sc-if>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">Capture works at any moment. Nothing is kept until you choose Keep.</p></div>
+<div style="padding:{{ u.panelPad }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Where your data is</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Your data stays in this browser. Nothing derived from it has been sent to us.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">The draft is removed from this browser after 30 days.</p><div style="margin-top:4px">
+<a href="Release 2 Connect and Window.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Choose another window</a></div></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 02 · saving · /make/ · REL-305 · POST /v1/pieces ── -->
+<sc-if value="{{ isSaving }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="02 Saving" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Keep</p>
+<sc-if value="{{ sv.saving }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Keeping your piece.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">This takes a few seconds. Stay on this page; nothing more is needed from you.</p>
+</sc-if>
+<sc-if value="{{ sv.failed }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">The piece was not kept.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The save stopped before it finished. Nothing is lost: the piece is still in this browser, and you can try again.</p>
+</sc-if>
+<sc-if value="{{ sv.offline }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">You are offline. The piece is not kept yet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">This device has no connection, so the piece could not be sent. Nothing is lost: it is still in this browser.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsArt }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artSW }};height:{{ u.artSH }}"></canvas><figcaption style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure><div style="min-width:0">
+<sc-if value="{{ sv.failed }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Save failed at step 3 of 4</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">No number was issued, so no piece was created and nothing of the recipe was stored. Your consent stays on record, so you will not be asked again. Retry sends the same piece once more.</p></div>
+</sc-if>
+<sc-if value="{{ sv.offline }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">No connection</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">We do not retry on our own. When you are back online, choose Try again. Until then the draft stays in this browser, for up to 30 days.</p></div>
+</sc-if>
+<section aria-labelledby="rel-save-h" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap">
+<h2 id="rel-save-h" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:400;margin:0">Keep · four steps</h2><span role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ sv.summary }}</span></div>
+<ol style="list-style:none;margin:0;padding:0 {{ u.panelX }}">
+<li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;color:#E63946;font-weight:700">1</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:500">Consent recorded</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;color:{{ sv.a.tone }}"><sc-if value="{{ sv.a.pulse }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:inline-block;width:7px;height:7px;background:#E63946;flex-shrink:0;animation:rel-pulse 1s ease-in-out infinite"></span></sc-if>{{ sv.a.status }}</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">Your agreement to keep a recipe is saved with the policy version you read.</p></div></li>
+<li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;color:#E63946;font-weight:700">2</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:500">Recipe encrypted</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;color:{{ sv.b.tone }}"><sc-if value="{{ sv.b.pulse }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:inline-block;width:7px;height:7px;background:#E63946;flex-shrink:0;animation:rel-pulse 1s ease-in-out infinite"></span></sc-if>{{ sv.b.status }}</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">Up to 600 unitless points are encrypted before they are stored.</p></div></li>
+<li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;color:#E63946;font-weight:700">3</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:500">Number issued</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;color:{{ sv.c.tone }}"><sc-if value="{{ sv.c.pulse }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:inline-block;width:7px;height:7px;background:#E63946;flex-shrink:0;animation:rel-pulse 1s ease-in-out infinite"></span></sc-if>{{ sv.c.status }}</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">The server works out your kept number from the recipe, the style and the engine version.</p></div></li>
+<li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;color:#E63946;font-weight:700">4</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:500">Preview stored</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;color:{{ sv.d.tone }}"><sc-if value="{{ sv.d.pulse }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:inline-block;width:7px;height:7px;background:#E63946;flex-shrink:0;animation:rel-pulse 1s ease-in-out infinite"></span></sc-if>{{ sv.d.status }}</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">A small image of the piece is saved so your library can show it.</p></div></li>
+</ol>
+<div style="padding:{{ u.panelPad }}">
+<sc-if value="{{ sv.saving }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">You do not need to do anything. This page moves on when the fourth step is done.</p>
+</sc-if>
+<sc-if value="{{ sv.failed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<button type="button" onClick="{{ sv.retry }}" data-rel-focus="retry" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Retry</button>
+<button type="button" onClick="{{ sv.back }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the piece</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">If it fails again, come back later. The draft stays in this browser for up to 30 days.</p>
+</sc-if>
+<sc-if value="{{ sv.offline }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<button type="button" onClick="{{ sv.retry }}" data-rel-focus="retry" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Try again</button>
+<button type="button" onClick="{{ sv.back }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the piece</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">Try again checks the connection first. Nothing is sent while you are offline.</p>
+</sc-if></div>
+</section>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:24px 0 0">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">What keeping stores</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time.</p></div>
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0;margin-top:24px;max-width:80ch"><dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">preview number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.previewNumber }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ sv.keptNumber }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">signed in as</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.email }}</dd>
+</dl></div></div>
+</main>
+</sc-if>
+
+<!-- ── 03 · kept · /pieces/view/ · REL-303, REL-305 ── -->
+<sc-if value="{{ isKept }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="03 Kept" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /pieces/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Kept</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Your piece is kept.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">It is stored in your account under its own number. You can open it again from any browser where you sign in.</p>
+<div style="display:grid;grid-template-columns:{{ u.colsArt }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artW }};height:{{ u.artH }}"></canvas><figcaption style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure>
+<aside aria-label="Kept piece" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div role="status" style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span><span style="font-size:14px;text-wrap:pretty">Signed in as {{ pc.email }}</span></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Kept number</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.numSize }};font-weight:500;line-height:1.2;margin:0;overflow-wrap:anywhere">{{ pc.keptNumber }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">The server issued this number when you kept the piece. It is shown here and in your library, and never in a link, a file name, a receipt or an email.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">drawn from</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.source }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">style</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">Flow</dd><dt style="color:rgba(10,10,10,0.66);margin:0">engine</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">preview number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.previewNumber }} · no longer used</dd><dt style="color:rgba(10,10,10,0.66);margin:0">consent</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">keep_recipe · recorded</dd><dt style="color:rgba(10,10,10,0.66);margin:0">receipt</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">under Privacy · emailed to you</dd>
+</dl></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">What is stored</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time.</p></div>
+<div style="padding:{{ u.panelPad }}"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a print</a>
+<button type="button" onClick="{{ goLibrary }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Your pieces</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">A print is optional. The piece stays in your account either way.</p><div style="margin-top:4px">
+<button type="button" onClick="{{ goPiece }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">See what is stored for this piece</button></div></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 04 · library · /pieces/ · REL-306 · GET /v1/pieces ── -->
+<sc-if value="{{ isLibrary }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="04 Library" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /pieces/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Your pieces</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Your pieces.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The pieces you have kept. Each one is drawn again from its stored recipe when you open it.</p><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">{{ lb.count }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0">signed in as {{ pc.email }}</p></div>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols2 }}">
+<sc-if value="{{ lb.full }}" hint-placeholder-val="{{ true }}">
+<article aria-labelledby="rel-lib-kept" style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;display:grid;grid-template-columns:{{ u.cardCols }};gap:{{ u.cardGap }};align-items:start"><div style="min-width:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.cardW }};height:{{ u.cardH }}"></canvas>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ pc.label }}</p></div><div style="min-width:0;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;min-width:0">{{ pc.keptNumber }}</span></div>
+<h2 id="rel-lib-kept" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:12px">{{ pc.title }}</h2>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:6px 0 0">{{ pc.source }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:2px 0 0">Flow · {{ pc.engine }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:16px 0 4px">Description</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">{{ artDescription }}</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goPiece }}" aria-label="{{ lb.openLabel }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open</button>
+<a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a print</a></div></div>
+</article>
+</sc-if>
+<sc-if value="{{ lb.empty }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="rel-lib-none" style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Nothing kept yet</p>
+<h2 id="rel-lib-none" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">No kept pieces.</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">A piece appears here when you keep it. Until then it lives only in the browser where you made it, and we hold nothing derived from your data.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a piece</a></div>
+</section>
+</sc-if>
+<article aria-labelledby="rel-lib-ex" style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);display:grid;grid-template-columns:{{ u.cardCols }};gap:{{ u.cardGap }};align-items:start"><div style="min-width:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.cardW }};height:{{ u.cardH }}"></canvas>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ pc.label }}</p></div><div style="min-width:0;display:flex;flex-direction:column"><div><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">EXAMPLE · NOT REAL DATA</span></div>
+<h2 id="rel-lib-ex" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:12px">Example piece</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:6px 0 0">We drew this from a synthetic series that we made up, so you can see what a kept piece looks like. It is not yours, and it holds no real data.</p>
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0;margin-top:16px"><dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">none · an example never gets one</dd><dt style="color:rgba(10,10,10,0.66);margin:0">print</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">not available</dd>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:16px 0 4px">Description</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">{{ artDescription }}</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" aria-disabled="true" aria-describedby="rel-lib-ex-why" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:none;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed">Make a print</button>
+<a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Use your own data</a></div>
+<p id="rel-lib-ex-why" style="font-size:14px;text-wrap:pretty;margin:12px 0 0">An example cannot be kept or ordered.</p></div>
+</article></div>
+<sc-if value="{{ lb.full }}" hint-placeholder-val="{{ true }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-top:0;padding:{{ u.cellPad }};box-sizing:border-box;display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};justify-content:space-between;gap:16px 32px"><div style="min-width:0">
+<h2 style="font-size:16px;font-weight:600;margin:0">Make another piece</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">Each piece comes from one window of data, such as a night of heart rate or a workout.</p></div>
+<a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Make another piece</a></div>
+</sc-if>
+<sc-if value="{{ lb.empty }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-top:0;padding:{{ u.cellPad }};box-sizing:border-box;display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};justify-content:space-between;gap:16px 32px"><div style="min-width:0">
+<h2 style="font-size:16px;font-weight:600;margin:0">Looking for a draft?</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:4px 0 0">A piece you have not kept stays in the browser where you made it, for up to 30 days. Open that browser to keep it; a draft cannot be opened from here.</p></div></div>
+</sc-if>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }};margin-top:32px"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Stored for each kept piece</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">An encrypted recipe of up to 600 unitless points, the style, the engine version and a preview image.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Not stored</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Dates, times, measured values, units and the name of your device. They never reached us.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Your control</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Open a piece to delete it. Deleting removes its recipe and preview at once.</p></div></div>
+</main>
+</sc-if>
+
+<!-- ── 05 · piece · /pieces/view/ · REL-306 · GET /v1/pieces/:id ── -->
+<sc-if value="{{ isPiece }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="05 Piece" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /pieces/view/</p><div style="margin:-12px 0 8px">
+<button type="button" onClick="{{ goLibrary }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Back to your pieces</button></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Piece</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">{{ pc.title }}</h1>
+<p style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 32px"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;min-width:0">{{ pc.keptNumber }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></p>
+<sc-if value="{{ pv.mismatch }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">Engine updated</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">This piece renders with engine 1.0.0. The current engine is 1.1.0. We loaded engine 1.0.0 for this page, so the piece looks the same as when you kept it, and a print uses engine 1.0.0 too. New pieces use the current engine.</p></div>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsArt }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artW }};height:{{ u.artH }}"></canvas><figcaption style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure><div style="min-width:0">
+<aside aria-labelledby="rel-prov-h" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-prov-h" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:400;margin:0 0 12px">Provenance</h2>
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">source class</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">Connected wearable</dd><dt style="color:rgba(10,10,10,0.66);margin:0">signal kind</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pv.signal }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">duration band</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pv.duration }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">coverage band</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pv.coverage }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">style</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">Flow</dd><dt style="color:rgba(10,10,10,0.66);margin:0">engine version</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">current engine</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pv.currentEngine }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">capture time</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">11.2 s into the drawing · frame 340 of 340</dd>
+</dl></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Not stored</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">No dates and no measured values are stored with this piece. The start and end of the window, the heart rate values, their units and the name of your device never reached us.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">The bands above are all we know about where it came from. The capture time is a position in the drawing, not a time of day.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Stored</p>
+<dl style="display:grid;grid-template-columns:{{ u.dlCols }};gap:{{ u.dlGap }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">{{ pc.keptNumber }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">recipe</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">up to 600 unitless points · encrypted</dd><dt style="color:rgba(10,10,10,0.66);margin:0">preview image</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">1 · for your library</dd><dt style="color:rgba(10,10,10,0.66);margin:0">consent</dt><dd style="margin:0 0 {{ u.ddGap }};text-align:{{ u.ddAlign }};min-width:0;overflow-wrap:anywhere">keep_recipe · recorded</dd>
+</dl></div>
+<div style="padding:{{ u.panelPad }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Prints</p>
+<sc-if value="{{ pv.noOrder }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">No print has been ordered from this piece.</p>
+</sc-if>
+<sc-if value="{{ pv.hasOrder }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="font-size:14px;text-wrap:pretty;margin:0">Order {{ pc.orderId }} is in production.</p><div>
+<a href="Release 5 Orders and Delivery.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">View the order</a></div>
+</sc-if></div>
+</aside><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a print</a>
+<button type="button" onClick="{{ pv.askDelete }}" data-rel-focus="delete-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Delete this piece</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">Deleting shows you what goes and what stays before anything is removed.</p></div></div>
+</main>
+</sc-if>
+
+<!-- ── 06 · delete · /pieces/view/ · REL-305, REL-309 · DELETE /v1/pieces/:id ── -->
+<sc-if value="{{ isDelete }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="06 Delete" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /pieces/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">06</span> · Delete</p>
+<sc-if value="{{ dx.asking }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Delete this piece?</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">This removes {{ pc.title }} from your account for good. Read what goes and what stays, then confirm.</p>
+<sc-if value="{{ dx.live }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Order {{ pc.orderId }} is in production</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The print is already being made, so it will be finished and delivered. Before production starts, deleting a piece cancels its order and refunds it; this order has passed that point.</p><div>
+<a href="Release 5 Orders and Delivery.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">View the order</a></div></div>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsArt }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artSW }};height:{{ u.artSH }}"></canvas>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:12px 0 0;overflow-wrap:anywhere">{{ pc.keptNumber }}</p><figcaption style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure>
+<section aria-labelledby="rel-del-h" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<h2 id="rel-del-h" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:400;margin:0;padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">What deleting does</h2>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Deleted at once</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The recipe: the encrypted points that redraw this image</li>
+<li>The preview image in your library</li>
+<li>The piece record, with its kept number {{ pc.keptNumber }}</li>
+<li>Print files for this piece that are not part of an order</li>
+</ul></div>
+<sc-if value="{{ dx.live }}" hint-placeholder-val="{{ false }}">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Kept until this order completes, plus the reprint window</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The order record</li>
+<li>The print file made for this order</li>
+<li>Your name, delivery address and email, so the print reaches you and we can write to you about it</li>
+</ul>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">These are then deleted automatically. If the print arrives damaged, a reprint can still be made from that file during the reprint window. Its length is in the sale terms.</p></div>
+</sc-if>
+<sc-if value="{{ dx.notLive }}" hint-placeholder-val="{{ true }}">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">No order uses this piece</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Nothing is held back for a print.</p></div>
+</sc-if>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Still kept afterwards</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The record that you agreed to keep a recipe. Deleting a piece does not withdraw that consent; you can withdraw it under Privacy.</li>
+<li>Backups, which are overwritten within 30 days</li>
+</ul></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">After that</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">The piece cannot be opened or drawn again, and no new print can be ordered from it. We cannot restore it. Whatever is on your own device or in your wearable account is untouched.</p></div>
+<div style="padding:{{ u.panelPad }}">
+<div style="display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px;align-items:start">
+<input type="checkbox" id="rel-del-ack" data-rel-focus="delete-ack" checked="{{ dx.ack }}" onChange="{{ dx.toggleAck }}" style="width:22px;height:22px;margin:11px 0 0;accent-color:#0A0A0A;cursor:pointer" />
+<label for="rel-del-ack" style="display:flex;align-items:center;min-height:44px;font-size:16px;cursor:pointer">I understand that this cannot be undone.</label></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" data-rel-focus="delete" onClick="{{ dx.confirm }}" aria-disabled="{{ dx.blocked }}" aria-describedby="rel-del-why" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:{{ dx.bg }};color:{{ dx.fg }};border:{{ dx.border }};cursor:{{ dx.cursor }}">Delete piece</button>
+<button type="button" onClick="{{ dx.cancel }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Keep the piece</button></div>
+<p id="rel-del-why" role="status" style="font-size:14px;text-wrap:pretty;margin:12px 0 0;min-height:21px">{{ dx.why }}</p></div>
+</section></div>
+</sc-if>
+<sc-if value="{{ dx.done }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Piece deleted.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">{{ pc.title }} is no longer in your account. This cannot be undone.</p>
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Deleted</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The recipe, the preview image and the piece record were removed just now.</p></div>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }}"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Removed now</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The recipe that redrew the image</li>
+<li>The preview image</li>
+<li>The piece record and its kept number</li>
+<li>Print files that were not part of an order</li>
+</ul></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Still kept</p>
+<sc-if value="{{ dx.fromLive }}" hint-placeholder-val="{{ false }}">
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>For order {{ pc.orderId }}, until it completes plus the reprint window: the order record, its print file, your name, delivery address and email</li>
+<li>The record that you agreed to keep a recipe</li>
+<li>Backups, which are overwritten within 30 days</li>
+</ul><div>
+<a href="Release 5 Orders and Delivery.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">View the order</a></div>
+</sc-if>
+<sc-if value="{{ dx.fromPlain }}" hint-placeholder-val="{{ true }}">
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The record that you agreed to keep a recipe</li>
+<li>Backups, which are overwritten within 30 days</li>
+</ul>
+</sc-if></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Not affected</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>Your account and your sign-in</li>
+<li>Anything on your own device or in your wearable account. We never had it.</li>
+</ul></div></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ dx.toLibrary }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Your pieces</button>
+<a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Make another piece</a></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── prototype · states ── -->
+<footer style="max-width:1392px;margin:0 auto;padding:{{ u.footPad }};box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+<sc-for list="{{ stateButtons }}" as="b" hint-placeholder-count="2">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for>
+<sc-for list="{{ protoActions }}" as="b" hint-placeholder-count="0">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · screens</span>
+<sc-for list="{{ screenButtons }}" as="b" hint-placeholder-count="6">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div>
+<p style="margin:10px 0 0">{{ protoNote }}</p>
+</footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"render","options":["render","saving","kept","library","piece","delete"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","still","saving","failed","offline","empty","mismatch","confirm","liveorder","deleted"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", ERR = "#8C1D18";
+
+/* Screens of this page, in flow order, and the states each one has. The first state of a screen is its default. */
+const SCREENS = ["render", "saving", "kept", "library", "piece", "delete"];
+const VARIANTS = {
+  render: ["default", "still"], saving: ["saving", "failed", "offline"], kept: ["default"],
+  library: ["default", "empty"], piece: ["default", "mismatch"], delete: ["confirm", "liveorder", "deleted"]
+};
+const MAKE_ROUTES = ["render", "saving"];                 // /make/
+const PIECES_ROUTES = ["kept", "library", "piece", "delete"]; // /pieces/ and /pieces/view/
+const NOTES = {
+  render: "REL-304 · capture works at any moment; the pages after this one show the finished frame · still: the reduced-motion version",
+  saving: "REL-305 · POST /v1/pieces · the saving state holds at step 2 of 4; “run the save” plays it through to Kept",
+  kept: "REL-303, REL-305 · the kept number is issued by the server and replaces the preview number",
+  library: "REL-306 · GET /v1/pieces · the kit draws one artwork, so the example card shows the same image",
+  piece: "REL-306 · GET /v1/pieces/:id · mismatch: the engine has been updated since this piece was kept",
+  delete: "REL-305, REL-309 · DELETE /v1/pieces/:id · liveorder: an order for this piece is in production"
+};
+/* The four steps of POST /v1/pieces, as the summary line names them while each one runs. */
+const SAVE_DOING = ["recording your consent", "encrypting the recipe", "issuing your number", "storing the preview"];
+const STEP_TEXT = {
+  done: ["done", OK], active: ["in progress", INK], wait: ["waiting", MUTE],
+  failed: ["did not finish", ERR], idle: ["not started", MUTE], offline: ["waiting · offline", MUTE]
+};
+const SAVE_STEP_MS = 900;   // one step of the played-through save
+const POLL_MS = 200;        // how often the drawing progress is read from the kit
+
+/* Same values as release-kit.js, used only until the kit has loaded. */
+const FALLBACK_PIECE = {
+  title: "Synthetic night 01", label: "Synthetic series · not real data",
+  description: "Short, thick brush-like strokes in deep blue, teal and magenta cover a pale paper ground, with burnt-orange strokes gathered along the left and right edges. The strokes are packed tightly on the left, where they rise upward, then lean and dip leftward across the middle and thin out toward the right, where bare paper shows between them.",
+  keptNumber: "GA-EXAMPLE-K-0001", previewNumber: "preview 0x5EED", orderId: "GA-EXAMPLE-0001", certificateId: "GA-EXAMPLE-C-0001",
+  email: "visitor@example.com", engine: "engine 1.0.0", source: "Overnight heart rate · 7–8 h · full coverage"
+};
+
+class Component extends DCLogic {
+  state = {
+    screen: null, variant: null,   // seeded from props in componentDidMount
+    auth: false,                   // signed in (sticky once a signed-in screen has been reached)
+    pct: 0,                        // how far the live drawing is, 0..100
+    stopped: false, play: false,   // render: the person stopped the motion / asked to play it
+    cap: null,                     // render: { pct, src } of the current capture
+    saveStep: 1,                   // saving: index of the step in progress
+    ack: false,                    // delete: the confirm box
+    live: false,                   // an order for this piece is in production
+    fromLive: false                // deleted: the piece had such an order
+  };
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+
+  /* The open screen and state: state once seeded, props before that. Unknown values fall back to the first. */
+  cur() {
+    const s = this.state;
+    let screen = s.screen || this.props.screen || "render";
+    if (SCREENS.indexOf(screen) < 0) screen = "render";
+    let variant = s.screen ? s.variant : this.props.variant;
+    if (VARIANTS[screen].indexOf(variant) < 0) variant = VARIANTS[screen][0];
+    return { screen, variant };
+  }
+  /* What each screen and state starts with. */
+  defaults(screen, variant) {
+    const live = screen === "delete" && variant === "liveorder";
+    return {
+      pct: 0, stopped: false, play: false, cap: null,
+      saveStep: screen === "saving" && variant === "failed" ? 2 : 1,
+      ack: false, live, fromLive: false
+    };
+  }
+  show(screen, variant, extra) {
+    const sc = SCREENS.indexOf(screen) > -1 ? screen : "render";
+    const v = VARIANTS[sc].indexOf(variant) > -1 ? variant : VARIANTS[sc][0];
+    clearInterval(this.saveTick);
+    this.setState(Object.assign({ screen: sc, variant: v, auth: sc !== "render" ? true : !!this.state.auth }, this.defaults(sc, v), extra || {}));
+  }
+  patch(o) {
+    if (this.state.screen) { this.setState(o); return; }
+    const c = this.cur();
+    this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.defaults(c.screen, c.variant), o));
+  }
+  /* A control that moves the flow. Focus goes to the new screen heading unless another target is named. */
+  go(screen, variant, focus, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.focusNext = focus === "none" ? null : (focus || "h1");
+      this.show(screen, variant, extra);
+    };
+  }
+  focusNow(name) {
+    const root = this.root(); if (!root) return;
+    const el = root.querySelector(name === "h1" ? "h1" : "[data-rel-focus=\"" + name + "\"]");
+    if (el && el.focus) el.focus();
+  }
+
+  /* Reduced motion: the prop wins over the system setting when it says "live". */
+  baseStill() { return this.still != null ? this.still : this.props.motion === "still"; }
+  /* The render screen is still when motion is reduced, when the state asks for it, or when the person stopped it; "Play the drawing" overrides. */
+  renderStill() {
+    const c = this.cur(), s = this.state;
+    return (this.baseStill() || c.variant === "still" || !!s.stopped) && !s.play;
+  }
+  liveCanvas() { const root = this.root(); return root ? root.querySelector("canvas[data-rel-art=\"live\"]") : null; }
+
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.still = this.props.motion === "still" || (rm && this.props.motion !== "live");
+    this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+    const c = this.cur();
+    this.show(c.screen, c.variant, { auth: c.screen !== "render" });
+    this.mountArt();
+    this.pollTick = setInterval(() => this.poll(), POLL_MS);
+  }
+  componentDidUpdate() {
+    if (this.props.screen !== this.propScreen || this.props.variant !== this.propVariant) { // a board or the editor asked for another screen
+      this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+      const sc = SCREENS.indexOf(this.props.screen) > -1 ? this.props.screen : "render";
+      this.show(sc, this.props.variant, { auth: sc !== "render" });
+      return;
+    }
+    this.mountArt();
+    if (this.focusNext) { const f = this.focusNext; this.focusNext = null; this.focusNow(f); }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); clearInterval(this.pollTick); clearInterval(this.saveTick); }
+
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; } // retry every 80 ms
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    const still = this.baseStill(), renderStill = this.renderStill();
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => {
+      const kind = cv.getAttribute("data-rel-art");
+      if (kind === "live") G.mount(cv, { mode: "live", still: renderStill });
+      else G.mount(cv, { mode: "final", still });
+    });
+  }
+
+  /* Reads how far the live drawing is. Stops changing state once the number stops changing. */
+  poll() {
+    if (this.gone || this.cur().screen !== "render") return;
+    const G = window.GARelease, cv = this.liveCanvas();
+    if (!G || !cv) return;
+    const pct = Math.round(G.progress(cv) * 100);
+    if (pct !== this.state.pct) this.patch({ pct });
+  }
+  /* Plays the drawing from blank paper: the kit starts a run when a canvas goes from final to live. */
+  replay() {
+    const G = window.GARelease, cv = this.liveCanvas();
+    if (G && cv) G.mount(cv, { mode: "final", still: true });
+    this.patch({ stopped: false, play: true, pct: 0 });
+  }
+  capture(pct) {
+    const cv = this.liveCanvas();
+    let src = "";
+    try { if (cv) src = cv.toDataURL("image/jpeg", 0.85); } catch (e) { src = ""; }
+    this.patch({ cap: { pct, src } });
+  }
+  /* Plays the four steps of the save, then opens Kept with focus on its heading. */
+  startSave() {
+    clearInterval(this.saveTick);
+    this.saveTick = setInterval(() => {
+      const c = this.cur();
+      if (this.gone || c.screen !== "saving" || c.variant !== "saving") { clearInterval(this.saveTick); return; }
+      const next = this.state.saveStep + 1;
+      if (next >= 4) { this.focusNext = "h1"; this.show("kept", "default"); }
+      else this.setState({ saveStep: next });
+    }, SAVE_STEP_MS);
+  }
+
+  renderVals() {
+    const c = this.cur();
+    const s = this.state.screen ? this.state : Object.assign({}, this.state, this.defaults(c.screen, c.variant));
+    const G = window.GARelease, P = (G && G.PIECE) || FALLBACK_PIECE;
+    const L = this.props.layout === "phone" || this.props.layout === "narrow" ? this.props.layout : "wide";
+    const wide = L === "wide", narrow = L === "narrow";
+    const noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const is = (name) => c.screen === name;
+    const onRoute = (list) => list.indexOf(c.screen) > -1;
+    const signedIn = !is("render") || !!s.auth;
+    const baseStill = this.baseStill();
+
+    // ── render
+    const still = is("render") && this.renderStill();
+    const pct = Math.max(0, Math.min(100, s.pct || 0));
+    const drawing = is("render") && !still && pct < 100, finished = is("render") && !still && pct >= 100;
+    const shown = drawing ? pct : 100;
+    const cap = s.cap;
+    const rn = {
+      drawing, finished, still, pulse: drawing,
+      stopped: still && !!s.stopped, reduced: still && !s.stopped,
+      readout: drawing ? pct + "%" : "finished frame", pct: shown, barW: shown + "%",
+      toggle: () => { if (drawing) this.patch({ stopped: true, play: false }); else this.replay(); },
+      noCap: !cap, hasCap: !!cap, hasImg: !!(cap && cap.src), capSrc: cap ? cap.src : "",
+      capCols: cap && cap.src ? "72px minmax(0,1fr)" : "minmax(0,1fr)", capWeight: cap ? "500" : "400",
+      capMid: !!cap && cap.pct < 100, capFull: !!cap && cap.pct >= 100, capPct: cap ? cap.pct + "%" : "",
+      capBg: cap ? PAPER : RED, capBorder: cap ? INK : RED,
+      capAlt: "Captured frame of " + (P.title || "the piece"),
+      capture: () => this.capture(shown)
+    };
+
+    // ── saving
+    const v = c.variant;
+    const saving = is("saving") && v === "saving", failed = is("saving") && v === "failed", offline = is("saving") && v === "offline";
+    const stepKind = (i) => {
+      if (failed) return i < 2 ? "done" : (i === 2 ? "failed" : "idle");
+      if (offline) return i < 1 ? "done" : "offline";
+      return i < s.saveStep ? "done" : (i === s.saveStep ? "active" : "wait");
+    };
+    const stepVals = (i) => { const k = stepKind(i), t = STEP_TEXT[k]; return { status: t[0], tone: t[1], pulse: k === "active" && !baseStill }; };
+    const sv = {
+      saving, failed, offline,
+      a: stepVals(0), b: stepVals(1), c: stepVals(2), d: stepVals(3),
+      summary: failed ? "stopped at step 3 of 4 · nothing was stored" : (offline ? "waiting for a connection · step 2 of 4 not started" : "step " + (s.saveStep + 1) + " of 4 · " + SAVE_DOING[Math.min(3, s.saveStep)]),
+      keptNumber: failed ? "not issued" : (offline ? "not issued yet" : (s.saveStep > 2 ? P.keptNumber : "issued at step 3")),
+      retry: (e) => { noop(e); this.focusNext = "h1"; this.show("saving", "saving"); this.startSave(); },
+      back: this.go("render", "default")
+    };
+
+    // ── library, piece
+    const full = !(is("library") && v === "empty");
+    const lb = { full, empty: !full, count: full ? "1 kept piece · 1 example" : "0 kept pieces · 1 example", openLabel: "Open " + (P.title || "this piece") };
+    const src = String(P.source || FALLBACK_PIECE.source).split(" · ");
+    const cap1 = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");
+    const mismatch = is("piece") && v === "mismatch";
+    const pv = {
+      mismatch,
+      signal: src[0] || "", duration: src[1] || "", coverage: cap1(src[2] || ""),
+      currentEngine: mismatch ? "engine 1.1.0 · newer than this piece" : (P.engine || "engine 1.0.0") + " · the same",
+      noOrder: !s.live, hasOrder: !!s.live,
+      askDelete: this.go("delete", s.live ? "liveorder" : "confirm", "h1", { live: !!s.live })
+    };
+
+    // ── delete
+    const done = is("delete") && v === "deleted";
+    const dx = {
+      asking: !done, done, live: !!s.live && !done, notLive: !s.live,
+      fromLive: !!s.fromLive, fromPlain: !s.fromLive,
+      ack: !!s.ack, toggleAck: () => this.patch({ ack: !s.ack }),
+      blocked: !s.ack, why: s.ack ? "" : "Tick the box to confirm.",
+      bg: s.ack ? PAPER : "none", fg: s.ack ? ERR : MUTE, border: s.ack ? "1px solid " + ERR : "1px dashed " + DASH, cursor: s.ack ? "pointer" : "not-allowed",
+      confirm: (e) => {
+        noop(e);
+        if (!s.ack) { this.focusNow("delete-ack"); return; }
+        this.focusNext = "h1";
+        this.show("delete", "deleted", { fromLive: !!s.live });
+      },
+      cancel: this.go("piece", "default", "delete-open", { live: !!s.live }),
+      toLibrary: this.go("library", "empty")
+    };
+
+    // ── layout: every size that changes between 1440, 390 and 320 is decided here
+    const u = {
+      rootMax: wide ? "none" : (narrow ? "320px" : "390px"),
+      mainPad: wide ? "40px 24px 72px" : "24px 16px 48px", headPad: wide ? "0 24px" : "0 16px", footPad: wide ? "0 24px 40px" : "0 16px 32px",
+      navGap: wide ? "24px" : "12px",
+      h1: wide ? "40px" : "28px", numSize: wide ? "22px" : (narrow ? "16px" : "18px"),
+      btnW: wide ? "auto" : "100%", actDir: wide ? "row" : "column", actAlign: wide ? "center" : "stretch",
+      colsArt: wide ? "420px minmax(0,560px)" : "minmax(0,1fr)", gap: wide ? "48px" : "32px",
+      cols2: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)", cols3: wide ? "repeat(3,minmax(0,1fr))" : "minmax(0,1fr)",
+      cellPad: wide ? "24px" : "20px 16px", panelPad: wide ? "20px 22px" : "16px", panelX: wide ? "22px" : "16px",
+      artW: wide ? "420px" : "100%", artH: wide ? "560px" : (narrow ? "384px" : "477px"),      // 3:4 of the column: 420, 358, 288
+      artSW: wide ? "420px" : (narrow ? "216px" : "240px"), artSH: wide ? "560px" : (narrow ? "288px" : "320px"),
+      cardCols: wide ? "240px minmax(0,1fr)" : "minmax(0,1fr)", cardGap: wide ? "24px" : "20px",
+      cardW: narrow ? "216px" : "240px", cardH: narrow ? "288px" : "320px",
+      // key/value rows: label left and value right; at 320 the value goes under its label
+      dlCols: narrow ? "minmax(0,1fr)" : "minmax(88px,auto) minmax(0,1fr)", dlGap: narrow ? "2px 0" : "8px 16px",
+      ddAlign: narrow ? "left" : "right", ddGap: narrow ? "8px" : "0"
+    };
+
+    return {
+      rootRef: this.rootRef, noop, u,
+      // which screen is open
+      isRender: is("render"), isSaving: is("saving"), isKept: is("kept"), isLibrary: is("library"), isPiece: is("piece"), isDelete: is("delete"),
+      isWide: wide, isPhone: L === "phone", isNarrow: narrow,
+      // header
+      signedIn, guest: !signedIn,
+      nav: {
+        makeCur: onRoute(MAKE_ROUTES) ? "page" : "false", makeRule: onRoute(MAKE_ROUTES) ? RED : "transparent",
+        piecesCur: onRoute(PIECES_ROUTES) ? "page" : "false", piecesRule: onRoute(PIECES_ROUTES) ? RED : "transparent",
+        piecesLabel: wide ? "Your pieces" : "Pieces",
+        accountLabel: wide ? P.email : "Account", accountCase: wide ? "none" : "uppercase", accountTrack: wide ? "0" : "0.08em", accountWrap: wide ? "normal" : "nowrap"
+      },
+      goLibrary: this.go("library", "default"), goPiece: this.go("piece", "default", "h1", { live: !!s.live }),
+      // the one piece
+      pc: P,
+      artLabel: (P.title || "Synthetic night 01") + " · " + (P.label || "Synthetic series · not real data"), artDescription: P.description || "",
+      // screens
+      rn, sv, lb, pv, dx,
+      // prototype · states
+      stateButtons: VARIANTS[c.screen].map((name) => ({ key: name, label: name, on: name === c.variant, border: name === c.variant ? INK : RULE, go: this.go(c.screen, name, "none") })),
+      protoActions: saving ? [{ key: "run", label: "run the save", on: false, border: RULE, go: (e) => { noop(e); this.patch({ saveStep: 1 }); this.startSave(); } }] : [],
+      screenButtons: SCREENS.map((name) => ({ key: name, label: name, on: name === c.screen, border: name === c.screen ? INK : RULE, go: this.go(name, VARIANTS[name][0], "none") })),
+      protoNote: NOTES[c.screen] || ""
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  body { margin: 0; background: #EFEEE8; }
+  a { color: #0A0A0A; text-decoration: none; }
+  a:hover { color: #0A0A0A; text-decoration: underline; }
+</style>
+</helmet>
+
+<div style="padding:48px;display:flex;flex-direction:column;gap:64px;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;align-items:flex-start">
+  <div style="width:2214px">
+    <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66)">GeneratedArt · release journey · recovery and blocked states · 20 boards · 61 frames</div>
+    <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;color:rgba(10,10,10,0.66);margin:12px 0 0;max-width:150ch">Each row puts a recovery or blocked state beside the screen it replaces: the happy screen on the left, its states to the right, two to a line. Every frame is the page itself at layout wide, 1440 px, drawn at 50% in a 720 px box and held still. A box has a fixed height, so a short screen ends in blank paper. Under every frame: issue · route · contract. Boards 18 to 20 are the keyboard order, focus return and reduced motion tables. All data shown is example data. The happy path at 1440 is on <a href="Release Boards A.dc.html" style="text-decoration:underline">Release Boards A</a>; the same path at 390 and 320 is on <a href="Release Boards B.dc.html" style="text-decoration:underline">Release Boards B</a>.</p>
+  </div>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">A · before a window is chosen</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">01</span> · example guard</span><span style="color:rgba(10,10,10,0.66);text-align:right">an example can be looked at, never kept or ordered</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>entry · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">three separate ways in · nothing preselected</span></div>
+        <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 1 Entry and Account" screen="entry" variant="default" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-106 · /make/ · none</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>example · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">EXAMPLE band stays on · Keep this piece and Make a print are dashed, with the reason · next: Use your own data</span></div>
+          <div style="width:720px;height:700px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1400px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 1 Entry and Account" screen="example" variant="default" layout="wide" motion="still" hint-size="1440px,1400px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-106 · /make/ · POST /v1/pieces refuses a sample</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">02</span> · consent declined</span><span style="color:rgba(10,10,10,0.66);text-align:right">saying no is a complete path, with two ways on that need no connection</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>consent · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">Agree and continue stays dashed until both boxes are ticked</span></div>
+        <div style="width:720px;height:575px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1150px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="consent" variant="default" layout="wide" motion="still" hint-size="1440px,1150px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-302 · /make/ · POST /v1/consents</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>consent · declined</span><span style="color:rgba(10,10,10,0.66);text-align:right">No connection was made · next: Import a file instead, Try an example, or Read the consent again</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="consent" variant="declined" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-302 · /make/ · POST /v1/consents</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">03</span> · invite-only</span><span style="color:rgba(10,10,10,0.66);text-align:right">the account is not on the preview list, so the sign-in is never started</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>leaving · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">an invited account goes on to the leaving notice</span></div>
+        <div style="width:720px;height:525px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1050px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="leaving" variant="default" layout="wide" motion="still" hint-size="1440px,1050px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-203 · /make/ · GET /v1/connect/:provider/start</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>invite · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">Connect is invite-only for now · the consent stays recorded and unused · next: Import a file instead</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="invite" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · none</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">04</span> · denied, error, expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">back from the provider with nothing shared · each state has one next action · focus returns to the Connect card</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>returning · granted</span><span style="color:rgba(10,10,10,0.66);text-align:right">all three read permissions allowed · next: Choose a window</span></div>
+        <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="returning" variant="granted" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returning · denied</span><span style="color:rgba(10,10,10,0.66);text-align:right">Nothing was shared · next: Import a file instead</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="returning" variant="denied" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returning · error</span><span style="color:rgba(10,10,10,0.66);text-align:right">The sign-in did not complete · next: Try again</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="returning" variant="error" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returning · expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">That sign-in took too long · next: Start again</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="returning" variant="expired" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">05</span> · partial grant</span><span style="color:rgba(10,10,10,0.66);text-align:right">one permission missing · what still works is said first</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>returning · granted</span><span style="color:rgba(10,10,10,0.66);text-align:right">all three read permissions allowed</span></div>
+        <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="returning" variant="granted" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returning · partial</span><span style="color:rgba(10,10,10,0.66);text-align:right">exercise not allowed · nights of heart rate still work · next: Choose from nights</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="returning" variant="partial" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">B · the window and the file</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">06</span> · no device, empty, partial, stale, timezone</span><span style="color:rgba(10,10,10,0.66);text-align:right">the picker when the account, the list or the chosen window is not whole</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>windows · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">Night 1 selected · full coverage · trim and Make the artwork open</span></div>
+        <div style="width:720px;height:800px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1600px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="windows" variant="default" layout="wide" motion="still" hint-size="1440px,1600px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>windows · nodevice</span><span style="color:rgba(10,10,10,0.66);text-align:right">No device on this account · next: Connect with another account, or Import a file instead</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="windows" variant="nodevice" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>windows · empty</span><span style="color:rgba(10,10,10,0.66);text-align:right">No nights or workouts yet · next: Refresh list, or Import a file instead</span></div>
+          <div style="width:720px;height:450px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:900px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="windows" variant="empty" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>windows · partial</span><span style="color:rgba(10,10,10,0.66);text-align:right">Night 2 selected · about two thirds covered · gaps drawn dashed · it can still be used</span></div>
+          <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="windows" variant="partial" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>windows · stale</span><span style="color:rgba(10,10,10,0.66);text-align:right">last sync shown · Workout 2 cannot be used yet · Sync the device app, then refresh</span></div>
+          <div style="width:720px;height:825px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1650px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="windows" variant="stale" layout="wide" motion="still" hint-size="1440px,1650px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>windows · timezone</span><span style="color:rgba(10,10,10,0.66);text-align:right">Night 3 crosses a zone change · both zones shown · duration is elapsed time</span></div>
+          <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="windows" variant="timezone" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">07</span> · import errors</span><span style="color:rgba(10,10,10,0.66);text-align:right">a file that cannot be used, and the one recovery that stays on the page</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>import · progress</span><span style="color:rgba(10,10,10,0.66);text-align:right">reading in this browser · percent, rows read, Cancel</span></div>
+        <div style="width:720px;height:500px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1000px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 2 Connect and Window" screen="import" variant="progress" layout="wide" motion="still" hint-size="1440px,1000px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>import · unreadable</span><span style="color:rgba(10,10,10,0.66);text-align:right">We could not read this file · three things to try · next: Choose another file</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="import" variant="unreadable" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>import · toolarge</span><span style="color:rgba(10,10,10,0.66);text-align:right">larger than the stated limit · next: Choose another file</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="import" variant="toolarge" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>import · nosignal</span><span style="color:rgba(10,10,10,0.66);text-align:right">no usable signal · next: Choose another file, or Choose the column yourself</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="import" variant="nosignal" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>import · applelarge</span><span style="color:rgba(10,10,10,0.66);text-align:right">too large for this phone, use a computer · a phone-only state, drawn here at 1440 to sit in the row</span></div>
+          <div style="width:720px;height:600px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1200px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="import" variant="applelarge" layout="wide" motion="still" hint-size="1440px,1200px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>import · columns</span><span style="color:rgba(10,10,10,0.66);text-align:right">the recovery for no signal: choose which column holds the signal</span></div>
+          <div style="width:720px;height:700px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1400px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 2 Connect and Window" screen="import" variant="columns" layout="wide" motion="still" hint-size="1440px,1400px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">C · keep and proof</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">08</span> · save failed and offline</span><span style="color:rgba(10,10,10,0.66);text-align:right">nothing is lost: the draft stays in the browser and no number is issued</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>saving · saving</span><span style="color:rgba(10,10,10,0.66);text-align:right">four steps, each with a text status · held at step 2 of 4</span></div>
+        <div style="width:720px;height:675px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1350px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 3 Keep and Library" screen="saving" variant="saving" layout="wide" motion="still" hint-size="1440px,1350px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-305 · /make/ · POST /v1/pieces</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>saving · failed</span><span style="color:rgba(10,10,10,0.66);text-align:right">stopped at step 3 of 4 · nothing was stored · next: Retry, or Back to the piece</span></div>
+          <div style="width:720px;height:750px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1500px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 3 Keep and Library" screen="saving" variant="failed" layout="wide" motion="still" hint-size="1440px,1500px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-305 · /make/ · POST /v1/pieces</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>saving · offline</span><span style="color:rgba(10,10,10,0.66);text-align:right">no connection · we do not retry on our own · next: Try again, or Back to the piece</span></div>
+          <div style="width:720px;height:725px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1450px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 3 Keep and Library" screen="saving" variant="offline" layout="wide" motion="still" hint-size="1440px,1450px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-305 · /make/ · POST /v1/pieces</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">09</span> · proof failed and changed</span><span style="color:rgba(10,10,10,0.66);text-align:right">a proof belongs to one placement and is never changed after approval</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>proof · ready</span><span style="color:rgba(10,10,10,0.66);text-align:right">approve checkbox: I have checked the crop and edges</span></div>
+        <div style="width:720px;height:775px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1550px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 4 Proof and Checkout" screen="proof" variant="ready" layout="wide" motion="still" hint-size="1440px,1550px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-307, REL-308 · /pieces/proof/ · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>proof · failed</span><span style="color:rgba(10,10,10,0.66);text-align:right">The proof could not be rendered · next: Try again, Change the placement, or Back to your piece</span></div>
+          <div style="width:720px;height:750px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1500px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="proof" variant="failed" layout="wide" motion="still" hint-size="1440px,1500px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-307, REL-308 · /pieces/proof/ · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>proof · changed</span><span style="color:rgba(10,10,10,0.66);text-align:right">the old proof beside the new placement · next: Render a new proof, or Use the proofed placement</span></div>
+          <div style="width:720px;height:900px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1800px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="proof" variant="changed" layout="wide" motion="still" hint-size="1440px,1800px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-307, REL-308 · /pieces/proof/ · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">D · checkout and payment</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">10</span> · address errors and unshippable</span><span style="color:rgba(10,10,10,0.66);text-align:right">nothing is sent until the address can be priced</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>details · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">labelled fields with help text · See the full price</span></div>
+        <div style="width:720px;height:975px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1950px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 4 Proof and Checkout" screen="details" variant="default" layout="wide" motion="still" hint-size="1440px,1950px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-402, REL-408 · /checkout/ · POST /v1/quotes</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>details · errors</span><span style="color:rgba(10,10,10,0.66);text-align:right">a summary first, one link per field · the error text sits under each field</span></div>
+          <div style="width:720px;height:1125px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:2250px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="details" variant="errors" layout="wide" motion="still" hint-size="1440px,2250px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-402, REL-408 · /checkout/ · POST /v1/quotes</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>details · unshippable</span><span style="color:rgba(10,10,10,0.66);text-align:right">a country we do not deliver to · See the full price is dashed, with the reason</span></div>
+          <div style="width:720px;height:1000px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:2000px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="details" variant="unshippable" layout="wide" motion="still" hint-size="1440px,2000px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-402, REL-408 · /checkout/ · POST /v1/quotes</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">11</span> · quote expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">a price is single use and fails closed</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>quote · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">item, shipping, tax included, delivery window, valid-until time</span></div>
+        <div style="width:720px;height:1100px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:2200px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 4 Proof and Checkout" screen="quote" variant="default" layout="wide" motion="still" hint-size="1440px,2200px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-402 · /checkout/ · none</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>quote · expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">old amounts kept to compare · Continue to payment is dashed · next: Get a new price</span></div>
+          <div style="width:720px;height:1175px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:2350px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="quote" variant="expired" layout="wide" motion="still" hint-size="1440px,2350px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-402 · /checkout/ · none</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">12</span> · pending, declined, expired, abandoned</span><span style="color:rgba(10,10,10,0.66);text-align:right">back from payment without a paid order · the state comes from the server record · focus lands on the heading</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>returned · paid</span><span style="color:rgba(10,10,10,0.66);text-align:right">Payment received · next: View the receipt, or Track this order</span></div>
+        <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="paid" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returned · pending</span><span style="color:rgba(10,10,10,0.66);text-align:right">We are confirming with the bank. You do not need to pay again. · no pay button · Check now</span></div>
+          <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="pending" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returned · declined</span><span style="color:rgba(10,10,10,0.66);text-align:right">nothing was charged · next: Try again, or Back to the summary</span></div>
+          <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="declined" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returned · expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">the payment page closed · next: Open a new payment page</span></div>
+          <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="expired" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>returned · abandoned</span><span style="color:rgba(10,10,10,0.66);text-align:right">the order is saved · next: Resume payment, or Cancel this order</span></div>
+          <div style="width:720px;height:650px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1300px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="abandoned" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">E · after the order</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">13</span> · needs attention, reprint, cancel refused</span><span style="color:rgba(10,10,10,0.66);text-align:right">the order page when something has to be done, and the cancel that came too late</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>order · hold</span><span style="color:rgba(10,10,10,0.66);text-align:right">paid · production starts shortly · Cancel this order is available</span></div>
+        <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 5 Orders and Delivery" screen="order" variant="hold" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>order · attention</span><span style="color:rgba(10,10,10,0.66);text-align:right">address not accepted · the form is on the order page · next: Save and resubmit, or Ask for a refund instead</span></div>
+          <div style="width:720px;height:1225px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:2450px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="order" variant="attention" layout="wide" motion="still" hint-size="1440px,2450px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>order · reprint</span><span style="color:rgba(10,10,10,0.66);text-align:right">a second print at no charge · the timeline keeps both prints</span></div>
+          <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="order" variant="reprint" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>cancel · confirm</span><span style="color:rgba(10,10,10,0.66);text-align:right">the cancel that works: nothing printed, the full amount comes back, the piece stays kept</span></div>
+        <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 5 Orders and Delivery" screen="cancel" variant="confirm" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-406 · /orders/view/ · POST /v1/orders/:id/cancel</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>cancel · refused</span><span style="color:rgba(10,10,10,0.66);text-align:right">already in production · nothing has changed · three things the person can do instead</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="cancel" variant="refused" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-406 · /orders/view/ · POST /v1/orders/:id/cancel</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">14</span> · refund pending, refunded, refund failed</span><span style="color:rgba(10,10,10,0.66);text-align:right">the money after a cancel, as the order page tells it</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>order · cancelled</span><span style="color:rgba(10,10,10,0.66);text-align:right">cancelled before production · the refund has been started</span></div>
+        <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 5 Orders and Delivery" screen="order" variant="cancelled" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>order · refundpending</span><span style="color:rgba(10,10,10,0.66);text-align:right">accepted by our payment provider · waiting for the bank</span></div>
+          <div style="width:720px;height:850px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1700px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="order" variant="refundpending" layout="wide" motion="still" hint-size="1440px,1700px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>order · refunded</span><span style="color:rgba(10,10,10,0.66);text-align:right">refund confirmed · next: Order this print again</span></div>
+          <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="order" variant="refunded" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>order · refundfailed</span><span style="color:rgba(10,10,10,0.66);text-align:right">the card could not be credited · a person on our team takes over · next: Contact support</span></div>
+          <div style="width:720px;height:900px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1800px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 5 Orders and Delivery" screen="order" variant="refundfailed" layout="wide" motion="still" hint-size="1440px,1800px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">F · delete and operations</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">15</span> · delete piece and delete account with a live order</span><span style="color:rgba(10,10,10,0.66);text-align:right">what goes at once, and what is kept until the order in production completes</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>delete · confirm</span><span style="color:rgba(10,10,10,0.66);text-align:right">delete a piece · no order uses it</span></div>
+        <div style="width:720px;height:675px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1350px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 3 Keep and Library" screen="delete" variant="confirm" layout="wide" motion="still" hint-size="1440px,1350px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-305, REL-309 · /pieces/view/ · DELETE /v1/pieces/:id</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>delete · liveorder</span><span style="color:rgba(10,10,10,0.66);text-align:right">an order for this piece is in production · the list names what is kept until it completes</span></div>
+          <div style="width:720px;height:825px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1650px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 3 Keep and Library" screen="delete" variant="liveorder" layout="wide" motion="still" hint-size="1440px,1650px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-305, REL-309 · /pieces/view/ · DELETE /v1/pieces/:id</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>privacy · deleteconfirm</span><span style="color:rgba(10,10,10,0.66);text-align:right">delete the account · no order in progress · the panel is at the foot of the page</span></div>
+        <div style="width:720px;height:1050px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:2100px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 1 Entry and Account" screen="privacy" variant="deleteconfirm" layout="wide" motion="still" hint-size="1440px,2100px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-109, REL-309 · /account/privacy/ · GET /v1/consents, POST /v1/consents/:id/withdraw, DELETE /v1/account</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>privacy · liveorder</span><span style="color:rgba(10,10,10,0.66);text-align:right">an order is in production · order details, print file and address are kept until it completes</span></div>
+          <div style="width:720px;height:1200px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:2400px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 1 Entry and Account" screen="privacy" variant="liveorder" layout="wide" motion="still" hint-size="1440px,2400px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-109, REL-309 · /account/privacy/ · GET /v1/consents, POST /v1/consents/:id/withdraw, DELETE /v1/account</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">16</span> · operations forbidden</span><span style="color:rgba(10,10,10,0.66);text-align:right">the support role cannot refund · the same dialog becomes a hand-over</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>action · refund</span><span style="color:rgba(10,10,10,0.66);text-align:right">operations role · amount, cause, required reason, what happens on confirm</span></div>
+        <div style="width:720px;height:875px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1750px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 6 Operations" screen="action" variant="refund" layout="wide" motion="still" hint-size="1440px,1750px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-509 · /admin/orders/view/ · POST /v1/admin/orders/:id/actions</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>action · forbidden</span><span style="color:rgba(10,10,10,0.66);text-align:right">support role · not allowed, nothing was changed · next: Hand this order over, with a required note</span></div>
+          <div style="width:720px;height:850px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1700px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 6 Operations" screen="action" variant="forbidden" layout="wide" motion="still" hint-size="1440px,1700px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-509 · /admin/orders/view/ · POST /v1/admin/orders/:id/actions</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">G · added to the brief&#x27;s list</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">17</span> · sign-in code: wrong, expired, locked</span><span style="color:rgba(10,10,10,0.66);text-align:right">not a row in the brief · Boards A board 08 sends readers here for these three</span></div>
+    <div style="display:flex;flex-direction:column;gap:40px;width:2214px">
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAF7">happy</span>code · default</span><span style="color:rgba(10,10,10,0.66);text-align:right">one pasteable 6-digit field</span></div>
+        <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 1 Entry and Account" screen="code" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-103 · /account/ · POST /v1/auth/email/start, POST /v1/auth/email/verify</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:32px 24px;align-items:flex-start;width:1468px">
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>code · wrong</span><span style="color:rgba(10,10,10,0.66);text-align:right">error text under the field · focus goes back to the field</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 1 Entry and Account" screen="code" variant="wrong" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-103 · /account/ · POST /v1/auth/email/start, POST /v1/auth/email/verify</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>code · expired</span><span style="color:rgba(10,10,10,0.66);text-align:right">a code works for 10 minutes · next: Send a new code</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 1 Entry and Account" screen="code" variant="expired" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-103 · /account/ · POST /v1/auth/email/start, POST /v1/auth/email/verify</div>
+        </div>
+        <div style="width:722px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">state</span>code · locked</span><span style="color:rgba(10,10,10,0.66);text-align:right">after 5 tries the code stops working · the field is off · next: Send a new code</span></div>
+          <div style="width:720px;height:550px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+            <div style="width:1440px;height:1100px;transform:scale(0.5);transform-origin:top left">
+              <dc-import name="Release 1 Entry and Account" screen="code" variant="locked" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-103 · /account/ · POST /v1/auth/email/start, POST /v1/auth/email/verify</div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <div style="width:2214px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">H · keyboard, focus and motion</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">18</span> · keyboard order</span><span style="color:rgba(10,10,10,0.66);text-align:right">the Tab sequence at layout wide, read from the order of the focusable controls in each page&#x27;s markup · no control uses a positive tabindex</span></div>
+    <div style="width:2214px;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:rgba(10,10,10,0.12);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5">
+        <div style="background:#FAFAF7;padding:32px;min-width:0;box-sizing:border-box">
+          <h3 style="margin:0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">Windows</h3>
+          <p style="margin:4px 0 16px;color:rgba(10,10,10,0.66)">Release 2 Connect and Window · windows · default · /make/</p>
+          <ol style="margin:0;padding:0 0 0 32px;border-bottom:1px solid rgba(10,10,10,0.12)"><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Refresh list</span><span style="display:block;color:rgba(10,10,10,0.66)">button · shown when the source is a wearable account, not a file</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Nights and workouts</span><span style="display:block;color:rgba(10,10,10,0.66)">one radio group, one tab stop · Up and Down move between windows and choose · the window with no samples is disabled and skipped</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Start of the selection</span><span style="display:block;color:rgba(10,10,10,0.66)">range input · arrow keys move it by the step shown</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Trim start · Earlier</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Trim start · Later</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">End of the selection</span><span style="display:block;color:rgba(10,10,10,0.66)">range input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Trim end · Earlier</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Trim end · Later</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Reset trim</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Make the artwork</span><span style="display:block;color:rgba(10,10,10,0.66)">link to the render screen · the last stop of the screen</span></li></ol>
+          <div style="margin-top:16px"><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">The page has no site header, so the first stop is Refresh list.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">At 390 and 320 the selected-window panel opens inside the chosen list row. Stops 3 to 10 keep this order.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">stale: the chosen window cannot be used, so stops 3 to 9 are absent and Make the artwork is a disabled button, not a stop. Its reason is text beside it.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">nodevice: Refresh list → Connect with another account → Import a file instead.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">empty: Refresh list → Import a file instead.</p></div>
+        </div>
+        <div style="background:#FAFAF7;padding:32px;min-width:0;box-sizing:border-box">
+          <h3 style="margin:0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">Details</h3>
+          <p style="margin:4px 0 16px;color:rgba(10,10,10,0.66)">Release 4 Proof and Checkout · details · default · /checkout/</p>
+          <ol style="margin:0;padding:0 0 0 32px;border-bottom:1px solid rgba(10,10,10,0.12)"><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">GeneratedArt, start page</span><span style="display:block;color:rgba(10,10,10,0.66)">logo link · site header</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Make</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Your pieces</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Orders</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Account, with the email</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">01 · Print</span><span style="display:block;color:rgba(10,10,10,0.66)">step button · earlier steps only; the current step and later ones are text</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">02 · Placement</span><span style="display:block;color:rgba(10,10,10,0.66)">step button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">03 · Proof</span><span style="display:block;color:rgba(10,10,10,0.66)">step button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Email</span><span style="display:block;color:rgba(10,10,10,0.66)">input · autocomplete email</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Full name</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Street and number</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Apartment, floor or c/o (optional)</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Postal code</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Town or city</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Region (optional)</span><span style="display:block;color:rgba(10,10,10,0.66)">input</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Country</span><span style="display:block;color:rgba(10,10,10,0.66)">select</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">See the full price</span><span style="display:block;color:rgba(10,10,10,0.66)">button · stays a stop while dashed, so its reason can be reached</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Back to the proof</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li></ol>
+          <div style="margin-top:16px"><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">errors: the error summary sits between stops 8 and 9. It holds one button per field in error, in field order, and each one moves focus to its field.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">unshippable: the same order. The notice under Country is not a stop; pressing See the full price moves focus to it.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">The order panel on the right has no controls.</p></div>
+        </div>
+        <div style="background:#FAFAF7;padding:32px;min-width:0;box-sizing:border-box">
+          <h3 style="margin:0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">Proof</h3>
+          <p style="margin:4px 0 16px;color:rgba(10,10,10,0.66)">Release 4 Proof and Checkout · proof · ready · /pieces/proof/</p>
+          <ol style="margin:0;padding:0 0 0 32px;border-bottom:1px solid rgba(10,10,10,0.12)"><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">GeneratedArt, start page</span><span style="display:block;color:rgba(10,10,10,0.66)">logo link · site header</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Make</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Your pieces</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Orders</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Account, with the email</span><span style="display:block;color:rgba(10,10,10,0.66)">link</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">01 · Print</span><span style="display:block;color:rgba(10,10,10,0.66)">step button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">02 · Placement</span><span style="display:block;color:rgba(10,10,10,0.66)">step button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Trim line</span><span style="display:block;color:rgba(10,10,10,0.66)">toggle button for the guide on the proof</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Safe area</span><span style="display:block;color:rgba(10,10,10,0.66)">toggle button</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">I have checked the crop and edges</span><span style="display:block;color:rgba(10,10,10,0.66)">checkbox</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Approve and continue</span><span style="display:block;color:rgba(10,10,10,0.66)">button · stays a stop while dashed; pressed early, it moves focus to the checkbox</span></li><li style="padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-weight:500">Change the placement</span><span style="display:block;color:rgba(10,10,10,0.66)">button</span></li></ol>
+          <div style="margin-top:16px"><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">The list is the ready state. Stops 1 to 7 are the same in every state.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">queued: Check for the proof → Change the placement.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">failed: Try again → Change the placement → Back to your piece.</p><p style="margin:8px 0 0;color:rgba(10,10,10,0.66)">changed: Render a new proof → Use the proofed placement → Adjust the placement.</p></div>
+        </div>
+    </div>
+    <div style="width:2214px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-602 · the prototype footer buttons come after the last stop of every screen and are not part of the product · the pages draw no skip link; REL-602 asks for a visible one as the first stop of the built site</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">19</span> · focus return</span><span style="color:rgba(10,10,10,0.66);text-align:right">where focus lands after each transition, as the page logic sets it · the last column is the data-rel-focus name, or h1</span></div>
+    <div style="width:2214px;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <div style="padding:32px">
+        <table style="border-collapse:collapse;width:100%;table-layout:fixed;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5">
+          <caption style="caption-side:top;text-align:left;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;padding-bottom:16px">Focus return</caption>
+          <colgroup><col style="width:27%"><col style="width:35%"><col style="width:17%"><col style="width:21%"></colgroup>
+          <thead><tr><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom">After</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom">Focus lands on</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom">Page · screen</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom;padding-right:0">Target in the markup</th></tr></thead>
+          <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Step change: any control that moves the flow to another screen</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The h1 of the new screen. It has tabindex -1, so it takes focus without becoming a tab stop</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">all six pages</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Return from the provider: granted, partial, denied, error, expired</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The Connect a wearable card. Its one button, the next action, is the next stop</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 2 · returning</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">the card: section, tabindex -1, data-rel-focus</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">A window is chosen in the list</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Stays on the radio that was chosen. The selected-window panel updates after the list</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 2 · windows</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">no move</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Refresh list, a trim slider or a trim button is used</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Stays on the control. The result is announced</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 2 · windows</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">no move · role=status on the refresh note and the trim readout</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Import: a file is chosen, a column is chosen, or the file cannot be used</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The page heading, Import a file. The notice follows it</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 2 · import</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Keep this piece pressed with a box or the email missing</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The first missing control: the consent box, the 18+ box, then the email field</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · keep</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">keep-consent · keep-adult · keep-email</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Clear this device, then its cancel</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Clear this device, the button that opened the question</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · keep</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">keep-clear</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Code too short or wrong</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The code field. The error text under it is named by aria-describedby</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · code</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">code</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The last try is used</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading of the locked state. Send a new code is the next stop</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · code / locked</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Send a new code</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The code field</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · code</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">code</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Use a different email address</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The email field that opens</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · code</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">code-email</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Code accepted while a draft waits</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The Keep control on /make/, which now reads Kept. The same piece is still selected</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · returned</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">keep</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The save finishes</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading of the kept screen</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · saving → kept</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Retry or Try again after a failed or offline save</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading of the saving screen</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · saving</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Place the artwork pressed while the print is unavailable</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The notice that says why</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · option / unavailable</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">opt-notice · role=alert</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Move or scale on the sheet, by button or arrow key</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Stays on the Move or Scale button. The position readout is announced</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · placement</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">no move · role=status on pl-readout</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Approve and continue pressed before the box is ticked</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The checkbox, I have checked the crop and edges</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · proof / ready</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">proof-ok</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">See the full price pressed with fields in error</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The error summary above the form. Each line in it moves focus to its field</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · details / errors</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">det-summary · role=alert · then f-email, f-name, f-line1, f-postal, f-city</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">See the full price pressed with a country we do not deliver to</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The notice under Country</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · details / unshippable</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">det-country-notice · role=alert</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Continue to payment pressed on an expired price</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Get a new price</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · quote / expired</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">quote-renew</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Get a new price</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The notice, New price made</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · quote</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">quote-notice · role=status</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Go to payment</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The status line, Creating your order and opening the payment page</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · handoff</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">hand-status · role=status</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Return from payment: paid, pending, declined, expired, abandoned</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading of the return screen, which states the outcome. The notice and the next action follow</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · returned</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Cancel this order, on a saved order that was not paid</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The notice, Order cancelled</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 · returned / abandoned</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">ret-notice · role=status</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Cancel this order, on the order page</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading, Cancel this order?</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 · order → cancel</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Keep my order</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Cancel this order, the button that opened the question</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 · cancel → order</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">cancel-open</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Back to the order after a refused cancel</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">What you can do instead</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 · cancel / refused → order</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">cancel-why</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Report a problem is closed</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The Report a problem button that opened it</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 · problem → order</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">problem-open</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Save and resubmit pressed with an address field in error</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The first field in error: street, postal code, then town</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 · order / attention</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">rel-od-street · rel-od-postal · rel-od-town</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete this piece</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading, Delete this piece?</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · piece → delete</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete piece pressed before the box is ticked</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The checkbox</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · delete</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">delete-ack</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Keep the piece</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete this piece, the button that opened the question</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · delete → piece</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">delete-open</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The piece is deleted</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading, Piece deleted.</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 · delete / deleted</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete account</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The panel heading, Delete this account?</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · privacy</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">delete · h3, tabindex -1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete my account pressed before the box is ticked</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The checkbox</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · privacy</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">delete-ack</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Cancel in the delete panel</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Delete account, the button that opened the panel</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · privacy</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">delete-open</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The account is deleted</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The heading, Account deleted</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 · privacy</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">deleted · h2, tabindex -1</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">An operations dialog opens</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The dialog title. The page behind the dialog is inert</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 6 · order → action</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">h1 inside role=dialog</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Confirm pressed without a reason, or without the partial amount</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The amount field if it is empty, otherwise the reason field</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 6 · action</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">dlg-partial · dlg-reason</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The dialog is closed with Escape or its close button</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The action button that opened it. For the support role that is Hand over to operations</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 6 · action → order</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">act-refund · act-cancel · act-reprint · act-resend · act-handover</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The action is confirmed</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The result line in the dialog. Back to the order then lands on the note at the top of the order page</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 6 · action → order</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">dlg-done · role=status · then o-flash</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="width:2214px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-602 · a named target that is not a control (a heading, a card, a notice) carries tabindex -1 · return from the provider is REL-205, return from payment is REL-403 and REL-404</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:2214px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">20</span> · reduced motion</span><span style="color:rgba(10,10,10,0.66);text-align:right">what is still and what remains · two still frames of the render screen</span></div>
+    <div style="display:flex;gap:24px;align-items:flex-start;width:2214px">
+      <div style="width:1052px;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <div style="padding:32px">
+        <table style="border-collapse:collapse;width:100%;table-layout:fixed;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5">
+          <caption style="caption-side:top;text-align:left;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;padding-bottom:16px">Reduced motion</caption>
+          <colgroup><col style="width:26%"><col style="width:37%"><col style="width:37%"></colgroup>
+          <thead><tr><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom">Where</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom">What is still</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;vertical-align:bottom;padding-right:0">What remains</th></tr></thead>
+          <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Render canvas · Release 3 · render</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">One finished frame, drawn at once. The drawing run of about 11 seconds does not start, and the kit starts no animation loop</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">Play the drawing: plays once, about 11 seconds, only when the person asks. Capture this frame works on the still frame</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Render status line and bar</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">No pulsing square. The readout says finished frame instead of a percent, and the bar is full</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">The status text: Reduced motion is on. The finished piece is shown without animation.</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Saving steps · Release 3 · saving</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">No pulsing square on the step in progress</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">The four step names, each with a text status: done, in progress, waiting</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Import progress · Release 2 · import</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The prototype&#x27;s stand-in read does not tick: the finished read is shown at once</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">Percent and rows read, as text, then Continue</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Every other artwork: kept piece, thumbnails, proof sheet, line trace</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Always one frame, with or without the setting</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">role=img, an aria-label, and the text description under the canvas</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Screen changes · all six pages</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Nothing to switch off: no page uses a CSS transition, and the one CSS animation is the pulsing square above</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">Focus moves as the focus return table says</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">The setting itself</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">still = the motion prop is still, or the system asks for reduced motion and the prop is not live. The kit never reads the system setting itself</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;color:rgba(10,10,10,0.66)">motion live overrides the system setting. Only Boards A board 06 leaves motion at auto. Stop motion is offered to everyone while the piece draws</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+      <div style="width:722px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">still</span>render · default · 1440 at 50%</span><span style="color:rgba(10,10,10,0.66);text-align:right">motion still: what a person with the system setting sees on arrival</span></div>
+        <div style="width:720px;height:750px;overflow:hidden;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <div style="width:1440px;height:1500px;transform:scale(0.5);transform-origin:top left">
+            <dc-import name="Release 3 Keep and Library" screen="render" variant="default" layout="wide" motion="still" hint-size="1440px,1500px" style="display:block;width:1440px"></dc-import>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-304 · /make/ · none</div>
+      </div>
+      <div style="width:392px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5"><span style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;line-height:16px;margin-right:8px;border:1px solid #0A0A0A;background:#FAFAF7;color:#0A0A0A">still</span>render · still · 390 at 100%</span><span style="color:rgba(10,10,10,0.66);text-align:right">the still state, layout phone</span></div>
+        <div style="width:390px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+          <dc-import name="Release 3 Keep and Library" screen="render" variant="still" layout="phone" motion="still" hint-size="390px,1300px" style="display:block;width:390px"></dc-import>
+        </div>
+        <div style="margin-top:10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:rgba(10,10,10,0.66)">REL-304 · /make/ · none</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2310,"height":1400}}'>
+class Component extends DCLogic {
+  // A static sheet: every board is written out in the markup, so there is nothing to compute.
+  renderVals() {
+    return {};
+  }
+}
+
+</script>
+</body>
+</html>

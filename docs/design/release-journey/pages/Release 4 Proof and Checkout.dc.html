@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ u.rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:break-word;-webkit-font-smoothing:antialiased">
+
+<!-- ── site header · REL-107 ── -->
+<header style="border-bottom:1px solid rgba(10,10,10,0.12)"><div style="max-width:1392px;margin:0 auto;padding:{{ u.headPad }};min-height:56px;display:flex;align-items:center;gap:{{ u.navGap }};box-sizing:border-box">
+<a href="Release 1 Entry and Account.dc.html" aria-label="GeneratedArt, start page" style="width:30px;height:44px;flex-shrink:0;display:flex;align-items:center"><svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block"><path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path><g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g></svg></a>
+<nav aria-label="Main" style="display:flex;align-items:center;gap:{{ u.navGap }};flex:1;min-width:0">
+<a href="Release 1 Entry and Account.dc.html" style="color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;white-space:nowrap;border-bottom:2px solid transparent">Make</a>
+<a href="Release 3 Keep and Library.dc.html" aria-current="{{ nav.piecesCur }}" style="color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;white-space:nowrap;border-bottom:2px solid {{ nav.piecesRule }}">{{ nav.piecesLabel }}</a>
+<a href="Release 5 Orders and Delivery.dc.html" aria-current="{{ nav.ordersCur }}" style="color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;white-space:nowrap;border-bottom:2px solid {{ nav.ordersRule }}">Orders</a>
+</nav>
+<a href="Release 1 Entry and Account.dc.html" aria-label="{{ nav.accountAria }}" style="color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;white-space:nowrap;border-bottom:2px solid transparent;text-transform:{{ nav.accountCase }};letter-spacing:{{ nav.accountTrack }}">{{ nav.accountLabel }}</a></div>
+</header>
+
+<!-- ── 1 · option · /pieces/proof/ · REL-401 · GET /v1/catalog ── -->
+<sc-if value="{{ isOption }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="01 Print option" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /pieces/proof/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Choose the print</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">One print, made from your piece.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">There is one print to choose for now. Its size, paper and price come from our catalogue, so what you see here is what gets ordered.</p>
+<sc-if value="{{ opt.unavailable }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="opt-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">This print is not available right now</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We checked with our print partner and this size cannot be made at the moment. Your piece is kept and nothing has been charged. You can check again, or come back later.</p></div>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.splitArt }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.artH }}"></canvas>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p>
+<dl style="margin:16px 0 0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Piece</dt><dd style="margin:0;font-size:14px;min-width:0">{{ piece.title }}<br><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ piece.label }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept number</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ piece.keptNumber }}</span></dd></div>
+</dl></div><div style="min-width:0">
+<section aria-labelledby="rel-opt-title" style="border:1px solid rgba(10,10,10,0.12);border-top:3px solid #E63946;min-width:0"><div style="padding:{{ u.cellPad }};display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap">
+<h2 id="rel-opt-title" style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">{{ print.name }}</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);letter-spacing:0.1em;text-transform:uppercase">Selected · the one print for now</span></div>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:1px;background:rgba(10,10,10,0.12);border-top:1px solid rgba(10,10,10,0.12)"><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Size</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">{{ print.size }}</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Portrait, 3:4. The same shape as your piece, so the whole image fits the sheet.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Paper</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">{{ print.paper }}</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Unframed. Printed with pigment inks by our print partner.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Availability</div>
+<p role="status" style="margin:0 0 10px"><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ opt.tone }};color:{{ opt.tone }}">{{ opt.pill }}</span></p>
+<sc-if value="{{ opt.available }}" hint-placeholder-val="{{ true }}">
+<p style="margin:0;font-size:14px;text-wrap:pretty">Made to order when you pay. Sent with tracked delivery only.</p>
+</sc-if>
+<sc-if value="{{ opt.unavailable }}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;font-size:14px;text-wrap:pretty">Our print partner cannot make this size at the moment. We do not take an order we cannot send to print.</p>
+</sc-if></div><div style="background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Price</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;line-height:1.2;margin-bottom:8px">{{ print.price }}</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Tax included. Shipping is added once you give a delivery address.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:10px 0 0">{{ print.note }}</p></div></div>
+</section>
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:32px 0 0">What happens next</h2>
+<ol style="list-style:none;margin:12px 0 0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;padding-top:1px">1</span><span style="min-width:0;text-wrap:pretty">You place the artwork on the sheet and see where the paper is cut.</span></li>
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;padding-top:1px">2</span><span style="min-width:0;text-wrap:pretty">We render a proof at full print size. The print is made from that exact file.</span></li>
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;padding-top:1px">3</span><span style="min-width:0;text-wrap:pretty">You check the proof and approve it.</span></li>
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;padding-top:1px">4</span><span style="min-width:0;text-wrap:pretty">You give a delivery address, see the full price and pay on our payment provider&#39;s page. Nothing is charged before that.</span></li>
+</ol>
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:16px 20px;margin-top:24px;max-width:80ch;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;margin-bottom:6px">NOT OPEN YET</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">A second size. There is one size for now; another opens after the first release.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ opt.gate.go }}" aria-disabled="{{ opt.gate.off }}" aria-describedby="rel-opt-why" data-rel-focus="opt-go" style="background:{{ opt.gate.bg }};color:{{ opt.gate.fg }};border:{{ opt.gate.border }};cursor:{{ opt.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Place the artwork</button>
+<sc-if value="{{ opt.unavailable }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ opt.check }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Check again</button>
+</sc-if>
+<a href="Release 3 Keep and Library.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to your piece</a><span id="rel-opt-why" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ opt.gate.reason }}</span></div>
+<sc-if value="{{ opt.checked }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="font-size:14px;margin:16px 0 0">{{ opt.checkNote }}</p>
+</sc-if></div></div>
+</main>
+</sc-if>
+
+<!-- ── 2 · placement · /pieces/proof/ · REL-308 ── -->
+<sc-if value="{{ isPlacement }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="02 Placement" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /pieces/proof/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Place it on the sheet</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Place the artwork on the sheet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The sheet is 30 × 40 cm. Move and scale the artwork with the buttons or the arrow keys. The position is also written out in words, so you do not have to judge it by eye.</p>
+<div style="display:grid;grid-template-columns:{{ u.splitSheet }};grid-template-rows:{{ u.sheetRows }};gap:{{ u.sheetRowGap }} {{ u.gap }};align-items:start"><div style="min-width:0;grid-column:1;grid-row:1">
+<figure style="margin:0;min-width:0">
+<canvas data-rel-art="proof" role="img" aria-label="{{ pl.sheetLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.sheetH }}"></canvas>
+<ul aria-label="What the lines on the sheet mean" style="list-style:none;margin:12px 0 0;padding:0">
+<li style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 12px;align-items:center;padding:4px 0;font-size:14px"><span aria-hidden="true" style="display:block;height:0;border-top:1px solid #0A0A0A"></span><span style="min-width:0">Solid line: the trim, where the paper is cut. The sheet is 300 × 400 mm.</span></li>
+<li style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 12px;align-items:center;padding:4px 0;font-size:14px"><span aria-hidden="true" style="display:block;height:0;border-top:1px dashed #0A0A0A"></span><span style="min-width:0">Dashed line: the safe area, 5 mm inside the trim. Keep what matters inside it.</span></li>
+<li style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 12px;align-items:center;padding:4px 0;font-size:14px"><span aria-hidden="true" style="display:block;height:12px;border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"></span><span style="min-width:0">Faint areas: outside the trim. They are not printed.</span></li>
+</ul>
+</figure></div><div style="min-width:0;grid-column:{{ u.sideCol }};grid-row:{{ u.sideRow }}">
+<section aria-labelledby="rel-pl-title" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box"><div style="padding:14px {{ u.panelX }} 12px">
+<h2 id="rel-pl-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Placement</h2></div>
+<div role="group" aria-labelledby="rel-pl-move" aria-describedby="rel-pl-keys" data-rel-keys="1" style="padding:16px {{ u.panelX }};border-top:1px solid rgba(10,10,10,0.12)"><div id="rel-pl-move" style="font-size:14px;font-weight:600;margin-bottom:10px">Move</div>
+<div style="display:grid;grid-template-columns:{{ u.moveCols }};gap:8px">
+<button type="button" onClick="{{ pl.left }}" aria-label="{{ pl.leftLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><span aria-hidden="true" style="font-size:14px;line-height:1">←</span>Left</button>
+<button type="button" onClick="{{ pl.up }}" aria-label="{{ pl.upLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><span aria-hidden="true" style="font-size:14px;line-height:1">↑</span>Up</button>
+<button type="button" onClick="{{ pl.down }}" aria-label="{{ pl.downLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><span aria-hidden="true" style="font-size:14px;line-height:1">↓</span>Down</button>
+<button type="button" onClick="{{ pl.right }}" aria-label="{{ pl.rightLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><span aria-hidden="true" style="font-size:14px;line-height:1">→</span>Right</button></div><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:12px"><span id="rel-pl-step" style="font-size:14px">Step</span>
+<div role="group" aria-labelledby="rel-pl-step" style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ pl.stepOptions }}" as="so" hint-placeholder-count="3">
+<button type="button" onClick="{{ so.pick }}" aria-pressed="{{ so.on }}" style="border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:1.3;text-align:center;background:{{ so.bg }};color:{{ so.fg }};text-transform:none">{{ so.label }}</button>
+</sc-for></div></div><div id="rel-pl-scale" style="font-size:14px;font-weight:600;margin:20px 0 10px">Scale</div>
+<div role="group" aria-labelledby="rel-pl-scale" style="display:grid;grid-template-columns:{{ u.scaleCols }};gap:8px;align-items:center">
+<button type="button" onClick="{{ pl.smaller }}" aria-label="Make the artwork smaller by 2 percent" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;width:100%"><span aria-hidden="true">−</span> Smaller</button>
+<button type="button" onClick="{{ pl.larger }}" aria-label="Make the artwork larger by 2 percent" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;width:100%"><span aria-hidden="true">+</span> Larger</button><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:700;min-width:56px;text-align:{{ u.scaleAlign }};grid-column:{{ u.scaleSpan }}">{{ pl.scaleText }}</span></div>
+<p id="rel-pl-keys" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;margin-top:14px">With focus on any button in this group: arrow keys move by the step, Shift with an arrow moves 10 mm, plus and minus change the scale, 0 resets. The scale goes from 50% to 200%.</p></div><div style="padding:16px {{ u.panelX }};border-top:1px solid rgba(10,10,10,0.12)"><div id="rel-pl-presets" style="font-size:14px;font-weight:600;margin-bottom:10px">Start from</div>
+<div role="group" aria-labelledby="rel-pl-presets" style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" onClick="{{ pl.fill }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Fill the sheet</button>
+<button type="button" onClick="{{ pl.border10 }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Border all round</button>
+<button type="button" onClick="{{ pl.centre }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Centre</button></div></div><div style="padding:16px {{ u.panelX }} 8px;border-top:1px solid rgba(10,10,10,0.12)"><div style="font-size:14px;font-weight:600;margin-bottom:8px">Position</div>
+<p role="status" aria-live="polite" data-rel-focus="pl-readout" tabindex="-1" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;margin:0 0 12px;text-wrap:pretty">{{ pl.text }}</p>
+<dl style="margin:0">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Artwork</dt><dd style="margin:0;font-size:14px;min-width:0">{{ pl.size }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Left edge</dt><dd style="margin:0;font-size:14px;min-width:0">{{ pl.leftText }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Top edge</dt><dd style="margin:0;font-size:14px;min-width:0">{{ pl.topText }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Scale</dt><dd style="margin:0;font-size:14px;min-width:0">{{ pl.scaleText }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Result</dt><dd style="margin:0;font-size:14px;min-width:0">{{ pl.result }}</dd></div>
+</dl></div>
+</section>
+<sc-if value="{{ pl.showBorder }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">A paper border will show</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The artwork does not reach the trim on every side, so bare paper is printed there. That is fine if you want a border.</p></div>
+</sc-if>
+<sc-if value="{{ pl.showCut }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Part of the artwork is cut off</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Anything outside the solid trim line is not printed. It shows faint on the sheet.</p></div>
+</sc-if>
+<sc-if value="{{ pl.differs }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">This is not the placement in {{ proof.name }}</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">A proof belongs to one placement. To order this one, render a new proof and approve it.</p></div>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<sc-if value="{{ pl.first }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ pl.render }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Render a proof</button>
+</sc-if>
+<sc-if value="{{ pl.again }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ pl.render }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Render a new proof</button>
+</sc-if>
+<sc-if value="{{ pl.same }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ pl.toProof }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to the proof</button>
+</sc-if>
+<button type="button" onClick="{{ pl.back }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back</button><span style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ pl.note }}</span></div></div><div style="min-width:0;grid-column:1;grid-row:{{ u.descRow }}"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:6px">The artwork, in words</div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p></div></div>
+</main>
+</sc-if>
+
+<!-- ── 3 · proof · /pieces/proof/ · REL-307, REL-308 · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve ── -->
+<sc-if value="{{ isProof }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="03 Proof" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /pieces/proof/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Check the proof</p>
+<sc-if value="{{ proof.isQueued }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your proof is being rendered.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">We are making the full-size file your print would be made from. This can take a minute or two. You can leave this page: the proof is saved with your piece and will be here when you come back.</p>
+<div style="display:grid;grid-template-columns:{{ u.splitSheet }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0">
+<canvas data-rel-art="proof" role="img" aria-label="{{ pl.sheetLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.sheetH }}"></canvas><figcaption style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:10px;text-wrap:pretty">Placement preview · the proof replaces it when it is ready</figcaption>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p>
+</figure><div style="min-width:0">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px">Rendering {{ proof.name }} · queued</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Your render is second in line. Nothing is charged for a proof.</p></div><div style="margin-top:24px">
+<ol aria-label="Proof render steps" style="list-style:none;margin:0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ proof.steps }}" as="ps" hint-placeholder-count="4">
+<li style="display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 14px;align-items:start;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="display:block;width:10px;height:10px;margin-top:5px;box-sizing:border-box;background:{{ ps.markBg }};border:{{ ps.markBorder }}"></span><div style="min-width:0;display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:14px;font-weight:{{ ps.weight }};min-width:0">{{ ps.label }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:{{ ps.tone }}">{{ ps.state }}</span></div></li>
+</sc-for>
+</ol></div>
+<dl style="margin:24px 0 0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Print</dt><dd style="margin:0;font-size:14px;min-width:0">{{ print.name }} · {{ print.size }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Placement</dt><dd style="margin:0;font-size:14px;min-width:0">{{ proof.placedText }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Proofs today</dt><dd style="margin:0;font-size:14px;min-width:0">1 of 5 <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">· example limit</span></dd></div>
+</dl><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ proof.check }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Check for the proof</button>
+<button type="button" onClick="{{ proof.toPlacement }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Change the placement</button><span style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">This page also checks by itself.</span></div></div></div>
+</sc-if>
+<sc-if value="{{ proof.isReady }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Check the proof before you order.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">This is the file the print is made from, shown on the sheet. Look at the crop and the edges. When you approve it, it is fixed: the print partner gets exactly this image.</p>
+<div style="display:grid;grid-template-columns:{{ u.splitSheet }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0">
+<canvas data-rel-art="proof" role="img" aria-label="{{ proof.sheetLabel }}" data-rel-crop="proof" data-rel-guides="toggle" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.sheetH }}"></canvas><figcaption style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:10px;text-wrap:pretty">{{ proof.name }} · rendered at 3600 × 4800 px · sRGB · {{ piece.engine }}</figcaption>
+<div role="group" aria-label="Guides on the proof" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<button type="button" onClick="{{ proof.toggleTrim }}" aria-pressed="{{ proof.trimOn }}" style="border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;background:{{ proof.trimBg }};color:{{ proof.trimFg }}">Trim line</button>
+<button type="button" onClick="{{ proof.toggleSafe }}" aria-pressed="{{ proof.safeOn }}" style="border:1px solid #0A0A0A;cursor:pointer;padding:10px 14px;min-height:44px;min-width:44px;box-sizing:border-box;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;background:{{ proof.safeBg }};color:{{ proof.safeFg }}">Safe area</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p>
+</figure><div style="min-width:0">
+<section aria-labelledby="rel-proof-title" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-proof-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">{{ proof.name }} · ready</h2></div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Print</dt><dd style="margin:0;font-size:14px;min-width:0">{{ print.name }} · {{ print.size }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Paper</dt><dd style="margin:0;font-size:14px;min-width:0">{{ print.paper }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Placement</dt><dd style="margin:0;font-size:14px;min-width:0">{{ proof.placedText }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">File</dt><dd style="margin:0;font-size:14px;min-width:0">3600 × 4800 px, 8-bit, sRGB. No other information is stored in the file.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Edges</dt><dd style="margin:0;font-size:14px;min-width:0">No bleed: the image ends at the trim. The safe area is 5 mm inside it.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Matches preview</dt><dd style="margin:0;font-size:14px;min-width:0">Checked against the picture on your screen.</dd></div>
+</dl>
+</section>
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:32px 0 0">What to check</h2>
+<ul style="list-style:none;margin:12px 0 0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<li style="padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">The crop.</span> Everything you want on paper is inside the solid trim line.</li>
+<li style="padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">The edges.</span> Nothing that matters sits between the dashed line and the trim.</li>
+<li style="padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">The colour.</span> A matte paper print looks softer than a lit screen.</li>
+</ul>
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 14px;align-items:start;margin-top:24px;padding:16px;border:1px solid #0A0A0A;box-sizing:border-box">
+<input type="checkbox" id="rel-proof-ok" data-rel-focus="proof-ok" checked="{{ proof.approved }}" onChange="{{ proof.toggleApprove }}" aria-describedby="rel-proof-ok-h" style="width:22px;height:22px;margin:11px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="rel-proof-ok" style="font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;min-height:44px">I have checked the crop and edges</label>
+<p id="rel-proof-ok-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;margin-top:2px">Approving fixes {{ proof.name }}. It is never changed afterwards. To change the placement later, you render and approve a new proof.</p></div></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ proof.gate.go }}" aria-disabled="{{ proof.gate.off }}" aria-describedby="rel-proof-why" data-rel-focus="proof-go" style="background:{{ proof.gate.bg }};color:{{ proof.gate.fg }};border:{{ proof.gate.border }};cursor:{{ proof.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Approve and continue</button>
+<button type="button" onClick="{{ proof.toPlacement }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Change the placement</button><span id="rel-proof-why" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ proof.gate.reason }}</span></div></div></div>
+</sc-if>
+<sc-if value="{{ proof.isFailed }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">The proof could not be rendered.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The renderer stopped before the file was finished. Nothing was charged, and your piece and its placement are kept exactly as they were.</p>
+<div style="display:grid;grid-template-columns:{{ u.splitSheet }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0">
+<canvas data-rel-art="proof" role="img" aria-label="{{ pl.sheetLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.sheetH }}"></canvas><figcaption style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:10px;text-wrap:pretty">Placement preview · no proof was made</figcaption>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p>
+</figure><div style="min-width:0">
+<div role="alert" data-rel-focus="proof-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8C1D18;margin-bottom:6px">{{ proof.name }} failed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The full-size render did not finish, so there is no file to approve. Try again. If it fails a second time, come back later; your placement stays saved.</p></div><div style="margin-top:24px">
+<ol aria-label="Proof render steps" style="list-style:none;margin:0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ proof.steps }}" as="ps" hint-placeholder-count="4">
+<li style="display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 14px;align-items:start;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="display:block;width:10px;height:10px;margin-top:5px;box-sizing:border-box;background:{{ ps.markBg }};border:{{ ps.markBorder }}"></span><div style="min-width:0;display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:14px;font-weight:{{ ps.weight }};min-width:0">{{ ps.label }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:{{ ps.tone }}">{{ ps.state }}</span></div></li>
+</sc-for>
+</ol></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ proof.retry }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Try again</button>
+<button type="button" onClick="{{ proof.toPlacement }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Change the placement</button>
+<a href="Release 3 Keep and Library.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to your piece</a></div></div></div>
+</sc-if>
+<sc-if value="{{ proof.isChanged }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">The placement changed. This proof is out of date.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">A proof belongs to one placement. The artwork has been moved or scaled since {{ proof.name }} was rendered, so that proof can no longer be approved or ordered.</p>
+<div role="alert" data-rel-focus="proof-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">A new proof is needed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Render a new proof for the new placement, or go back to the placement that was proofed. Nothing was charged and nothing is lost.</p></div>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:0">
+<section aria-labelledby="rel-cmp-old" style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px">
+<h2 id="rel-cmp-old" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">{{ proof.name }}</h2><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #8A5800;color:#8A5800">Out of date</span></div>
+<canvas data-rel-art="proof" role="img" aria-label="{{ proof.sheetLabel }}" data-rel-crop="proof" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.cmpH }}"></canvas>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;margin:12px 0 0;text-wrap:pretty">{{ proof.placedText }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">The placement this proof was rendered from.</p>
+</section>
+<section aria-labelledby="rel-cmp-new" style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px">
+<h2 id="rel-cmp-new" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">New placement</h2><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #0A0A0A;color:#0A0A0A">Not proofed</span></div>
+<canvas data-rel-art="proof" role="img" aria-label="{{ pl.sheetLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:100%;height:{{ u.cmpH }}"></canvas>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;margin:12px 0 0;text-wrap:pretty">{{ pl.text }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">What is on the sheet now.</p>
+</section></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:16px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ proof.renderNew }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Render a new proof</button>
+<button type="button" onClick="{{ proof.revert }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Use the proofed placement</button>
+<button type="button" onClick="{{ proof.toPlacement }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Adjust the placement</button></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 4 · details · /checkout/ · REL-402, REL-408 · POST /v1/quotes ── -->
+<sc-if value="{{ isDetails }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="04 Contact and delivery" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /checkout/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Contact and delivery</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Where should the print go?</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">We need a contact and a full delivery address before we can show a price with shipping and tax. Nothing is charged on this page.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start">
+<div role="group" aria-label="Contact and delivery address" style="min-width:0;max-width:640px;margin:0">
+<sc-if value="{{ det.hasErrors }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="det-summary" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:16px 20px;margin:0 0 32px;max-width:80ch;box-sizing:border-box;outline-offset:4px"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8C1D18;margin-bottom:6px">{{ det.summaryTitle }}</div>
+<p style="margin:0 0 4px;font-size:14px;text-wrap:pretty">Nothing was sent. Go to each field, correct it, then continue.</p>
+<ul style="list-style:none;margin:0;padding:0">
+<sc-for list="{{ det.errors }}" as="er" hint-placeholder-count="3">
+<li>
+<button type="button" onClick="{{ er.focus }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">{{ er.label }}</button></li>
+</sc-for>
+</ul></div>
+</sc-if>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:0 0 12px">Every field is needed unless it says optional.</p>
+<div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:0 0 24px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span><span style="font-size:13px;color:rgba(10,10,10,0.66);min-width:0;text-wrap:pretty">The fields open with example details. In the product only your email is filled in.</span></div>
+<fieldset style="border:0;padding:0;margin:0;min-width:0"><legend style="padding:0;margin:0 0 16px;font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600">Contact</legend>
+<div style="display:grid;gap:20px"><div style="min-width:0">
+<label for="rel-f-email" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Email</label>
+<input id="rel-f-email" name="email" type="email" autocomplete="email" aria-required="true" inputmode="email" data-rel-focus="f-email" value="{{ det.f.email.value }}" onChange="{{ det.f.email.onInput }}" aria-invalid="{{ det.f.email.invalid }}" aria-describedby="{{ det.f.email.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.email.border }}">
+<sc-if value="{{ det.f.email.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-email-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.email.err }}</p>
+</sc-if>
+<p id="rel-f-email-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">For the receipt and delivery updates. Filled in from your account.</p></div><div style="min-width:0">
+<label for="rel-f-name" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Full name</label>
+<input id="rel-f-name" name="name" type="text" autocomplete="name" aria-required="true" data-rel-focus="f-name" value="{{ det.f.name.value }}" onChange="{{ det.f.name.onInput }}" aria-invalid="{{ det.f.name.invalid }}" aria-describedby="{{ det.f.name.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.name.border }}">
+<sc-if value="{{ det.f.name.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-name-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.name.err }}</p>
+</sc-if>
+<p id="rel-f-name-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The name on the parcel.</p></div></div>
+</fieldset>
+<fieldset style="border:0;padding:0;margin:40px 0 0;min-width:0"><legend style="padding:0;margin:0 0 16px;font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600">Delivery address</legend>
+<div style="display:grid;gap:20px"><div style="min-width:0">
+<label for="rel-f-line1" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Street and number</label>
+<input id="rel-f-line1" name="line1" type="text" autocomplete="address-line1" aria-required="true" data-rel-focus="f-line1" value="{{ det.f.line1.value }}" onChange="{{ det.f.line1.onInput }}" aria-invalid="{{ det.f.line1.invalid }}" aria-describedby="{{ det.f.line1.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.line1.border }}">
+<sc-if value="{{ det.f.line1.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-line1-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.line1.err }}</p>
+</sc-if>
+<p id="rel-f-line1-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Where the carrier hands over the parcel.</p></div><div style="min-width:0">
+<label for="rel-f-line2" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Apartment, floor or c/o <span style="font-weight:400;color:rgba(10,10,10,0.66)">(optional)</span></label>
+<input id="rel-f-line2" name="line2" type="text" autocomplete="address-line2" data-rel-focus="f-line2" value="{{ det.f.line2.value }}" onChange="{{ det.f.line2.onInput }}" aria-invalid="{{ det.f.line2.invalid }}" aria-describedby="{{ det.f.line2.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.line2.border }}">
+<sc-if value="{{ det.f.line2.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-line2-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.line2.err }}</p>
+</sc-if>
+<p id="rel-f-line2-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Leave empty if your address has none.</p></div>
+<div style="display:grid;grid-template-columns:{{ u.formCols }};gap:20px 16px;align-items:start"><div style="min-width:0">
+<label for="rel-f-postal" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Postal code</label>
+<input id="rel-f-postal" name="postal" type="text" autocomplete="postal-code" aria-required="true" data-rel-focus="f-postal" value="{{ det.f.postal.value }}" onChange="{{ det.f.postal.onInput }}" aria-invalid="{{ det.f.postal.invalid }}" aria-describedby="{{ det.f.postal.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.postal.border }}">
+<sc-if value="{{ det.f.postal.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-postal-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.postal.err }}</p>
+</sc-if>
+<p id="rel-f-postal-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">{{ det.postalHelp }}</p></div><div style="min-width:0">
+<label for="rel-f-city" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Town or city</label>
+<input id="rel-f-city" name="city" type="text" autocomplete="address-level2" aria-required="true" data-rel-focus="f-city" value="{{ det.f.city.value }}" onChange="{{ det.f.city.onInput }}" aria-invalid="{{ det.f.city.invalid }}" aria-describedby="{{ det.f.city.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.city.border }}">
+<sc-if value="{{ det.f.city.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-city-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.city.err }}</p>
+</sc-if>
+<p id="rel-f-city-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">As written on post to you.</p></div></div><div style="min-width:0">
+<label for="rel-f-region" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Region <span style="font-weight:400;color:rgba(10,10,10,0.66)">(optional)</span></label>
+<input id="rel-f-region" name="region" type="text" autocomplete="address-level1" data-rel-focus="f-region" value="{{ det.f.region.value }}" onChange="{{ det.f.region.onInput }}" aria-invalid="{{ det.f.region.invalid }}" aria-describedby="{{ det.f.region.desc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.f.region.border }}">
+<sc-if value="{{ det.f.region.bad }}" hint-placeholder-val="{{ false }}">
+<p id="rel-f-region-e" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ det.f.region.err }}</p>
+</sc-if>
+<p id="rel-f-region-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">State, province or canton, if your address uses one.</p></div><div style="min-width:0">
+<label for="rel-f-country" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Country</label>
+<select id="rel-f-country" name="country" autocomplete="country" aria-required="true" data-rel-focus="f-country" value="{{ det.country }}" onChange="{{ det.onCountry }}" aria-invalid="{{ det.countryInvalid }}" aria-describedby="{{ det.countryDesc }}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ det.countryBorder }};max-width:320px"><option value="CH">Switzerland</option><option value="AT">Austria</option><option value="FR">France</option><option value="DE">Germany</option><option value="IS">Iceland</option><option value="IT">Italy</option><option value="LI">Liechtenstein</option></select>
+<p id="rel-f-country-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The price, shipping and tax are worked out for this country. <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px">Example list · the server holds the real one</span></p>
+<sc-if value="{{ det.unshippable }}" hint-placeholder-val="{{ false }}"><div id="rel-f-country-e" role="alert" data-rel-focus="det-country-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;box-sizing:border-box;outline-offset:4px"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">We do not deliver to {{ det.countryName }} yet</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">No price was made and nothing was charged. Your piece and your approved proof are kept. Choose another delivery country, or come back when delivery opens there.</p></div>
+</sc-if></div></div>
+</fieldset>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:40px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Who gets these details</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The print partner receives the image file, the print size, your name and delivery address. Nothing else. Your card details go only to our payment provider, on its own page.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ det.submit }}" aria-disabled="{{ det.gate.off }}" aria-describedby="rel-det-why" data-rel-focus="det-go" style="background:{{ det.gate.bg }};color:{{ det.gate.fg }};border:{{ det.gate.border }};cursor:{{ det.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">See the full price</button>
+<button type="button" onClick="{{ det.back }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to the proof</button><span id="rel-det-why" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ det.gate.reason }}</span></div></div>
+<aside aria-labelledby="rel-side-title" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-side-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Your order so far</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="padding:4px {{ u.panelX }} 16px">
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600;line-height:1.25">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ piece.label }}</div><div style="font-size:14px;margin-top:8px">{{ print.name }}</div><div style="font-size:14px">{{ print.size }}</div></div></div>
+<p style="font-size:13px;line-height:1.45;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ artDescription }}</p></div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Paper</dt><dd style="margin:0;font-size:14px;min-width:0">{{ print.paper }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Proof</dt><dd style="margin:0;font-size:14px;min-width:0">{{ proof.name }} · approved</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Print</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ print.price }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Shipping</dt><dd style="margin:0;font-size:14px;min-width:0">Worked out from your address</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Tax</dt><dd style="margin:0;font-size:14px;min-width:0">Included in every price</dd></div>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:4px {{ u.panelX }} 16px">{{ print.note }}</p>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 5 · quote · /checkout/ · REL-402 ── -->
+<sc-if value="{{ isQuote }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="05 Order summary" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /checkout/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Order summary</p>
+<sc-if value="{{ quote.live }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Check the order before you pay.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">This is the full price for this print, sent to this address. It is valid until the time shown, so it cannot change while you pay.</p>
+</sc-if>
+<sc-if value="{{ quote.expired }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">This price has expired.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The amounts below are the old price, kept here so you can compare. They can no longer be paid. Get a new price to continue.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ quote.expired }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="quote-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">This price has expired</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">A price is valid for a short time because shipping and tax can change. This one ran out at {{ quote.until }}. Nothing was charged, and your proof and address are kept. Get a new price for the same order; it can differ from this one.</p></div>
+</sc-if>
+<sc-if value="{{ quote.renewed }}" hint-placeholder-val="{{ false }}">
+<div role="status" data-rel-focus="quote-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#1F6F4A;margin-bottom:6px">New price made</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">It is valid until {{ quote.until }}. Check the amounts below before you continue.</p></div>
+</sc-if>
+<section aria-labelledby="rel-q-item" style="border:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};box-sizing:border-box;margin:0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:16px">
+<h2 id="rel-q-item" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Your order</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600;line-height:1.25">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ piece.label }}</div><div style="font-size:14px;margin-top:8px">{{ print.name }} · {{ print.size }}</div><div style="font-size:14px">{{ print.paper }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:6px">{{ proof.name }} · approved · printed from exactly that file</div></div></div>
+<p style="font-size:13px;line-height:1.45;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ artDescription }}</p><div style="margin-top:24px">
+<table style="width:100%;border-collapse:collapse;margin:0"><caption style="text-align:left;padding:0 0 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Price for this address</caption><thead><tr><th scope="col" style="text-align:left;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;padding:0 0 8px">Line</th><th scope="col" style="text-align:right;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;padding:0 0 8px">Amount</th></tr></thead><tbody><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.name }}<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">{{ print.size }}</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:{{ quote.amountColor }};padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.price }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Shipping<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">Tracked delivery to {{ addr.country }}</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:{{ quote.amountColor }};padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.shipping }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Tax<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">Included in the amounts above</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:{{ quote.amountColor }};padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ quote.tax }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:600;font-size:16px;padding:14px 0;border-top:1px solid #0A0A0A;vertical-align:top">Total to pay</th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;color:{{ quote.amountColor }};padding:14px 0 14px 16px;border-top:1px solid #0A0A0A;vertical-align:top">{{ print.total }}</td></tr></tbody>
+</table></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ print.note }}</p>
+</section>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:24px 0 0"><div style="background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Delivery</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">5 to 9 working days</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Counted from the moment production starts. The carrier link is emailed when the parcel leaves.</p></div><div style="background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Valid until</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">{{ quote.until }}</div>
+<p role="status" style="margin:0;font-size:14px;text-wrap:pretty;color:{{ quote.leftTone }}">{{ quote.leftText }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:8px 0 0">Europe/Zurich (UTC+1)</p></div></div>
+<section aria-labelledby="rel-q-addr" style="border:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};box-sizing:border-box;margin:24px 0 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:16px">
+<h2 id="rel-q-addr" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Delivery address and contact</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div>
+<dl style="margin:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Deliver to</dt><dd style="margin:0;font-size:14px;min-width:0">{{ addr.name }}<br>{{ addr.street }}<br>{{ addr.town }}<br>{{ addr.country }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Contact</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ addr.email }}</span></dd></div>
+</dl><div style="margin-top:8px">
+<button type="button" onClick="{{ quote.toDetails }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Change the address</button></div>
+</section>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">After you pay</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Production starts 30 to 60 minutes after payment. Until then you can cancel from the order page and get a full refund.</p></div>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">What the print partner gets</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The print partner receives the image file, the print size, your name and delivery address. Nothing else.</p></div>
+<h2 id="rel-pol-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:40px 0 0">Before you pay</h2>
+<p style="font-size:14px;margin:8px 0 0;text-wrap:pretty;max-width:62ch">These three pages apply to this order.</p>
+<ul aria-labelledby="rel-pol-title" style="list-style:none;margin:4px 0 0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap">
+<sc-for list="{{ quote.policies }}" as="po" hint-placeholder-count="3">
+<li>
+<button type="button" onClick="{{ po.open }}" aria-expanded="{{ po.on }}" aria-controls="rel-pol-box" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">{{ po.label }}</button></li>
+</sc-for>
+</ul><div id="rel-pol-box">
+<sc-if value="{{ quote.policyOpen }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px dashed rgba(10,10,10,0.35);padding:16px 20px;margin-top:8px;max-width:80ch;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;margin-bottom:6px">NOT OPEN YET</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">{{ quote.policyText }}</p></div>
+</sc-if></div></div>
+<aside aria-labelledby="rel-q-total" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-q-total" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Total to pay</h2><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ quote.pillTone }};color:{{ quote.pillTone }}">{{ quote.pill }}</span></div><div style="padding:8px {{ u.panelX }} 20px;border-bottom:1px solid rgba(10,10,10,0.12)"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:32px;font-weight:700;line-height:1.1;color:{{ quote.amountColor }}">{{ print.total }}</div>
+<p style="font-size:14px;margin:8px 0 0">Print, tracked shipping and tax. There is nothing to add later.</p><div style="margin-top:10px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div></div><div style="padding:20px {{ u.panelX }}">
+<sc-if value="{{ quote.expired }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ quote.renew }}" data-rel-focus="quote-renew" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;align-items:center;justify-content:center;width:100%;display:flex;margin-bottom:12px">Get a new price</button>
+</sc-if>
+<button type="button" onClick="{{ quote.gate.go }}" aria-disabled="{{ quote.gate.off }}" aria-describedby="rel-q-why" style="background:{{ quote.gate.bg }};color:{{ quote.gate.fg }};border:{{ quote.gate.border }};cursor:{{ quote.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;align-items:center;justify-content:center;width:100%;display:flex">Continue to payment</button>
+<p id="rel-q-why" style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ quote.gate.reason }}</p></div>
+</aside></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ quote.toDetails }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to delivery details</button></div>
+</main>
+</sc-if>
+
+<!-- ── 6 · handoff · /checkout/ · REL-403 · POST /v1/orders ── -->
+<sc-if value="{{ isHandoff }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="06 Payment hand-off" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /checkout/</p>
+<nav aria-label="Print order steps" style="margin:0 0 {{ u.stepsGap }}">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<ol style="list-style:none;margin:0;padding:0;display:flex;gap:0 24px;flex-wrap:wrap;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="6">
+<li aria-current="{{ st.current }}" style="display:flex;align-items:center;border-bottom:2px solid {{ st.rule }};margin-bottom:-1px">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ st.go }}" aria-label="{{ st.aria }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;cursor:pointer;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A0A0A;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(10,10,10,0.35)"><span style="font-weight:700">{{ st.n }}</span> · {{ st.label }}</button>
+</sc-if>
+<sc-if value="{{ st.isText }}" hint-placeholder-val="{{ false }}"><span style="min-height:44px;display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:{{ st.color }}"><span style="font-weight:700">{{ st.n }}</span>&nbsp;· {{ st.label }}</span>
+</sc-if></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;margin:0;padding-bottom:12px;border-bottom:1px solid rgba(10,10,10,0.12)">{{ stepLine }}</p>
+</sc-if>
+</nav>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">06</span> · Payment</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">You are leaving for our payment provider&#39;s secure page.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Our payment provider takes the payment on its own page. We never see or store your card number. When you are done there, you come back here.</p>
+<div style="display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:0"><div style="background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Amount</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;line-height:1.2;margin-bottom:8px">{{ print.total }}</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">One payment for the print, tracked shipping and tax. The amount on the payment page is the same.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">On the payment page</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Pay once</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">You pay by card. The amount and the delivery country are fixed there, so the order cannot change on the way.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">When you come back</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">See the result</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">This site shows what happened: paid, still being confirmed, or not paid. Your order is saved in every case.</p></div></div>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start;margin-top:{{ u.gap }}"><div style="min-width:0">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:0 0 12px">Good to know before you go</h2>
+<ul style="list-style:none;margin:12px 0 0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<li style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">Paying twice is not possible.</span> One order and one payment page are made, even if you press the button twice or open this page in two tabs.</li>
+<li style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">Closing the payment page loses nothing.</span> The order is saved with your approved proof and your address, and you can resume it.</li>
+<li style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">The print is made only after the payment is confirmed.</span> Production starts 30 to 60 minutes later; until then you can cancel for a full refund.</li>
+<li style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px;text-wrap:pretty"><span style="font-weight:600">The payment provider does not get the artwork.</span> It receives the amount, the name of the item, and the contact and delivery details it needs to take the payment.</li>
+</ul>
+<sc-if value="{{ hand.sending }}" hint-placeholder-val="{{ false }}">
+<p role="status" data-rel-focus="hand-status" tabindex="-1" style="font-size:14px;font-weight:600;margin:24px 0 0;outline-offset:4px">Creating your order and opening the payment page. Stay on this page.</p>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ hand.gate.go }}" aria-disabled="{{ hand.gate.off }}" aria-describedby="rel-hand-why" data-rel-focus="hand-go" style="background:{{ hand.gate.bg }};color:{{ hand.gate.fg }};border:{{ hand.gate.border }};cursor:{{ hand.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Go to payment</button>
+<button type="button" onClick="{{ hand.back }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Stay here</button><span id="rel-hand-why" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ hand.gate.reason }}</span></div></div>
+<aside aria-labelledby="rel-side-title" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-side-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Payment</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="padding:4px {{ u.panelX }} 16px">
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600;line-height:1.25">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ piece.label }}</div><div style="font-size:14px;margin-top:8px">{{ print.name }}</div><div style="font-size:14px">{{ print.size }}</div></div></div>
+<p style="font-size:13px;line-height:1.45;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ artDescription }}</p></div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Amount</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ print.total }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Order number</dt><dd style="margin:0;font-size:14px;min-width:0">{{ hand.orderLine }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Paid to</dt><dd style="margin:0;font-size:14px;min-width:0">GeneratedArt, through our payment provider (named here at launch)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Price valid</dt><dd style="margin:0;font-size:14px;min-width:0">Until {{ quote.until }} · Europe/Zurich (UTC+1)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">You return to</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">/checkout/return/</span></dd></div>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:4px {{ u.panelX }} 16px">{{ print.note }}</p>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 7 · returned · /checkout/return/ · REL-403, REL-404 · GET /v1/orders/:id ── -->
+<sc-if value="{{ isReturned }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="07 Back from payment" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /checkout/return/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">07</span> · Back from payment</p>
+<sc-if value="{{ ret.isPaid }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Payment received. Your print is ordered.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Thank you. The order is with us now, and production starts shortly.</p>
+</sc-if>
+<sc-if value="{{ ret.isPending }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">We are confirming your payment.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The payment page sent you back before the bank finished. This is normal, and it usually settles by itself.</p>
+</sc-if>
+<sc-if value="{{ ret.isDeclined }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">The payment did not go through.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">No money was taken. Everything you set up is still here, so trying again takes one step.</p>
+</sc-if>
+<sc-if value="{{ ret.isExpired }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">The payment page timed out.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">No money was taken. Your order is saved and you can open a new payment page.</p>
+</sc-if>
+<sc-if value="{{ ret.isAbandoned }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your order is saved. It is not paid yet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">You came back without paying. That is fine: nothing was charged and nothing is lost.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ ret.isPaid }}" hint-placeholder-val="{{ true }}">
+<div role="status" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#1F6F4A;margin-bottom:6px">Paid</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Order {{ order.id }} is paid and the payment is confirmed. A receipt is on its way to {{ addr.email }}.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toReceipt }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">View the receipt</button>
+<a href="Release 5 Orders and Delivery.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Track this order</a></div>
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:32px 0 0">What happens next</h2>
+<ol style="list-style:none;margin:12px 0 0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12);max-width:80ch">
+<li style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Now</span><span style="font-size:14px;min-width:0;text-wrap:pretty">Paid. Your receipt is emailed.</span></li>
+<li style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">In 30 to 60 min</span><span style="font-size:14px;min-width:0;text-wrap:pretty">The order goes to our print partner. Until then you can cancel it for a full refund.</span></li>
+<li style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Then</span><span style="font-size:14px;min-width:0;text-wrap:pretty">Printed, checked and packed.</span></li>
+<li style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">After that</span><span style="font-size:14px;min-width:0;text-wrap:pretty">Shipped with tracking. We email you the carrier link.</span></li>
+</ol>
+</sc-if>
+<sc-if value="{{ ret.isPending }}" hint-placeholder-val="{{ false }}">
+<div role="status" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Confirming the payment</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We are confirming with the bank. You do not need to pay again.</p></div>
+<p style="font-size:14px;margin:16px 0 0;max-width:62ch;text-wrap:pretty">This can take a few minutes. This page checks again by itself, and we email the receipt to {{ addr.email }} as soon as the payment is confirmed. Nothing is printed until then.</p>
+<p style="font-size:14px;margin:8px 0 0;max-width:62ch;text-wrap:pretty">There is no pay button here while we wait, so the order cannot be paid twice.</p>
+<sc-if value="{{ ret.checked }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="font-size:14px;font-weight:600;margin:16px 0 0">{{ ret.checkNote }}</p>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.check }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Check now</button>
+<a href="Release 5 Orders and Delivery.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Go to the order page</a></div>
+</sc-if>
+<sc-if value="{{ ret.isDeclined }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8C1D18;margin-bottom:6px">Payment not taken</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Your bank or card issuer refused the payment. Nothing was charged. Your order, your approved proof and your address are saved.</p></div>
+<p style="font-size:14px;margin:16px 0 0;max-width:62ch;text-wrap:pretty">You can try again with the same card or a different one. A new payment page opens; the old one is closed first, so there is never more than one.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toHandoff }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Try again</button>
+<button type="button" onClick="{{ ret.toQuote }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to the summary</button></div>
+</sc-if>
+<sc-if value="{{ ret.isExpired }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">The payment page closed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The payment page was open for too long and closed itself. Nothing was charged. Your order is saved.</p></div>
+<p style="font-size:14px;margin:16px 0 0;max-width:62ch;text-wrap:pretty">Open a new payment page to continue. If the price has run out in the meantime, we show you the new price first.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toHandoff }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Open a new payment page</button>
+<button type="button" onClick="{{ ret.toQuote }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to the summary</button></div>
+</sc-if>
+<sc-if value="{{ ret.isAbandoned }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ ret.open }}" hint-placeholder-val="{{ true }}">
+<div role="status" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Not paid yet</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">You left the payment page before paying. Nothing was charged. Order {{ order.id }} is saved with your approved proof and your address.</p></div>
+<p style="font-size:14px;margin:16px 0 0;max-width:62ch;text-wrap:pretty">You can pick it up where you left it while the price is valid, until {{ quote.until }}. After that we make a new price for the same order.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toHandoff }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Resume payment</button>
+<button type="button" onClick="{{ ret.discard }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Cancel this order</button></div>
+</sc-if>
+<sc-if value="{{ ret.discarded }}" hint-placeholder-val="{{ false }}">
+<div role="status" data-rel-focus="ret-notice" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Order cancelled</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Order {{ order.id }} was cancelled before any payment. Nothing was charged. Your piece and its approved proof are kept, so you can order the print again at any time.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<a href="Release 3 Keep and Library.dc.html" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back to your piece</a>
+<button type="button" onClick="{{ ret.toOption }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Start a new order</button></div>
+</sc-if>
+</sc-if></div>
+<aside aria-labelledby="rel-side-title" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-side-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Order</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div><div style="padding:4px {{ u.panelX }} 16px">
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600;line-height:1.25">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ piece.label }}</div><div style="font-size:14px;margin-top:8px">{{ print.name }}</div><div style="font-size:14px">{{ print.size }}</div></div></div>
+<p style="font-size:13px;line-height:1.45;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ artDescription }}</p></div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Order number</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ order.id }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Status</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ ret.tone }};color:{{ ret.tone }}">{{ ret.pill }}</span><div style="margin-top:6px">{{ ret.statusText }}</div></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Total</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ print.total }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Deliver to</dt><dd style="margin:0;font-size:14px;min-width:0">{{ addr.name }}<br>{{ addr.town }}, {{ addr.country }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read from</dt><dd style="margin:0;font-size:14px;min-width:0">The order record on our server, checked at {{ ret.checkedAt }}.</dd></div>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:4px {{ u.panelX }} 0">{{ print.note }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:4px {{ u.panelX }} 16px;text-wrap:pretty">This page shows what our server has recorded. It does not rely on the address it was opened with.</p>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 8 · receipt · /orders/view/ · REL-405 ── -->
+<sc-if value="{{ isReceipt }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="08 Receipt" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /orders/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">08</span> · Receipt</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Receipt for order {{ order.id }}</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Keep this page. The same receipt was emailed to {{ addr.email }}, and the link in that email brings you back here.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start">
+<article aria-labelledby="rel-rec-title" style="border:1px solid #0A0A0A;background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);min-width:0;box-sizing:border-box"><div style="padding:{{ u.cellPad }};border-bottom:1px solid rgba(10,10,10,0.12)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px">
+<h2 id="rel-rec-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Receipt</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">EXAMPLE · NOT REAL DATA</span></div>
+<dl style="margin:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Order number</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ order.id }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Placed</dt><dd style="margin:0;font-size:14px;min-width:0">Today at 14:17 · Europe/Zurich (UTC+1)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Status</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #1F6F4A;color:#1F6F4A">Paid</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Sold by</dt><dd style="margin:0;font-size:14px;min-width:0">GeneratedArt · legal name and address (named here at launch)</dd></div>
+</dl></div><div style="padding:{{ u.cellPad }};border-bottom:1px solid rgba(10,10,10,0.12)"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:14px">Item</div>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600;line-height:1.25">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ piece.label }}</div><div style="font-size:14px;margin-top:8px">{{ print.name }} · {{ print.size }}</div><div style="font-size:14px">{{ print.paper }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:6px">{{ proof.name }} · approved · printed from exactly that file</div></div></div>
+<p style="font-size:13px;line-height:1.45;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">{{ artDescription }}</p></div><div style="padding:{{ u.cellPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<table style="width:100%;border-collapse:collapse;margin:0"><caption style="text-align:left;padding:0 0 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Amounts</caption><thead><tr><th scope="col" style="text-align:left;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;padding:0 0 8px">Line</th><th scope="col" style="text-align:right;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;padding:0 0 8px">Amount</th></tr></thead><tbody><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.name }}<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">{{ print.size }}</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:#0A0A0A;padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.price }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Shipping<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">Tracked delivery to {{ addr.country }}</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:#0A0A0A;padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ print.shipping }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:400;font-size:14px;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Tax<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);font-weight:400;margin-top:2px">Included in the amounts above</div></th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:400;color:#0A0A0A;padding:14px 0 14px 16px;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">{{ quote.tax }}</td></tr><tr><th scope="row" style="text-align:left;font-weight:600;font-size:16px;padding:14px 0;border-top:1px solid #0A0A0A;vertical-align:top">Total paid</th><td style="text-align:right;white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;color:#0A0A0A;padding:14px 0 14px 16px;border-top:1px solid #0A0A0A;vertical-align:top">{{ print.total }}</td></tr></tbody>
+</table>
+<p style="font-size:14px;margin:8px 0 0;text-wrap:pretty">Paid by card through our payment provider (named here at launch).</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ print.note }}</p></div><div style="padding:{{ u.cellPad }}">
+<dl style="margin:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Deliver to</dt><dd style="margin:0;font-size:14px;min-width:0">{{ addr.name }}<br>{{ addr.street }}<br>{{ addr.town }}<br>{{ addr.country }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Receipt sent to</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ addr.email }}</span></dd></div>
+</dl></div>
+</article><div style="min-width:0">
+<section aria-labelledby="rel-rec-next" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box"><div style="padding:14px {{ u.panelX }} 12px;display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-rec-next" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">What happens next</h2></div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Now</dt><dd style="margin:0;font-size:14px;min-width:0">Paid. Production has not started yet.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">In 30 to 60 min</dt><dd style="margin:0;font-size:14px;min-width:0">The order goes to print. Until then you can cancel it on the order page for a full refund.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Shipping</dt><dd style="margin:0;font-size:14px;min-width:0">Tracked. We email the carrier link when the parcel leaves.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">A problem</dt><dd style="margin:0;font-size:14px;min-width:0">Report it from the order page. We answer by email.</dd></div>
+</dl><div style="padding:8px {{ u.panelX }} {{ u.panelX }};display:flex;flex-direction:column;gap:12px">
+<a href="Release 5 Orders and Delivery.dc.html" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;align-items:center;justify-content:center;width:100%;display:flex">Track this order</a>
+<button type="button" onClick="{{ rec.print }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;align-items:center;justify-content:center;width:100%;display:flex">Print this page</button></div>
+</section>
+<section aria-labelledby="rel-rec-partner" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin-top:24px;box-sizing:border-box">
+<h2 id="rel-rec-partner" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">What the print partner receives</h2>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The print partner receives the image file, the print size, your name and delivery address. Nothing else.</p>
+<p style="margin:8px 0 0;font-size:14px;text-wrap:pretty">Our print partner (named here at launch) prints and ships the order. It does not receive your email address, the data the piece was made from, or the recipe that redraws it.</p>
+</section>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:16px 0 0;text-wrap:pretty">The link in the receipt email opens this page for this order only. The key in the link is exchanged for a sign-in and then removed from the address bar.</p><div style="margin-top:8px">
+<a href="Release 3 Keep and Library.dc.html" style="color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px;display:inline-flex;align-items:center">See the piece in your library</a></div></div></div>
+</main>
+</sc-if>
+
+<!-- ── 9 · objects · /objects/ · REL-401 ── -->
+<sc-if value="{{ isObjects }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="09 Objects" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 {{ u.routeGap }}">route · /objects/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">09</span> · Objects</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Other objects are previews for now.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">These pages show how a piece could look on other things. They are previews: nothing on them can be ordered and none of them shows a price. The print is the one thing you can order today.</p>
+<section aria-labelledby="rel-obj-print" style="border:1px solid rgba(10,10,10,0.12);border-top:3px solid #E63946;padding:{{ u.cellPad }};box-sizing:border-box;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:16px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Can be ordered today</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #1F6F4A;color:#1F6F4A">Available</span></div>
+<div style="display:grid;grid-template-columns:{{ u.objPrintCols }};gap:{{ u.objGap }};align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.objArtW }};height:{{ u.objArtH }}"></canvas><div style="min-width:0">
+<h2 id="rel-obj-print" style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">{{ print.name }}</h2>
+<p style="font-size:14px;margin:8px 0 0">{{ print.size }} · {{ print.paper }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;max-width:62ch">An unframed print of one of your kept pieces, placed and proofed by you before it is made. The price comes from our catalogue and is shown before you pay.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty;max-width:62ch">{{ artDescription }}</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ obj.toOption }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Make a print</button>
+<a href="Release 3 Keep and Library.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Your pieces</a></div></div></div>
+</section>
+<h2 id="rel-obj-previews" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:48px 0 12px">Previews</h2>
+<ul aria-labelledby="rel-obj-previews" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ obj.items }}" as="ob" hint-placeholder-count="6">
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column"><div style="margin-bottom:14px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">PREVIEW · CANNOT BE ORDERED</span></div>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start;flex:1">
+<canvas data-rel-art="final" role="img" aria-label="{{ ob.artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0">
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">{{ ob.title }}</h3>
+<p style="font-size:14px;margin:6px 0 0;text-wrap:pretty">{{ ob.body }}</p>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The same piece as above, drawn small.</p></div></div>
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:12px 14px;margin-top:16px;box-sizing:border-box"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;margin-bottom:4px">NOT OPEN YET</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Not in the catalogue yet, so it has no price and cannot be ordered.</p></div></li>
+</sc-for>
+</ul>
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;margin:48px 0 12px">On every object page</h2>
+<div style="border:1px solid #0A0A0A;padding:{{ u.bandPad }};display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actStart }};justify-content:space-between;gap:12px 24px;box-sizing:border-box"><div style="min-width:0"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;background:#FAFAF7;line-height:1.4">PREVIEW · CANNOT BE ORDERED</span>
+<p style="font-size:14px;margin:8px 0 0;text-wrap:pretty;max-width:62ch">This page shows how a piece could look on this object. It is a preview: it has no price and no order button. The print is the one thing you can order today.</p></div>
+<button type="button" onClick="{{ obj.toOption }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;border-radius:0;margin:0;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Make a print instead</button></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:10px 0 0;text-wrap:pretty">This band stays at the top of each object page for as long as the object is not in the catalogue.</p>
+</main>
+</sc-if>
+
+<!-- ── prototype · states ── -->
+<footer style="max-width:1392px;margin:0 auto;padding:{{ u.footPad }};box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+<sc-for list="{{ stateButtons }}" as="b" hint-placeholder-count="2">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:0">{{ b.label }}</button>
+</sc-for></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · screens</span>
+<sc-for list="{{ screenButtons }}" as="b" hint-placeholder-count="9">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:0">{{ b.label }}</button>
+</sc-for></div>
+<p style="margin:10px 0 0;text-wrap:pretty">{{ protoNote }}</p>
+</footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"option","options":["option","placement","proof","details","quote","handoff","returned","receipt","objects"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","unavailable","queued","ready","failed","changed","errors","unshippable","expired","paid","pending","declined","abandoned"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", WARN = "#8A5800", ERR = "#8C1D18";
+
+/* Screens of this page, in flow order, and the states each one has. */
+const SCREENS = ["option", "placement", "proof", "details", "quote", "handoff", "returned", "receipt", "objects"];
+const VARIANTS = {
+  option: ["default", "unavailable"], placement: ["default"], proof: ["queued", "ready", "failed", "changed"],
+  details: ["default", "errors", "unshippable"], quote: ["default", "expired"], handoff: ["default"],
+  returned: ["paid", "pending", "declined", "expired", "abandoned"], receipt: ["default"], objects: ["default"]
+};
+const FIRST = { proof: "ready", returned: "paid" }; // what "default" means where a screen has no state of that name
+const SCREEN_LABEL = { option: "1 option", placement: "2 placement", proof: "3 proof", details: "4 details", quote: "5 quote", handoff: "6 handoff", returned: "7 returned", receipt: "8 receipt", objects: "9 objects" };
+const NOTES = {
+  option: "REL-401 · GET /v1/catalog · size, paper, availability and price come from the server; the amounts are placeholders · an Example piece never gets here: the server refuses it at proof, price and order",
+  placement: "REL-308 · arrow keys work while focus is on a Move or Scale button · a changed placement needs a new proof",
+  proof: "REL-307, REL-308 · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve · an approved proof is never changed",
+  details: "REL-402, REL-408 · POST /v1/quotes · the country list is an example; the owner decides where we deliver",
+  quote: "REL-402 · a price is single use and fails closed · the delivery window and the times are examples",
+  handoff: "REL-403 · POST /v1/orders with an idempotency key · one order and one open payment page",
+  returned: "REL-403, REL-404 · GET /v1/orders/:id · the state comes from the server record, never from the return address",
+  receipt: "REL-405 · the kept number is not printed on a receipt",
+  objects: "REL-401 · no price in client code; every other object page is a labelled preview"
+};
+/* The six steps of a print order, shown above the screens that belong to it. */
+const STEPS = [["option", "Print"], ["placement", "Placement"], ["proof", "Proof"], ["details", "Delivery"], ["quote", "Summary"], ["handoff", "Payment"]];
+const AFTER_PROOF = ["details", "quote", "handoff", "returned", "receipt"]; // screens that only exist with an approved proof
+/* Example delivery list. The server holds the real one. */
+const COUNTRIES = [
+  { code: "CH", name: "Switzerland", ships: true }, { code: "AT", name: "Austria", ships: true }, { code: "FR", name: "France", ships: true },
+  { code: "DE", name: "Germany", ships: true }, { code: "IS", name: "Iceland", ships: false }, { code: "IT", name: "Italy", ships: true },
+  { code: "LI", name: "Liechtenstein", ships: true }
+];
+const EXAMPLE_FORM = { email: null, name: "Alex Example", line1: "Example Street 1", line2: "", postal: "0000", city: "Example Town", region: "", country: "CH" };
+const FIELD_LABEL = { email: "Email", name: "Full name", line1: "Street and number", postal: "Postal code", city: "Town or city" };
+const CENTRED = { x: 0, y: 0, scale: 1 };
+const SHEET_W = 300, SHEET_H = 400; // millimetres, the same sheet the kit draws
+const OBJECTS = [
+  ["Garment", "The piece as a printed panel on a shirt.", "a shirt"], ["Scarf", "The piece repeated along a scarf.", "a scarf"],
+  ["Pendant", "The piece on a small round pendant.", "a pendant"], ["Cuff", "The piece wrapped around a cuff.", "a cuff"],
+  ["Ring", "The piece as a band around a ring.", "a ring"], ["Framed print", "The same print, in a frame.", "a framed print"]
+];
+const PROOF_STEPS = ["Placement saved", "Waiting in the render queue", "Rendering at full print size, 3600 × 4800 px", "Checking the file against your preview"];
+const POLICY_TEXT = {
+  terms: "Sale terms. This page is being written and is reviewed before launch. It opens from this link.",
+  returns: "Returns. This page is being written and is reviewed before launch. It opens from this link.",
+  shipping: "Shipping and duties. This page is being written and is reviewed before launch. It opens from this link."
+};
+
+/* Same values as release-kit.js, used only until the kit has loaded. */
+const FALLBACK_PIECE = {
+  title: "Synthetic night 01", label: "Synthetic series · not real data",
+  description: "Short, thick brush-like strokes in deep blue, teal and magenta cover a pale paper ground, with burnt-orange strokes gathered along the left and right edges. The strokes are packed tightly on the left, where they rise upward, then lean and dip leftward across the middle and thin out toward the right, where bare paper shows between them.",
+  keptNumber: "GA-EXAMPLE-K-0001", previewNumber: "preview 0x5EED", orderId: "GA-EXAMPLE-0001", certificateId: "GA-EXAMPLE-C-0001",
+  email: "visitor@example.com", engine: "engine 1.0.0", source: "Overnight heart rate · 7–8 h · full coverage"
+};
+const FALLBACK_PRINT = { name: "Giclée print", size: "30 × 40 cm (12 × 16 in)", paper: "Cotton rag, matte", price: "CHF 000.00", shipping: "CHF 00.00", total: "CHF 000.00", note: "Example amounts · the server sets every price" };
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function round6(v) { return Math.round(v * 1000000) / 1000000; }
+function sameCrop(a, b) { return Math.abs(a.x - b.x) < 0.0005 && Math.abs(a.y - b.y) < 0.0005 && Math.abs(a.scale - b.scale) < 0.0005; }
+/* Where the artwork sits on the 300 × 400 mm sheet. The same arithmetic and the same sentence as GARelease.placement(). */
+function place(crop) {
+  const k = { x: clamp(crop.x, -1, 1), y: clamp(crop.y, -1, 1), scale: clamp(crop.scale, 0.25, 4) };
+  const w = SHEET_W * k.scale, h = SHEET_H * k.scale, left = (SHEET_W - w) / 2 + k.x * SHEET_W, top = (SHEET_H - h) / 2 + k.y * SHEET_H;
+  const covers = left <= 0.5 && top <= 0.5 && left + w >= SHEET_W - 0.5 && top + h >= SHEET_H - 0.5;
+  const cut = left < -0.5 || top < -0.5 || left + w > SHEET_W + 0.5 || top + h > SHEET_H + 0.5;
+  const r = Math.round, info = { scale: k.scale, widthMm: r(w), heightMm: r(h), leftMm: r(left), topMm: r(top), coversTrim: covers, cut };
+  info.text = "Artwork " + info.widthMm + " × " + info.heightMm + " mm · left edge " + info.leftMm + " mm · top edge " + info.topMm + " mm from the trim · " + (covers ? "fills the sheet" : "paper shows inside the trim");
+  return info;
+}
+function edgeText(mm) { return mm === 0 ? "On the trim" : (mm > 0 ? mm + " mm inside the trim" : (-mm) + " mm outside the trim, cut off"); }
+function formErrors(form, email) {
+  const e = {}, t = (v) => String(v || "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t(email))) e.email = "Enter an email address, like name@example.com.";
+  if (!t(form.name)) e.name = "Enter the full name of the person receiving the parcel.";
+  if (!t(form.line1)) e.line1 = "Enter the street and house number.";
+  if (!t(form.postal)) e.postal = "Enter the postal code.";
+  else if (form.country === "CH" && !/^\d{4}$/.test(t(form.postal))) e.postal = "Enter a 4-digit postal code for Switzerland.";
+  if (!t(form.city)) e.city = "Enter the town or city.";
+  return e;
+}
+function countryOf(code) { return COUNTRIES.find((c) => c.code === code) || COUNTRIES[0]; }
+
+class Component extends DCLogic {
+  state = {
+    screen: null, variant: null,                 // seeded from props in componentDidMount
+    crop: CENTRED, proofCrop: CENTRED,           // where the artwork sits now, and where it sat when the proof was rendered
+    proofMade: false, proofNo: 1, approved: false, showTrim: true, showSafe: true, stepMm: 1,
+    form: EXAMPLE_FORM, showErrors: false, renewed: false,
+    policy: "", sending: false, checks: 0, availChecks: 0, discarded: false
+  };
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+
+  /* The open screen and state: state once seeded, props before that. Unknown values fall back to the first. */
+  norm(screen, variant) {
+    const sc = SCREENS.indexOf(screen) > -1 ? screen : "option";
+    return { screen: sc, variant: VARIANTS[sc].indexOf(variant) > -1 ? variant : (FIRST[sc] || VARIANTS[sc][0]) };
+  }
+  cur() { const s = this.state; return this.norm(s.screen || this.props.screen, s.variant || this.props.variant); }
+  /* What does not survive a step change. */
+  transient() { return { policy: "", sending: false, checks: 0, availChecks: 0, discarded: false }; }
+  /* The whole state a screen and variant start with when a board, the editor or the prototype footer opens them. */
+  seed(screen, variant) {
+    const changed = screen === "proof" && variant === "changed";
+    const form = Object.assign({}, EXAMPLE_FORM);
+    if (screen === "details" && variant === "errors") { form.name = ""; form.line1 = ""; form.postal = "12"; }
+    if (screen === "details" && variant === "unshippable") form.country = "IS";
+    return Object.assign({
+      crop: changed ? { x: 0.04, y: -0.02, scale: 1.1 } : CENTRED, proofCrop: CENTRED,
+      proofMade: AFTER_PROOF.indexOf(screen) > -1 || (screen === "proof" && (variant === "ready" || variant === "changed")),
+      proofNo: 1, approved: AFTER_PROOF.indexOf(screen) > -1, showTrim: true, showSafe: true, stepMm: 1,
+      form, showErrors: screen === "details" && variant === "errors", renewed: false
+    }, this.transient());
+  }
+  jump(screen, variant) { const c = this.norm(screen, variant); this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.seed(c.screen, c.variant))); }
+  show(screen, variant, extra) { const c = this.norm(screen, variant); this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.transient(), extra || {})); }
+  patch(o) {
+    if (this.state.screen) { this.setState(o); return; }
+    const c = this.cur();
+    this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.seed(c.screen, c.variant), o));
+  }
+  /* The state to draw from: what is set, or the seed of the props before the first mount. */
+  live() { const c = this.cur(); return this.state.screen ? this.state : Object.assign({}, this.state, this.seed(c.screen, c.variant)); }
+  /* A control that moves the flow. Focus goes to the new screen heading unless another target is named. */
+  go(screen, variant, focus, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.focusNext = focus === "none" ? null : (focus || "h1");
+      this.show(screen, variant, extra);
+    };
+  }
+  focusNow(name) {
+    const root = this.root(); if (!root) return;
+    const el = root.querySelector(name === "h1" ? "h1" : "[data-rel-focus=\"" + name + "\"]");
+    if (el && el.focus) el.focus();
+  }
+
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.still = this.props.motion === "still" || (rm && this.props.motion !== "live");
+    this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+    const c = this.cur();
+    this.jump(c.screen, c.variant);
+    this.bindKeys(); this.mountArt();
+  }
+  componentDidUpdate() {
+    if (this.props.screen !== this.propScreen || this.props.variant !== this.propVariant) { // a board or the editor asked for another screen
+      this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+      this.jump(this.props.screen, this.props.variant);
+      return;
+    }
+    this.bindKeys(); this.mountArt();
+    if (this.focusNext) { const f = this.focusNext; this.focusNext = null; this.focusNow(f); }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); clearTimeout(this.payTimer); }
+
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; } // retry every 80 ms
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    const s = this.live();
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => {
+      const kind = cv.getAttribute("data-rel-art");
+      if (kind === "proof") {
+        const toggled = cv.getAttribute("data-rel-guides") === "toggle";           // the finished proof: guides can be switched off to look at the image
+        const crop = cv.getAttribute("data-rel-crop") === "proof" ? s.proofCrop : s.crop; // the proofed placement, or the one on the sheet now
+        G.proof(cv, { crop, showTrim: toggled ? s.showTrim : true, showSafe: toggled ? s.showSafe : true });
+      } else if (kind === "trace") G.trace(cv, parseInt(cv.getAttribute("data-rel-window"), 10) || 0, {});
+      else G.mount(cv, { mode: kind === "live" ? "live" : "final", still: this.still });
+    });
+  }
+
+  /* Placement: arrow keys, plus, minus and 0 while focus is on a Move or Scale button. */
+  bindKeys() {
+    const root = this.root(), el = root && root.querySelector("[data-rel-keys]");
+    if (!el || el.__relKeys) return;
+    el.__relKeys = true;
+    el.addEventListener("keydown", (e) => this.onKeys(e));
+  }
+  onKeys(e) {
+    const k = e.key, big = e.shiftKey ? 10 : 0;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (k === "ArrowLeft") this.nudge(-1, 0, big);
+    else if (k === "ArrowRight") this.nudge(1, 0, big);
+    else if (k === "ArrowUp") this.nudge(0, -1, big);
+    else if (k === "ArrowDown") this.nudge(0, 1, big);
+    else if (k === "+" || k === "=") this.scaleBy(0.02);
+    else if (k === "-" || k === "_") this.scaleBy(-0.02);
+    else if (k === "0") this.setCrop(CENTRED);
+    else return;
+    e.preventDefault();
+  }
+  /* The centre of the artwork stays on the sheet, and the scale stays between 50% and 200%. */
+  setCrop(crop) { this.patch({ crop: { x: round6(clamp(crop.x, -0.5, 0.5)), y: round6(clamp(crop.y, -0.5, 0.5)), scale: round6(clamp(crop.scale, 0.5, 2)) } }); }
+  nudge(dx, dy, mm) { const s = this.live(), step = mm || s.stepMm; this.setCrop({ x: s.crop.x + dx * step / SHEET_W, y: s.crop.y + dy * step / SHEET_H, scale: s.crop.scale }); }
+  scaleBy(d) { const c = this.live().crop; this.setCrop({ x: c.x, y: c.y, scale: c.scale + d }); }
+
+  /* Delivery form: every change re-reads the country and the errors, so the open state always matches what is typed. */
+  setField(key, value) {
+    const s = this.live(), form = Object.assign({}, s.form, { [key]: value });
+    const email = form.email == null ? FALLBACK_PIECE.email : form.email;
+    const blocked = !countryOf(form.country).ships, bad = Object.keys(formErrors(form, email)).length > 0;
+    this.patch({ form, variant: blocked ? "unshippable" : (s.showErrors && bad ? "errors" : "default") });
+  }
+  pay() {
+    this.focusNext = "hand-status";
+    this.patch({ sending: true });
+    clearTimeout(this.payTimer);
+    this.payTimer = setTimeout(() => { if (!this.gone) this.go("returned", "paid")(); }, 1400); // the prototype stands in for the trip to the payment page
+  }
+
+  renderVals() {
+    const c = this.cur(), s = this.live(), screen = c.screen, variant = c.variant;
+    const G = window.GARelease, P = (G && G.PIECE) || FALLBACK_PIECE, PR = (G && G.PRINT) || FALLBACK_PRINT;
+    const L = this.props.layout === "phone" || this.props.layout === "narrow" ? this.props.layout : "wide";
+    const wide = L === "wide", narrow = L === "narrow";
+    const noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const is = (name) => screen === name;
+    /* A primary button that is dashed while its condition does not hold. It stays focusable and says why. */
+    const gate = (off, reason, go, blocked) => ({
+      off, reason, bg: off ? "transparent" : RED, fg: off ? MUTE : INK, border: off ? "1px dashed " + DASH : "1px solid " + RED, cursor: off ? "not-allowed" : "pointer",
+      go: (e) => { noop(e); if (off) { if (blocked) blocked(); return; } go(e); }
+    });
+    const seg = (on) => ({ on, bg: on ? INK : "transparent", fg: on ? PAPER : INK });
+
+    // ── option
+    const unavailable = is("option") && variant === "unavailable";
+    const opt = {
+      available: !unavailable, unavailable, pill: unavailable ? "Not available right now" : "Available", tone: unavailable ? WARN : OK,
+      gate: gate(unavailable, unavailable ? "This print cannot be ordered right now. Nothing has been charged." : "Next: place the image on the sheet. Nothing is charged yet.",
+        this.go("placement", "default"), () => this.focusNow("opt-notice")),
+      check: () => this.patch({ availChecks: s.availChecks + 1 }),
+      checked: unavailable && s.availChecks > 0, checkNote: "Checked just now. This print is still not available."
+    };
+
+    // ── placement
+    const info = (G && G.placement) ? Object.assign(place(s.crop), { text: G.placement(s.crop).text }) : place(s.crop);
+    const pinfo = (G && G.placement) ? Object.assign(place(s.proofCrop), { text: G.placement(s.proofCrop).text }) : place(s.proofCrop);
+    const same = sameCrop(s.crop, s.proofCrop), hasProof = s.proofMade;
+    const proofName = "Proof " + s.proofNo;
+    const pl = {
+      text: info.text, size: info.widthMm + " × " + info.heightMm + " mm", leftText: edgeText(info.leftMm), topText: edgeText(info.topMm),
+      scaleText: Math.round(info.scale * 100) + "%", result: info.coversTrim ? (info.cut ? "Fills the sheet, with part cut off" : "Fills the sheet") : "Paper shows inside the trim",
+      sheetLabel: "Print sheet, 300 by 400 millimetres, with a solid trim line and a dashed safe-area line. " + info.text,
+      showBorder: !info.coversTrim, showCut: info.cut, differs: hasProof && !same,
+      first: !hasProof, again: hasProof && !same, same: hasProof && same,
+      note: !hasProof ? "Rendering makes the full-size file the print is made from. It can take a minute or two."
+        : (same ? "This placement already has a proof." : proofName + " stays on record, but it cannot be ordered with this placement."),
+      left: () => this.nudge(-1, 0), right: () => this.nudge(1, 0), up: () => this.nudge(0, -1), down: () => this.nudge(0, 1),
+      leftLabel: "Move left by " + s.stepMm + " mm", rightLabel: "Move right by " + s.stepMm + " mm", upLabel: "Move up by " + s.stepMm + " mm", downLabel: "Move down by " + s.stepMm + " mm",
+      stepOptions: [1, 5, 10].map((mm) => Object.assign({ key: mm, label: mm + " mm", pick: () => this.patch({ stepMm: mm }) }, seg(s.stepMm === mm))),
+      smaller: () => this.scaleBy(-0.02), larger: () => this.scaleBy(0.02),
+      fill: () => this.setCrop(CENTRED), border10: () => this.setCrop({ x: 0, y: 0, scale: 0.9 }), centre: () => this.setCrop({ x: 0, y: 0, scale: s.crop.scale }),
+      render: this.go("proof", "queued", "h1", { proofCrop: s.crop, proofNo: hasProof ? s.proofNo + 1 : s.proofNo, proofMade: false, approved: false }),
+      toProof: this.go("proof", "ready"), back: this.go("option", "default")
+    };
+
+    // ── proof
+    const pv = is("proof") ? variant : "ready";
+    const stepState = pv === "failed" ? ["done", "done", "failed", "skipped"] : ["done", "now", "wait", "wait"];
+    const STEP_LOOK = {
+      done: { state: "Done", tone: INK, markBg: INK, markBorder: "1px solid " + INK, weight: 400 },
+      now: { state: "In progress", tone: INK, markBg: RED, markBorder: "1px solid " + RED, weight: 600 },
+      wait: { state: "Waiting", tone: MUTE, markBg: "transparent", markBorder: "1px dashed " + DASH, weight: 400 },
+      failed: { state: "Failed", tone: ERR, markBg: ERR, markBorder: "1px solid " + ERR, weight: 600 },
+      skipped: { state: "Not started", tone: MUTE, markBg: "transparent", markBorder: "1px dashed " + DASH, weight: 400 }
+    };
+    const trim = seg(s.showTrim), safe = seg(s.showSafe);
+    const proof = {
+      name: proofName, isQueued: pv === "queued", isReady: pv === "ready", isFailed: pv === "failed", isChanged: pv === "changed",
+      placedText: pinfo.text,
+      sheetLabel: proofName + " on the print sheet, 300 by 400 millimetres. " + pinfo.text,
+      steps: PROOF_STEPS.map((label, i) => Object.assign({ key: i, label }, STEP_LOOK[stepState[i]])),
+      trimOn: trim.on, trimBg: trim.bg, trimFg: trim.fg, toggleTrim: () => this.patch({ showTrim: !s.showTrim }),
+      safeOn: safe.on, safeBg: safe.bg, safeFg: safe.fg, toggleSafe: () => this.patch({ showSafe: !s.showSafe }),
+      approved: s.approved, toggleApprove: () => this.patch({ approved: !s.approved }),
+      gate: gate(!s.approved, s.approved ? "Next: where the print should go. Nothing is charged yet." : "Tick the box to approve this proof.",
+        this.go("details", "default"), () => this.focusNow("proof-ok")),
+      check: this.go("proof", "ready", "h1", { proofMade: true }),
+      retry: this.go("proof", "queued", "h1", { proofMade: false }),
+      toPlacement: this.go("placement", "default"),
+      renderNew: this.go("proof", "queued", "h1", { proofCrop: s.crop, proofNo: s.proofNo + 1, proofMade: false, approved: false }),
+      revert: this.go("proof", "ready", "h1", { crop: s.proofCrop, approved: false })
+    };
+
+    // ── details
+    const F = s.form, email = F.email == null ? P.email : F.email, country = countryOf(F.country);
+    const errs = formErrors(F, email), unshippable = !country.ships;
+    const errKeys = ["email", "name", "line1", "postal", "city"].filter((k) => errs[k]);
+    const showErrs = s.showErrors && errKeys.length > 0;
+    const fld = (key, value) => {
+      const bad = showErrs && !!errs[key];
+      return { value, bad, err: errs[key] || "", invalid: bad, border: bad ? "2px solid " + ERR : "1px solid " + INK,
+        desc: bad ? "rel-f-" + key + "-e rel-f-" + key + "-h" : "rel-f-" + key + "-h", onInput: (e) => this.setField(key, e.target.value) };
+    };
+    const det = {
+      f: { email: fld("email", email), name: fld("name", F.name), line1: fld("line1", F.line1), line2: fld("line2", F.line2), postal: fld("postal", F.postal), city: fld("city", F.city), region: fld("region", F.region) },
+      country: country.code, countryName: country.name, onCountry: (e) => this.setField("country", e.target.value),
+      unshippable, countryInvalid: unshippable, countryBorder: unshippable ? "2px solid " + WARN : "1px solid " + INK,
+      countryDesc: unshippable ? "rel-f-country-e rel-f-country-h" : "rel-f-country-h",
+      postalHelp: country.code === "CH" ? "4 digits for Switzerland." : "In the form " + country.name + " uses.",
+      hasErrors: showErrs, summaryTitle: errKeys.length + (errKeys.length === 1 ? " field needs attention" : " fields need attention"),
+      errors: errKeys.map((k) => ({ key: k, label: FIELD_LABEL[k] + ": " + errs[k], focus: () => this.focusNow("f-" + k) })),
+      gate: gate(unshippable, unshippable ? "Choose a country we deliver to. Nothing has been charged." : "Next: the full price with shipping and tax. Nothing is charged yet.", noop, noop),
+      submit: (e) => {
+        noop(e);
+        if (unshippable) { this.focusNow("det-country-notice"); return; }
+        if (errKeys.length) { this.focusNext = "det-summary"; this.patch({ showErrors: true, variant: "errors" }); return; }
+        this.go("quote", "default")();
+      },
+      back: this.go("proof", "ready")
+    };
+    const t = (v) => String(v || "").trim();
+    const addr = {
+      name: t(F.name) || "Name missing", street: t(F.line1) + (t(F.line2) ? ", " + t(F.line2) : ""),
+      town: (t(F.postal) + " " + t(F.city)).trim() + (t(F.region) ? ", " + t(F.region) : ""), country: country.name, email
+    };
+
+    // ── quote
+    const expired = is("quote") && variant === "expired";
+    const until = s.renewed ? "15:20" : "14:45";
+    const quote = {
+      expired, live: !expired, renewed: is("quote") && s.renewed && !expired, until, tax: "CHF 00.00",
+      leftText: expired ? "Expired. Nothing was charged." : (s.renewed ? "30 minutes left." : "28 minutes left."), leftTone: expired ? WARN : INK,
+      amountColor: expired ? MUTE : INK, pill: expired ? "Expired" : "Valid until " + until, pillTone: expired ? WARN : OK,
+      gate: gate(expired, expired ? "This price has expired. Get a new price first." : "Next: our payment provider’s secure page. Nothing is charged until you pay there.",
+        this.go("handoff", "default"), () => this.focusNow("quote-renew")),
+      renew: this.go("quote", "default", "quote-notice", { renewed: true }),
+      toDetails: this.go("details", "default"),
+      policies: [["terms", "Sale terms"], ["returns", "Returns"], ["shipping", "Shipping and duties"]].map(([id, label]) => ({ key: id, label, on: s.policy === id, open: () => this.patch({ policy: s.policy === id ? "" : id }) })),
+      policyOpen: !!s.policy, policyText: POLICY_TEXT[s.policy] || ""
+    };
+
+    // ── handoff
+    const hand = {
+      sending: s.sending, orderLine: s.sending ? P.orderId : "Issued when you continue",
+      gate: gate(s.sending, s.sending ? "Opening the payment page. One order is made even if you press twice." : "You leave this site for the payment page and come back here afterwards.", () => this.pay(), noop),
+      back: this.go("quote", "default")
+    };
+
+    // ── returned
+    const rv = is("returned") ? variant : "paid";
+    const RET = {
+      paid: ["Paid", OK, "Payment confirmed. Production starts in 30 to 60 minutes."],
+      pending: ["Confirming", WARN, "Waiting for the bank. Nothing is printed yet."],
+      declined: ["Not paid", ERR, "The payment was refused. Nothing was charged."],
+      expired: ["Not paid", WARN, "The payment page closed. Nothing was charged."],
+      abandoned: s.discarded ? ["Cancelled", INK, "Cancelled by you before payment. Nothing was charged."] : ["Not paid", INK, "Saved and waiting for payment."]
+    }[rv];
+    const ret = {
+      isPaid: rv === "paid", isPending: rv === "pending", isDeclined: rv === "declined", isExpired: rv === "expired", isAbandoned: rv === "abandoned",
+      pill: RET[0], tone: RET[1], statusText: RET[2], checkedAt: "14:19",
+      checked: s.checks > 0, checkNote: "Checked just now. The bank has not answered yet. We keep checking.", check: () => this.patch({ checks: s.checks + 1 }),
+      open: !s.discarded, discarded: s.discarded, discard: () => { this.focusNext = "ret-notice"; this.patch({ discarded: true }); },
+      toReceipt: this.go("receipt", "default"), toHandoff: this.go("handoff", "default"), toQuote: this.go("quote", "default"), toOption: this.go("option", "default")
+    };
+
+    // ── receipt, objects
+    const rec = { print: () => { try { if (window.print) window.print(); } catch (err) { /* nothing to print to */ } } };
+    const obj = {
+      toOption: this.go("option", "default"),
+      items: OBJECTS.map(([title, body, on], i) => ({ key: i, title, body, artLabel: P.title + " shown small, as a preview on " + on }))
+    };
+
+    // ── step line and header
+    const stepAt = STEPS.findIndex((st) => st[0] === screen);
+    const steps = STEPS.map(([id, label], i) => ({
+      key: id, n: "0" + (i + 1), label, isLink: i < stepAt, isText: i >= stepAt, current: i === stepAt ? "step" : "false",
+      rule: i === stepAt ? RED : "transparent", color: i === stepAt ? INK : MUTE, aria: "Back to step " + (i + 1) + ", " + label, go: this.go(id, "default")
+    }));
+    const onPieces = ["option", "placement", "proof", "objects"].indexOf(screen) > -1, onOrders = is("receipt");
+
+    return {
+      rootRef: this.rootRef, noop,
+      // which screen is open
+      isOption: is("option"), isPlacement: is("placement"), isProof: is("proof"), isDetails: is("details"), isQuote: is("quote"),
+      isHandoff: is("handoff"), isReturned: is("returned"), isReceipt: is("receipt"), isObjects: is("objects"),
+      // layout flags and precomputed style values
+      isWide: wide, isPhone: L === "phone", isNarrow: narrow, isCompact: !wide,
+      u: {
+        rootMax: wide ? "none" : (narrow ? "320px" : "390px"), // phone and narrow are fixed frames, also when the page is opened on its own
+        mainPad: wide ? "40px 24px 56px" : "24px 16px 40px", footPad: wide ? "0 24px 48px" : "0 16px 32px", headPad: wide ? "0 24px" : "0 16px",
+        navGap: wide ? "24px" : "12px", routeGap: wide ? "20px" : "16px", stepsGap: wide ? "32px" : "24px",
+        h1: wide ? "40px" : "28px", h2: wide ? "28px" : "22px", ledeGap: wide ? "32px" : "24px", gap: wide ? "48px" : "32px",
+        split: wide ? "minmax(0,1fr) 400px" : "minmax(0,1fr)",
+        splitArt: wide ? "420px minmax(0,1fr)" : "minmax(0,1fr)",
+        splitSheet: wide ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)",
+        cells2: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)", cells3: wide ? "repeat(3,minmax(0,1fr))" : "minmax(0,1fr)",
+        cellPad: wide ? "24px" : "20px 16px", panelX: wide ? "24px" : "16px", bandPad: wide ? "20px 24px" : "16px",
+        kv: wide ? "152px minmax(0,1fr)" : (narrow ? "minmax(0,1fr)" : "112px minmax(0,1fr)"),
+        kvSide: narrow ? "minmax(0,1fr)" : "112px minmax(0,1fr)",
+        btnW: wide ? "auto" : "100%", btnD: wide ? "inline-flex" : "flex",
+        actDir: wide ? "row" : "column", actAlign: wide ? "center" : "stretch", actStart: wide ? "center" : "flex-start",
+        artH: wide ? "560px" : (narrow ? "384px" : "477px"),       // 3:4 of the column: 420, 288, 358
+        sheetH: wide ? "720px" : (narrow ? "380px" : "470px"),     // the sheet with its table margin
+        cmpH: wide ? "640px" : (narrow ? "360px" : "450px"),
+        sheetRows: wide ? "auto 1fr" : "none", sheetRowGap: wide ? "16px" : "32px", sideCol: wide ? "2" : "1", sideRow: wide ? "1 / span 2" : "2", descRow: wide ? "2" : "3",
+        scaleCols: narrow ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr) minmax(0,1fr) auto", scaleSpan: narrow ? "1 / -1" : "auto", scaleAlign: narrow ? "left" : "right",
+        moveCols: wide ? "repeat(4,minmax(0,1fr))" : "repeat(2,minmax(0,1fr))",
+        formCols: wide ? "180px minmax(0,1fr)" : (narrow ? "minmax(0,1fr)" : "128px minmax(0,1fr)"),
+        objPrintCols: wide ? "180px minmax(0,1fr)" : "minmax(0,1fr)", objArtW: wide ? "180px" : "150px", objArtH: wide ? "240px" : "200px", objGap: wide ? "32px" : "20px"
+      },
+      // header: signed-in people see Your pieces and Orders
+      nav: {
+        piecesLabel: wide ? "Your pieces" : "Pieces", piecesCur: onPieces ? "page" : "false", piecesRule: onPieces ? RED : "transparent",
+        ordersCur: onOrders ? "page" : "false", ordersRule: onOrders ? RED : "transparent",
+        accountLabel: wide ? P.email : "Account", accountAria: "Account, " + P.email, accountCase: wide ? "none" : "uppercase", accountTrack: wide ? "0" : "0.08em"
+      },
+      steps, stepLine: stepAt > -1 ? "Step " + (stepAt + 1) + " of " + STEPS.length + " · " + STEPS[stepAt][1] : "",
+      // the one piece, the one print, the one order
+      piece: P, print: PR, order: { id: P.orderId }, addr,
+      artLabel: (P.title || "Synthetic night 01") + " · " + (P.label || "Synthetic series · not real data"), artDescription: P.description || "",
+      // screens
+      opt, pl, proof, det, quote, hand, ret, rec, obj,
+      // prototype footer
+      stateButtons: VARIANTS[screen].map((v) => ({ key: v, label: v, on: v === variant, border: v === variant ? INK : RULE, go: (e) => { noop(e); this.focusNext = null; this.jump(screen, v); } })),
+      screenButtons: SCREENS.map((sc) => ({ key: sc, label: SCREEN_LABEL[sc], on: sc === screen, border: sc === screen ? INK : RULE, go: (e) => { noop(e); this.focusNext = "h1"; this.jump(sc, "default"); } })),
+      protoNote: NOTES[screen] || ""
+    };
+  }
+}
+
+</script>
+</body>
+</html>
