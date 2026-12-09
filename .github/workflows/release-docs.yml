@@ -35,3 +35,5 @@ jobs:
         run: node --test scripts/test/*.test.mjs
       - name: Provider matrix check
         run: node scripts/check_provider_matrix.mjs
+      - name: Second-provider decision record (REL-211)
+        run: node scripts/check_second_provider.mjs
