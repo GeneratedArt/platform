@@ -4,6 +4,10 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 **Status of this document:** the thresholds are the defaults proposed in #81, and OPS confirms them. The production channel, the on-call rota and the response times are OPS decisions that are not yet made. The staging drill (gate G7) has not run. Rules whose source is marked *pending* report `unavailable` until the named issue adds their table; they cannot fire yet.
 
+## Local rehearsal
+
+`node workers/api/scripts/alert_rehearsal_local.mjs <state-dir> --record docs/release/alert-rehearsal-local.md` runs the drill below against `wrangler dev` with the mock sink and synthetic signals in local D1. It covers fire, remind, mute and resolve for every rule with a live source, `unavailable` for the rest, and `/health/ops` 503 → 200. It takes up to 15 minutes, because the evaluator runs on every fifth minute. The last record is `docs/release/alert-rehearsal-local.md`. It is not gate G7.
+
 ## Silencing and rollback
 
 | What | How | Effect |
