@@ -46,5 +46,6 @@ test("inline ratchet: counts executable inline scripts and on* attributes, not d
   assert.equal(inlineCount("<script>x()</script>"), 1);
   assert.equal(inlineCount('<script type="module">x()</script><button onclick="y()">b</button>'), 2);
   assert.equal(inlineCount('<script>var s = "<a onclick=\\"z\\">";</script>'), 1, "on* inside a script body is not double counted");
+  assert.equal(inlineCount('<script>var s = "<a onclick=\\"z\\">";</script ><button onclick="y()">b</button>'), 2, "a closing tag with space before > still ends the script");
   assert.deepEqual([...parseAllow("# c\n/a/ 2\n\n/b/ 1\n")], [["/a/", 2], ["/b/", 1]]);
 });
