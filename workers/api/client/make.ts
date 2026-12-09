@@ -30,6 +30,7 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
+import { mountKeepStep, type KeepStep } from "./make/keep-step";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
@@ -224,7 +225,8 @@ function mountImport() {
   });
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
-let ownProvenance: { source_class?: string; duration_band?: string; coverage_band?: string } = {};
+let ownProvenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string } = {};
+let keepStep: KeepStep | null = null;
 function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
   const ok = points.length >= 8;
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
@@ -235,7 +237,7 @@ let ownSource: { series: Series; line: string; path: Path; candidates: WindowCan
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }
@@ -355,6 +357,12 @@ function wireEntries() {
   // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
   $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
+  const keepHost = $("[data-keep-own-host]", root!);
+  if (keepHost) keepStep = mountKeepStep(keepHost, {
+    capture: () => S.captures[S.useCap],
+    recipe: () => { const w = curWin(); const c = S.captures[S.useCap]; return !w.example && c && !c.is_example && w.samples?.length ? w.samples : null; },
+    provenance: () => ownProvenance,
+  }, { signInHref: "/account/?next=/make/" });
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -487,6 +495,7 @@ function renderCaptures() {
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
   const using = S.captures[S.useCap];
+  keepStep?.refresh();
   $("[data-cont3]", root!)!.textContent = using ? "Using preview " + using.preview + (using.is_example ? " · an example: " + EXAMPLE_GUARD : " · switch captures above.") : "Take at least one capture first.";
 }
 
