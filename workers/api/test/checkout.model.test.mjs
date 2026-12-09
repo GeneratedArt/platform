@@ -1,0 +1,144 @@
+// Pure model for /checkout/, /checkout/return/ and /orders/view/ (#57, #59, #65, #68, #61).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadModule } from "./helpers/app.mjs";
+
+const M = await loadModule("client/checkout/model.ts", "checkout-model");
+
+const quote = (o = {}) => ({
+  id: "qt_" + "a".repeat(32), state: "open", proof_id: "pf_1", variant: { id: "v", size_label: "30 × 40 cm" }, currency: "EUR",
+  item: { amount_minor: 8900 }, shipping: { amount_minor: 1100, method: "tracked", tracked: true, delivery_days: { min: 3, max: 5 } },
+  total: { amount_minor: 10000, tax_included: true }, ship_to: { country: "DE", region: null, postal_code_masked: "10***" },
+  terms_version: "t", created_at: 1000, expires_at: 2800, ...o,
+});
+const order = (o = {}) => ({
+  id: "ord_" + "b".repeat(32), public_number: "GA-EXAMPLE-0001", status: "awaiting_payment", display_state: "abandoned", total_minor: 10000, currency: "EUR",
+  created_at: 1000, items: [{ title: "Giclée print", size_label: "30 × 40 cm", qty: 1, unit_minor: 8900 }], shipping_minor: 1100,
+  destination_masked: { country: "DE", postal_code: "10***" }, attempt: { state: "open", expires_at: 3000 }, can_resume: true, refunds: [], under_review: false, ...o,
+});
+
+test("ids and the status-link fragment: only #t=<43 base64url> is read", () => {
+  assert.equal(M.fragmentToken("#t=" + "A".repeat(43)), "A".repeat(43));
+  for (const h of ["", "#t=", "#t=" + "A".repeat(42), "#t=" + "A".repeat(44), "#x=" + "A".repeat(43), "#t=" + "A".repeat(43) + "&o=1", "#t=" + "A".repeat(42) + "!"]) assert.equal(M.fragmentToken(h), null, h);
+  assert.ok(M.isOrderId("ord_" + "0".repeat(32)));
+  assert.ok(!M.isOrderId("ord_x"));
+  assert.ok(M.isQuoteId("qt_" + "f".repeat(32)));
+  assert.ok(!M.isProofId("../x"));
+});
+
+test("local checks: required fields in form order, optional ones skipped, region required on request; one entry per field", () => {
+  const e = M.localErrors(M.EMPTY_ADDRESS);
+  assert.deepEqual(e.map((x) => x.field), ["name", "line1", "postal_code", "city", "country"]);
+  assert.deepEqual(M.localErrors({ ...M.EMPTY_ADDRESS, name: "A", line1: "B", postal_code: "1", city: "C", country: "US" }, true).map((x) => x.field), ["region"]);
+  const long = M.localErrors({ name: "x".repeat(71), line1: "B", line2: "", postal_code: "1", city: "C", region: "", country: "DE" });
+  assert.deepEqual(long, [{ field: "name", code: "too_long" }]);
+  const ctl = M.localErrors({ name: "A\u0007", line1: "B", line2: "", postal_code: "1", city: "C", region: "", country: "DE" });
+  assert.deepEqual(ctl, [{ field: "name", code: "invalid_characters" }]);
+  const s = M.errorSummary([{ field: "country", code: "required" }, { field: "postal_code", code: "invalid_format" }, { field: "postal_code", code: "required" }]);
+  assert.deepEqual(s.map((x) => x.field), ["postal_code", "country"]);
+  assert.equal(s[0].message, "This postal code does not match the country.");
+});
+
+test("normalise: NFC, trimmed, country upper-case; nothing invented", () => {
+  const a = M.normalise({ name: "  Zoe\u0308 ", line1: "x", line2: "", postal_code: " 10115 ", city: "Berlin", region: "", country: "de" });
+  assert.equal(a.name, "Zoë");
+  assert.equal(a.postal_code, "10115");
+  assert.equal(a.country, "DE");
+});
+
+test("quoteView: amounts only from the quote, tax words, expiry from state or time, zone with offset", () => {
+  const v = M.quoteView(quote(), 2000, "Europe/Berlin");
+  assert.equal(v.expired, false);
+  assert.equal(v.total, new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(100));
+  assert.deepEqual(v.rows.map((r) => r.label), ["Print · 30 × 40 cm", "Shipping · tracked", "Tax"]);
+  assert.equal(v.rows[2].value, "Included in the amounts above");
+  assert.equal(v.delivery, "3 to 5 working days after it ships");
+  assert.match(v.validUntil, /^\d\d:\d\d \S+ \(UTC\+0[12]:00\)$/);
+  assert.equal(M.quoteView(quote(), 2800).expired, true);
+  assert.equal(M.quoteView(quote({ state: "superseded" }), 100).expired, true);
+  assert.equal(M.clockWithZone(0, "UTC"), "00:00 UTC (UTC+00:00)");
+  assert.match(M.clockWithZone(0, "America/New_York"), /^19:00 \S+ \(UTC−05:00\)$/);
+});
+
+test("orderKey: one Idempotency-Key per quote, reused after a reload", () => {
+  const m = new Map();
+  const kv = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  let i = 0;
+  const rnd = () => `key${++i}`.padEnd(32, "0");
+  const a = M.orderKey(kv, "qt_1", rnd), b = M.orderKey(kv, "qt_1", rnd), c = M.orderKey(kv, "qt_2", rnd);
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+  m.set("ga.checkout.key.qt_3", "bad key!");
+  assert.notEqual(M.orderKey(kv, "qt_3", rnd), "bad key!");
+});
+
+test("parseSavedCheckout: tolerant, bound to the proof, no amounts", () => {
+  assert.deepEqual(M.parseSavedCheckout(null, "pf_1"), { proof_id: "pf_1", address: null, quote_id: null, order_id: null });
+  assert.equal(M.parseSavedCheckout("{nope", "pf_1").quote_id, null);
+  assert.equal(M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_2", quote_id: "qt_" + "a".repeat(32) }), "pf_1").quote_id, null);
+  const s = M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_1", quote_id: "qt_" + "a".repeat(32), order_id: "evil", address: { name: "A", line1: 5, country: "de", total_minor: 1 } }), "pf_1");
+  assert.equal(s.order_id, null);
+  assert.equal(s.address.line1, "");
+  assert.equal(s.address.country, "DE");
+  assert.ok(!("total_minor" in s.address));
+});
+
+test("checkoutFailure: each server code has one screen and one next action", () => {
+  const f = (st, c, x) => M.checkoutFailure(st, c, x);
+  assert.equal(f(409, "sample_not_printable").screen, "sample");
+  assert.equal(f(422, "sample_not_orderable").screen, "sample", "the REL-305 guard's code too");
+  assert.equal(f(403, "email_verification_required").screen, "email");
+  assert.equal(f(409, "proof_not_approved").screen, "proof");
+  assert.equal(f(409, "master_unavailable").screen, "proof");
+  assert.deepEqual([f(422, "unshippable_country", { country: "JP" }).unshippable, f(422, "unshippable_country", { country: "JP" }).message], [true, "We do not deliver to Japan yet."]);
+  assert.equal(f(409, "quote_expired").quoteExpired, true);
+  assert.equal(f(409, "open_order_exists", { order_id: "ord_x" }).orderId, "ord_x");
+  assert.equal(f(409, "paid_order_exists", { order_id: "ord_x" }).duplicate, true);
+  assert.equal(f(502, "payment_provider_unavailable", { order_id: "ord_x" }).retry, true);
+  assert.equal(f(503, "checkout_closed").screen, "closed");
+  assert.equal(f(401, "unauthenticated").screen, "signin");
+  assert.equal(f(0, "offline").retry, true);
+  for (const c of ["no_shipping_rate", "variant_unavailable"]) assert.match(f(409, c).message, /cannot/i);
+});
+
+test("returnView: the result comes from display_state; pending polls and offers no pay button", () => {
+  assert.deepEqual(M.returnView(order({ status: "paid", display_state: "paid" })).actions, ["receipt", "track"]);
+  const p = M.returnView(order({ display_state: "pending" }));
+  assert.equal(p.heading, "We are confirming with the bank. You do not need to pay again.");
+  assert.equal(p.poll, true);
+  assert.deepEqual(p.actions, ["check"]);
+  assert.deepEqual(M.returnView(order({ display_state: "declined" })).actions, ["retry"]);
+  assert.match(M.returnView(order({ display_state: "declined" })).body, /never more than one/);
+  assert.deepEqual(M.returnView(order({ display_state: "expired" })).actions, ["newpage"]);
+  assert.deepEqual(M.returnView(order({ display_state: "abandoned" })).actions, ["resume"]);
+  assert.deepEqual(M.returnView(order({ display_state: "abandoned", can_resume: false })).actions, ["track"], "not payable: no pay button");
+  assert.deepEqual(M.returnView(order({ display_state: null, status: "paid_unfulfillable" })).actions, ["track"]);
+});
+
+test("timelineOf: server timeline wins; fallback has exactly one current step and no invented dates", () => {
+  const server = [{ key: "placed", state: "done", at: 1, label: "Placed" }];
+  assert.equal(M.timelineOf(order({ timeline: server })), server);
+  for (const st of ["awaiting_payment", "paid", "in_production", "shipped"]) {
+    const tl = M.timelineOf(order({ status: st }));
+    assert.equal(tl.filter((x) => x.state === "current").length, 1, st);
+    assert.deepEqual(tl.filter((x) => x.at !== null).map((x) => x.key), ["placed"], st);
+    assert.ok(tl.every((x) => x.label), st);
+  }
+  assert.equal(M.timelineOf(order({ status: "delivered" })).filter((x) => x.state === "current").length, 0);
+  assert.equal(M.timelineOf(order({ status: "cancelled" })).at(-1).state, "problem");
+});
+
+test("orderNotice: refund failed, then pending, then under review; refunded in full; text for every state", () => {
+  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 10000, state: "failed", created_at: 1 }] })).heading, "The refund did not go through.");
+  assert.match(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 10000, state: "failed", created_at: 1 }] })).body, /You do not need to pay again or order again/);
+  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 2500, state: "pending", created_at: 1 }] })).heading, "Your refund is on its way.");
+  assert.equal(M.orderNotice(order({ status: "disputed", under_review: true })).heading, "This order is under review.");
+  assert.equal(M.orderNotice(order({ status: "refunded", refunds: [{ amount_minor: 10000, state: "done", created_at: 1 }] })).heading, "Refunded in full.");
+  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 100, state: "done", created_at: 1 }] })).heading, "Partly refunded.");
+  for (const st of ["paid", "in_production", "shipped", "delivered", "awaiting_payment", "cancelled"]) assert.ok(M.orderNotice(order({ status: st })).heading, st);
+});
+
+test("safeTrackingUrl: https only", () => {
+  assert.equal(M.safeTrackingUrl("https://carrier.example/t/1"), "https://carrier.example/t/1");
+  for (const u of ["http://carrier.example/t", "javascript:alert(1)", "data:text/html,x", "", null, "not a url"]) assert.equal(M.safeTrackingUrl(u), null, String(u));
+});
