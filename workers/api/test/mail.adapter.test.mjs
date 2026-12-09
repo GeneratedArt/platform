@@ -9,6 +9,7 @@ import { makeEnv, captureLogs } from "./helpers/env.mjs";
 const worker = await loadWorker();
 const mail = await loadModule("src/mail/index.ts", "mail");
 const events = await loadModule("src/mail/events.ts", "mail-events");
+import { readFileSync } from "node:fs";
 const prodcheck = await import("../scripts/check_prod_config.mjs");
 
 const HMAC_KEY = "k".repeat(40);
@@ -221,6 +222,18 @@ test("GET /v1/internal/mail-mock: reads the outbox with mock on; 404 otherwise",
 });
 
 // ---------------------------------------------------------------- prod config
+
+test("check_prod_config: the runbook's test-only switches fail in production; sandbox and real values pass", () => {
+  const errs = (v) => prodcheck.checkProductionVars(prodcheck.parseTableVars(`[env.production.vars]\nMAIL_TRANSPORT = "cloudflare"\n${v}\n`, "env.production.vars"));
+  for (const bad of ['TEST_HOOKS = "1"', 'FAULT_INJECT = "submit_kill"', 'LOG_STRICT = "1"', 'PAYMENT_PROVIDER = "fake"', 'PAYMENT_MODE = "fake"', 'SUPPLIER = "mock"', 'SUPPLIER_MODE = "mock"']) {
+    assert.equal(errs(bad).length, 1, bad);
+  }
+  for (const ok of ['PAYMENT_PROVIDER = "stripe"', 'SUPPLIER = "prodigi"', 'SUPPLIER_MODE = "sandbox"']) assert.deepEqual(errs(ok), [], ok);
+  // The real file carries none of them (it still fails on MAIL_TRANSPORT
+  // until the owner picks a provider, which keeps deploy:prod closed).
+  const real = prodcheck.parseTableVars(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"), "env.production.vars");
+  assert.deepEqual(prodcheck.checkProductionVars(real).filter((e) => !e.startsWith("MAIL_TRANSPORT")), []);
+});
 
 test("check_prod_config: mock, missing transport and *_MOCK vars fail; a clean table passes", () => {
   const toml = (vars) => `name = "x"\n[env.production]\nname = "x"\n[env.production.vars]\n${vars}\n[env.staging.vars]\nMAIL_TRANSPORT = "mock"\n`;
