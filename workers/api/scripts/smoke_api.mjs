@@ -17,6 +17,7 @@
 // this is safe to run against a bare local setup — set PINNING_MOCK=1 in
 // .dev.vars to drive the freeze pipeline for real.
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
+import { runConsumerSmoke } from "./lib/smoke_consumer.mjs";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8787";
 // ORIGIN and DOMAIN must be a site origin the target API allows (REL-002 #23):
@@ -1204,6 +1205,12 @@ cookie = myCookie;
     );
   }
 }
+
+// REL-101 (#32): the consumer section runs after the maker one and reports
+// the maker count first, so "maker smoke unchanged" stays checkable.
+const makerCount = results.length;
+console.log(`\n--- maker section: ${makerCount} assertions ---`);
+await runConsumerSmoke({ BASE, ORIGIN, record, makerCookie: cookie });
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ${results.length - failed.length}/${results.length} passed ===`);
