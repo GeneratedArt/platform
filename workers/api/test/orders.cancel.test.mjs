@@ -14,9 +14,11 @@ beforeEach(() => {
   pay = new W.FakePayments();
   W.resetFakePayments(pay);
   sent = [];
+  mailEnvs = [];
   W.registerOrderMailer(null);
 });
-const mailOn = () => W.registerOrderMailer(async (m) => (sent.push(m), { ok: true }));
+let mailEnvs = [];
+const mailOn = () => W.registerOrderMailer(async (m, env) => (sent.push(m), mailEnvs.push(env), { ok: true }));
 
 const order = (t) => t.db.q("SELECT * FROM orders WHERE id = ?", t.orderId)[0];
 const job = (t) => t.db.q("SELECT * FROM production_jobs WHERE id = ?", t.jobId)[0];
@@ -56,6 +58,9 @@ test("cancel during the hold: 200, one refund under refund:{row}, same key repla
   assert.equal(sent.filter((m) => m.template === "order_cancelled").length, 1);
   assert.equal(sent[0].idempotencyKey, `cancelled:${t.orderId}`);
   assert.deepEqual(Object.keys(sent[0].params).sort(), ["currency", "order_number", "refund_minor", "status_url"]);
+  // The sender gets env as its second argument: S06's adapter (#189) needs
+  // env.CONSUMER_DB and answers no_env without it.
+  assert.equal(mailEnvs.at(-1), t.env);
   // A new key after it is done: refused, nothing new.
   const late = await cancel(t);
   assert.equal(late.status, 409);
