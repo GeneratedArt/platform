@@ -8,6 +8,7 @@
     "check:api-base": "node ../scripts/check-api-base.mjs ../_site"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright": "1.63.0"
   }
 }

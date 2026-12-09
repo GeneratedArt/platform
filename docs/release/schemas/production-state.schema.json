@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GeneratedArt/platform/docs/release/schemas/production-state.schema.json",
+  "title": "Production state check (REL-609, GeneratedArt/platform#22)",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "repo_commit", "site_deploy_path", "api_deployed_version", "connect_default_live", "findings_d", "origins", "ledger_diff", "capabilities"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "repo_commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+    "site_deploy_path": { "enum": ["workers_builds_only", "workers_builds_and_pages", "pages_only", "unknown"] },
+    "api_deployed_version": { "enum": ["matches_main", "behind", "unknown"] },
+    "connect_default_live": { "enum": ["localhost", "production", "unknown"] },
+    "findings_d": {
+      "type": "object",
+      "required": ["d1", "d2", "d3", "d4", "d5", "d6"],
+      "additionalProperties": { "$ref": "#/$defs/answer" }
+    },
+    "origins": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["origin", "preflight", "in_allowed_origins"] }
+    },
+    "ledger_diff": {
+      "type": "object",
+      "required": ["observed", "rows"],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["migration", "status", "missing", "differing"],
+            "properties": {
+              "status": { "enum": ["ledger_row_present", "schema_present_without_ledger_row", "absent", "drift", "unknown"] }
+            }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["id", "capability", "exists_in_code", "configured_in_repo", "configured_in_account", "exercised", "evidence"],
+        "properties": {
+          "exists_in_code": { "$ref": "#/$defs/cell" },
+          "configured_in_repo": { "$ref": "#/$defs/cell" },
+          "configured_in_account": { "$ref": "#/$defs/cell" },
+          "exercised": { "$ref": "#/$defs/cell" },
+          "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cell": { "enum": ["yes", "no", "partial", "n/a", "UNVERIFIED"] },
+    "evidence": {
+      "type": "object",
+      "required": ["source", "command", "at", "result"],
+      "properties": {
+        "source": { "enum": ["repo", "probe", "github", "manual"] },
+        "at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["question", "answer", "evidence"],
+      "properties": { "evidence": { "type": "array", "minItems": 1 } }
+    }
+  },
+  "x-rules": [
+    "A cell that is UNVERIFIED, and every top-level `unknown`, carries blocked_reason (or <cell>_blocked_reason) and next_owner.",
+    "Ledger rows cover every file in workers/api/migrations.",
+    "Enforced by workers/api/test/production_state.schema.test.mjs."
+  ]
+}

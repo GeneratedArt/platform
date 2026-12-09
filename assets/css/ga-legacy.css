@@ -59,4 +59,4 @@
 .ga-page .table th { font-family: var(--ga-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; border-bottom-color: var(--ga-ink); }
 .ga-page .alert { border: 1px solid var(--ga-ink); border-left-width: 3px; background: transparent; color: var(--ga-ink); }
 .ga-page .alert-danger { border-color: var(--ga-err); } .ga-page .alert-success { border-color: var(--ga-ok); } .ga-page .alert-warning { border-color: var(--ga-warn); }
-.ga-page .btn-accent[disabled] { background: var(--ga-mute-2) !important; border-color: transparent !important; opacity: 1; }
+.ga-page .btn-accent[disabled] { background: transparent !important; border: 1px dashed var(--ga-mute) !important; color: var(--ga-mute) !important; opacity: 1; }
