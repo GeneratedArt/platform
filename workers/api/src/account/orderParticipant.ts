@@ -29,6 +29,7 @@ import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
+import { clearTitlesStatement } from "../certificates/issue";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -157,7 +158,13 @@ export const ordersDeletionParticipant: DeletionParticipant = {
       }
     }
     // Grants this account holds over orders (status link, lookup) go now.
-    await db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId).run();
+    // REL-508 (#86): titles the member gave their certificates go back to
+    // NULL. The certificates themselves stay valid, and the public lookup still
+    // validates them (status, product, edition, month), with no title.
+    await db.batch([
+      db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId),
+      clearTitlesStatement(db, accountId),
+    ]);
     return { deleted: [] };
   },
   async keepsAccount(env, accountId) {
