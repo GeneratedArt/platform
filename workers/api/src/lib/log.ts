@@ -31,6 +31,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
     "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s"],
   alert_eval: [...BASE, "ok", "reason", "rule", "error_code", "ms", "fired", "reminded", "resolved", "firing", "unavailable", "disabled"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
+  backup: [...BASE, "ok", "reason", "bytes", "tables", "ms", "error_code"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.

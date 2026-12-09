@@ -24,6 +24,13 @@ export interface Env {
   PAYMENT_HOLD_MINUTES?: string;
   PRODUCTION_SLA_DAYS?: string;
   REFUND_PENDING_HOURS?: string;
+  // REL-605 (#80) part 2: nightly consumer D1 export. All unset = backup off.
+  BACKUP_ENABLED?: string;
+  BACKUP_D1_DATABASE_ID?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN_D1_EXPORT?: string; // secret: a token limited to D1 export on the consumer database
+  CONSUMER_BACKUPS?: R2Bucket; // EU, private, 30-day lifecycle, no lock
+  BACKUP_WORKFLOW?: Workflow;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).

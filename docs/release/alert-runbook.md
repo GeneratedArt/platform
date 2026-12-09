@@ -88,11 +88,16 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **Fires when** a dispute is opened. The alert carries `due_in_h`, the hours until the response is due.
 **First action:** gather the order evidence and respond before the due date.
 
+<a id="backup_missing"></a>
+### B1 `backup_missing` (critical) · registered by #80
+**Fires when** `BACKUP_ENABLED=1` and the `backup` heartbeat is missing or older than 26 hours, meaning no nightly export was stored.
+**First action:** look up today's `backup-YYYY-MM-DD` Workflow instance (`npx wrangler workflows instances describe generatedart-consumer-backup-<env> backup-YYYY-MM-DD`) and read the failing step. A `backup_unconfigured:<names>` error lists the vars or secrets that are missing. Time Travel still covers the last 30 days. See `docs/release/restore-runbook.md`.
+
 ## Other alerts
 
 - `cron_task_failed:<job>`: a scheduled job threw. The other jobs of the same tick still ran. Read the job's `cron` log line (`error_code`).
 - `uptime_failed`: the in-Worker uptime probe (`src/lib/uptime.ts`).
-- Rules registered later by other issues: `backup_missing` (#80), `ledger_mismatch_critical` and `ledger_match_stale` (#79), `retention_unconfigured` (#77), `notification_failed` (#84).
+- Rules registered later by other issues: `ledger_mismatch_critical` and `ledger_match_stale` (#79), `retention_unconfigured` (#77), `notification_failed` (#84).
 
 ## Deploy guard
 
