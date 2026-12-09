@@ -13,6 +13,9 @@ import { accountDeleted } from "./account_deleted";
 import { exportReady } from "./export_ready";
 import { orderReceipt } from "../../orders/templates/order_receipt";
 import { orderShipped } from "./order_shipped";
+import { orderCancelled } from "../../orders/templates/order_cancelled";
+import { NOTICE_TEMPLATE_DEFS } from "../../notify/templateDefs";
+import { supportReceived } from "../../support/template";
 
 export interface TemplateDef<P = unknown> {
   name: string;
@@ -31,6 +34,10 @@ export const TEMPLATES: Record<string, TemplateDef<any>> = {
   // S07 order mail (REL-405 #65, REL-503 #63), sent through src/mail/orderMail.ts.
   [orderReceipt.name]: orderReceipt,
   [orderShipped.name]: orderShipped,
+  // S07: cancellation (REL-406 #66), notices (REL-505 #84), support (REL-507 #85).
+  [orderCancelled.name]: orderCancelled,
+  ...Object.fromEntries(NOTICE_TEMPLATE_DEFS.map((d) => [d.name, d])),
+  [supportReceived.name]: supportReceived,
 };
 
 // Param names that would carry artwork or health-derived inputs. A
