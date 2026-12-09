@@ -120,6 +120,8 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { catalogHandler } from "./catalog/handlers";
+import { getSupplierClient } from "./suppliers";
+import { refreshSupplierAvailability } from "./suppliers/availability";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -384,6 +386,15 @@ export default {
       return;
     }
     ctx.waitUntil(runFrozenAudit(env));
+    // REL-502a (#55): daily supplier SKU and availability check. Skipped
+    // when either the consumer database or the supplier is unconfigured.
+    if (env.CONSUMER_DB && env.SUPPLIER) {
+      ctx.waitUntil(
+        Promise.resolve()
+          .then(() => refreshSupplierAvailability(env.CONSUMER_DB!, getSupplierClient(env)))
+          .catch((e) => console.error("supplier_availability_failed", (e as Error).message)),
+      );
+    }
     ctx.waitUntil(pruneOldViewEvents(env.DB).catch((e) => console.error("prune_views_failed", e)));
     ctx.waitUntil(
       pruneOldMetrics(env.DB).catch((e) =>

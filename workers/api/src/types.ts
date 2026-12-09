@@ -122,7 +122,20 @@ export interface Env {
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
+  // --- Supplier (REL-502a #55) ---------------------------------------------
+  // SUPPLIER is "mock" (refused in production) or the D7 adapter name.
+  // SUPPLIER_API_KEY is a secret (`wrangler secret put SUPPLIER_API_KEY
+  // --env <env>`). Any missing value makes getSupplierClient throw
+  // supplier_unconfigured; nothing falls back.
+  SUPPLIER?: string;
+  SUPPLIER_API_BASE?: string;
+  SUPPLIER_API_VERSION?: string;
+  SUPPLIER_API_KEY?: string;
+  // "dev" | "staging" | "production" (REL-002 #23). Mock refusals also
+  // treat SENTRY_ENVIRONMENT = "production" as production.
+  ENVIRONMENT?: string;
 }
+
 
 export interface ProjectMintState {
   contract_address: string | null;
