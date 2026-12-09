@@ -59,20 +59,20 @@ test("every table rule reads zero on an empty commerce database, so none fires a
 test("a database without the commerce tables reports the table rules unavailable, not zero", async () => {
   const env = makeEnv({ ALERT_MOCK: "1" });
   env.CONSUMER_DB.raw.exec("DROP TABLE IF EXISTS refunds");
-  assert.equal(await R.collectorFor(byId.refund_failed)(env, NOW), null);
+  assert.equal(await R.collectorFor(byId.refund_pending_long)(env, NOW), null);
 });
 
-test("W4 and R1 count rows in their state; R3 counts open disputes and gives hours to the earliest due date", async () => {
+test("W4 and R1 count orders in their status; R3 counts open disputes and gives hours to the earliest due date", async () => {
   const s = setup();
   assert.equal(await firing(s, "paid_unfulfillable"), false);
   await order(s, "paid_unfulfillable");
   assert.equal(await firing(s, "paid_unfulfillable"), true);
 
   const o = await order(s, "paid");
-  refund(s, o, "succeeded", NOW - 10);
-  assert.equal(await firing(s, "refund_failed"), false, "a succeeded refund is not a failure");
   refund(s, o, "failed", NOW - 10);
-  assert.equal(await firing(s, "refund_failed"), true);
+  assert.equal(await firing(s, "refund_failed"), false, "a failed row on an order no longer waiting on a refund is history (S07, #238)");
+  await order(s, "refund_failed");
+  assert.equal(await firing(s, "refund_failed"), true, "an order in the refund-failed queue pages");
 
   const d = await order(s, "paid");
   s.db.raw.prepare(`INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, status, due_by, opened_at, updated_at) VALUES (?, ?, 'pi', 1345, 'EUR', 'needs_response', ?, ?, ?)`)
@@ -83,15 +83,16 @@ test("W4 and R1 count rows in their state; R3 counts open disputes and gives hou
   assert.deepEqual(await sample(s, "dispute_opened"), { count: 0 });
 });
 
-test("S1 fires for a paid order with no job older than the hold plus 15 minutes, and not at the limit", async () => {
+test("S1 fires for a paid order whose job is still queued after the hold plus 15 minutes, and not at the limit", async () => {
   const s = setup();
   const lim = byId.paid_without_job.test.limitSeconds(s.T);
-  await order(s, "paid", { paid_at: NOW - lim });
+  job(s, await order(s, "paid", { paid_at: NOW - lim }), "queued", NOW - lim);
   assert.equal(await firing(s, "paid_without_job"), false, "exactly at the limit");
   const late = await order(s, "paid", { paid_at: NOW - lim - 1 });
+  job(s, late, "queued", NOW - lim - 1);
   assert.equal(await firing(s, "paid_without_job"), true);
-  job(s, late, "queued", NOW);
-  assert.equal(await firing(s, "paid_without_job"), false, "a job started clears it");
+  s.db.raw.prepare("UPDATE production_jobs SET state = 'submitting' WHERE order_id = ?").run(late);
+  assert.equal(await firing(s, "paid_without_job"), false, "a job that moved clears it");
 });
 
 test("S2 and S3 age production jobs by state; S4 ages open attention rows", async () => {
@@ -140,11 +141,11 @@ test("one evaluation over seeded rows fires each table rule; only S5 and B1 stay
   const ids = [];
   const keep = async (st, cols) => { const o = await order(s, st, cols); ids.push(o); return o; };
   await keep("paid_unfulfillable");
-  await keep("paid", { paid_at: NOW - lim("paid_without_job") - 60 });
+  job(s, await keep("paid", { paid_at: NOW - lim("paid_without_job") - 60 }), "queued", NOW - lim("paid_without_job") - 60);
   job(s, await keep("paid"), "submitting", NOW - lim("job_stuck_submitting") - 60);
   job(s, await keep("paid"), "in_production", NOW - lim("production_overdue") - 60);
   s.db.raw.prepare(`INSERT INTO order_attention (id, order_id, reason, opened_at, deadline_at) VALUES (?, ?, 'other', ?, ?)`).run(rid("at"), await keep("paid"), NOW - lim("needs_attention_stale") - 60, NOW);
-  const r = await keep("paid");
+  const r = await keep("refund_failed");
   refund(s, r, "failed", NOW - 10);
   refund(s, r, "pending", NOW - lim("refund_pending_long") - 60);
   s.db.raw.prepare(`INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, status, due_by, opened_at, updated_at) VALUES (?, ?, 'pi', 1345, 'EUR', 'needs_response', ?, ?, ?)`).run(rid("dp"), await keep("paid"), NOW + 5 * 3600, NOW, NOW);

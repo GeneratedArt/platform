@@ -6,12 +6,15 @@
 //
 //   W3 sweeper_repaired_paid_claim  sweeper_runs.unclaimed_repaired in the last 30 min
 //   W4 paid_unfulfillable           orders in status paid_unfulfillable
-//   S1 paid_without_job             paid or held orders with no production job, aged from paid_at
+//   S1 paid_without_job             paid or in-hold orders whose job is still queued, aged from paid_at
+//                                   (the claim inserts the job with the order, so "no job started" is a
+//                                   job still queued; a held job is needs_attention, which S4 covers)
 //   S2 job_stuck_submitting         production_jobs in submitting, aged from updated_at
-//   S3 production_overdue           production_jobs in in_production, aged from updated_at
+//   S3 production_overdue           production_jobs in submitted or in_production, aged from updated_at
 //   S4 needs_attention_stale        open order_attention rows, aged from opened_at
-//   R1 refund_failed                refunds in state failed
-//   R2 refund_pending_long          refunds in state pending, aged from created_at
+//   R1 refund_failed                orders in status refund_failed (the refund-failed queue; a failed
+//                                   refund row stays failed after an operator retries or records it)
+//   R2 refund_pending_long          refunds in state created or pending, aged from created_at
 //   R3 dispute_opened               open disputes, with hours until the earliest due_by
 //
 // S5 workflow_errored keeps `pending`: nothing on main stores an errored
@@ -48,15 +51,14 @@ const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
   paid_unfulfillable: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid_unfulfillable'") }),
   paid_without_job: async (db, now) => ({
     ages: await ages(db,
-      `SELECT ? - o.paid_at AS age FROM orders o
-        WHERE o.status IN ('paid', 'in_hold') AND o.paid_at IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id)`, now),
+      `SELECT ? - o.paid_at AS age FROM orders o JOIN production_jobs j ON j.order_id = o.id
+        WHERE o.status IN ('paid', 'in_hold') AND o.paid_at IS NOT NULL AND j.state = 'queued'`, now),
   }),
   jobs_submitting: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'submitting'", now) }),
-  jobs_in_production: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'in_production'", now) }),
+  jobs_in_production: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state IN ('submitted', 'in_production')", now) }),
   attention_open: async (db, now) => ({ ages: await ages(db, "SELECT ? - opened_at AS age FROM order_attention WHERE resolved_at IS NULL", now) }),
-  refunds_failed: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM refunds WHERE state = 'failed'") }),
-  refunds_pending: async (db, now) => ({ ages: await ages(db, "SELECT ? - created_at AS age FROM refunds WHERE state = 'pending'", now) }),
+  refunds_failed: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'refund_failed'") }),
+  refunds_pending: async (db, now) => ({ ages: await ages(db, "SELECT ? - created_at AS age FROM refunds WHERE state IN ('created', 'pending')", now) }),
   disputes_open: async (db, now) => {
     const row = await db.prepare("SELECT COUNT(*) AS n, MIN(due_by) AS due FROM disputes WHERE closed_at IS NULL").first<{ n: number; due: number | null }>();
     const n = Number(row?.n ?? 0);
