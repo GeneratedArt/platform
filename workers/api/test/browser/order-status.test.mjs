@@ -329,6 +329,8 @@ for (const name of BROWSERS) {
     assert.equal(s.db.raw.prepare("SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ?").get(s.orderId).n, 1, "a double press makes one report");
     assert.match(await p.textContent("#ga-ord-issues"), /Arrived damaged · Open, we reply by email/);
     assert.match(await p.textContent("#ga-ord-issues"), /The corner is bent\./, "the owner sees their own text");
+    // the list is drawn inside load(); focus moves to the heading right after it, so wait for that, then check
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-h", null, { timeout: 5000 }).catch(() => {});
     assert.equal(await active(p), "ga-ord-rp-h");
     assert.ok(await p.$$eval("#ga-ord-timeline li", (li) => li.some((x) => x.textContent.includes("Problem reported"))));
     assert.ok(!requests.some((r) => r.url.includes("corner")), "the text is never in a URL");
