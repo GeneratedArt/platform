@@ -13,11 +13,15 @@ on:
       - "_includes/**"
       - "_config.yml"
       - "_data/**"
+      - "perf-budget.json"
+      - "workers/api/scripts/perf_budget.mjs"
       - "docs/release/retired-phrases.txt"
       - "workers/api/test/copy.retired.test.mjs"
       - "assets/**"
       - "**/*.html"
       - "scripts/check-*.mjs"
+      - "scripts/inline-scripts.allow.txt"
+      - "workers/api/test/csp.report.test.mjs"
       - "scripts/render-headers.mjs"
       - "scripts/cf-build.sh"
       - "_headers.tmpl"
@@ -79,6 +83,15 @@ jobs:
         env:
           SITE_DIR: _site
         run: node --test workers/api/test/copy.retired.test.mjs
+
+      - name: perf-budget — consumer page weight, no wallet bundle, no third party (REL-603)
+        run: node workers/api/scripts/perf_budget.mjs _site
+
+      - name: Inline-script ratchet — no new inline scripts or on* handlers (REL-607b, #98)
+        run: node scripts/check-inline.mjs _site
+
+      - name: CSP report endpoint — size and rate limits, scrubbed log (REL-607b, #98)
+        run: cd workers/api && node --test test/csp.report.test.mjs
 
       - name: Browser tests
         working-directory: tests
