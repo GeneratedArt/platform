@@ -75,3 +75,59 @@ jobs:
         env:
           BUNDLE_DRIFT: warn
         run: bash scripts/check_bundles.sh
+
+  # REL-608a (#69): Slice A acceptance in six projects (Chromium and WebKit at
+  # 1440, 390-touch and 320-touch) against the built site with mock clients.
+  # Evidence (one line per project, mode "mock") and the off-site request
+  # captures are uploaded as an artifact; the staging sandbox suite runs in
+  # staging-smoke.yml once staging exists.
+  slice-a:
+    name: slice A acceptance (mock) · chromium + webkit · 1440/390/320
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - name: Build site
+        run: bundle exec jekyll build
+
+      - name: Install browsers (Chromium, WebKit)
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+
+      - name: Matrix completeness
+        run: node --test workers/api/test/matrix.complete.test.mjs
+
+      - name: Slice A specs
+        working-directory: tests
+        run: npm run test:slice-a
+
+      - name: Evidence summary
+        if: always()
+        run: |
+          f=tests/e2e/artifacts/slice-a/evidence.jsonl
+          {
+            echo "### Slice A evidence (mode: mock)"
+            echo "| Project | Spec | Status | ms |"
+            echo "|---|---|---|---|"
+            if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`| ${e.project} | ${e.spec} | ${e.status} | ${e.ms} |`) }' "$f"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slice-a-evidence
+          path: tests/e2e/artifacts/slice-a/
+          if-no-files-found: warn

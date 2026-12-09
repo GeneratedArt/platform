@@ -15,6 +15,7 @@
 // - Logged: template, mail_messages.id, transport, status,
 //   last_error_code. Never the address, subject, body or code.
 
+import { logEvent } from "../lib/log";
 import type { Env } from "../types";
 import { renderTemplate } from "./templates/registry";
 import { claimMessage, finishMessage, getMessageByKey, isSuppressed } from "../db/mail";
@@ -120,7 +121,7 @@ export function resolveMailConfig(env: Env): MailConfig {
 }
 
 function logMail(fields: { template: string; id: string; transport: string | null; status: string; last_error_code: string | null }) {
-  console.log(JSON.stringify({ ts: new Date().toISOString(), level: fields.status === "failed" ? "warn" : "info", msg: "mail", ...fields }));
+  logEvent("mail", fields, fields.status === "failed" ? "warn" : "info");
 }
 
 export interface SendMailOptions {

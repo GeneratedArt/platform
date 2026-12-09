@@ -16,6 +16,7 @@
     "noEmit": true
   },
   "files": [
+    "client/lib/events.ts",
     "client/chrome.ts",
     "client/landing.ts",
     "client/moments.ts",
@@ -33,6 +34,26 @@
     "client/consumer/other-device.ts",
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
-    "client/consumer/make-draft.ts"
+    "client/consumer/make-draft.ts",
+    "client/engine/v1/prng.ts",
+    "client/engine/v1/recipe.ts",
+    "client/engine/v1/painters.ts",
+    "client/engine/v1/index.ts",
+    "client/engine/compare.ts",
+    "client/engine-ref.ts",
+    "client/engine/examples.ts",
+    "src/signals/schema.ts",
+    "client/import/csv.ts",
+    "client/import/time.ts",
+    "client/import/xml.ts",
+    "client/import/json.ts",
+    "client/import/limits.ts",
+    "client/import/engine.ts",
+    "client/import/client.ts",
+    "client/make/window-types.ts",
+    "client/make/window-segment.ts",
+    "client/make/window-recipe.ts",
+    "client/make/window-picker.ts",
+    "client/make/import-panel.ts"
   ]
 }

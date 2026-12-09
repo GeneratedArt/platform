@@ -5,7 +5,8 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import { getProjectById, getProjectOwner } from "../db/projects";
 
-const SITE_DEFAULT_OG = "/assets/images/og-default.png";
+// 1200×630 PNG rendered from assets/img/ga-og.svg (REL-610, #99).
+export const SITE_DEFAULT_OG = "/assets/img/og-default.png";
 
 function escapeHtml(s: string): string {
   return s

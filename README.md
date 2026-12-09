@@ -25,7 +25,7 @@
 
 ```mermaid
 graph LR
-  subgraph "Static site (Cloudflare Pages)"
+  subgraph "Static site (Workers static assets)"
     Jekyll[Jekyll<br/>generatedart.com]
     Authors["_authors/{handle}.md"]
     Studio[/studio/]
@@ -63,8 +63,8 @@ graph LR
 
 §2 of the platform brief in long form. Highlights:
 
-- **One static target, one dynamic service.** Cloudflare Pages serves the
-  Jekyll site; everything dynamic is one Hono Worker. No AWS, Vercel,
+- **One static target, one dynamic service.** An assets-only Cloudflare
+  Worker (`generatedart`, built by Workers Builds) serves the Jekyll site; everything dynamic is one Hono Worker. No AWS, Vercel,
   Firebase, Supabase, Mongo, or Stripe-as-primary-rails.
 - **Wallet does every transaction.** The Worker only returns calldata for
   `deploy` / `lockCID` / `mint` and verifies receipts; no platform key
@@ -144,43 +144,29 @@ the runtime source, so a version bump has to be an explicit commit. The Worker
 does not build without them. Refresh with `npm run vendor:sync`; see
 `workers/api/vendor/README.md`.
 
-## Cloudflare Pages setup
+## Static site hosting
 
-The static site is hosted on **Cloudflare Pages**. Use these settings in
-the Cloudflare dashboard:
+The static site is an **assets-only Cloudflare Worker** (`generatedart`, root
+`wrangler.toml`). Workers Builds runs `bash scripts/cf-build.sh` on every push
+to `main` and deploys `_site/`. It is not Cloudflare Pages: no Pages project
+was observed (#22), and `functions/p/_middleware.ts` (a Pages Function) is
+**unused** because the static-assets Worker never runs Pages Functions. Shared
+`/p/?id=` links get their preview from `GET /v1/og/projects/:id` instead. The
+file is deleted once OPS confirms no Pages project serves the domain (#100).
 
-- **Framework preset:** Jekyll
-- **Build command:** `bundle exec jekyll build`
-- **Build output directory:** `_site`
-- **Production branch:** `main`
-- **Root directory:** `/` (project root)
-- **Environment variables:** `JEKYLL_ENV=production`, `BUNDLE_PATH=vendor/bundle`
+GitHub Pages also builds `main` to `generatedart.github.io/platform/`. It has
+no custom domain and is due to be switched off (#22 F1, #100).
 
 > **Why no `github-pages` gem?** This site uses `jekyll-paginate-v2` and
 > `jekyll-archives`, neither of which is on GitHub Pages' plugin allowlist.
-> The Gemfile pins standalone Jekyll 4.3.x; Cloudflare Pages runs the
-> build itself, so the standard plugin set works without restriction.
-
-### Deploy to Cloudflare Pages (first-time setup)
-
-1. **Workers & Pages → Create application → Pages → Connect to Git**;
-   pick the GitHub repo.
-2. **Production branch:** `main`.
-3. **Build command:** `bundle exec jekyll build`.
-4. **Build output directory:** `_site`.
-5. **Custom domains:** add `generatedart.com` (and `www.generatedart.com`
-   if desired).
-6. **DNS:** point `generatedart.com`'s nameservers at Cloudflare, then
-   create the proxied CNAME / apex record Cloudflare suggests in the
-   Pages → Custom Domains tab.
-7. **Disable GitHub Pages** in the repo settings once Cloudflare Pages
-   is serving traffic and DNS has propagated.
+> The Gemfile pins standalone Jekyll 4.3.x and the build runs in Workers
+> Builds, so the standard plugin set works without restriction.
 
 ## Deploy
 
 | Surface         | Where             | How                                                                |
 |-----------------|-------------------|--------------------------------------------------------------------|
-| Static site     | Cloudflare Pages  | Auto-deploy on push to `main` (settings above)                     |
+| Static site     | Workers (assets)  | Workers Builds on push to `main`; by hand `npx wrangler deploy --env ""` |
 | API Worker      | Cloudflare Workers| `wrangler deploy --env production` (run from `workers/api/`)       |
 | Contracts       | Base L2           | `forge script script/Deploy.s.sol --rpc-url base --broadcast`      |
 
@@ -199,6 +185,9 @@ the Cloudflare dashboard:
 
 Verify the build before deploying: `npx wrangler deploy --env production
 --dry-run`. It fails fast if the vendored runtimes are missing.
+
+Staging, rollback, migrations (always through the bookmark wrapper) and
+restore are in [docs/release/runbook.md](docs/release/runbook.md).
 
 ## License
 

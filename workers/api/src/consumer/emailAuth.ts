@@ -13,6 +13,7 @@
 // stored only as HMAC-SHA-256(EMAIL_CODE_KEY, challenge_id ':' code).
 // Attempts are counted before comparing (one conditional UPDATE); after
 // the 5th wrong try the challenge is deleted (locked).
+import { logEvent } from "../lib/log";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../types";
@@ -147,7 +148,7 @@ export async function emailStartHandler(c: Ctx) {
         params: { code, expires_minutes: CODE_TTL_S / 60 },
         idempotencyKey: `code:${challengeId}`,
       }).catch((err) => {
-        console.error(JSON.stringify({ level: "error", msg: "mail", template: "sign_in_code", error: err instanceof MailMisconfigured ? `mail_misconfigured:${err.reason}` : "send_exception" }));
+        logEvent("mail", { template: "sign_in_code", error_code: err instanceof MailMisconfigured ? `mail_misconfigured:${err.reason}` : "send_exception" }, "error");
       }),
     );
   }

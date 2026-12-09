@@ -3,8 +3,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
 import { requireAuth, type AuthVariables } from "./auth/middleware";
+import { makerBodyLimit, makerOriginGuard } from "./auth/makerGuard";
+import { routeRateLimit } from "./lib/routeRateLimit";
 import { nonceHandler, verifyHandler } from "./auth/siwe";
-import { meHandler, logoutHandler, patchMeHandler } from "./auth/me";
+import { meHandler, logoutHandler, logoutAllHandler, patchMeHandler } from "./auth/me";
 import {
   createProject,
   getProject,
@@ -26,7 +28,6 @@ import {
   activateFrozen,
   retryPinFrozen,
 } from "./projects/freeze";
-import { runFrozenAudit } from "./jobs/frozenAudit";
 import {
   getProjectFileHandler,
   commitProjectFileHandler,
@@ -54,7 +55,6 @@ import {
 import { searchHandler } from "./search/handlers";
 import { exploreHandler } from "./explore/handlers";
 import { projectOgHandler, projectOgDataHandler } from "./og/handlers";
-import { pruneOldViewEvents } from "./db/events";
 import {
   feedHandler,
   notificationsHandler,
@@ -90,12 +90,13 @@ import {
   renderHandler,
   myJobsHandler,
   getJobHandler,
+  jobOutputHandler,
 } from "./render/handlers";
 import { accessMiddleware } from "./middleware/access";
-import { logError } from "./lib/log";
+import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
-import { runUptimeProbe } from "./lib/uptime";
-import { pruneOldMetrics } from "./lib/metrics";
+import { runScheduled } from "./cron";
+import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
 import {
   statsHandler,
@@ -117,7 +118,6 @@ import {
   datasetTrainingJobsHandler,
   getTrainingJobHandler,
 } from "./datasets/handlers";
-import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
@@ -154,9 +154,13 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+// REL-606 (#97): body cap before any handler, then the maker Origin check.
+v1.use("*", makerBodyLimit);
+v1.use("*", makerOriginGuard);
 v1.post("/auth/siwe/nonce", nonceHandler);
 v1.post("/auth/siwe/verify", verifyHandler);
 v1.post("/auth/logout", logoutHandler);
+v1.post("/auth/logout-all", requireAuth, logoutAllHandler);
 v1.get("/me", requireAuth, meHandler);
 
 // Consumer identity (REL-101 #32). Separate cookie (`__Host-ga_c`),
@@ -198,7 +202,7 @@ v1.post("/projects/:id{[0-9]+}/archive", requireAuth, archiveProject);
 v1.get("/projects/:id{[0-9]+}/file", requireAuth, getProjectFileHandler);
 v1.post("/projects/:id{[0-9]+}/commit", requireAuth, commitProjectFileHandler);
 v1.post("/projects/:id{[0-9]+}/captures", requireAuth, uploadCaptureHandler);
-v1.get("/captures/:rest{.+}", getCaptureHandler);
+v1.get("/captures/:rest{.+}", routeRateLimit("capture"), getCaptureHandler);
 
 // Studio Copilot (owner-only — distinct from the render-model
 // marketplace's public /v1/models/:slug/render). Each debits the
@@ -214,9 +218,9 @@ v1.post("/projects/:id{[0-9]+}/ai/params", requireAuth, aiParamsHandler);
 // confirm-mint is public + verified against an on-chain receipt.
 v1.get("/mint/config", mintConfigHandler);
 v1.get("/projects/:id{[0-9]+}/mint/state", mintStateHandler);
-v1.post("/projects/:id{[0-9]+}/mint/prepare", prepareMint);
-v1.post("/projects/:id{[0-9]+}/mint/confirm-deploy", requireAuth, confirmDeploy);
-v1.post("/projects/:id{[0-9]+}/mint/confirm-mint", confirmMint);
+v1.post("/projects/:id{[0-9]+}/mint/prepare", routeRateLimit("mint_prepare"), prepareMint);
+v1.post("/projects/:id{[0-9]+}/mint/confirm-deploy", requireAuth, routeRateLimit("mint_confirm"), confirmDeploy);
+v1.post("/projects/:id{[0-9]+}/mint/confirm-mint", routeRateLimit("mint_confirm"), confirmMint);
 
 // Task #18: traits + per-token detail. All public; the mint row + its
 // trait fan-out are written by `confirmMint`.
@@ -247,7 +251,7 @@ v1.post(
 // Task #15: frozen artifact + provenance pipeline. POST /freeze and
 // activate are owner-only; GET /frozen is public (the bundle CID and
 // hash will be on-chain anyway).
-v1.post("/projects/:id{[0-9]+}/freeze", requireAuth, freezeProject);
+v1.post("/projects/:id{[0-9]+}/freeze", requireAuth, routeRateLimit("freeze"), freezeProject);
 v1.get("/projects/:id{[0-9]+}/frozen", listFrozen);
 v1.post(
   "/projects/:id{[0-9]+}/frozen/:fid{[0-9]+}/activate",
@@ -275,19 +279,19 @@ v1.get("/briefs/:id{[0-9]+}", getBriefHandler);
 v1.post("/briefs", requireAuth, createBriefHandler);
 
 // Discovery & search surfaces. All public; no auth.
-v1.get("/explore", exploreHandler);
-v1.get("/search", searchHandler);
+v1.get("/explore", routeRateLimit("explore"), exploreHandler);
+v1.get("/search", routeRateLimit("search"), searchHandler);
 // Server-rendered OG landing — used by social crawlers when sharing
 // /v1/og/projects/:id; humans get an instant meta-refresh to /p/?id=N.
-v1.get("/og/projects/:id{[0-9]+}", projectOgHandler);
+v1.get("/og/projects/:id{[0-9]+}", routeRateLimit("og"), projectOgHandler);
 // JSON variant consumed by the /p/ Pages Function so the static
 // project page itself carries project-specific OG meta.
-v1.get("/og/projects/:id{[0-9]+}/data", projectOgDataHandler);
+v1.get("/og/projects/:id{[0-9]+}/data", routeRateLimit("og"), projectOgDataHandler);
 
 // Activity feed + in-app notifications. All three are personal — the
 // handlers set Cache-Control: private,no-store so the edge cache
 // never mixes one viewer's feed with another's.
-v1.get("/feed", requireAuth, feedHandler);
+v1.get("/feed", requireAuth, routeRateLimit("feed"), feedHandler);
 v1.get("/notifications", requireAuth, notificationsHandler);
 v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 
@@ -311,6 +315,7 @@ v1.post("/models/:slug{[a-z0-9-]+}/render", requireAuth, renderHandler);
 
 v1.get("/jobs", requireAuth, myJobsHandler);
 v1.get("/jobs/:id{[0-9]+}", requireAuth, getJobHandler);
+v1.get("/jobs/:id{[0-9]+}/output", requireAuth, jobOutputHandler);
 
 // Dataset Library. Everything here is owner-scoped for now (see
 // datasets/handlers.ts — datasets are private by default and there's
@@ -353,6 +358,8 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+// REL-604a (#41): browser-side product events. No auth, no cookies read or set.
+v1.post("/events", requireAllowedOrigin, eventsHandler);
 
 app.route("/v1", v1);
 
@@ -361,7 +368,7 @@ app.notFound((c) =>
 );
 app.onError((err, c) => {
   const requestId = c.get("requestId");
-  const route = c.req.routePath || c.req.path;
+  const route = routeTemplate(c.req.routePath);
   logError(requestId, "unhandled_exception", err, { route });
   // Tie the Sentry beacon to the request lifecycle via waitUntil so
   // the runtime keeps the worker alive until the POST completes —
@@ -394,35 +401,9 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
-    // "* * * * *" → uptime probe + training dispatch/poll;
-    // "0 4 * * *" → daily audit + prune.
-    if (event.cron === "* * * * *") {
-      ctx.waitUntil(
-        runUptimeProbe(env).catch((e) =>
-          console.error("uptime_probe_failed", (e as Error).message),
-        ),
-      );
-      // Training jobs are genuinely async at the provider (minutes to
-      // hours) — dispatch submits newly-queued jobs, poll checks
-      // in-flight ones for a result. See ai/training.ts.
-      ctx.waitUntil(
-        dispatchQueuedTrainingJobs(env).catch((e) =>
-          console.error("training_dispatch_failed", (e as Error).message),
-        ),
-      );
-      ctx.waitUntil(
-        pollTrainingJobs(env).catch((e) =>
-          console.error("training_poll_failed", (e as Error).message),
-        ),
-      );
-      return;
-    }
-    ctx.waitUntil(runFrozenAudit(env));
-    ctx.waitUntil(pruneOldViewEvents(env.DB).catch((e) => console.error("prune_views_failed", e)));
-    ctx.waitUntil(
-      pruneOldMetrics(env.DB).catch((e) =>
-        console.error("prune_metrics_failed", (e as Error).message),
-      ),
-    );
+    // "* * * * *" -> uptime probe + training dispatch/poll;
+    // "0 4 * * *" -> frozen-pin audit + prunes. Each job is isolated and a
+    // failure raises an alert (REL-604a #41); see src/cron.ts.
+    await runScheduled(event.cron, env, ctx);
   },
 };

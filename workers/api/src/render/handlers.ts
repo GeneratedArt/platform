@@ -653,3 +653,32 @@ export async function getJobHandler(
   if (job.user_id !== session.uid) return c.json({ error: "forbidden" }, 403);
   return c.json({ job: publicJob(job) });
 }
+
+/**
+ * GET /v1/jobs/:id/output — the image bytes of a finished render, for its
+ * owner only (REL-610, #99). Render outputs live under `renders/{uid}/…` in
+ * the CAPTURES bucket and belong to one user, so they are deliberately not
+ * on the public prefix allow-list in projects/studio.ts. Another user's job
+ * and a job with no image both answer 404, so a job id reveals nothing.
+ */
+export async function jobOutputHandler(
+  c: Context<{ Bindings: Env; Variables: AuthVariables }>,
+) {
+  const session = getAuthUser(c);
+  const id = parseInt(c.req.param("id") || "", 10);
+  if (!id || Number.isNaN(id)) return badRequest(c, "invalid_id");
+  const job = await getJobById(c.env.DB, id);
+  if (!job || job.user_id !== session.uid) return c.json({ error: "not_found" }, 404);
+  if (job.status === "queued" || job.status === "running") return c.json({ error: "job_not_finished" }, 409);
+  if (job.output_kind !== "image" || !job.output_key) return c.json({ error: "not_found" }, 404);
+  if (!c.env.CAPTURES) return c.json({ error: "storage_unconfigured" }, 503);
+  const obj = await c.env.CAPTURES.get(job.output_key);
+  if (!obj) return c.json({ error: "not_found" }, 404);
+  return new Response(obj.body, {
+    headers: {
+      "Content-Type": obj.httpMetadata?.contentType ?? "image/png",
+      "Cache-Control": "private, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
