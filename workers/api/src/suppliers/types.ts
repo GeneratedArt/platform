@@ -112,4 +112,13 @@ export interface SupplierClient {
   // in the message (address | asset | sku | other).
   createOrder(payload: SupplierOrderPayload, opts: { idempotencyKey: string }): Promise<SupplierOrder>;
   getOrder(supplierOrderId: string): Promise<SupplierOrder>;
+  // REL-406 (#66). `accepted` means the supplier took the request; only a
+  // later getOrder showing `cancelled` confirms it. `accepted: false` is a
+  // refusal (production started); a timeout or 5xx throws SupplierError.
+  cancelOrder(supplierOrderId: string): Promise<SupplierCancelResult>;
+}
+
+export interface SupplierCancelResult {
+  accepted: boolean;
+  reason?: "in_production" | "shipped" | "not_cancellable";
 }

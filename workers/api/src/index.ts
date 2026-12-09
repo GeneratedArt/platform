@@ -134,6 +134,7 @@ import {
   deletePasskeyHandler,
 } from "./auth/passkey";
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
+import { walletNonceHandler, walletLinkHandler, walletUnlinkHandler } from "./auth/walletLink";
 import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
@@ -150,8 +151,21 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { requireConsent } from "./consent/gate";
+import {
+  createPieceHandler,
+  listPiecesHandler,
+  getPieceHandler,
+  getPiecePreviewHandler,
+  deletePieceHandler,
+} from "./consumer/pieces/handlers";
+import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
+import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+import { cancelOrderHandler } from "./orders/cancel";
+import { fixAddressHandler } from "./orders/address";
+import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -182,8 +196,11 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
-    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
+    // Idempotency-Key: POST /v1/pieces (REL-305 #46). Authorization only where
+    // the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/")
+      ? ["Content-Type", "Idempotency-Key", "Authorization"]
+      : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -234,6 +251,11 @@ v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePas
 v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
 v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
 
+// Wallet link, association only (REL-108 #91). Off unless WALLET_LINK_ENABLED=1.
+v1.post("/account/wallet/nonce", requireAllowedOrigin, requireConsumer, walletNonceHandler);
+v1.post("/account/wallet/link", requireAllowedOrigin, requireConsumer, walletLinkHandler);
+v1.delete("/account/wallet", requireAllowedOrigin, requireConsumer, walletUnlinkHandler);
+
 // Self-serve export (REL-310 #94). Off unless EXPORT_ENABLED=1.
 v1.post("/account/exports", requireAllowedOrigin, exportGate, requireConsumer, requireMember, requestExportHandler);
 v1.get("/account/exports", exportGate, requireConsumer, requireMember, listExportsHandler);
@@ -253,6 +275,24 @@ v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
 
+// Kept pieces (REL-305 #46). Keep needs a member with both consents
+// (contract: docs/contracts/consumer-identity-consent.md section 2).
+v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
+v1.get("/pieces", requireConsumer, listPiecesHandler);
+v1.get("/pieces/:id", requireConsumer, getPieceHandler);
+v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
+v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
+// Print masters (REL-307 #53): own-data kept pieces of a member only.
+v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
+v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
+v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
+// Proofs (REL-308 #54): numbered per piece and variant, immutable once approved.
+v1.post("/pieces/:id/proofs", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createProofHandler);
+v1.get("/pieces/:id/proofs", requireConsumer, listProofsHandler);
+v1.get("/pieces/:id/proofs/:pid", requireConsumer, getProofHandler);
+v1.get("/pieces/:id/proofs/:pid/preview", requireConsumer, getProofPreviewHandler);
+v1.post("/pieces/:id/proofs/:pid/approve", requireAllowedOrigin, requireConsumer, requireMember, approveProofHandler);
+
 // Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
 v1.route("/connect", connectRoutes());
 
@@ -267,6 +307,10 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
+v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
+v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
+v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);

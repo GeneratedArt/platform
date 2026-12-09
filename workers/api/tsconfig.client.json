@@ -13,11 +13,18 @@
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "noEmit": true
   },
   "files": [
     "client/lib/events.ts",
     "client/chrome.ts",
+    "client/pieces.ts",
+    "client/proof.ts",
+    "client/proof/model.ts",
+    "client/pieces/model.ts",
+    "client/lib/consumerApi.ts",
+    "client/art/preview-match.ts",
     "client/landing.ts",
     "client/moments.ts",
     "client/make.ts",
