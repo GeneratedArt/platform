@@ -51,6 +51,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Typecheck browser client
+        run: npm run typecheck:client
+
       - name: Unit + bundler-determinism tests
         run: npm test
 
