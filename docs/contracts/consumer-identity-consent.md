@@ -186,6 +186,8 @@ Off unless `EXPORT_ENABLED=1` (every route 404). Consumer cookie, member only.
 | `GET /v1/account/exports/:id/manifest` | `generatedart-export.json` attachment, `private, no-store`. 404 other account; 409 `not_ready`; 410 `export_expired` |
 | `GET /v1/account/exports/:id/files/:n` | File n of `manifest.files`. Same errors |
 
+**Registered sections.** `orders`: `account/orderParticipant.ts`. `pieces` and `proofs`: `account/pieceParticipant.ts` (S06, over S05's tables). The proofs section exports every proof the member made: approved or not, the variant, version, crop and engine. `master_sha256` and `renderer_version` appear only once a proof is approved. The approved image is offered as a `proof_image` file while its draft master exists. Master ids and object keys are never exported. S05 may replace either section by registering the same name.
+
 **Contributing a section (pieces S05, proofs S05, orders S07).** Call once at module load:
 
 ```ts

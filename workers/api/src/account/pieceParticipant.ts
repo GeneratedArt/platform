@@ -95,3 +95,67 @@ export const piecesExportSection: ExportSection = {
     return out;
   },
 };
+
+type ProofExportRow = {
+  id: string;
+  piece_id: string;
+  variant_id: string;
+  version: number;
+  crop_json: string;
+  engine_version: string;
+  master_key: string | null;
+  master_sha256: string | null;
+  renderer_version: string | null;
+  approved_at: number | null;
+  created_at: number;
+};
+
+/** REL-310 (#94) over REL-308 (#54) proofs: every proof the member made,
+ *  approved or not. An approved proof offers its bound master image when the
+ *  object is still there (an ordered copy lives with its order, not here).
+ *  Object keys and master ids never reach the manifest. */
+export const proofsExportSection: ExportSection = {
+  name: "proofs",
+  async collect(env, { accountId, addFile }) {
+    const rows =
+      (
+        await env
+          .CONSUMER_DB!.prepare(
+            `SELECT id, piece_id, variant_id, version, crop_json, engine_version, master_key, master_sha256,
+                    renderer_version, approved_at, created_at
+               FROM proofs WHERE account_id = ? ORDER BY created_at, id`,
+          )
+          .bind(accountId)
+          .all<ProofExportRow>()
+      ).results ?? [];
+    const out: unknown[] = [];
+    for (const p of rows) {
+      let crop: unknown = null;
+      try {
+        crop = JSON.parse(p.crop_json);
+      } catch {
+        crop = null;
+      }
+      let file_n: number | null = null;
+      if (p.approved_at !== null && p.master_key && env.CONSUMER_BUCKET && (await env.CONSUMER_BUCKET.head(p.master_key))) {
+        file_n = addFile({ kind: "proof_image", key: p.master_key, content_type: "image/png" });
+      }
+      out.push({
+        id: p.id,
+        piece_id: p.piece_id,
+        variant_id: p.variant_id,
+        version: p.version,
+        crop,
+        engine_version: p.engine_version,
+        approved: p.approved_at !== null,
+        approved_at: p.approved_at,
+        created_at: p.created_at,
+        // Only an approval binds bytes (REL-308): a draft reports none.
+        master_sha256: p.approved_at !== null ? p.master_sha256 : null,
+        renderer_version: p.approved_at !== null ? p.renderer_version : null,
+        file_n,
+      });
+    }
+    return out;
+  },
+};
