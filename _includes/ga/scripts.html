@@ -18,8 +18,8 @@
 <script src="{{ '/assets/js/popper.min.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/bootstrap.min.js' | relative_url }}"></script>
 {%- endif %}
-{%- unless page.consumer_page %}
-{%- comment -%} Consumer pages (/account/, REL-109) never load the wallet bundle. {%- endcomment %}
+{%- unless page.surface == "consumer" %}
+{%- comment -%} Consumer pages (`surface: consumer`, the REL-607a #39 key) never load the wallet bundle. {%- endcomment %}
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-feed.js' | relative_url }}"></script>
 {%- endunless %}
