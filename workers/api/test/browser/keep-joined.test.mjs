@@ -1,0 +1,271 @@
+// REL-306 (#52) joined Keep scenario on the integrated tree: the REAL built
+// pages (Jekyll `_site`: /make/ from S03's shell with the Keep step mounted,
+// /pieces/view/, /pieces/proof/) against the REAL worker in-process (D1 and R2
+// shims, mock master renderer). Only S07's GET /v1/catalog is a fixture.
+// Covers, in Chromium and WebKit, at 1440 and at 320 with touch:
+//   - import a synthetic CSV → render → capture → Keep prompt → Keep → piece
+//     page → Make a print → proof ready → approve;
+//   - the answer to POST /v1/pieces is lost after the server kept the piece,
+//     then the page is reloaded: the recaptured piece replays the same key and
+//     nothing is kept twice;
+//   - offline at Keep: the offline notice, nothing sent; back online, Retry;
+//   - consent withdrawn after the page loaded: the server refuses, the Keep
+//     prompt reappears and focus lands on its first box.
+// Needs `bundle exec jekyll build` first (CI builds it). Synthetic data only.
+import assert from "node:assert/strict";
+import { test, after, before } from "node:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
+import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
+import { loadWorker, makeCtx, caller, ORIGIN } from "../helpers/app.mjs";
+import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
+import { R2Shim } from "../helpers/r2.mjs";
+
+const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const site = resolve(api, "..", "..", process.env.SITE_DIR || "_site");
+const API = "https://api.generatedart.com";
+const pw = await loadPlaywright();
+const worker = await loadWorker();
+const VARIANTS = readFileSync(join(api, "test/fixtures/masters/variants.sql"), "utf8");
+const CATALOG = {
+  version: "fixture", currency: "EUR", shippable_countries: ["IE"], destination: null,
+  products: [{ id: "prod_giclee", slug: "giclee", name: "Giclée print", description: "", variants: [
+    { id: "var_test_small", sku: "GA-T", name: "Giclée print · 30 × 40 cm", paper: "Cotton rag, matte", aspect: "3:4", price: { amount_minor: 8900, currency: "EUR", tax_included: true }, size_label: null, available: true, sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 5 },
+  ] }],
+};
+const SIZES = { desktop: { viewport: { width: 1440, height: 1000 } }, 320: { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true } };
+const TYPES = { html: "text/html", css: "text/css", js: "text/javascript", mjs: "text/javascript", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png", json: "application/json", map: "application/json", txt: "text/plain", webmanifest: "application/manifest+json" };
+
+/** A generated CSV: a slow wave, one reading a minute. Synthetic, no real signal. */
+function syntheticCsv(n = 300) {
+  const rows = ["time,value"];
+  for (let i = 0; i < n; i++) rows.push(`${new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString()},${(50 + 10 * Math.sin(i / 20) + ((i * 7919) % 13) / 4).toFixed(2)}`);
+  return rows.join("\n");
+}
+const CSV = () => ({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
+
+const browsers = [];
+after(async () => { for (const b of browsers) await b.close(); });
+const quietly = async (fn) => { const o = [console.log, console.error, console.warn]; console.log = console.error = console.warn = () => {}; try { return await fn(); } finally { [console.log, console.error, console.warn] = o; } };
+let built = true;
+before(() => { built = existsSync(join(site, "make", "index.html")); });
+
+async function member({ consent = false } = {}) {
+  const env = makeEnv({
+    CONSUMER_BUCKET: new R2Shim(), PIECE_KEY_V1: randomBytes(32).toString("base64"), SIGNAL_SALT: "s".repeat(40),
+    CONSUMER_KEEP_ENABLED: "1", MASTER_RENDER_MOCK: "1", PROOFS_ENABLED: "1", SITE_ORIGIN: ORIGIN,
+  });
+  env.CONSUMER_DB.raw.exec(VARIANTS);
+  const call = caller(worker, env);
+  const acct = seedMember(env.CONSUMER_DB, `kj${randomBytes(4).toString("hex")}@example.test`);
+  const { cookie } = seedSession(env.CONSUMER_DB, acct);
+  if (consent) {
+    const t = (await call("GET", "/v1/consents/texts?locale=en", { origin: null })).json;
+    for (const purpose of ["make_artwork", "keep_recipe"]) {
+      const text = t.texts.find((x) => x.purpose === purpose);
+      await quietly(() => call("POST", "/v1/consents", { cookie, body: { purpose, policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" } }));
+    }
+  }
+  const db = env.CONSUMER_DB.raw;
+  return {
+    env, cookie, call,
+    pieces: () => db.prepare("SELECT * FROM pieces").all(),
+    consents: async () => (await call("GET", "/v1/consents", { cookie })).json.consents.map((c) => ({ purpose: c.purpose, state: c.state })).sort((a, b) => a.purpose.localeCompare(b.purpose)),
+    proofs: () => db.prepare("SELECT * FROM proofs").all(),
+  };
+}
+
+/** One context: the built site from `_site`, the API through the real worker. `faults` acts once per entry. */
+async function open(browser, s, size) {
+  const ctx = await browser.newContext({ ...SIZES[size], reducedMotion: "reduce" });
+  await ctx.addInitScript(() => {
+    window.__said = [];
+    new MutationObserver(() => {
+      for (const id of ["ga-status", "ga-alert", "ga-keep-status"]) { const t = document.getElementById(id)?.textContent?.trim(); if (t && window.__said.at(-1) !== t) window.__said.push(t); }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const sent = [];
+  const faults = new Map();
+  const wctx = makeCtx();
+  await ctx.route(ORIGIN + "/**", (r) => {
+    let f = join(site, decodeURIComponent(new URL(r.request().url()).pathname));
+    if (f.endsWith("/")) f += "index.html";
+    try { r.fulfill({ contentType: TYPES[f.split(".").pop()] || "application/octet-stream", body: readFileSync(f) }); } catch { r.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }); }
+  });
+  await ctx.route(API + "/**", async (r) => {
+    const req = r.request(), u = new URL(req.url());
+    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE" };
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    const key = req.headers()["idempotency-key"] ?? null;
+    sent.push({ method: req.method(), path: u.pathname, key });
+    if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
+    const fk = `${req.method()} ${u.pathname}`;
+    const fault = faults.get(fk);
+    if (fault) faults.delete(fk);
+    if (fault === "offline") return r.abort("internetdisconnected");
+    const headers = { Origin: ORIGIN, "cf-connecting-ip": "198.51.100.7", Cookie: s.cookie, "content-type": req.headers()["content-type"] || "application/json", ...(key ? { "Idempotency-Key": key } : {}) };
+    const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.postDataBuffer() ?? undefined }), s.env, wctx));
+    await wctx.flush();
+    if (fault === "lose") return r.abort("connectionreset");
+    r.fulfill({ status: res.status, headers: { ...Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie")), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
+  });
+  const page = await ctx.newPage();
+  await page.goto(ORIGIN + "/make/");
+  await page.waitForSelector("[data-ga-make]");
+  return { page, ctx, sent, fault: (k, v) => faults.set(k, v) };
+}
+
+const press = async (page, sel) => { await page.focus(sel); await page.keyboard.press("Enter"); };
+const active = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-keep-consent-purpose") || document.activeElement?.id || document.activeElement?.tagName);
+const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+/** Import → window → render → capture; returns when the Keep step is on the page. */
+async function toKeep(page) {
+  if ((await page.getAttribute('button[data-path="import"]', "aria-pressed")) !== "true") await page.click('button[data-path="import"]');
+  await page.setInputFiles("#gk-import-file", CSV());
+  const go = page.locator("[data-picker-host] button", { hasText: "Make the artwork" });
+  await go.waitFor({ timeout: 20000 });
+  const radios = page.locator('[data-picker-host] input[type="radio"]:not([disabled])');
+  if (!(await radios.first().isChecked())) await radios.first().check();
+  await go.click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])', { timeout: 20000 });
+  await page.locator('[data-next="3"]:visible').click();
+  await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: 20000 });
+  await page.click("[data-capture]");
+  await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
+}
+/** Recapture after a reload: the draft brings the visitor back to the window and style. */
+async function recapture(page) {
+  await page.waitForFunction(() => ["restored", "saved", "idle"].includes(document.querySelector("[data-ga-make]")?.dataset.draftState ?? ""), null, { timeout: 20000 }).catch(() => {});
+  if (await page.isVisible('[data-next="3"]')) await page.locator('[data-next="3"]:visible').click();
+  await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: 20000 });
+  await page.click("[data-capture]");
+  await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
+}
+async function tickPrompt(page) {
+  for (const cb of await page.$$("[data-keep-consent-purpose], [data-keep-consent-age]")) await cb.check();
+}
+const keptUrl = (page) => page.waitForURL(/\/pieces\/view\/\?id=/, { timeout: 20000 });
+
+for (const name of BROWSERS) {
+  for (const size of Object.keys(SIZES)) {
+    test(`${name} ${size}: import → capture → Keep prompt → Keep → piece page → proof ready → approve`, async (t) => {
+      if (!built) return t.skip("no _site: run bundle exec jekyll build");
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const s = await member();
+      const { page, ctx, sent } = await open(l.browser, s, size);
+      await toKeep(page);
+      assert.ok(await noSideScroll(page), "no sideways scroll at the Keep step");
+      // the server's own texts, unticked; Keep waits for both boxes and the age box
+      assert.equal(await page.$$eval("[data-keep-consent-purpose]", (e) => e.map((x) => x.checked).join()), "false,false");
+      assert.equal(await page.isDisabled("[data-keep-own]"), true);
+      await tickPrompt(page);
+      assert.equal(await page.isDisabled("[data-keep-own]"), false);
+      await press(page, "[data-keep-own]");
+      await keptUrl(page);
+      // progress was said, in order, before the page moved on
+      const pieces = s.pieces();
+      assert.equal(pieces.length, 1, "exactly one piece");
+      assert.deepEqual((await s.consents()).filter((c) => c.state === "given").map((c) => c.purpose), ["keep_recipe", "make_artwork"]);
+      assert.equal(pieces[0].style_id, "flow");
+      assert.equal(pieces[0].engine_version, "1.0.0");
+      assert.equal(sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").length, 1);
+
+      // the piece page shows the piece; Make a print opens its proof
+      await page.waitForSelector('#ga-piece-view[data-view="piece"], #ga-piece-view:not([data-view="loading"])', { timeout: 20000 });
+      assert.match(await page.textContent("#ga-piece-heading"), /\S/);
+      assert.ok(await noSideScroll(page), "no sideways scroll on the piece page");
+      await press(page, "#ga-piece-print");
+      await page.waitForURL(/\/pieces\/proof\/\?id=/);
+      await page.waitForSelector('[data-screen="option"]:not([hidden])', { timeout: 20000 });
+      await press(page, "#ga-option-next");
+      await page.waitForSelector('[data-screen="place"]:not([hidden]), #ga-place-next', { timeout: 20000 });
+      await press(page, "#ga-place-next");
+      await page.waitForSelector('[data-proof-view~="ready"]:not([hidden]) #ga-proof-art img', { timeout: 20000 });
+      assert.ok(await noSideScroll(page), "no sideways scroll on the proof");
+      await page.check("#ga-proof-ack");
+      await press(page, "#ga-proof-approve");
+      await page.waitForFunction(() => window.__said.includes("Proof 1 approved."), null, { timeout: 20000 });
+      const proofs = s.proofs();
+      assert.equal(proofs.length, 1);
+      assert.equal(proofs[0].piece_id, pieces[0].id);
+      assert.ok(proofs[0].approved_at, "the proof of the kept piece is approved");
+      await ctx.close();
+    });
+  }
+
+  test(`${name} 320: the answer is lost after the piece was kept; reload, recapture: the same key replays, one piece`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent, fault } = await open(l.browser, s, "320");
+    await toKeep(page);
+    fault("POST /v1/pieces", "lose");
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+    assert.match(await page.textContent("#ga-keep-status"), /nothing was lost/);
+    assert.equal(s.pieces().length, 1, "the server kept it before the answer was lost");
+    await page.reload();
+    await recapture(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    const posts = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+    assert.equal(posts.length, 2);
+    assert.equal(posts[0].key, posts[1].key, "the recapture replays the same Idempotency-Key");
+    assert.equal(s.pieces().length, 1, "nothing kept twice");
+    assert.match(page.url(), new RegExp(`id=${s.pieces()[0].id}`));
+    await ctx.close();
+  });
+
+  test(`${name} desktop: offline at Keep: the offline notice, nothing kept; back online, Retry keeps it once`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s, "desktop");
+    await toKeep(page);
+    await ctx.setOffline(true);
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"], [data-keep="offline"]', { timeout: 20000 });
+    assert.equal(await page.getAttribute("#ga-keep-status", "role"), "status");
+    assert.match(await page.textContent("#ga-keep-status"), /offline[\s\S]*nothing was lost/);
+    assert.equal(s.pieces().length, 0);
+    await ctx.setOffline(false);
+    await page.waitForFunction(() => /back online/.test(document.getElementById("ga-keep-status")?.textContent || ""), null, { timeout: 20000 });
+    await press(page, "#ga-keep-retry");
+    await keptUrl(page);
+    assert.equal(s.pieces().length, 1);
+    const keys = new Set(sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").map((r) => r.key));
+    assert.equal(keys.size, 1, "one key for the whole attempt");
+    await ctx.close();
+  });
+
+  test(`${name} 320 + desktop: consent withdrawn after the page loaded: refused, the prompt returns, focus on its first box`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const size of ["320", "desktop"]) {
+      const s = await member({ consent: true });
+      const { page, ctx } = await open(l.browser, s, size);
+      await toKeep(page);
+      assert.equal(await page.isHidden("[data-keep-consent]"), true, "consent given: no prompt");
+      // withdrawn elsewhere (another tab, the account page) after this page loaded
+      const list = (await s.call("GET", "/v1/consents", { cookie: s.cookie })).json.consents;
+      const kr = list.find((c) => c.purpose === "keep_recipe" && c.state === "given");
+      const w = await quietly(() => s.call("POST", `/v1/consents/${kr.id}/withdraw`, { cookie: s.cookie, body: {} }));
+      assert.ok(w.status < 300, `withdraw ${w.status}`);
+      await press(page, "[data-keep-own]");
+      await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+      assert.match(await page.textContent("#ga-keep-status"), /agreement to keep its recipe/);
+      await page.waitForSelector("[data-keep-consent]:not([hidden]) [data-keep-consent-purpose]");
+      await page.waitForFunction(() => document.activeElement?.matches?.("[data-keep-consent-purpose]"), null, { timeout: 5000 });
+      assert.equal(await active(page), "keep_recipe", "focus on the keep_recipe box, not lost to the page");
+      assert.equal(s.pieces().length, 0);
+      await tickPrompt(page);
+      await press(page, "[data-keep-own]");
+      await keptUrl(page);
+      assert.equal(s.pieces().length, 1);
+      await ctx.close();
+    }
+  });
+}

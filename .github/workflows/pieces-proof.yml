@@ -22,6 +22,11 @@ on:
       - "workers/api/test/browser/keep.test.mjs"
       - "workers/api/client/make/keep.ts"
       - "workers/api/client/make/keep-model.ts"
+      - "workers/api/client/make/keep-step.ts"
+      - "workers/api/client/make.ts"
+      - "workers/api/test/browser/keep-joined.test.mjs"
+      - "workers/api/test/browser/keep-step.test.mjs"
+      - "make/**"
       - "pieces/**"
       - "assets/css/ga-pieces.css"
       - "assets/css/ga-proof.css"
@@ -77,3 +82,42 @@ jobs:
           set -o pipefail
           node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/out.tap" || { echo "::error::a browser test was skipped (WebKit or Chromium did not launch)"; grep '# SKIP' "$RUNNER_TEMP/out.tap"; exit 1; }
+
+  joined:
+    # REL-306 (#52) joined Keep scenario: the real built /make/ (S03's shell with the Keep step),
+    # /pieces/view/ and /pieces/proof/ from _site against the real worker in-process. Chromium and
+    # WebKit at 1440 and 320 with touch. Fails on any skip.
+    name: keep joined · built site · chromium + webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Build the site
+        run: bundle exec jekyll build
+      - run: npm ci
+        working-directory: workers/api
+      - name: Install Playwright (Chromium and WebKit, not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          for i in 1 2 3; do npx playwright install --with-deps chromium webkit && break; sleep $((i*20)); done
+      - name: Keep → piece → proof; lost answer + reload; offline Retry; consent withdrawn (no skips)
+        working-directory: workers/api
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,webkit
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 test/browser/keep-joined.test.mjs test/browser/keep-step.test.mjs | tee "$RUNNER_TEMP/joined.tap"
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/joined.tap" || { echo "::error::a browser test was skipped"; grep '# SKIP' "$RUNNER_TEMP/joined.tap"; exit 1; }
