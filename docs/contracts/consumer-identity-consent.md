@@ -1,0 +1,118 @@
+# Consumer identity, session and consent: contract for other sessions
+
+Owner: session 06 (REL-101 #32, REL-110 #33, REL-102 #42, REL-103 #43, REL-302 #44, REL-109 #47).
+Status: implemented on the draft stack #107 → #112 → #115 → #118 → REL-302 PR. Names below are what the code does today; changes are announced on the issue before they land.
+
+All consumer endpoints are on the API host (`https://api.generatedart.com`, staging per REL-002). Browsers call them with `credentials: 'include'` and `Content-Type: application/json` on every request with a body. Every state-changing call must come from an origin in `ALLOWED_ORIGINS`.
+
+## 1. Session (everyone)
+
+| What | Value |
+|---|---|
+| Cookie | `__Host-ga_c`: opaque, 43 characters, `Path=/; Secure; HttpOnly; SameSite=Lax`, no `Domain`. JavaScript never reads it. |
+| Server context | `c.get('consumer')` = `{accountId, kind: 'guest'\|'member', sessionHash, expiresAt}` |
+| Database | `env.CONSUMER_DB` only. Never join, FK or batch with `env.DB`. |
+| Lifetime | 30 days sliding (`CONSUMER_SESSION_TTL_GUEST_S` / `_MEMBER_S`); owner decision pending in REL-004b. |
+
+Guards, always in this order:
+
+```ts
+v1.post("/v1/your-route", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("…"), handler);
+//                         403 origin_forbidden  401 unauthenticated  403 member_required  403 consent_required {purpose}
+//                         415 unsupported_media_type  401 session_expired (cookie cleared)
+//                                               503 consumer_unconfigured
+```
+
+`GET` routes skip `requireAllowedOrigin`. Maker routes keep `requireAuth` and never accept `__Host-ga_c`; consumer routes never accept `ga_session`.
+
+Endpoints:
+
+| Route | Result |
+|---|---|
+| `GET /v1/session` | 200 `{account:{id, kind}, session:{expires_at}, has_email}` · 401 `unauthenticated` / `session_expired` |
+| `POST /v1/session/guest` `{turnstile_token}` | 201 creates a guest; 200 when a live cookie already exists. Turnstile action `guest_session`; `TURNSTILE_MOCK=1` accepts `mock-pass`. |
+| `POST /v1/session/logout` | 204; revokes the session and clears the cookie. |
+| `DELETE /v1/session` | 204; same effect, for API clients. |
+
+**Never cache the account id in the browser across a sign-in.** A guest who verifies an address that already has an account is *merged*: the response has `merged: true` and a different `account.id`. Re-read `GET /v1/session` after verify.
+
+## 2. Keep flow, for S05 (REL-303 #45, REL-305 #46, REL-306 #52)
+
+The order of calls from the Keep prompt (board B1 `keep` → `code` → `returned`):
+
+1. `GET /v1/consents/texts?locale=en` gives `{policy_version, age_statement{text,text_hash}, texts:[{purpose, title, body, text_hash, recipients, storage, retention, withdraw, …}]}`. Render `body` verbatim next to an **unticked** checkbox. Texts are marked `draft: true` until counsel signs them (REL-004c).
+2. Ensure a session: `GET /v1/session`, and if that gives 401, `POST /v1/session/guest`.
+3. `POST /v1/consents` with `{purpose:'keep_recipe', policy_version, text_hash, age_18:true, locale:'en'}`:
+   - 201 `{consent:{id,purpose,state,created_at}, receipt}`; 200 if already given under the same text
+   - 409 `stale_consent_text`: re-fetch the texts and ask again
+   - 422 `age_declaration_required`
+   - `make_artwork` is given the same way at the consent step before import or connect.
+4. If `has_email` is false: `POST /v1/auth/email/start {email}`, which gives 202 `{challenge_id, expires_in:600, resend_after:60}`. Then `POST /v1/auth/email/verify {challenge_id, code}`, which gives 200 `{account:{id,kind:'member'}, upgraded, merged}`. Verify errors are 400 `invalid_code`, 410 `code_expired` and 429 `too_many_attempts`. The same tab and piece stay selected; no navigation is needed.
+5. `POST /v1/pieces`. Mount it as `requireAllowedOrigin, requireConsumer, requireMember, requireConsent('make_artwork','keep_recipe')`. A 403 `consent_required` carries the missing `purpose`; show that checkbox again.
+
+Server hooks S05 must register (otherwise data is lost or withdrawal is incomplete):
+
+```ts
+import { registerMergeRule } from "../consumer/merge";
+registerMergeRule({ table: "pieces", column: "account_id", mode: "repoint" });   // guest pieces move to the member on merge
+
+import { registerWithdrawEffect } from "../consent/service";
+registerWithdrawEffect("keep_recipe", async (env, accountId) => {
+  const n = await deleteAllPiecesOf(env, accountId);                          // REL-305 delete function
+  return [`pieces_deleted:${n}`];
+});
+```
+
+Also:
+
+- Take the next free consumer migration number (`0008` onward; the allocation table is on #32) and post it on #32 first.
+- A piece row must not reference `consent_events`. Consent proof outlives the account; read state only through `requireConsent` or `checkConsents(db, accountId, purposes)`.
+- Mail: register a template in `src/mail/templates/registry.ts` with closed `paramKeys`. The registry test refuses any key that looks like an artwork input (recipe, point, sample, window, device, style, preview, kept, piece, image, value, unit, …). Send with `sendMail(env, {template, to, params, idempotencyKey})` inside `waitUntil`.
+
+## 3. Signed-in navigation, for S03 (REL-107 #49, REL-601 #95)
+
+The header decides its state from one call, `GET /v1/session` with credentials, made after first paint:
+
+| Response | Header (1440) | Header (390 / 320) |
+|---|---|---|
+| 401 (any error), network failure, or `kind:'guest'` | `Make` · `Sign in` → `/account/` | `Make` · `Sign in` |
+| 200 `kind:'member'` | `Make` · `Your pieces` → `/pieces/` · `Orders` → `/orders/` · account email → `/account/` | `Make` · `Pieces` · `Account` |
+
+Rules:
+
+- No wallet control, token balance or link to `/connect/` on `/make/`, `/account/`, `/pieces/`, `/orders/` or `/checkout/`. `/connect/` (maker wallet sign-in) is reached only from maker pages and the B1 `makers` card.
+- **The account email in the header**: `GET /v1/session` will also return `email` for members, which is the member's own verified address. It arrives with the REL-109 account-pages PR. Until then show "Account". Never put the address in a URL, a `data-` attribute that analytics reads, or a log.
+- Never send the cookie to a third party, and never read `document.cookie` for it (it is `HttpOnly`).
+- Sign out: `POST /v1/session/logout` (204), then render the signed-out header and announce "Signed out" in a `role=status` region.
+- `?return_to=` on `/account/` is honoured only for same-site paths starting with `/make/`, `/pieces/`, `/orders/`, `/checkout/` or `/account/`.
+
+## 4. Consent endpoints (REL-109 account pages, REL-203 connect)
+
+| Route | Result |
+|---|---|
+| `GET /v1/consents` | `{consents:[{id, purpose, state:'given'\|'withdrawn', given_at, withdrawn_at, policy_version}]}` |
+| `GET /v1/consents/:id/receipt[?format=text]` | JSON receipt (allow-listed keys), or a text download. 404 for another account's event. |
+| `POST /v1/consents/:id/withdraw` | No body. 200 `{consent:{…state:'withdrawn'}, effects:[…]}`. Idempotent. |
+
+Effects today:
+
+- `make_artwork`: `server_draft_deleted`, `clear_local_draft` (the client must clear IndexedDB `ga-make`), `new_imports_and_connections_blocked`
+- `keep_recipe`: `new_keeps_blocked`, plus whatever REL-305 registers
+- `print_and_send_to_printer`: `new_proofs_quotes_and_orders_blocked`
+
+The connect token route (REL-203 #70) mounts `requireConsent('make_artwork')`. Proof, quote and order creation mount `requireConsent('print_and_send_to_printer')`.
+
+## 5. Mail (REL-405 #65, REL-406 #66, REL-105 #78)
+
+`sendMail(env, {template, to, params, idempotencyKey})` returns `{status:'sent'|'replayed'|'suppressed'|'failed', messageId}`. Use keys such as `receipt:{order_id}` or `shipped:{order_id}:{shipment_id}`. Treat `suppressed` and `failed` like `sent` in user-facing responses. In CI and dev, read mail back with `GET /v1/internal/mail-mock?idempotency_key=…|template=…|to=…` (404 unless `MAIL_TRANSPORT=mock` outside production). The mock fails on purpose for `bounce+…@example.com` (permanent) and `transient+…@example.com` (transient).
+
+## 6. Test harness
+
+`workers/api/test/helpers/` provides:
+
+- `D1Shim` (on `node:sqlite`) and `freshConsumerDb()`, which applies every `migrations-consumer/*.sql`
+- `KVShim` and `loadWorker()`, which bundles the real `src/index.ts`
+- `caller()` (fetch with Origin, cookie, body and IP)
+- `seedAccount`, `seedSession`, `seedMember` and `captureLogs`
+
+`npm run check:consumer-migrations` applies the same migrations with `wrangler --local`.
