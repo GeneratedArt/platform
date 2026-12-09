@@ -136,7 +136,15 @@ for (const name of BROWSERS) {
     await page.keyboard.press("Space");
     await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__said.includes("Proof 1 approved."));
-    assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "false");
+    // the page names its checkout once /checkout/ ships (#57); until then an approved proof says ordering opens soon
+    const checkout = await page.getAttribute("#ga-proof-continue", "data-checkout");
+    if (checkout) {
+      assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "false");
+      assert.match(await page.getAttribute("#ga-proof-continue", "href"), new RegExp(`^${checkout}\\?proof=`));
+    } else {
+      assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
+      assert.equal(await page.textContent("#ga-proof-continue-reason"), "Ordering a print opens soon. Your approved proof is kept for it.");
+    }
     const row1 = s.env.CONSUMER_DB.raw.prepare("SELECT * FROM proofs").get();
     assert.ok(row1.approved_at);
     assert.deepEqual(JSON.parse(row1.crop_json), { scale: 1100, x: 70, y: 50 });
