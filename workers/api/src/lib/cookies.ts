@@ -22,3 +22,23 @@ export function setSessionCookie(
 export function clearSessionCookie(c: Context, domain: string): void {
   deleteCookie(c, SESSION_COOKIE, { domain, path: "/" });
 }
+
+// --- Consumer session cookie (REL-101 #32) ---------------------------------
+// `__Host-` prefix: browsers only accept it with Secure, Path=/ and no
+// Domain, so it is host-only on api.generatedart.com and no other
+// *.generatedart.com host can read or overwrite it. Deliberately separate
+// from the maker `ga_session` cookie above, which carries
+// Domain=.generatedart.com and a wallet JWT.
+export const CONSUMER_COOKIE = "__Host-ga_c";
+
+export function consumerCookieHeader(token: string, maxAgeSeconds: number): string {
+  return `${CONSUMER_COOKIE}=${token}; Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export function setConsumerCookie(c: Context, token: string, maxAgeSeconds: number): void {
+  c.header("Set-Cookie", consumerCookieHeader(token, maxAgeSeconds), { append: true });
+}
+
+export function clearConsumerCookie(c: Context): void {
+  c.header("Set-Cookie", consumerCookieHeader("", 0), { append: true });
+}
