@@ -49,6 +49,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   retention: [...BASE, "dry_run", "counts", "errors"],
   retention_rule_failed: [...BASE, "alert", "rule"],
   reprint_window_unset: [...BASE, "alert"],
+  // REL-108 (#91): outcome code only; never an address.
+  wallet_link: [...BASE, "outcome"],
   // REL-309 (#77): a paid order before production waits for REL-406 cancel.
   deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
 };
