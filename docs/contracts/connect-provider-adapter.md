@@ -21,11 +21,12 @@ An adapter implements `ProviderAdapter` (`workers/api/src/connect/providers/inde
 | 7 | No storage, no leak | After a full journey, the code, the state (raw and URL-encoded) and the access token appear in no D1 table, KV entry, log line or redirect. `connect_attempts` has no column that could hold a token, code, verifier or secret. |
 
 | 8 | Disconnect with the page's token | `DELETE /v1/connect/{key}` with `user_disconnect`. Exactly one provider revoke, the attempt is `revoked`, and one connection event is written. A replay without the token makes no revoke call, writes no second event and answers `already_disconnected: true`. |
-| 9 | Failed revoke | The provider refuses. The answer says `provider_revoked: false` and `provider_action: "manual"`, with no retry. Local state still ends with one event. |
+| 9 | Failed revoke | The provider refuses. The answer says `provider_revoked: false` and `provider_action: "manual"`, with no automatic retry (a later request that carries the token makes one more attempt; see 12). Local state still ends with one event. |
 | 10 | After a disconnect | The old callback, with or without the original flow cookie, gets a 303 to `?connect=error` with no exchange, and the old token route answers 409. A fresh connect then works through the same redirect contract: new state, a 303 to `?connect=returned`, one more exchange and a new one-shot token. |
 | 11 | Disconnect edge cases | No connection, or another account's connection: 404 `no_connection`. A `user_disconnect` without the keep-or-delete choice: 400. `after_import` ends the grant with no disconnect event. |
+| 12 | Two accounts, integrated | A and B both connected. A's failed revoke (`manual`, choice `delete`) leaves B's grant untouched. A repeats: without a token, no provider call; with the token, exactly one more provider attempt; either way `already_disconnected`, the stored choice and no event. A connects again (303 `?connect=returned`, token 200) while B stays granted. B disconnects with its own token: one revoke, one event of its own. Events and attempts are counted per account. |
 
-Cases 8 to 11 run where the disconnect route exists (REL-207, #73). Until #211 and #223 reach main, they run in the stacked conformance branch.
+Cases 8 to 12 run where the disconnect route exists (REL-207, #73). Until #211 and #223 reach main, they run in the stacked conformance branch.
 
 ### Wording difference from the issue
 

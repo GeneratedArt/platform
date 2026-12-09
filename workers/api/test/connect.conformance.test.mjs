@@ -329,6 +329,58 @@ for (const c of ADAPTERS) {
   });
 }
 
+// Integrated (REL-207 #73 on #211 + #223 + #228): two accounts connected through the same adapter.
+// A's failed provider revoke and its repeated disconnect touch nothing of B's; A's fresh connect
+// works; B then disconnects normally. Events and attempts stay with their own account.
+const attemptsOf = (h, v) => h.env.CONSUMER_DB.raw.prepare("SELECT status, revoke_reason, pieces_choice FROM connect_attempts WHERE account_id = ? ORDER BY created_at, rowid").all(v.acct).map((r) => ({ ...r }));
+const eventsOf = (h, v) => h.env.CONSUMER_DB.raw.prepare("SELECT e.choice FROM connection_events e JOIN connect_attempts a ON a.id = e.attempt_id WHERE a.account_id = ?").all(v.acct).map((r) => r.choice);
+
+for (const c of ADAPTERS) {
+  const k = c.adapter.key;
+  test(`[${k}] two accounts: A's failed revoke and repeat disconnect leave B untouched; A connects again; B disconnects on its own`, async () => {
+    const h = harness(c);
+    const A = await connected(h, c);
+    const B = await connected(h, c);
+    assert.notEqual(A.v.acct, B.v.acct);
+
+    // B's session cannot end A's grant, and A's cannot end B's: each only ever sees its own row.
+    const sent = c.refuseRevoke(h.up, A.tok);
+    const fa = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "delete", access_token: sent });
+    assert.equal(fa.status, 200, JSON.stringify(fa.json));
+    assert.deepEqual([fa.json.provider_revoked, fa.json.provider_action, fa.json.choice_applied], [false, "manual", "delete"]);
+    delete h.up.revokeStatus; // the provider answers normally again
+    assert.deepEqual(attemptsOf(h, A.v), [{ status: "revoked", revoke_reason: "user_disconnect", pieces_choice: "delete" }]);
+    assert.deepEqual(attemptsOf(h, B.v), [{ status: "granted", revoke_reason: null, pieces_choice: null }], "B's grant is untouched");
+
+    // Repeat from A (a second tab, a retry): the stored choice wins and no event is written.
+    // Without a token nothing reaches the provider. With the token, #73's order of work makes one
+    // more provider revoke (step 1 runs whenever a token is supplied), which is how a person
+    // retries after "manual"; local state does not change either way.
+    const revokes = h.counts.revoke;
+    const bare = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "keep" });
+    assert.deepEqual([bare.status, bare.json.already_disconnected, bare.json.choice_applied, bare.json.consent_event_id], [200, true, "delete", null]);
+    assert.equal(h.counts.revoke, revokes, "no token, no provider call");
+    const retry = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "keep", access_token: A.tok });
+    assert.deepEqual([retry.status, retry.json.already_disconnected, retry.json.choice_applied, retry.json.consent_event_id], [200, true, "delete", null]);
+    assert.equal(h.counts.revoke, revokes + 1, "with the token: exactly one more provider attempt");
+    assert.deepEqual([eventsOf(h, A.v), eventsOf(h, B.v)], [["delete"], []]);
+
+    // A connects again through the supported redirect contract; B is still as it was.
+    const again = await start(h, c, A.v);
+    const cb = await callback(h, c, A.v, { code: await c.code(h.call, new URL(again.auth)), state: again.auth.searchParams.get("state") });
+    assert.deepEqual([cb.status, cb.headers.get("location")], [303, `${ORIGIN}/make/?connect=returned`]);
+    assert.equal((await token(h, c, A.v)).status, 200);
+    assert.deepEqual(attemptsOf(h, A.v).map((r) => r.status), ["revoked", "granted"]);
+    assert.deepEqual(attemptsOf(h, B.v).map((r) => r.status), ["granted"]);
+
+    // B disconnects with its own token: one revoke that succeeds, B's own event only.
+    const rb = await disconnect(h, c, B.v, { reason: "user_disconnect", pieces: "keep", access_token: B.tok });
+    assert.deepEqual([rb.status, rb.json.provider_revoked, rb.json.already_disconnected], [200, true, false]);
+    assert.deepEqual([eventsOf(h, A.v), eventsOf(h, B.v)], [["delete"], ["keep"]]);
+    assert.deepEqual(attemptsOf(h, A.v).map((r) => r.status), ["revoked", "granted"], "A's new connection is untouched by B");
+  });
+}
+
 test("every adapter the Worker can serve is in the conformance list", async () => {
   const { defaultProviders } = await loadModule("src/connect/providers/index.ts", "conf-index");
   const served = defaultProviders({ CONNECT_MOCK: "1" }).map((p) => p.key).sort();
