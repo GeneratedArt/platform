@@ -45,6 +45,9 @@
     "client/make/window-segment.ts",
     "client/make/window-recipe.ts",
     "client/make/window-picker.ts",
-    "client/make/import-panel.ts"
+    "client/make/import-panel.ts",
+    "client/connect/adapter.ts",
+    "client/connect/mapV1.ts",
+    "client/connect/googleHealth.ts"
   ]
 }
