@@ -139,6 +139,20 @@ test("payment/complete expired, declined, unpaid and amount_mismatch", async () 
   assert.equal((await t.hook("/payment/complete", { order_id: "ord_missing", outcome: "paid" })).status, 404);
 });
 
+test("tick driver: inline runs the steps even with a Workflow binding; unknown values are refused", async () => {
+  const created = [];
+  const t = await openOrder({ ORDER_WORKFLOW: { create: async (o) => (created.push(o), { id: o?.id ?? "wf" }), get: async () => ({ status: async () => ({ status: "running" }) }) } });
+  await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
+  let r = await t.hook("/tick");
+  assert.equal(r.json.ran.inline_driver, "workflow_binding_present");
+  assert.equal((await t.hook("/tick", { driver: "sideways" })).status, 400);
+  r = await t.hook("/tick", { driver: "inline", advance_s: 46 * 60 });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(Object.values(r.json.ran.inline_driver)[0], { waiting: "supplier", stage: "accepted" });
+  assert.equal(t.status(), "in_production");
+  assert.equal(sup.count("createOrder"), 1);
+});
+
 test("journey: pay, hold, submit, then a supplier script to delivered, all through the hooks", async () => {
   const t = await openOrder();
   await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });

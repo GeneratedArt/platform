@@ -5,7 +5,9 @@
 //   POST /v1/internal/test/fault              arm a named fault point for `count` hits
 //   POST /v1/internal/test/tick               run the background work now, with the clock advanced
 //                                             (inline driver, receipt drain, and the "*/5" cron set:
-//                                             sweeper, cancel settlement, failed jobs, attention expiry)
+//                                             sweeper, cancel settlement, failed jobs, attention expiry);
+//                                             {driver:"inline"} runs the inline driver even with a
+//                                             Workflow binding
 //   GET  /v1/internal/test/captures           what the fakes sent out: payment calls, supplier
 //                                             calls, order mail (leak scan rows 2a-2c, #82);
 //                                             ?order_id= adds that order's job id
@@ -244,8 +246,13 @@ async function tickRoute(c: C) {
 
   if (c.env.SUPPLIER === "mock") ran.supplier_script = drainSupplierQueue(nowMs);
 
-  // The inline driver stands in for the Workflow when no binding exists.
-  if (!c.env.ORDER_WORKFLOW) {
+  // The inline driver stands in for the Workflow when no binding exists, or
+  // when the caller asks for it ({driver: "inline"}): a Workflow instance
+  // sleeps through the hold on the wall clock, which the tick cannot advance,
+  // so a journey drives the same idempotent steps on the injected clock and
+  // the sleeping instance stays a second actor for the exactly-once checks.
+  if (b.driver !== undefined && b.driver !== "inline" && b.driver !== "auto") return c.json({ error: "invalid_request" }, 400);
+  if (!c.env.ORDER_WORKFLOW || b.driver === "inline") {
     const { results } = await db
       .prepare(`SELECT job_id, order_id FROM job_fulfilment WHERE ended_at IS NULL ORDER BY job_id LIMIT 50`)
       .all<{ job_id: string; order_id: string }>();
