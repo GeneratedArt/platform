@@ -142,7 +142,6 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
-import { requireMember } from "./consumer/middleware";
 import { requireConsent } from "./consent/gate";
 import {
   createPieceHandler,
