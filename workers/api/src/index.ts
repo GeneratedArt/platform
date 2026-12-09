@@ -140,6 +140,7 @@ import {
   deletePieceHandler,
 } from "./consumer/pieces/handlers";
 import { reapStuck as reapStuckMasters } from "./masters/service";
+import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
@@ -205,6 +206,12 @@ v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandl
 v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
 v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
 v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
+// Proofs (REL-308 #54): numbered per piece and variant, immutable once approved.
+v1.post("/pieces/:id/proofs", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createProofHandler);
+v1.get("/pieces/:id/proofs", requireConsumer, listProofsHandler);
+v1.get("/pieces/:id/proofs/:pid", requireConsumer, getProofHandler);
+v1.get("/pieces/:id/proofs/:pid/preview", requireConsumer, getProofPreviewHandler);
+v1.post("/pieces/:id/proofs/:pid/approve", requireAllowedOrigin, requireConsumer, requireMember, approveProofHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox

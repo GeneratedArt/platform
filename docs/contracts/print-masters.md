@@ -52,3 +52,28 @@ cut-down catalogue stand-in.
   `ENVIRONMENT=production`) exists. Without a renderer, requests return 503.
 - The engine's crop view and a render token for the Browser Run page follow with that wiring.
 - The reaper runs on the minute cron: stuck after 15 min → requeue, failed after 3 attempts.
+
+# Proofs contract (REL-308 #54)
+
+Table `proofs` (migration `0010`). One row per `(piece, variant, crop_hash, engine_version)`,
+tied to exactly one master (`UNIQUE(master_id)`). `version` counts from 1 per piece and variant.
+
+| Column for S07 | Meaning |
+|---|---|
+| `id`, `piece_id`, `account_id`, `variant_id` | identity; frozen by trigger `proofs_frozen_columns` |
+| `approved_at` | set once, by `POST …/proofs/:pid/approve {acknowledged:true}` |
+| `master_id`, `master_key`, `master_sha256`, `renderer_version` | the verified master; the last three are copied from `master_renders` at approval |
+| `ack_text_version` | version of the acknowledgement wording (counsel, #27) |
+
+Rules for S07 (quotes #57, orders #59):
+
+- Quote only a proof with `approved_at IS NOT NULL` and join `pieces` with `status = 'kept' AND is_sample = 0`;
+  also call `assertOrderable`.
+- An approved row never changes (trigger `proofs_no_update_after_approval`), so `master_sha256` is
+  safe to snapshot into `order_snapshots`. Pass `master_id` to `copyMasterToOrdered`; it re-checks the hash.
+- A newer proof does not invalidate an older approved one; the quote names the exact proof id.
+- Deleting a piece deletes its proofs (cascade). Orders keep their own snapshot.
+
+Routes: `POST /v1/pieces/:id/proofs`, `GET /v1/pieces/:id/proofs`, `GET …/proofs/:pid`,
+`GET …/proofs/:pid/preview`, `POST …/proofs/:pid/approve`. `PROOFS_ENABLED=1` opens create and approve.
+Fixtures: `workers/api/test/proofs.test.mjs`.
