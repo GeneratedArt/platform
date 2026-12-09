@@ -112,8 +112,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   const list = await call("GET", "/v1/connect", { cookie: v.jar.header(), origin: null });
   assert.equal(list.status, 200);
   assert.equal(list.headers.get("cache-control"), "no-store");
-  assert.deepEqual(list.json.providers.map((p) => p.key), ["google", "mock"]);
-  assert.equal(list.json.providers.find((p) => p.key === "google").configured, false);
+  assert.deepEqual(list.json.providers.map((p) => p.key), ["google_health", "mock"]);
+  assert.equal(list.json.providers.find((p) => p.key === "google_health").configured, false);
 
   const s = await call("GET", "/v1/connect/mock/start?return=make", { cookie: v.jar.header(), origin: null });
   assert.equal(s.status, 302);
@@ -359,13 +359,13 @@ test("leak scan: sentinel code, state and token appear in no table, KV key or va
   assert.deepEqual(emitted.map(([, p]) => p.result), ["granted", "error"]);
 });
 
-test("configuration: google without a client → 503; mock without CONNECT_MOCK → 404; mock in production → 503 everywhere; prod config check", async () => {
+test("configuration: google_health without a client → 503; mock without CONNECT_MOCK → 404; mock in production → 503 everywhere; prod config check", async () => {
   const env = cEnv();
   const call = caller(worker, env);
   const v = await visitor(env);
-  const g = await call("GET", "/v1/connect/google/start?return=make", { cookie: v.jar.header(), origin: null });
+  const g = await call("GET", "/v1/connect/google_health/start?return=make", { cookie: v.jar.header(), origin: null });
   assert.deepEqual([g.status, g.json.error], [503, "connect_unconfigured"]);
-  const gt = await call("POST", "/v1/connect/google/token", { cookie: v.jar.header(), body: {} });
+  const gt = await call("POST", "/v1/connect/google_health/token", { cookie: v.jar.header(), body: {} });
   assert.deepEqual([gt.status, gt.json.error], [503, "connect_unconfigured"]);
 
   const off = cEnv({ CONNECT_MOCK: undefined });
@@ -373,7 +373,7 @@ test("configuration: google without a client → 503; mock without CONNECT_MOCK 
   const callOff = caller(worker, off);
   assert.deepEqual([(await callOff("GET", "/v1/connect/mock/start?return=make", { cookie: vo.jar.header(), origin: null })).json.error], ["unknown_provider"]);
   assert.equal((await callOff("GET", "/v1/connect/mock/provider/authorize", { origin: null })).status, 404);
-  assert.deepEqual((await callOff("GET", "/v1/connect", { cookie: vo.jar.header(), origin: null })).json.providers.map((p) => p.key), ["google"]);
+  assert.deepEqual((await callOff("GET", "/v1/connect", { cookie: vo.jar.header(), origin: null })).json.providers.map((p) => p.key), ["google_health"]);
 
   for (const prod of [{ SENTRY_ENVIRONMENT: "production" }, { ENVIRONMENT: "production" }]) {
     const pe = cEnv(prod);
@@ -477,4 +477,47 @@ test("flow cookie: sealed, tamper-evident, expires inside the payload", async ()
   assert.equal(await st.unseal(KEY, `${iv}.${flipped}`, t), null, "tampered");
   assert.equal(await st.unseal(KEY, "garbage", t), null);
   assert.ok(st.safeEqual("abc", "abc") && !st.safeEqual("abc", "abd") && !st.safeEqual("abc", "abcd"));
+});
+
+test("google_health: authorise URL has exactly the three D1 scopes; a refresh_token from Google is revoked and refused", async () => {
+  const { googleHealth, GOOGLE_SCOPES } = await loadModule("src/connect/providers/googleHealth.ts", "google-health");
+  const env = cEnv({ GOOGLE_HEALTH_CLIENT_ID: "client-id.apps.example", GOOGLE_HEALTH_CLIENT_SECRET: "client-secret-value", CONNECT_GOOGLE_HEALTH_MODE: "open" });
+  const fetchLog = [];
+  let answer = { access_token: "ya29.SENTINEL", expires_in: 3599, token_type: "Bearer", scope: `${GOOGLE_SCOPES.sleep} ${GOOGLE_SCOPES.activity}`, refresh_token: "1//SENTINEL-REFRESH" };
+  const fakeFetch = async (url, init) => { fetchLog.push({ url: String(url), body: String(init?.body ?? "") }); return new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json" } }); };
+  const app = connectApp({ providers: () => [googleHealth], fetch: fakeFetch });
+  const call = caller({ fetch: (req, e, ctx) => app.fetch(req, e, ctx) }, env);
+  const v = await visitor(env);
+  const s = await call("GET", "/v1/connect/google_health/start?return=make", { cookie: v.jar.header(), origin: null });
+  assert.equal(s.status, 302);
+  const u = new URL(s.headers.get("location"));
+  assert.equal(u.origin + u.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.deepEqual(u.searchParams.get("scope").split(" ").sort(), Object.values(GOOGLE_SCOPES).sort());
+  assert.equal(u.searchParams.get("scope").split(" ").length, 3);
+  assert.ok(!/location|openid|email|profile/.test(u.searchParams.get("scope")));
+  assert.equal(u.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(u.searchParams.get("access_type"), "online");
+  assert.equal(u.searchParams.get("redirect_uri"), `${API}/v1/connect/google_health/callback`);
+  v.jar.add(s.setCookies);
+  const cb = await call("GET", `/v1/connect/google_health/callback?code=4%2Fabc&state=${encodeURIComponent(u.searchParams.get("state"))}`, { cookie: v.jar.header(), origin: null });
+  v.jar.add(cb.setCookies);
+  const tok = await call("POST", "/v1/connect/google_health/token", { cookie: v.jar.header(), body: {} });
+  assert.deepEqual([tok.status, tok.json.error], [502, "provider_misconfigured"]);
+  assert.deepEqual(fetchLog.map((f) => f.url), ["https://oauth2.googleapis.com/token", "https://oauth2.googleapis.com/revoke"]);
+  const ex = new URLSearchParams(fetchLog[0].body);
+  assert.deepEqual([ex.get("grant_type"), ex.get("code"), ex.get("redirect_uri")], ["authorization_code", "4/abc", `${API}/v1/connect/google_health/callback`]);
+  assert.match(ex.get("code_verifier"), /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(!JSON.stringify(rows(env)).includes("SENTINEL"));
+
+  // Without a refresh token: partial grant is reported, api_base is the v4 base.
+  delete answer.refresh_token;
+  const w = await visitor(env);
+  const s2 = await call("GET", "/v1/connect/google_health/start?return=make", { cookie: w.jar.header(), origin: null });
+  w.jar.add(s2.setCookies);
+  const st2 = new URL(s2.headers.get("location")).searchParams.get("state");
+  w.jar.add((await call("GET", `/v1/connect/google_health/callback?code=c2&state=${encodeURIComponent(st2)}`, { cookie: w.jar.header(), origin: null })).setCookies);
+  const ok = await call("POST", "/v1/connect/google_health/token", { cookie: w.jar.header(), body: {} });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.json.scopes_missing, ["health_metrics"]);
+  assert.equal(ok.json.api_base, "https://health.googleapis.com/v4");
 });

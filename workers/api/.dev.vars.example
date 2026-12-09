@@ -113,4 +113,4 @@ CONNECT_STATE_KEY=""
 CONNECT_RETURN_ORIGIN="http://localhost:4000"
 CONNECT_CALLBACK_BASE="http://localhost:8787"
 # GOOGLE_HEALTH_CLIENT_ID / GOOGLE_HEALTH_CLIENT_SECRET: unset locally, so
-# google answers 503 connect_unconfigured (REL-212 #31 runbook for staging).
+# google_health answers 503 connect_unconfigured (REL-212 #31 runbook for staging).
