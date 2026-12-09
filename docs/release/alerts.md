@@ -6,7 +6,8 @@ Status: code in place. The destination and the drill are **not verified**. Both 
 | Key | Raised by | Severity | Fields sent |
 |---|---|---|---|
 | `uptime:{host}{path}` | per-minute probe (`src/lib/uptime.ts`) on `/health`, `/v1/me` (expects 401), `UPTIME_PROJECT_PROBE_URL` (`https://generatedart.com/make/`) | page | `url`, `expect`, `got`, `ms` |
-| `cron:{job}` | any scheduled job that throws (`src/cron.ts`): `uptime_probe`, `training_dispatch`, `training_poll`, `frozen_audit`, `prune_views`, `prune_metrics` | page | `job`, `error_code` |
+| `cron:{job}` | any scheduled job that throws (`src/cron.ts`): `uptime_probe`, `training_dispatch`, `training_poll`, `frozen_audit`, `prune_views`, `prune_metrics`, `provider_renewal` | page | `job`, `error_code` |
+| `provider_verification:google_health` | daily `provider_renewal` (`src/connect/verification.ts`, REL-213 #87): assessment ends within 60 days (warn), has ended (page while open, else warn), or `CONNECT_GOOGLE_HEALTH_MODE=open` with no `GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL` (page) | warn or page | `count` (days left), `status`, `error_code` |
 
 `alert()` (`src/lib/alerts.ts`) sends a fixed summary and only the fields allow-listed in `LOG_FIELDS.alert_fields`. It never sends error text, emails, addresses or request input. Each key is muted for 5 minutes in `RATE_LIMIT` KV under `alert:mute:{sha256(key)[0:16]}`.
 

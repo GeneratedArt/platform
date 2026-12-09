@@ -18,6 +18,10 @@ export const SUMMARIES = {
   uptime_failed: "Uptime probe failed",
   cron_failed: "Scheduled job failed",
   drill: "Alert drill (expected)",
+  // REL-213 (#87): `count` is days left on the provider security assessment.
+  provider_renewal_due: "Provider security assessment renewal due",
+  provider_assessment_expired: "Provider security assessment expired",
+  provider_open_unverified: "Live connect open without a verification record",
   // REL-407a (#64) sweeper; runbook docs/release/runbooks/sweeper.md.
   sweeper_repaired_claim: "Sweeper claimed a paid order the webhook missed",
   paid_without_job: "Paid order has no production job",

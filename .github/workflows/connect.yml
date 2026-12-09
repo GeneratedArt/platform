@@ -25,6 +25,9 @@ on:
       - "workers/api/test/browser/connect-harness.ts"
       - "workers/api/test/helpers/connect-browser.mjs"
       - "workers/api/test/e2e/slice-b.e2e.mjs"
+      - "workers/api/test/e2e/connect-modes.e2e.mjs"
+      - "workers/api/test/helpers/google-standins.mjs"
+      - "privacy/health-data/**"
       - "workers/api/test/matrix.slice-b.test.mjs"
       - "workers/api/test/live-run-record.test.mjs"
       - "workers/api/scripts/check_live_run_record.mjs"
@@ -32,6 +35,11 @@ on:
       - "workers/api/src/cron.ts"
       - "docs/release/slice-b-*"
       - "docs/contracts/connect-make.md"
+      - "docs/release/provider-verification.json"
+      - "scripts/check_provider_verification.mjs"
+      - "scripts/lib/provider-verification.mjs"
+      - "workers/api/test/provider-verification.test.mjs"
+      - "workers/api/wrangler.toml"
       - "workers/api/client/make/**"
       - "assets/css/ga-connect.css"
       - "account/connections/**"
@@ -72,6 +80,10 @@ jobs:
             if (vars.CONNECT_MOCK !== undefined) { console.error("CONNECT_MOCK is set in [env.production.vars]"); process.exit(1); }
             console.log("ok: CONNECT_MOCK absent from production vars");
           '
+      - name: Production stays invite-only without a provider verification record (REL-213)
+        run: |
+          node ../../scripts/check_provider_verification.mjs
+          node --test test/provider-verification.test.mjs
 
   connections-page:
     name: connections page and connect panel · Playwright
@@ -106,6 +118,11 @@ jobs:
       - name: Slice B connect acceptance e2e (REL-608b, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/slice-b.e2e.mjs
+      - name: Open mode against rollback e2e (REL-213, Google stand-ins)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-modes.e2e.mjs
+      - name: Provider verification guard on the built site (REL-213)
+        run: node scripts/check_provider_verification.mjs --site _site
       - name: Slice B matrix completeness and live-run record lint tests
         working-directory: workers/api
         run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
