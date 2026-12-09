@@ -36,7 +36,8 @@ import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
-import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
+import { ENGINE_VERSION as ENGINE_V1 } from "./engine/v1/index";
+import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -116,17 +117,13 @@ const still = prefersStill();
 /** Engine label stored with each capture; bumps when the painters change. */
 const ENGINE_VERSION = "make-preview-1";
 /**
- * An own-data capture is the engine v1 image of (recipe, style, capture time) at 600×800 (REL-304
- * #35; patch from S05's e0e2c3d on #247): the image Keep sends is the one the master reproduces,
- * and a draft can rebuild the same capture after a reload. The live preview in steps 2 and 3 is
- * still the shell's renderer (#35's open row). Null when the style or recipe is not engine v1's.
+ * An own-data capture is S05's Keep capture (make/keep-capture.ts, REL-304 #35 / REL-306 #52): the
+ * engine v1 image of the canonical 16-bit recipe, style and capture time at 600×800, the image the
+ * master reproduces, so a draft can rebuild the same capture after a reload. The live preview in
+ * steps 2 and 3 is still the shell's renderer (#35's open row). Null when it cannot be drawn.
  */
-const V1_SIZE = { width: 600, height: 800 };
 function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
-  if (recipe.length < 2 || !isStyleId(style)) return null;
-  const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
-  renderV1(cv.getContext("2d")!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
-  return cv.toDataURL("image/png");
+  return renderKeepCapture({ recipe, style, tMs })?.src ?? null;
 }
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
 function dispatch(a: Action) { M = reduce(M, a); }
