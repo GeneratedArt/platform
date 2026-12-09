@@ -169,8 +169,8 @@ export interface Env {
   RETENTION_DRY_RUN?: string;
   /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
   REPRINT_WINDOW_DAYS?: string;
-  /** Private consumer bucket (REL-305 #46); deletion ledger copy goes here. */
-  CONSUMER_BUCKET?: R2Bucket;
+  // CONSUMER_BUCKET (declared above by REL-002 #23): the REL-309 deletion
+  // ledger copy goes there.
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
