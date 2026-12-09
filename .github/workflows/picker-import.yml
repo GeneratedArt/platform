@@ -12,6 +12,8 @@ on:
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
       - "assets/css/ga-window-picker.css"
+      - "workers/api/client/make.ts"
+      - "make/index.html"
       - ".github/workflows/picker-import.yml"
 
 concurrency:
@@ -46,6 +48,15 @@ jobs:
         run: |
           npm run build:import-worker
           git diff --exit-code -- ../../assets/js/ga-import-worker.js
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: .
+      - name: Build /make/ and the site (the mounted-page tests skip until S03's import mount is on the base)
+        run: |
+          npm run build:make
+          (cd ../.. && bundle exec jekyll build)
       - name: Component tests (60 MB synthetic CSV)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
