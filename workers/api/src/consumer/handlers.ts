@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { clearConsumerCookie, revokeSession } from "./session";
+import { linkedWallet } from "../auth/walletLink";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 
@@ -21,6 +22,8 @@ export async function getSessionHandler(c: Ctx) {
     // Members only, for the signed-in header and /account/ (S03 contract).
     // Never logged; the response is no-store.
     ...(consumer.kind === "member" && email ? { email: email.subject } : {}),
+    // REL-108 (#91): masked only; present while WALLET_LINK_ENABLED=1.
+    ...(consumer.kind === "member" && c.env.WALLET_LINK_ENABLED === "1" ? { wallet: await linkedWallet(c.env, consumer.accountId) } : {}),
   });
 }
 
