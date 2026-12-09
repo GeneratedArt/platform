@@ -252,6 +252,10 @@ for (const [i, p] of PROJECTS.entries()) {
         }
         await page.locator('[data-next="3"]:visible').click();
         await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
+        // The capture saves the draft in place (#241 saveInPlace -> PUT /v1/drafts/current).
+        // Let that save settle before this mode leaves the page: navigating away mid-request
+        // cancels it, which WebKit reports as an uncaught "access control checks" error.
+        const draftPut = page.waitForResponse((r) => r.url().endsWith("/v1/drafts/current") && r.request().method() === "PUT", { timeout: 15000 }).catch(() => null);
         await page.locator("[data-capture]").click();
         const frame = await page.evaluate(() => {
           const c = document.querySelector("[data-gen]");
@@ -261,7 +265,8 @@ for (const [i, p] of PROJECTS.entries()) {
           o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
           return { png: o.toDataURL("image/png").split(",")[1], width: o.width, height: o.height };
         });
-        notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}`);
+        const put = await draftPut;
+        notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}; draft save ${put ? `PUT ${put.status()}` : "not seen"}`);
 
         // Keep: the real route, from the test (the recorded stand-in for the Keep click).
         keepBody = {
