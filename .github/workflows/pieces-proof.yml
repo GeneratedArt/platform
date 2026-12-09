@@ -79,6 +79,8 @@ jobs:
       - name: Pieces, proof and checkout pages, both engines, no skips
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          # The harness imports playwright as ESM (NODE_PATH does not apply) and falls back to this path.
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
           ENGINE_BROWSERS: chromium,webkit
         run: |
           set -o pipefail
