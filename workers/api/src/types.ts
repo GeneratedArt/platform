@@ -40,6 +40,11 @@ export interface Env {
   /** Maker Origin check (REL-606 #97): unset or "enforce" blocks with 403
    *  bad_origin; "report" only logs (rollback switch). */
   MAKER_ORIGIN_CHECK?: string;
+  // REL-303 (#45): HMAC key for the kept number, ≥ 32 random characters,
+  // per environment (wrangler secret put SIGNAL_SALT). Keep reads 503
+  // derivation_unconfigured without it. OPS backs it up; losing it loses
+  // the numbers, not the pictures.
+  SIGNAL_SALT?: string;
   COOKIE_DOMAIN: string;
   ALLOWED_ORIGINS: string;
   GITHUB_PAT: string;
