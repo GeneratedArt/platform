@@ -25,7 +25,7 @@ function loadScript(): Promise<void> {
   });
 }
 
-export async function turnstileToken(action: "guest_session" | "email_start", host?: HTMLElement | null): Promise<string | null> {
+export async function turnstileToken(action: "guest_session" | "email_start" | "order_lookup", host?: HTMLElement | null): Promise<string | null> {
   const body = document.body.dataset;
   if (body.gaTurnstileMock === "1") return "mock-pass";
   const sitekey = body.gaTurnstileSitekey;

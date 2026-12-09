@@ -181,7 +181,10 @@ if (!chromium) {
     await status.filter({ hasText: /Consent withdrawn/ }).waitFor({ state: "attached" });
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-account-status")), true);
     assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'withdrawn'")[0].n, 1);
-    assert.equal(await page.getByText("NOT OPEN YET").count(), 1, "delete is flagged off");
+    // Delete (REL-309) and export (REL-310) are both flagged off here.
+    assert.equal(await page.getByText("NOT OPEN YET").count(), 2, "delete and export are flagged off");
+    await page.getByRole("region", { name: "Delete account, not open yet" }).waitFor();
+    await page.getByRole("region", { name: "Export, not open yet" }).waitFor();
 
     await page.getByRole("button", { name: "Clear this device" }).click();
     await status.filter({ hasText: "This device is cleared" }).waitFor({ state: "attached" });
