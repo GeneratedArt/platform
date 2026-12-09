@@ -12,7 +12,7 @@
 - The table holds no piece, account, kept or preview number, hash, window, device or provider.
 - The lookup selects named columns from `certificates` alone.
 - Certificate ids and titles are never logged.
-- On account deletion, REL-309 (#77) runs `clearTitlesStatement(db, accountId)` from `src/certificates/issue.ts`: titles go back to NULL and certificates stay valid.
+- On account deletion, the REL-309 (#77) orders participant (`src/account/orderParticipant.ts`, step 2) runs `clearTitlesStatement(db, accountId)` from `src/certificates/issue.ts` in the same batch that removes the account's order grants: titles go back to NULL and certificates stay valid.
 
 **Rollback.**
 - Turning `CERTIFICATES_ENABLED` off stops new issues, and lookups return 404.
