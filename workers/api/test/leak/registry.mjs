@@ -33,6 +33,14 @@ export const REGISTRY = [
     select: (text) => workerLines(text).split("\n").filter((l) => l.includes('"msg":"client_error"')).join("\n"),
     nonEmpty: true, // the journey posts one; an empty selection means the format changed
   },
+  {
+    issue: "#41",
+    name: "analytics datapoints (mock sink)",
+    kind: "analytics",
+    file: "worker.log",
+    select: (text) => workerLines(text).split("\n").filter((l) => l.includes('"msg":"analytics_event"')).join("\n"),
+    nonEmpty: true, // the journey sends one valid event
+  },
   { issue: "#40", name: "maker D1 dump", kind: "d1_dump", file: "maker.sql" },
   { issue: "#40", name: "consumer D1 dump", kind: "d1_dump", file: "consumer.sql", optional: true },
   { issue: "#40", name: "R2 object listing (keys)", kind: "r2_list", file: "r2_keys.txt" },

@@ -1,0 +1,52 @@
+// Scheduled jobs (REL-604a #41). Each job runs on its own; a failure is
+// logged as a `cron` line and raises one alert keyed `cron:{job}`, and never
+// stops the other jobs of the same tick.
+
+import type { Env } from "./types";
+import { runUptimeProbe } from "./lib/uptime";
+import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
+import { runFrozenAudit } from "./jobs/frozenAudit";
+import { pruneOldViewEvents } from "./db/events";
+import { pruneOldMetrics } from "./lib/metrics";
+import { alert } from "./lib/alerts";
+import { errorCode, logEvent } from "./lib/log";
+
+export type Job = (env: Env) => Promise<unknown>;
+
+export const JOBS: Record<string, Record<string, Job>> = {
+  "* * * * *": {
+    uptime_probe: runUptimeProbe,
+    training_dispatch: dispatchQueuedTrainingJobs,
+    training_poll: pollTrainingJobs,
+  },
+  "0 4 * * *": {
+    frozen_audit: runFrozenAudit,
+    prune_views: (env) => pruneOldViewEvents(env.DB),
+    prune_metrics: (env) => pruneOldMetrics(env.DB),
+  },
+};
+
+export async function runJob(env: Env, cron: string, name: string, job: Job): Promise<boolean> {
+  const t0 = Date.now();
+  try {
+    await job(env);
+    logEvent("cron", { cron, job: name, ok: true, ms: Date.now() - t0 });
+    return true;
+  } catch (err) {
+    logEvent("cron", { cron, job: name, ok: false, ms: Date.now() - t0, error_code: errorCode(err) }, "error");
+    await alert(env, { key: `cron:${name}`, severity: "page", summary: "cron_failed", fields: { job: name, error_code: errorCode(err) } });
+    return false;
+  }
+}
+
+/** Every job of `cron`, each under ctx.waitUntil; resolves when all settle. */
+export function runScheduled(cron: string, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }, jobs = JOBS): Promise<boolean[]> {
+  const set = jobs[cron];
+  if (!set) {
+    logEvent("cron", { cron, job: "(none)", ok: false }, "warn");
+    return Promise.resolve([]);
+  }
+  const all = Object.entries(set).map(([name, job]) => runJob(env, cron, name, job));
+  for (const p of all) ctx.waitUntil(p);
+  return Promise.all(all);
+}

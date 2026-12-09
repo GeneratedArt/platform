@@ -16,6 +16,7 @@
     "noEmit": true
   },
   "files": [
+    "client/lib/events.ts",
     "client/chrome.ts",
     "client/landing.ts",
     "client/moments.ts",
