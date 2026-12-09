@@ -63,3 +63,8 @@
 .gh-row { display: grid; grid-template-columns: 40px minmax(140px, 0.6fr) minmax(0, 1.6fr) auto; gap: 20px; align-items: baseline; padding: 18px 0; }
 .gk-verdict.is-pending { border-color: var(--ga-warn); color: var(--ga-warn); }
 @media (max-width: 720px) { .gh-row { grid-template-columns: 32px 1fr; } .gh-row > :nth-child(3), .gh-row > :nth-child(4) { grid-column: 2; } .gh-row > :nth-child(4) { justify-self: start; } }
+/* The visitor's own chosen window on step 1 (REL-106 #48). */
+.gk-chosen { margin-top: 20px; padding: 16px; border: 1px solid var(--ga-line, rgba(10,10,10,.16)); border-radius: 8px; }
+.gk-chosen p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.gk-chosen .ga-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gk-chosen .ga-btn { min-height: 44px; }

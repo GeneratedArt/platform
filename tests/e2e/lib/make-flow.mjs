@@ -45,10 +45,11 @@ export const SYNTHETIC_PROVIDER = {
  * Routes for mockApi(): guest session on demand, make_artwork consent given (so Connect opens
  * on its invite screen), draft writes accepted, events accepted. `member: true` signs in.
  */
-export function makeRoutes({ member = false, consentGiven = true, provider = SYNTHETIC_PROVIDER, ...extra } = {}) {
+export function makeRoutes({ member = false, guest = false, consentGiven = true, provider = SYNTHETIC_PROVIDER, ...extra } = {}) {
   const session = { account: { id: member ? "acct-member-synthetic" : "acct-guest-synthetic", kind: member ? "member" : "guest" }, session: { expires_at: 4102444800 }, has_email: member };
   return {
-    "GET /v1/session": member ? { status: 200, json: session } : { status: 401, json: { error: "unauthenticated" } },
+    // guest: a guest session already exists (as if Turnstile had passed); the default is none, as on the live site today.
+    "GET /v1/session": member || guest ? { status: 200, json: session } : { status: 401, json: { error: "unauthenticated" } },
     "POST /v1/session/guest": { status: 201, json: session },
     "GET /v1/connect": { status: 200, json: { providers: provider ? [provider] : [] } },
     "GET /v1/consents": { status: 200, json: { consents: consentGiven ? [{ id: "c-synthetic", purpose: "make_artwork", state: "given" }] : [] } },
@@ -60,9 +61,10 @@ export function makeRoutes({ member = false, consentGiven = true, provider = SYN
 }
 
 /** Open the real /make/ page. `site` is serveSite()'s server; returns openPage()'s handles. */
-export async function openMake(browser, site, { routes = {}, query = "", viewport = { width: 1280, height: 900 }, ...opts } = {}) {
+export async function openMake(browser, site, { routes = {}, query = "", viewport = { width: 1280, height: 900 }, host, ...opts } = {}) {
   const { openPage, mockApi, settle, PROD_HOST } = await import("./harness.mjs");
-  const siteOrigin = `http://${PROD_HOST}:${site.port}`;
+  // host: "localhost" for engines launched without a resolver rule for the production-like name (WebKit).
+  const siteOrigin = `http://${host ?? PROD_HOST}:${site.port}`;
   const o = await openPage(browser, { siteOrigin, api: mockApi(makeRoutes(routes)), viewport, ...opts });
   // The harness serves plain http on a non-localhost name, which is not a secure context, so
   // crypto.randomUUID (used by S06's draft ids) is missing. Production is HTTPS, where it exists.
@@ -79,4 +81,35 @@ export async function openMake(browser, site, { routes = {}, query = "", viewpor
   await o.page.goto(`${siteOrigin}/make/${query}`);
   await settle(o.page, 200);
   return { ...o, siteOrigin };
+}
+
+// ── Synthetic mock provider for the connect path (S04's mockAdapter contract) ───────────────
+/** The mock provider's base as the token answer names it; off-site, so mockApi answers it. */
+export const MOCK_PROVIDER_BASE = "https://provider.test/mock";
+export const MOCK_PROVIDER = { key: "mock", configured: true, access: "open", invited: true, scopes: [{ key: "heart_rate", label: "Heart rate (synthetic)" }, { key: "sleep", label: "Sleep (synthetic)" }], connection: { state: "none" } };
+
+/**
+ * One synthetic night ending `endAgoS` seconds ago: `hours` long, a reading every `stepS`
+ * seconds, optional gaps [{at, len}] in seconds from the start, an optional UTC offset change.
+ */
+export function syntheticNight({ id, hours = 6, stepS = 60, endAgoS = 6 * 3600, gaps = [], offsetChangeAt = null, nowS = Math.floor(Date.now() / 1000), count = null }) {
+  const end = nowS - endAgoS, start = end - Math.round(hours * 3600);
+  const samples = [];
+  for (let t = start; t <= end; t += stepS) {
+    if (gaps.some((g) => t - start >= g.at && t - start < g.at + g.len)) continue;
+    samples.push({ t, v: Math.round((52 + 9 * Math.sin((t - start) / 1500) + ((t / stepS) % 7) / 3) * 100) / 100 });
+    if (count !== null && samples.length >= count) break;
+  }
+  const window = { id, kind: "sleep", start, end, utc_offset_s: 0, zone: "Etc/UTC", ...(offsetChangeAt !== null ? { offset_changes: [{ t: start + offsetChangeAt, utc_offset_s: 3600 }] } : {}) };
+  return { window, samples };
+}
+
+/** Routes for a ?connect=granted return with the mock provider listing `nights`. */
+export function connectRoutes(nights, extra = {}) {
+  const r = {
+    "POST /v1/connect/mock/token": { status: 200, json: { access_token: "tok-synthetic", api_base: MOCK_PROVIDER_BASE, scopes_granted: ["heart_rate", "sleep", "activity"] } },
+    "GET /mock/windows": { status: 200, json: { windows: nights.map((n) => n.window) } },
+  };
+  for (const n of nights) r[`GET /mock/windows/${n.window.id}`] = { status: 200, json: n };
+  return makeRoutes({ guest: true, provider: MOCK_PROVIDER, ...r, ...extra });
 }

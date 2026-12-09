@@ -25,8 +25,10 @@ import { describeArtwork } from "./lib/describe";
 import { ImportClient } from "./import/client";
 import { mountImportPanel, phoneFromDevice } from "./make/import-panel";
 import { mountPicker } from "./make/window-picker";
+import { selectionSummary, trimToRecipe } from "./make/window-recipe";
 import { segmentWindows } from "./make/window-segment";
-import type { Series } from "./make/window-types";
+import type { Series, WindowCandidate } from "./make/window-types";
+import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
@@ -200,6 +202,7 @@ function syncStep1() {
   setText("[data-cont1]", why ?? (isExampleWindow(M) ? "An example is synthesized for this page. It cannot be kept or ordered." : COPY.beforeKeep));
   syncLabels();
   syncExample();
+  renderChosen();
 }
 /** The example band (every step) and the step 3 guard follow the chosen window. */
 function syncExample() {
@@ -226,19 +229,101 @@ function ownWin(path: Path, points: number[], words: string): Win & { reason?: s
   const ok = points.length >= 8;
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
 }
+/** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
+let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
+
+/** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
+function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
+  const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
+  ownProvenance = { source_class: summary.source_class, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  addOwn(w, path);
+  if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
+}
+
 function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
   const { candidates, dropped } = segmentWindows(series);
   const path: Path = series.source_class === "connect" ? "connect" : "import";
-  mountPicker(host, { source_class: series.source_class, source_line: sourceLine, candidates, status: "ok", dropped_runs: dropped }, {
+  ownSource = { series, line: sourceLine, path, candidates, dropped };
+  if (path === "connect") {
+    // The window was chosen at the provider step, in S04's panel. Do not ask again (#213):
+    // one readable window is the choice; it can be adjusted or changed from step 1.
+    if (candidates.length === 1) {
+      host.replaceChildren();
+      const c = candidates[0], sel = { candidate_id: c.id, trim_start_s: c.start_s, trim_end_s: c.end_s };
+      takeOwn(path, trimToRecipe(series, c, sel), selectionSummary(series, c, sel), "The window you chose is ready.");
+      return;
+    }
+    if (candidates.length === 0) { showTooFew(host); return; }
+  }
+  openPicker(host);
+}
+
+/** The shell's picker over the read data: import, a connect window in several parts, or "Adjust this window". */
+function openPicker(host: HTMLElement) {
+  if (!ownSource) return;
+  const { series, line, path, candidates, dropped } = ownSource;
+  host.replaceChildren();
+  if (path === "connect" && candidates.length > 1) {
+    const p = document.createElement("p");
+    p.className = "ga-meta";
+    p.dataset.partsNote = "";
+    p.textContent = `The window you chose has ${candidates.length} parts with gaps between them. Choose the part to use.`;
+    host.append(p);
+  }
+  const holder = document.createElement("div");
+  host.append(holder);
+  mountPicker(holder, { source_class: series.source_class, source_line: line, candidates, status: "ok", dropped_runs: dropped }, {
     series,
-    onContinue: ({ recipe, summary }) => {
-      const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-      ownProvenance = { source_class: summary.source_class, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
-      addOwn(w, path);
-      if (w.ok) { announce(`Your window is chosen. ${COPY.beforeKeep}`); go(2); }
-    },
+    onContinue: ({ recipe, summary }) => takeOwn(path, recipe, summary, "Your window is chosen."),
   });
-  focusHeading($<HTMLElement>("[data-picker-heading]", host));
+  focusHeading($<HTMLElement>("[data-picker-heading]", holder));
+}
+
+/** A connect window with fewer than eight readings: say so, keep any earlier choice, offer the ways on. */
+function showTooFew(host: HTMLElement) {
+  host.innerHTML = `<div class="ga-notice ga-notice--err" data-too-few><h3 class="ga-h3" tabindex="-1" data-too-few-heading>This window has too few readings.</h3><p>A piece needs at least eight readings, and we will not fill a window in. Nothing was kept.</p><div class="ga-actions"><button type="button" class="ga-btn ga-btn--ink" data-connect-again>Choose another window</button><button type="button" class="ga-btn" data-import-instead-shell>Import a file instead</button></div></div>`;
+  $("[data-connect-again]", host)!.addEventListener("click", () => restartConnect());
+  $("[data-import-instead-shell]", host)!.addEventListener("click", () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click());
+  focusHeading($<HTMLElement>("[data-too-few-heading]", host));
+  announce("This window has too few readings. Choose another window, or import a file.", "alert");
+}
+
+/** A new provider choice needs a new connection (one read per connection). The current choice stays until it is replaced. */
+function restartConnect() {
+  connectPanel?.destroy();
+  connectPanel = null;
+  $("[data-connect-picker-host]", root!)!.replaceChildren();
+  if (M.path !== "connect") { dispatch({ type: "path", path: "connect" }); }
+  (entry as Entry | null)?.set("connect");
+  mountConnect();
+}
+
+/** Step 1: the visitor's own chosen window, and an accessible way to change it. */
+function renderChosen() {
+  const box = $<HTMLElement>("[data-own-chosen]", root!);
+  if (!box) return;
+  const own = hasWin() && !isExampleWindow(M) ? curWin() : null;
+  if (!own) { box.hidden = true; box.replaceChildren(); delete box.dataset.for; return; }
+  const key = `${M.path}|${own.id}|${own.when}|${ownSource ? ownSource.candidates.length : 0}`;
+  box.hidden = false;
+  if (box.dataset.for === key) return;
+  box.dataset.for = key;
+  const fromWords = M.path === "connect" ? "from your account, read in this browser" : "from your file, read in this browser";
+  const canAdjust = !!ownSource && ownSource.path === M.path && ownSource.candidates.length > 0;
+  const another = M.path === "connect" ? "Choose another window" : "Choose another file";
+  box.innerHTML = `<h3 class="ga-h3" id="gk-chosen-h" tabindex="-1" data-chosen-heading>Your window</h3>
+    <p data-chosen-words>${esc(own.when)} · ${esc(fromWords)}</p>
+    <div class="ga-actions">${canAdjust ? `<button type="button" class="ga-btn" data-adjust-window>Adjust this window</button>` : ""}<button type="button" class="ga-btn" data-change-window>${esc(another)}</button></div>`;
+  $("[data-adjust-window]", box)?.addEventListener("click", () => {
+    const host = $<HTMLElement>(M.path === "connect" ? "[data-connect-picker-host]" : "[data-picker-host]", root!)!;
+    openPicker(host);
+  });
+  $("[data-change-window]", box)!.addEventListener("click", () => {
+    if (M.path === "connect") { restartConnect(); return; }
+    (entry as Entry | null)?.set("import");
+    mountImport();
+    focusHeading($<HTMLElement>("[data-import-heading]", root!));
+  });
 }
 
 let connectPanel: ConnectPanel | null = null;
@@ -542,12 +627,22 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   if (why) announce(why, "alert");
   // A step change is a history entry and a draft save (REL-102 #42), except when it came from
   // Back/Forward or a restore. A failed save never blocks the flow.
-  if (!opts.history && !restoring) void draft?.onStep(step).catch(() => undefined);
+  if (!opts.history && !restoring && draft) void saveStep(draft, step);
 }
 
 // ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
 let draft: MakeDraft | null = null;
 let restoring = false;
+/**
+ * S06's first save replaces the current history entry. Moving past step 1 for the first time,
+ * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
+ */
+async function saveStep(d: MakeDraft, step: number) {
+  try {
+    if (!d.draftId() && step > 1) await d.onStep(1);
+    await d.onStep(step);
+  } catch { /* a failed save never blocks the flow */ }
+}
 function draftHooks() {
   return {
     snapshot: () => {
