@@ -5,9 +5,10 @@ permalink: /404.html
 title: "404 — GeneratedArt"
 ---
 
-<!-- 404 doubles as an SPA fallback for `/p/{id}`: GH Pages serves this
-     file for unknown paths while preserving location.pathname, so the
-     inline script can detect the project-id shape and hydrate. -->
+<!-- 404 doubles as a fallback for old pretty paths (/p/{id}/, /@handle/, …):
+     the Workers assets layer serves this file for unknown paths with status
+     404 and the original location.pathname, and ga-notfound.js sends each to
+     its canonical page (workers/api/client/notfound.ts). -->
 
 
 <section class="wrapper" style="border-top: 1px solid var(--ga-rule);">
@@ -61,77 +62,7 @@ title: "404 — GeneratedArt"
   </div>
 </section>
 
-<script>
-(function () {
-  // Match `/p/{integer}` and `/mint/{integer}` (with optional trailing
-  // slash) and rewrite to the corresponding ?id=N page. Anything else
-  // falls through to the static 404 message.
-  var pPath = location.pathname.match(/^\/p\/(\d+)\/?$/);
-  var mintPath = location.pathname.match(/^\/mint\/(\d+)\/?$/);
-  var briefPath = location.pathname.match(/^\/briefs\/(\d+)\/?$/);
-  // Galleries are slug-routed (Task #19). Match `/galleries/{slug}/`
-  // and `/galleries/{slug}/edit/` and rewrite to the canonical
-  // `?slug=…` page so the gallery's own bundle takes over.
-  var galPath = location.pathname.match(/^\/galleries\/([a-z0-9-]+)\/?$/);
-  var galEditPath = location.pathname.match(/^\/galleries\/([a-z0-9-]+)\/edit\/?$/);
-  // Profiles: /@{handle}/ has a static page only for handles with an
-  // _authors/ file; every other handle goes to the generic /u/ page
-  // (REL-601, #95).
-  // Cloudflare's assets layer redirects /@handle/ to /%40handle/ before the
-  // 404 page runs, so match both spellings.
-  var userPath = location.pathname.match(/^\/(?:@|%40)([A-Za-z0-9_.-]{1,64})\/?$/i);
-  if (userPath) {
-    location.replace("/u/?handle=" + encodeURIComponent(userPath[1].toLowerCase()));
-    return;
-  }
-  if (!pPath && !mintPath && !briefPath && !galPath && !galEditPath) {
-    document.getElementById("ga-project-root").hidden = true;
-    document.getElementById("ga-404-default").hidden = false;
-    return;
-  }
-
-  // Briefs and mints live in their own static docs; redirect to the
-  // canonical `?id=N` page so each page's own bundle takes over rather
-  // than reusing the project-detail template.
-  if (briefPath) {
-    location.replace("/briefs/show/?id=" + briefPath[1]);
-    return;
-  }
-  if (mintPath) {
-    location.replace("/mint/?id=" + mintPath[1]);
-    return;
-  }
-  if (galEditPath) {
-    location.replace("/galleries/edit/?slug=" + encodeURIComponent(galEditPath[1]));
-    return;
-  }
-  if (galPath) {
-    // Don't shadow reserved sub-paths.
-    if (galPath[1] === "new" || galPath[1] === "show" || galPath[1] === "edit") {
-      document.getElementById("ga-project-root").hidden = true;
-      document.getElementById("ga-404-default").hidden = false;
-      return;
-    }
-    location.replace("/galleries/show/?slug=" + encodeURIComponent(galPath[1]));
-    return;
-  }
-  var projectId = pPath[1];
-  var basePath = "/p/";
-
-  history.replaceState(null, "", basePath + "?id=" + projectId);
-  var s = document.createElement("script");
-  s.type = "module";
-  s.src = "/assets/js/ga-project-detail.js";
-  document.head.appendChild(s);
-
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAProjectDetail) return setTimeout(tryMount, 50);
-    window.GAProjectDetail.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-project-root") });
-  }
-  tryMount();
-})();
-</script>
+<script type="module" src="{{ '/assets/js/ga-notfound.js' | relative_url }}"></script>
 
 <style>
   .ga-project-byline { font-family: var(--ga-font-mono); font-size: 13px; color: var(--ga-mute); margin: 0 0 8px; letter-spacing: 0.04em; }

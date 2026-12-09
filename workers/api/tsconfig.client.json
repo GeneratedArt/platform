@@ -26,6 +26,7 @@
     "client/art/ridges.ts",
     "client/site.ts",
     "client/makers.ts",
+    "client/notfound.ts",
     "client/engine/v1/prng.ts",
     "client/engine/v1/recipe.ts",
     "client/engine/v1/painters.ts",
