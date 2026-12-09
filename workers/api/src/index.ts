@@ -141,6 +141,7 @@ import {
   getPiecePreviewHandler,
   deletePieceHandler,
 } from "./consumer/pieces/handlers";
+import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -207,6 +208,10 @@ v1.get("/pieces", requireConsumer, listPiecesHandler);
 v1.get("/pieces/:id", requireConsumer, getPieceHandler);
 v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
 v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
+// Print masters (REL-307 #53): own-data kept pieces of a member only.
+v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
+v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
+v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox

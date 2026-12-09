@@ -10,6 +10,7 @@ import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
 import { alert } from "./lib/alerts";
 import { errorCode, logEvent } from "./lib/log";
+import { reapStuck as reapStuckMasters } from "./masters/service";
 
 export type Job = (env: Env) => Promise<unknown>;
 
@@ -18,6 +19,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
+    master_reap: async (env) => (env.CONSUMER_DB ? reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)) : undefined),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
