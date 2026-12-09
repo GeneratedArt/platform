@@ -228,6 +228,7 @@ export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${s
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
