@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:break-word;-webkit-font-smoothing:antialiased">
+
+  <!-- ── SITE HEADER · REL-107: Sign in opens /account/; signed-in people see Your pieces and Orders ── -->
+  <header style="border-bottom:1px solid rgba(10,10,10,0.12)">
+    <div style="max-width:1392px;margin:0 auto;padding:{{ padHead }};min-height:56px;display:flex;align-items:center;gap:{{ navGap }};box-sizing:border-box">
+      <button onClick="{{ goEntry }}" aria-label="GeneratedArt, start page" style="background:none;border:0;padding:0;margin:0;width:30px;height:44px;flex-shrink:0;cursor:pointer;display:flex;align-items:center">
+        <svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block">
+          <path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path>
+          <g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g>
+        </svg>
+      </button>
+      <nav aria-label="Main" style="display:flex;align-items:center;gap:{{ navGap }};flex:1;min-width:0">
+        <button onClick="{{ goEntry }}" aria-current="{{ nav.makeCur }}" style="background:none;border:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.makeRule }}">Make</button>
+        <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
+          <a href="Release 3 Keep and Library.dc.html" style="background:none;border:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">{{ labelPieces }}</a>
+          <a href="Release 5 Orders and Delivery.dc.html" style="background:none;border:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Orders</a>
+        </sc-if>
+      </nav>
+      <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ goAccount }}" aria-current="{{ nav.accountCur }}" style="background:none;border:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.accountRule }};text-transform:{{ accountCase }};letter-spacing:{{ accountTrack }}">{{ accountLabel }}</button>
+      </sc-if>
+      <sc-if value="{{ guest }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ goSignIn }}" aria-current="{{ nav.accountCur }}" style="background:none;border:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.accountRule }}">Sign in</button>
+      </sc-if>
+    </div>
+  </header>
+
+  <!-- ══ 01 · ENTRY · /make/ · REL-106 ══ -->
+  <sc-if value="{{ isEntry }}" hint-placeholder-val="{{ true }}">
+    <main data-screen-label="01 Entry" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Start</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Choose how to begin.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">A piece is drawn from one window of data, such as a night of heart rate or a workout. There are three ways in, and nothing is chosen for you.</p>
+
+      <div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols3 }}">
+        <section aria-labelledby="rel-entry-connect" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <p style="margin:0 0 14px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Invite-only preview</span></p>
+          <h2 id="rel-entry-connect" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Connect a wearable</h2>
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">Fitbit or Pixel Watch (signs in with Google).</p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0;flex:1">We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.</p>
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:16px 0">Only invited accounts can connect for now.</p>
+          <a href="Release 2 Connect and Window.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;width:100%">Connect a wearable</a>
+        </section>
+        <section aria-labelledby="rel-entry-import" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px;line-height:22px">Open to everyone</p>
+          <h2 id="rel-entry-import" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Import a file</h2>
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">An export from your watch or phone, such as a CSV file or an Apple Health export.</p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0;flex:1">The file is read in this browser. It is not uploaded.</p>
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:16px 0">No account needed to start.</p>
+          <a href="Release 2 Connect and Window.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;width:100%">Import a file</a>
+        </section>
+        <section aria-labelledby="rel-entry-example" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px;line-height:22px">Example · not your data</p>
+          <h2 id="rel-entry-example" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Try an example</h2>
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">See how a piece is drawn from a synthetic series that we made up.</p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0;flex:1">An example cannot be kept or ordered.</p>
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:16px 0">Nothing to connect or upload.</p>
+          <button onClick="{{ goExample }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;width:100%">Try an example</button>
+        </section>
+      </div>
+
+      <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #0A0A0A;margin-top:24px">
+        <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">Before you keep anything</p>
+        <p style="margin:0;font-size:14px;text-wrap:pretty">Your data stays in this browser. Nothing derived from it has been sent to us.</p>
+      </div>
+
+      <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:48px">What happens next</h2>
+      <ol style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols4 }};list-style:none;margin:16px 0 0;padding:0">
+        <li style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">1</span><h3 style="font-size:16px;font-weight:600;margin:6px 0 4px">Choose a window</h3><p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:0">One night or one workout. You read a plain summary of it before anything is drawn.</p></li>
+        <li style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">2</span><h3 style="font-size:16px;font-weight:600;margin:6px 0 4px">Watch it render</h3><p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:0">The piece is drawn in this browser. You can capture it at any time.</p></li>
+        <li style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">3</span><h3 style="font-size:16px;font-weight:600;margin:6px 0 4px">Keep it</h3><p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:0">You agree to what is stored and confirm your email with a 6-digit code. This is the first time anything is stored with us.</p></li>
+        <li style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">4</span><h3 style="font-size:16px;font-weight:600;margin:6px 0 4px">Order a print, if you want one</h3><p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:0">{{ pr.name }}, {{ pr.size }}. You approve a proof before you pay.</p></li>
+      </ol>
+
+      <div style="display:flex;flex-direction:{{ rowDir }};gap:4px 40px;flex-wrap:wrap;margin-top:32px;padding-top:12px;border-top:1px solid rgba(10,10,10,0.12)">
+        <sc-if value="{{ guest }}" hint-placeholder-val="{{ true }}">
+          <p style="font-size:14px;text-wrap:pretty;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Already kept a piece? <button onClick="{{ goSignIn }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;font-family:inherit;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left">Sign in with your email</button></p>
+        </sc-if>
+        <p style="font-size:14px;text-wrap:pretty;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px">Have an order number? <a href="Release 5 Orders and Delivery.dc.html" style="text-underline-offset:3px">Look up an order</a></p>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 02 · EXAMPLE · /make/ · REL-106 · POST /v1/pieces refuses a sample ══ -->
+  <sc-if value="{{ isExample }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="02 Example" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+      <aside aria-label="Example notice" style="background:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);border:1px solid #0A0A0A;padding:{{ padBand }};display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 20px;box-sizing:border-box;margin:0 0 32px">
+        <span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;align-self:{{ tagAlign }}">Example · not real data</span>
+        <span style="font-size:14px;font-weight:500;flex:1;min-width:0">An example cannot be kept or ordered.</span>
+        <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Use your own data</button>
+      </aside>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Example</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">This is an example piece.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">It is drawn from a synthetic series that we made up, so you can see what a piece looks like. To keep a piece or order a print, start again with your own data.</p>
+
+      <div style="display:grid;grid-template-columns:{{ colsArt }};gap:{{ gapSplit }};align-items:start">
+        <figure style="margin:0;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Example</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span></div>
+          <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ artLW }};height:{{ artLH }}"></canvas>
+          <figcaption style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ artDescription }}</figcaption>
+        </figure>
+        <aside aria-label="About this example" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">About this example</p>
+            <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+              <dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">drawn from</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.label }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.previewNumber }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">none · an example never gets one</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">engine</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd>
+            </dl>
+          </div>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap">
+              <button aria-disabled="true" aria-describedby="rel-example-why" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:none;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed">Keep this piece</button>
+              <button aria-disabled="true" aria-describedby="rel-example-why" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:none;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed">Make a print</button>
+            </div>
+            <p id="rel-example-why" style="font-size:14px;text-wrap:pretty;margin:12px 0 0">An example cannot be kept or ordered. If one were sent to us anyway, our server would refuse it.</p>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Use your own data</button>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">You go back to the three ways in. Your data stays in this browser. Nothing derived from it has been sent to us.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 03 · KEEP · /make/ · REL-102, REL-302 · POST /v1/session/guest, POST /v1/consents ══ -->
+  <sc-if value="{{ isKeep }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="03 Keep" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Keep</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Keep this piece.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Until now your data has stayed in this browser. Keeping is the first step that stores something with us, so it needs your agreement and an email address.</p>
+
+      <div style="display:grid;grid-template-columns:{{ colsForm }};gap:{{ gapSplit }};align-items:start">
+        <form onSubmit="{{ keep.submit }}" novalidate style="min-width:0;margin:0">
+          <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">What is stored</h2>
+          <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #0A0A0A;margin-top:16px">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">When you keep</p>
+            <p style="margin:0;font-size:14px;text-wrap:pretty">Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time.</p>
+          </div>
+          <div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols2 }};margin-top:16px">
+            <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">Stored with us</p>
+              <ul style="margin:12px 0 0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+                <li>The recipe, encrypted</li>
+                <li>A preview image of the piece</li>
+                <li>The style and the engine version</li>
+                <li>The moment you pressed capture, not when the data was recorded</li>
+                <li>Four labels: source class, signal kind, a duration band and a coverage band</li>
+                <li>Your email address, to sign you in</li>
+              </ul>
+            </div>
+            <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">Never sent to us</p>
+              <ul style="margin:12px 0 0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+                <li>The readings themselves</li>
+                <li>The date or time of the window</li>
+                <li>Units of any kind</li>
+                <li>The name of your device</li>
+              </ul>
+            </div>
+          </div>
+
+          <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:40px">Your agreement</h2>
+          <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">Both boxes start empty. Nothing is ticked for you.</p>
+          <div style="margin-top:16px;border-bottom:1px solid rgba(10,10,10,0.12)">
+            <div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12)">
+              <input type="checkbox" id="rel-keep-consent" data-rel-focus="keep-consent" checked="{{ keep.consent }}" onChange="{{ keep.toggleConsent }}" aria-describedby="rel-keep-consent-h" style="width:22px;height:22px;margin:1px 0 0;accent-color:#0A0A0A;cursor:pointer">
+              <div style="min-width:0">
+                <label for="rel-keep-consent" style="display:block;font-size:16px;font-weight:500;cursor:pointer;padding:10px 0;margin:-10px 0">I agree that GeneratedArt stores the recipe for this piece so that it can be drawn again.</label>
+                <p id="rel-keep-consent-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">This consent is recorded as <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:#0A0A0A">keep_recipe</span>. You can withdraw it in one action under Account, Privacy. <a href="Release 2 Connect and Window.dc.html" style="text-underline-offset:3px">Read the consent receipt</a></p>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid rgba(10,10,10,0.12)">
+              <input type="checkbox" id="rel-keep-adult" data-rel-focus="keep-adult" checked="{{ keep.adult }}" onChange="{{ keep.toggleAdult }}" aria-describedby="rel-keep-adult-h" style="width:22px;height:22px;margin:1px 0 0;accent-color:#0A0A0A;cursor:pointer">
+              <div style="min-width:0">
+                <label for="rel-keep-adult" style="display:block;font-size:16px;font-weight:500;cursor:pointer;padding:10px 0;margin:-10px 0">I confirm that I am 18 or older.</label>
+                <p id="rel-keep-adult-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">This service is for adults only.</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:24px">
+            <label for="rel-keep-email" style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 8px">Email address</label>
+            <input id="rel-keep-email" data-rel-focus="keep-email" type="email" autocomplete="email" value="{{ keep.email }}" onInput="{{ keep.onEmail }}" aria-describedby="rel-keep-email-h" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;max-width:440px;border:1px solid #0A0A0A">
+            <p id="rel-keep-email-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">We send a 6-digit code to this address to sign you in. The code works for 10 minutes. There is no password.</p>
+          </div>
+
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+            <button type="submit" aria-disabled="{{ keep.blocked }}" aria-describedby="rel-keep-why" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:{{ keep.bg }};color:{{ keep.fg }};border:{{ keep.border }};cursor:{{ keep.cursor }}">Keep this piece</button>
+            <p id="rel-keep-why" role="status" style="font-size:14px;text-wrap:pretty;margin:0;flex:1;min-width:0">{{ keep.why }}</p>
+          </div>
+        </form>
+
+        <aside aria-label="The piece you are keeping" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0 0 12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">The piece</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+            <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ artMW }};height:{{ artMH }}"></canvas>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ artDescription }}</p>
+          </div>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+              <dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.previewNumber }}<br><span style="color:rgba(10,10,10,0.66)">preview, not your kept number</span></dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">issued when you keep</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">drawn from</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.source }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">engine</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd>
+            </dl>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Draft on this device</p>
+            <p style="font-size:14px;text-wrap:pretty;margin:0">Your data stays in this browser. Nothing derived from it has been sent to us. The draft is removed from this browser after 30 days.</p>
+            <sc-if value="{{ keep.clearIdle }}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{ keep.askClear }}" data-rel-focus="keep-clear" style="background:none;border:0;padding:0;margin:0;min-height:44px;font-family:inherit;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;margin-top:4px">Clear this device</button>
+            </sc-if>
+            <sc-if value="{{ keep.clearAsk }}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #8A5800;margin-top:12px">
+                <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Clear the draft?</p>
+                <p style="margin:0;font-size:14px;text-wrap:pretty">This removes the draft from this browser. It cannot be brought back, and you would start again from the beginning.</p>
+                <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:12px">
+                  <button type="button" onClick="{{ keep.doClear }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Clear the draft</button>
+                  <button type="button" onClick="{{ keep.cancelClear }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Keep the draft</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 04 · CODE · /account/ · REL-103 · POST /v1/auth/email/start, POST /v1/auth/email/verify ══ -->
+  <sc-if value="{{ isCode }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="04 Code" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Sign in</p>
+      <sc-if value="{{ code.stepCode }}" hint-placeholder-val="{{ true }}">
+        <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Enter the 6-digit code.</h1>
+        <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">We have sent a code to <span style="color:#0A0A0A;font-weight:500;overflow-wrap:anywhere">{{ emailShown }}</span>. It works for 10 minutes and can be used once.</p>
+      </sc-if>
+      <sc-if value="{{ code.stepEmail }}" hint-placeholder-val="{{ false }}">
+        <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Sign in with your email.</h1>
+        <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Enter your email address and we send a 6-digit code to it. There is no password.</p>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:{{ colsForm }};gap:{{ gapSplit }};align-items:start">
+        <div style="min-width:0">
+          <sc-if value="{{ code.stepEmail }}" hint-placeholder-val="{{ false }}">
+            <form onSubmit="{{ code.start }}" novalidate style="margin:0">
+              <label for="rel-signin-email" style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 8px">Email address</label>
+              <input id="rel-signin-email" data-rel-focus="signin-email" type="email" autocomplete="email" value="{{ keep.email }}" onInput="{{ keep.onEmail }}" aria-invalid="{{ code.emailInvalid }}" aria-describedby="rel-signin-email-h rel-signin-email-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;max-width:440px;border:{{ code.emailBorder }}">
+              <p id="rel-signin-email-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">The code works for 10 minutes and can be used once.</p>
+              <p id="rel-signin-email-e" role="alert" style="font-size:14px;font-weight:500;color:#8C1D18;margin:8px 0 0">{{ code.emailError }}</p>
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+                <button type="submit" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Send a code</button>
+              </div>
+            </form>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:24px 0 0;padding-top:16px;border-top:1px solid rgba(10,10,10,0.12);text-wrap:pretty;max-width:62ch">We show the same message for every address, so this page cannot be used to find out who has an account.</p>
+          </sc-if>
+          <sc-if value="{{ code.stepCode }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ code.showExpired }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #8A5800;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">This code has expired</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">A code works for 10 minutes. Send a new code and enter it here. {{ code.draftNote }}</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ code.showLocked }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #8C1D18;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Too many tries</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">After 5 tries a code stops working, so that it cannot be guessed. Send a new code to continue. {{ code.draftNote }}</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ code.showSent }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">New code sent</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">A new code is on its way to {{ emailShown }}. The earlier code no longer works.</p>
+            </div>
+          </sc-if>
+
+          <form onSubmit="{{ code.submit }}" novalidate style="margin:0">
+            <label for="rel-code" style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 8px">6-digit code</label>
+            <input id="rel-code" data-rel-focus="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" value="{{ code.value }}" onInput="{{ code.onInput }}" disabled="{{ code.fieldOff }}" aria-invalid="{{ code.invalid }}" aria-describedby="rel-code-h rel-code-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;max-width:320px;min-height:64px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ codeSize }};letter-spacing:0.3em;border:{{ code.border }}">
+            <p id="rel-code-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">Paste the code or type it. Spaces are ignored.</p>
+            <p id="rel-code-e" role="alert" style="font-size:14px;font-weight:500;color:#8C1D18;margin:8px 0 0">{{ code.error }}</p>
+
+            <sc-if value="{{ code.canSubmit }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+                <button type="submit" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Continue</button>
+                <button type="button" onClick="{{ code.resend }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Send a new code</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ code.mustResend }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+                <button type="button" onClick="{{ code.resend }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Send a new code</button>
+              </div>
+            </sc-if>
+          </form>
+
+          <div style="margin-top:24px;padding-top:12px;border-top:1px solid rgba(10,10,10,0.12)">
+            <sc-if value="{{ code.emailClosed }}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{ code.openEmail }}" style="background:none;border:0;padding:0;margin:0;min-height:44px;font-family:inherit;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left">Use a different email address</button>
+            </sc-if>
+            <sc-if value="{{ code.emailOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="padding-top:12px">
+                <label for="rel-code-email" style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 8px">Email address</label>
+                <input id="rel-code-email" data-rel-focus="code-email" type="email" autocomplete="email" value="{{ keep.email }}" onInput="{{ keep.onEmail }}" aria-invalid="{{ code.emailInvalid }}" aria-describedby="rel-code-email-h rel-code-email-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;max-width:440px;border:{{ code.emailBorder }}">
+                <p id="rel-code-email-h" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">We show the same message for every address, so this page cannot be used to find out who has an account.</p>
+                <p id="rel-code-email-e" role="alert" style="font-size:14px;font-weight:500;color:#8C1D18;margin:8px 0 0">{{ code.emailError }}</p>
+                <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+                  <button type="button" onClick="{{ code.resend }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Send a code to this address</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+          </sc-if>
+        </div>
+
+        <aside aria-label="Your draft and the code rules" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <sc-if value="{{ code.noDraft }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">After you sign in</p>
+              <p style="font-size:14px;text-wrap:pretty;margin:0">You go to your account, with the pieces you have kept, your orders and your consents.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ code.hasDraft }}" hint-placeholder-val="{{ true }}">
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Waiting in this tab</p>
+            <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+              <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas>
+              <div style="min-width:0">
+                <div style="font-size:16px;font-weight:500">{{ pc.title }}</div>
+                <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">draft · {{ pc.previewNumber }}</div>
+                <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ pc.label }}</div>
+                <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">Keep this tab open. When the code is accepted you return to the same piece, and it is kept.</p>
+              </div>
+            </div>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:12px">{{ artDescription }}</p>
+          </div>
+          </sc-if>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+              <dt style="color:rgba(10,10,10,0.66);margin:0">code</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">6 digits</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">works for</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">10 minutes</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">can be used</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">once</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">tries</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">5 per code</dd>
+            </dl>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">No email?</p>
+            <p style="font-size:14px;text-wrap:pretty;margin:0">Check the spam folder, then send a new code. We show the same message whether or not an address has an account.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 05 · RETURNED · /make/ · REL-103 ══ -->
+  <sc-if value="{{ isReturned }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="05 Returned" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Back where you were</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Signed in. Your piece is kept.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">You are back on the same step with the same piece. It now has a kept number and is in your account.</p>
+
+      <div style="display:grid;grid-template-columns:{{ colsArt }};gap:{{ gapSplit }};align-items:start">
+        <figure style="margin:0;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span></div>
+          <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ artLW }};height:{{ artLH }}"></canvas>
+          <figcaption style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ artDescription }}</figcaption>
+        </figure>
+        <aside aria-label="Kept piece" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <div id="rel-returned-status" role="status" style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span>
+            <span style="font-size:14px;text-wrap:pretty;min-width:0;overflow-wrap:anywhere">Signed in as {{ emailShown }}</span>
+          </div>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+              <dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">kept number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.keptNumber }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">preview number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">no longer used</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">consent</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">keep_recipe · recorded</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">receipt</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">shown under Privacy · emailed to you</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">engine</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.engine }}</dd>
+            </dl>
+          </div>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <button data-rel-focus="keep" aria-disabled="true" aria-describedby="rel-returned-status" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:default;outline:2px solid #0A0A0A;outline-offset:3px">Kept</button>
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:14px 0 0">focus · back on the Keep control after sign-in</p>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">Stored with us now: the recipe for this piece, up to 600 unitless points. No times, no units, no device name. You can delete it at any time.</p>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap">
+              <a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a print</a>
+              <a href="Release 3 Keep and Library.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Your pieces</a>
+            </div>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">A print is optional. The piece stays in your account either way.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 06 · OTHER DEVICE · /account/ · REL-102 ══ -->
+  <sc-if value="{{ isOtherDevice }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="06 Other device" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">06</span> · Another device</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Return to your original tab.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">You are signed in on this device as {{ emailShown }}. The piece you were making is a draft that exists only in the browser where you started, so it cannot be shown or kept from here.</p>
+
+      <div style="display:grid;grid-template-columns:{{ colsForm }};gap:{{ gapSplit }};align-items:start">
+        <div style="min-width:0">
+          <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #8A5800">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Your draft is in the other browser</p>
+            <p style="margin:0;font-size:14px;text-wrap:pretty">Until a piece is kept, your data stays in the browser where you made it. Nothing derived from it has been sent to us, so there is nothing for this device to load.</p>
+          </div>
+
+          <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:40px">To keep the piece</h2>
+          <ol style="list-style:none;margin:16px 0 0;padding:0;border-top:1px solid #0A0A0A">
+            <li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">1</span><div><p style="margin:0;font-weight:500">Go back to the tab where you made the piece.</p><p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">If the tab is closed, open the same browser on that device. The draft is saved there for 30 days.</p></div></li>
+            <li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">2</span><div><p style="margin:0;font-weight:500">Choose “Send a new code” in that tab.</p><p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">The code from the email you opened here has been used, and a code works once.</p></div></li>
+            <li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;color:#E63946;font-weight:700">3</span><div><p style="margin:0;font-weight:500">Enter the new code there.</p><p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">You return to the same piece and it is kept. It then appears in the list on this device too.</p></div></li>
+          </ol>
+
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+            <button onClick="{{ goAccount }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open your account</button>
+            <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Start a new piece here</button>
+          </div>
+        </div>
+
+        <aside aria-label="Kept pieces on this account" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+            <h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:400;margin:0">Kept pieces on this account</h2>
+            <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">1 piece</span>
+          </div>
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <div style="background:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);border:1px solid rgba(10,10,10,0.12);padding:14px;box-sizing:border-box">
+              <span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Example · not real data</span>
+              <ul style="list-style:none;margin:12px 0 0;padding:0">
+                <li style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+                  <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas>
+                  <div style="min-width:0">
+                    <div style="font-size:16px;font-weight:500">{{ pc.title }}</div>
+                    <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ pc.keptNumber }}</div>
+                    <div style="margin-top:8px"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span></div>
+                    <a href="Release 3 Keep and Library.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-underline-offset:3px">Open this piece</a>
+                  </div>
+                </li>
+              </ul>
+              <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:4px">{{ artDescription }}</p>
+            </div>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <p style="font-size:14px;text-wrap:pretty;margin:0">The piece you were making is not in this list yet. It appears here after you keep it in the original tab.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 07 · ACCOUNT · /account/ · REL-109 · GET /v1/pieces, GET /v1/orders ══ -->
+  <sc-if value="{{ isAccount }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="07 Account" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">07</span> · Account</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Your account.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Signed in as {{ emailShown }}. Everything you have kept or ordered is here, with your connections and your consents.</p>
+
+      <div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols2 }}">
+        <section aria-labelledby="rel-acct-pieces" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h2 id="rel-acct-pieces" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Your pieces</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ acct.piecesCount }}</span></div>
+          <sc-if value="{{ acct.full }}" hint-placeholder-val="{{ true }}">
+            <div style="background:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);border:1px solid rgba(10,10,10,0.12);padding:14px;box-sizing:border-box;margin-top:16px">
+              <span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Example · not real data</span>
+              <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start;margin-top:12px">
+                <canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas>
+                <div style="min-width:0">
+                  <div style="font-size:16px;font-weight:500">{{ pc.title }}</div>
+                  <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ pc.keptNumber }}</div>
+                  <div style="margin-top:8px"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Kept</span></div>
+                </div>
+              </div>
+              <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty;margin-top:12px">{{ artDescription }}</p>
+            </div>
+            <div style="flex:1"></div>
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+              <a href="Release 3 Keep and Library.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open your pieces</a>
+              <a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Make a print</a>
+            </div>
+          </sc-if>
+          <sc-if value="{{ acct.empty }}" hint-placeholder-val="{{ false }}">
+            <p style="font-size:14px;text-wrap:pretty;margin:16px 0 0">You have not kept a piece yet. A piece appears here after you keep it.</p>
+            <div style="flex:1"></div>
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+              <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Make a piece</button>
+            </div>
+          </sc-if>
+        </section>
+
+        <section aria-labelledby="rel-acct-orders" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h2 id="rel-acct-orders" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Orders</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ acct.ordersCount }}</span></div>
+          <sc-if value="{{ acct.full }}" hint-placeholder-val="{{ true }}">
+            <div style="background:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);border:1px solid rgba(10,10,10,0.12);padding:14px;box-sizing:border-box;margin-top:16px">
+              <span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Example · not real data</span>
+              <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0;margin-top:12px">
+                <dt style="color:rgba(10,10,10,0.66);margin:0">order</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.orderId }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">item</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.name }} · {{ pr.size }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">total</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.total }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">status</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:#1F6F4A">Delivered</span></dd>
+              </dl>
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">{{ pr.note }}</p>
+            </div>
+            <div style="flex:1"></div>
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+              <a href="Release 5 Orders and Delivery.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open your orders</a>
+            </div>
+          </sc-if>
+          <sc-if value="{{ acct.empty }}" hint-placeholder-val="{{ false }}">
+            <p style="font-size:14px;text-wrap:pretty;margin:16px 0 0">No orders yet. An order appears here once a print has been paid for.</p>
+            <div style="flex:1"></div>
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+              <a href="Release 5 Orders and Delivery.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Look up an order by number</a>
+            </div>
+          </sc-if>
+        </section>
+
+        <section aria-labelledby="rel-acct-conn" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h2 id="rel-acct-conn" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Connections</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">none active</span></div>
+          <p style="font-size:14px;text-wrap:pretty;margin:16px 0 0">Fitbit or Pixel Watch (signs in with Google). <span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px">Invite-only preview</span></p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0">A connection is used for one read. We ask for read access to one window. Your browser reads it directly; we do not store a token or the data. Access ends after the window has been read.</p>
+          <div style="flex:1"></div>
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+            <a href="Release 2 Connect and Window.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Manage connections</a>
+          </div>
+        </section>
+
+        <section aria-labelledby="rel-acct-privacy" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h2 id="rel-acct-privacy" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Privacy</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ acct.consentsCount }}</span></div>
+          <sc-if value="{{ acct.full }}" hint-placeholder-val="{{ true }}">
+            <ul style="list-style:none;margin:16px 0 0;padding:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;border-top:1px solid rgba(10,10,10,0.12)">
+              <li style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span style="min-width:0;overflow-wrap:anywhere">make_artwork</span><span style="color:rgba(10,10,10,0.66)">active</span></li>
+              <li style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span style="min-width:0;overflow-wrap:anywhere">keep_recipe</span><span style="color:rgba(10,10,10,0.66)">active</span></li>
+              <li style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span style="min-width:0;overflow-wrap:anywhere">print_and_send_to_printer</span><span style="color:rgba(10,10,10,0.66)">active</span></li>
+            </ul>
+          </sc-if>
+          <sc-if value="{{ acct.empty }}" hint-placeholder-val="{{ false }}">
+            <p style="font-size:14px;text-wrap:pretty;margin:16px 0 0">No consents on record yet. Each one is listed here when you give it, and can be withdrawn in one action.</p>
+          </sc-if>
+          <div style="flex:1"></div>
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+            <button onClick="{{ goPrivacy }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Privacy and consents</button>
+          </div>
+        </section>
+      </div>
+
+      <div style="display:grid;grid-template-columns:{{ cols2 }};gap:24px;margin-top:24px;align-items:start">
+        <div style="border:1px dashed rgba(10,10,10,0.35);padding:14px 18px;box-sizing:border-box">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 6px">Not open yet</p>
+          <p style="margin:0;font-size:14px;text-wrap:pretty">Passkeys: signing in with your device instead of a code is planned for after the first release.</p>
+        </div>
+        <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;justify-content:{{ endJustify }}">
+          <button onClick="{{ acct.signOut }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Sign out</button>
+        </div>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ══ 08 · PRIVACY · /account/privacy/ · REL-109, REL-309 · GET /v1/consents, POST /v1/consents/:id/withdraw, DELETE /v1/account ══ -->
+  <sc-if value="{{ isPrivacy }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="08 Privacy" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/privacy/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">08</span> · Privacy</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Privacy and consents.</h1>
+      <sc-if value="{{ priv.open }}" hint-placeholder-val="{{ true }}">
+        <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Every consent you have given is listed with what it allows and who receives anything. You can withdraw each one in one action, or delete the whole account.</p>
+      </sc-if>
+
+      <sc-if value="{{ priv.deleted }}" hint-placeholder-val="{{ false }}">
+        <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">This account no longer exists, so there are no consents to show.</p>
+        <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A">
+          <h2 tabindex="-1" data-rel-focus="deleted" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A;font-weight:400">Account deleted</h2>
+          <p style="margin:0;font-size:14px;text-wrap:pretty">Your account has been deleted and you are signed out on every device. Your kept pieces, their recipes and previews are gone. Order and tax records stay for the period the law requires, and backups are overwritten within 30 days.</p>
+          <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;font-size:14px;text-wrap:pretty;margin-top:8px">Order {{ pc.orderId }} is still being made and will be delivered. You can follow it with the order number and your email.</p>
+          </sc-if>
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:14px">
+            <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the start</button>
+            <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+              <a href="Release 5 Orders and Delivery.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Look up the order</a>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ priv.open }}" hint-placeholder-val="{{ true }}">
+        <div role="status">
+          <sc-if value="{{ priv.wdKeep }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Consent withdrawn</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">keep_recipe is withdrawn. The stored recipe and preview for {{ pc.title }} have been deleted, and the piece no longer appears in Your pieces. A record that this consent was given and withdrawn is kept under a random id.</p>
+              <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+                <p style="margin:0;font-size:14px;text-wrap:pretty;margin-top:8px">The print file for order {{ pc.orderId }} is kept until that order completes, plus the reprint window.</p>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ priv.wdMake }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Consent withdrawn</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">make_artwork is withdrawn. We will ask again before another window is read. Pieces you have already kept are not affected.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ priv.wdPrint }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A;margin-bottom:24px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Consent withdrawn</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">print_and_send_to_printer is withdrawn. No new print or reprint will be made from this piece.</p>
+              <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+                <p style="margin:0;font-size:14px;text-wrap:pretty;margin-top:8px">Order {{ pc.orderId }} is already in production, so it is finished and delivered first.</p>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+
+        <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Consents</h2>
+        <ul style="list-style:none;margin:16px 0 0;padding:0;border-top:1px solid #0A0A0A">
+          <sc-for list="{{ priv.consents }}" as="c" hint-placeholder-count="3">
+            <li style="display:grid;grid-template-columns:{{ colsConsent }};gap:16px {{ gapSplit }};padding:20px 0;border-bottom:1px solid rgba(10,10,10,0.12);align-items:start">
+              <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap"><h3 style="font-size:16px;font-weight:600;margin:0">{{ c.title }}</h3><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;color:{{ c.pillColor }}">{{ c.pill }}</span></div>
+                <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ c.purpose }} · {{ c.given }}</p>
+                <p style="font-size:14px;text-wrap:pretty;margin:10px 0 0">{{ c.allows }}</p>
+              </div>
+              <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+                <dt style="color:rgba(10,10,10,0.66);margin:0">recipients</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ c.recipients }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">stored</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ c.stored }}</dd>
+                <dt style="color:rgba(10,10,10,0.66);margin:0">kept</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ c.retention }}</dd>
+              </dl>
+              <div style="min-width:0">
+                <button onClick="{{ c.withdraw }}" aria-disabled="{{ c.off }}" aria-describedby="{{ c.hid }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:{{ c.bg }};color:{{ c.fg }};border:{{ c.border }};cursor:{{ c.cursor }}">{{ c.btn }}</button>
+                <p id="{{ c.hid }}" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ c.effect }}</p>
+                <a href="Release 2 Connect and Window.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-underline-offset:3px">View the receipt</a>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+
+        <div style="display:grid;grid-template-columns:{{ cols2 }};gap:24px;margin-top:32px;align-items:start">
+          <section aria-labelledby="rel-priv-device" style="min-width:0">
+            <h2 id="rel-priv-device" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">This device</h2>
+            <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">A draft of a piece you have not kept may be saved in this browser for up to 30 days. It is never sent to us.</p>
+            <sc-if value="{{ priv.deviceIdle }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px"><button onClick="{{ priv.clearDevice }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Clear this device</button></div>
+            </sc-if>
+            <sc-if value="{{ priv.deviceCleared }}" hint-placeholder-val="{{ false }}">
+              <p role="status" style="font-size:14px;text-wrap:pretty;margin:16px 0 0;border-left:3px solid #1F6F4A;padding-left:14px">This device is clear. No draft is saved in this browser.</p>
+            </sc-if>
+          </section>
+          <div style="border:1px dashed rgba(10,10,10,0.35);padding:14px 18px;box-sizing:border-box">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 6px">Not open yet</p>
+            <p style="margin:0;font-size:14px;text-wrap:pretty">Download your data: a self-serve export is planned for after the first release.</p>
+          </div>
+        </div>
+
+        <h2 style="font-size:{{ h2Size }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0;margin-top:48px">Delete account</h2>
+        <sc-if value="{{ priv.delIdle }}" hint-placeholder-val="{{ true }}">
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0;max-width:62ch">Deleting removes your kept pieces, their recipes and previews, and your sign-in. It cannot be undone. You see exactly what goes and what stays before you confirm.</p>
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+            <button onClick="{{ priv.askDelete }}" data-rel-focus="delete-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Delete account</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ priv.delOpen }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="rel-priv-del" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;margin-top:16px">
+            <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+              <h3 id="rel-priv-del" tabindex="-1" data-rel-focus="delete" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;outline-offset:4px">Delete this account?</h3>
+              <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0;max-width:62ch">This removes {{ emailShown }} and everything kept under it. It cannot be undone.</p>
+              <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+                <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #8A5800;margin-top:16px">
+                  <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Order {{ pc.orderId }} is in production</p>
+                  <p style="margin:0;font-size:14px;text-wrap:pretty">The print is already being made, so it will be finished and delivered. Before production starts, deleting cancels an order and refunds it; this order has passed that point. After deletion you can still follow it with the order number and your email. <a href="Release 5 Orders and Delivery.dc.html" style="text-underline-offset:3px">Order lookup</a></p>
+                </div>
+              </sc-if>
+            </div>
+            <div style="display:grid;grid-template-columns:{{ cols3 }};gap:1px;background:rgba(10,10,10,0.12);border-bottom:1px solid rgba(10,10,10,0.12)">
+              <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+                <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">Deleted at once</p>
+                <ul style="margin:12px 0 0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+                  <li>Your kept pieces, with their recipes and previews</li>
+                  <li>Anything we hold about a draft: the step you were on, never your data</li>
+                  <li>Print files that are not part of an order</li>
+                  <li>Your email sign-in and every open session</li>
+                </ul>
+              </div>
+              <sc-if value="{{ priv.live }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+                  <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">Kept until this order completes, plus the reprint window</p>
+                  <ul style="margin:12px 0 0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+                    <li>The order details needed to make and deliver the print</li>
+                    <li>The print file made for this order</li>
+                    <li>Your name, delivery address and email, so the print reaches you and we can write to you about it</li>
+                  </ul>
+                  <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">These are then deleted automatically. You do not need to come back. The length of the reprint window is in the sale terms.</p>
+                </div>
+              </sc-if>
+              <sc-if value="{{ priv.notLive }}" hint-placeholder-val="{{ true }}">
+                <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+                  <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">No order in progress</p>
+                  <p style="font-size:14px;text-wrap:pretty;margin:12px 0 0">You have no order in production or inside its reprint window, so nothing is held back for a print.</p>
+                </div>
+              </sc-if>
+              <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+                <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">Still kept afterwards</p>
+                <ul style="margin:12px 0 0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+                  <li>Order and tax records for the period the law requires, without the artwork or anything it was made from</li>
+                  <li>A record of each consent given and withdrawn, under a random id that no longer points to you</li>
+                  <li>Server logs for 7 days and backups for 30 days, after which they are overwritten</li>
+                </ul>
+              </div>
+            </div>
+            <div style="padding:{{ padPanel }}">
+              <div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:center;min-height:44px">
+                <input type="checkbox" id="rel-priv-ack" data-rel-focus="delete-ack" checked="{{ priv.ack }}" onChange="{{ priv.toggleAck }}" style="width:22px;height:22px;margin:0;accent-color:#0A0A0A;cursor:pointer">
+                <label for="rel-priv-ack" style="display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:500;cursor:pointer">I understand that this cannot be undone.</label>
+              </div>
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+                <button onClick="{{ priv.doDelete }}" aria-disabled="{{ priv.delBlocked }}" aria-describedby="rel-priv-del-why" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:{{ priv.delBg }};color:{{ priv.delFg }};border:{{ priv.delBorder }};cursor:{{ priv.delCursor }}">Delete my account</button>
+                <button onClick="{{ priv.cancelDelete }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Cancel</button>
+                <p id="rel-priv-del-why" role="status" style="font-size:14px;text-wrap:pretty;margin:0;flex:1;min-width:0">{{ priv.delWhy }}</p>
+              </div>
+            </div>
+          </section>
+        </sc-if>
+      </sc-if>
+    </main>
+  </sc-if>
+
+  <!-- ══ 09 · MAKERS · /connect/ · REL-107 · never linked from the buying path ══ -->
+  <sc-if value="{{ isMakers }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="09 Makers" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /connect/</p>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">09</span> · For makers</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;max-width:20em">Making generative projects? Maker sign-in uses a wallet.</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">This page is for artists and developers who publish projects on GeneratedArt. If you are here to make, keep or order a piece, you do not need a wallet. Use your email instead.</p>
+
+      <div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols2 }}">
+        <section aria-labelledby="rel-makers-wallet" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px">Makers</p>
+          <h2 id="rel-makers-wallet" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Sign in with a wallet</h2>
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">You sign a short message to show that the wallet is yours. Signing is free and sends no transaction.</p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0">Your projects, datasets and editions belong to the wallet.</p>
+          <div style="flex:1;min-height:20px"></div>
+          <sc-if value="{{ makers.idle }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap"><button onClick="{{ makers.connect }}" data-rel-focus="wallet" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Connect a wallet</button></div>
+          </sc-if>
+          <sc-if value="{{ makers.asking }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #0A0A0A">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">Waiting for your wallet</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">Approve the sign-in message in your wallet. Nothing is charged.</p>
+              <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:12px"><button onClick="{{ makers.cancel }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Cancel</button></div>
+            </div>
+          </sc-if>
+        </section>
+        <section aria-labelledby="rel-makers-email" style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px">Making or buying a piece</p>
+          <h2 id="rel-makers-email" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Sign in with your email</h2>
+          <p style="font-size:14px;text-wrap:pretty;margin:8px 0 0">We send a 6-digit code to your address. There is no password and nothing to install.</p>
+          <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0">Your pieces, orders and consents belong to the email account.</p>
+          <div style="flex:1;min-height:20px"></div>
+          <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap">
+            <button onClick="{{ goSignIn }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Go to email sign-in</button>
+            <button onClick="{{ goEntry }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Make a piece</button>
+          </div>
+        </section>
+      </div>
+
+      <div style="display:grid;grid-template-columns:{{ cols2 }};gap:24px;margin-top:24px;align-items:start">
+        <div style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #0A0A0A">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">Two separate sign-ins</p>
+          <p style="margin:0;font-size:14px;text-wrap:pretty">A maker wallet and an email account are not connected to each other. Signing in to one does not sign you in to the other.</p>
+        </div>
+        <div style="border:1px dashed rgba(10,10,10,0.35);padding:14px 18px;box-sizing:border-box">
+          <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 6px">Not open yet</p>
+          <p style="margin:0;font-size:14px;text-wrap:pretty">Linking a wallet to an email account is planned for after the first release.</p>
+        </div>
+      </div>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:24px 0 0">This page is not linked from Make, Checkout or Orders.</p>
+    </main>
+  </sc-if>
+
+  <!-- ══ 10 · PASSKEY · /account/ · REL-104 · after release ══ -->
+  <sc-if value="{{ isPasskey }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="10 Passkey" style="max-width:1392px;margin:0 auto;padding:{{ padMain }};box-sizing:border-box">
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/</p>
+      <div style="border:1px dashed rgba(10,10,10,0.35);padding:14px 18px;box-sizing:border-box;margin:0 0 32px;max-width:80ch">
+        <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 6px">Not open yet</p>
+        <p style="margin:0;font-size:14px;text-wrap:pretty">Passkeys are planned for after the first release. This screen shows the prompt as it will appear after an email code has been accepted.</p>
+      </div>
+      <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">10</span> · Passkey</p>
+      <h1 tabindex="-1" style="font-size:{{ h1Size }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px">Sign in faster next time?</h1>
+      <p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Your email is confirmed and you are signed in. You can add a passkey so that this device signs you in with its screen lock instead of a code. This is optional.</p>
+
+      <div style="display:grid;grid-template-columns:{{ colsForm }};gap:{{ gapSplit }};align-items:start">
+        <div style="min-width:0">
+          <div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ cols2 }}">
+            <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">What a passkey is</p>
+              <p style="font-size:14px;text-wrap:pretty;margin:12px 0 0">A key that your device or password manager keeps for this site. You unlock it the way you unlock the device.</p>
+              <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0">The unlock happens on your device. We receive a signature, never your fingerprint, face or PIN.</p>
+            </div>
+            <div style="background:#FAFAF7;padding:{{ padCell }};min-width:0;box-sizing:border-box">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin:0">What stays the same</p>
+              <p style="font-size:14px;text-wrap:pretty;margin:12px 0 0">Email codes keep working, on this device and on any other.</p>
+              <p style="font-size:14px;text-wrap:pretty;color:rgba(10,10,10,0.66);margin:8px 0 0">You can remove the passkey under Account at any time.</p>
+            </div>
+          </div>
+
+          <sc-if value="{{ passkey.idle }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+              <button onClick="{{ passkey.add }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Add a passkey</button>
+              <button onClick="{{ passkey.skip }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Not now</button>
+            </div>
+            <p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">If you choose Not now, nothing changes. You can add one later under Account.</p>
+          </sc-if>
+          <sc-if value="{{ passkey.added }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="border:1px solid rgba(10,10,10,0.12);padding:14px 18px;box-sizing:border-box;max-width:80ch;border-left:3px solid #1F6F4A;margin-top:28px">
+              <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Passkey added</p>
+              <p style="margin:0;font-size:14px;text-wrap:pretty">This device can now sign you in with its screen lock. Email codes still work.</p>
+            </div>
+            <div style="display:flex;flex-direction:{{ rowDir }};align-items:{{ rowAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+              <button onClick="{{ passkey.skip }}" data-rel-focus="passkey-continue" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Continue to your piece</button>
+            </div>
+          </sc-if>
+        </div>
+
+        <aside aria-label="Sign-in details" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+          <div style="padding:{{ padPanel }};border-bottom:1px solid rgba(10,10,10,0.12)">
+            <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 12px">Signed in</p>
+            <dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+              <dt style="color:rgba(10,10,10,0.66);margin:0">account</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ emailShown }}</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">signed in with</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">email code</dd>
+              <dt style="color:rgba(10,10,10,0.66);margin:0">passkey</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ passkey.state }}</dd>
+            </dl>
+          </div>
+          <div style="padding:{{ padPanel }}">
+            <p style="font-size:14px;text-wrap:pretty;margin:0">Your piece is kept and waiting on the step where you left it.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ── prototype · states ── -->
+  <div style="max-width:1392px;margin:0 auto;padding:{{ padFoot }};box-sizing:border-box">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)">
+      <span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+      <sc-for list="{{ variantButtons }}" as="vb" hint-placeholder-count="2">
+        <button onClick="{{ vb.pick }}" aria-pressed="{{ vb.on }}" style="background:none;border:1px solid {{ vb.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ vb.label }}</button>
+      </sc-for>
+      <span>{{ protoNote }}</span>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"entry","options":["entry","example","keep","code","returned","otherdevice","account","privacy","makers","passkey"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","noconsent","wrong","expired","locked","empty","withdrawn","deleteconfirm","liveorder"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", ERR = "#8C1D18";
+
+/* Screens of this page, in flow order, and the states each one has. */
+const SCREENS = ["entry", "example", "keep", "code", "returned", "otherdevice", "account", "privacy", "makers", "passkey"];
+const VARIANTS = {
+  entry: ["default"], example: ["default"], keep: ["default", "noconsent"], code: ["default", "wrong", "expired", "locked"],
+  returned: ["default"], otherdevice: ["default"], account: ["default", "empty"], privacy: ["default", "withdrawn", "deleteconfirm", "liveorder"],
+  makers: ["default"], passkey: ["default"]
+};
+const SIGNED_IN = ["returned", "otherdevice", "account", "privacy", "passkey"]; // screens that only exist with a session
+const GUEST_ONLY = ["keep", "code"];                                              // screens that only exist without one
+const MAKE_ROUTES = ["entry", "example", "keep", "returned"];
+const ACCOUNT_ROUTES = ["code", "otherdevice", "account", "privacy", "passkey"];
+const NOTES = {
+  entry: "REL-106 · nothing is preselected",
+  example: "REL-106 · the server also refuses an example at POST /v1/pieces",
+  keep: "REL-102, REL-302 · noconsent is the form as it loads, with both boxes empty; default is the form after the person has ticked them",
+  code: "REL-103 · 6 digits, 10 minutes, 5 tries, the same response for every address · Sign in in the header asks for the address first",
+  returned: "REL-103 · focus lands on the Keep control",
+  otherdevice: "REL-102 · the draft never left the first browser",
+  account: "REL-109",
+  privacy: "REL-109, REL-309 · liveorder: an order is in production",
+  makers: "REL-107 · reached from maker pages only",
+  passkey: "REL-104 · after release"
+};
+const WRONG_CODE = "000000"; // the code the wrong state shows as already tried
+/* Keeps digits and spaces, and stops after the sixth digit, so a pasted "123 456" works. */
+function sixDigits(raw) {
+  let n = 0, out = "";
+  for (const ch of String(raw).replace(/[^0-9 ]/g, "")) { if (ch !== " ") { if (n >= 6) break; n++; } out += ch; }
+  return out;
+}
+
+/* Same values as release-kit.js, used only until the kit has loaded. */
+const FALLBACK_PIECE = {
+  title: "Synthetic night 01", label: "Synthetic series · not real data",
+  description: "Short, thick brush-like strokes in deep blue, teal and magenta cover a pale paper ground, with burnt-orange strokes gathered along the left and right edges. The strokes are packed tightly on the left, where they rise upward, then lean and dip leftward across the middle and thin out toward the right, where bare paper shows between them.",
+  keptNumber: "GA-EXAMPLE-K-0001", previewNumber: "preview 0x5EED", orderId: "GA-EXAMPLE-0001", certificateId: "GA-EXAMPLE-C-0001",
+  email: "visitor@example.com", engine: "engine 1.0.0", source: "Overnight heart rate · 7–8 h · full coverage"
+};
+const FALLBACK_PRINT = { name: "Giclée print", size: "30 × 40 cm (12 × 16 in)", paper: "Cotton rag, matte", price: "CHF 000.00", shipping: "CHF 00.00", total: "CHF 000.00", note: "Example amounts · the server sets every price" };
+
+class Component extends DCLogic {
+  state = {
+    screen: null, variant: null,            // seeded from props in componentDidMount
+    auth: false,                            // signed in (sticky once a signed-in screen has been reached)
+    email: null,                            // null = the kit example address
+    sentTo: null,                           // the address the last code was sent to
+    consent: true, adult: true, clearAsk: false,
+    code: "", codeErr: "", tries: 4, sent: false, changeEmail: false, signin: false, needEmail: false, emailErr: false,
+    wd: { make: false, keep: false, print: false }, delAck: false, delClosed: false, deleted: false, deviceCleared: false,
+    walletAsk: false, passkeyAdded: false
+  };
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+
+  /* The open screen and state: state once seeded, props before that. Unknown values fall back. */
+  cur() {
+    const s = this.state;
+    let screen = s.screen || this.props.screen || "entry";
+    if (SCREENS.indexOf(screen) < 0) screen = "entry";
+    let variant = s.variant || this.props.variant || "default";
+    if (VARIANTS[screen].indexOf(variant) < 0) variant = "default";
+    return { screen, variant };
+  }
+  /* What each screen and state starts with. */
+  defaults(screen, variant) {
+    return {
+      consent: !(screen === "keep" && variant === "noconsent"), adult: !(screen === "keep" && variant === "noconsent"), clearAsk: false,
+      code: screen === "code" && variant === "wrong" ? WRONG_CODE : "", codeErr: "", tries: 4, sent: false, changeEmail: false, signin: false, needEmail: false, emailErr: false,
+      wd: { make: false, keep: screen === "privacy" && variant === "withdrawn", print: false },
+      delAck: false, delClosed: false, deleted: false, deviceCleared: false, walletAsk: false, passkeyAdded: false
+    };
+  }
+  show(screen, variant, extra) {
+    const sc = SCREENS.indexOf(screen) > -1 ? screen : "entry";
+    const v = VARIANTS[sc].indexOf(variant) > -1 ? variant : "default";
+    const auth = SIGNED_IN.indexOf(sc) > -1 ? true : (GUEST_ONLY.indexOf(sc) > -1 ? false : !!this.state.auth);
+    this.setState(Object.assign({ screen: sc, variant: v, auth }, this.defaults(sc, v), extra || {}));
+  }
+  patch(o) {
+    if (this.state.screen) { this.setState(o); return; }
+    const c = this.cur();
+    this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.defaults(c.screen, c.variant), o));
+  }
+  /* A control that moves the flow. Focus goes to the new screen heading unless another target is named. */
+  go(screen, variant, focus, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.focusNext = focus === "none" ? null : (focus || "h1");
+      this.show(screen, variant || "default", extra);
+    };
+  }
+  focusNow(name) {
+    const root = this.root(); if (!root) return;
+    const el = root.querySelector(name === "h1" ? "h1" : "[data-rel-focus=\"" + name + "\"]");
+    if (el && el.focus) el.focus();
+  }
+
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.still = this.props.motion === "still" || (rm && this.props.motion !== "live");
+    this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+    const c = this.cur();
+    this.show(c.screen, c.variant, { auth: SIGNED_IN.indexOf(c.screen) > -1, email: null, sentTo: null });
+    this.mountArt();
+  }
+  componentDidUpdate() {
+    if (this.props.screen !== this.propScreen || this.props.variant !== this.propVariant) { // a board or the editor asked for another screen
+      this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+      const sc = SCREENS.indexOf(this.props.screen) > -1 ? this.props.screen : "entry";
+      this.show(sc, this.props.variant || "default", { auth: SIGNED_IN.indexOf(sc) > -1, email: null, sentTo: null });
+      return;
+    }
+    this.mountArt();
+    if (this.focusNext) { const f = this.focusNext; this.focusNext = null; this.focusNow(f); }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); }
+
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; } // retry every 80 ms
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => {
+      const kind = cv.getAttribute("data-rel-art");
+      if (kind === "proof") G.proof(cv, { showTrim: true, showSafe: true });
+      else if (kind === "trace") G.trace(cv, parseInt(cv.getAttribute("data-rel-window"), 10) || 0, {});
+      else G.mount(cv, { mode: kind === "live" ? "live" : "final", still: this.still });
+    });
+  }
+
+  renderVals() {
+    const c = this.cur();
+    const s = this.state.screen ? this.state : Object.assign({}, this.state, this.defaults(c.screen, c.variant));
+    const G = window.GARelease, P = (G && G.PIECE) || FALLBACK_PIECE, PR = (G && G.PRINT) || FALLBACK_PRINT;
+    const L = this.props.layout === "phone" || this.props.layout === "narrow" ? this.props.layout : "wide";
+    const wide = L === "wide", narrow = L === "narrow";
+    const noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const is = (name) => c.screen === name;
+    const onRoute = (list) => list.indexOf(c.screen) > -1;
+    const signedIn = onRoute(SIGNED_IN) ? !(is("privacy") && s.deleted) : (onRoute(GUEST_ONLY) ? false : !!s.auth);
+
+    // ── keep
+    const email = s.email == null ? P.email : s.email;
+    const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    const emailShown = s.sentTo || P.email;                 // the address the last code went to; the kit example until one is entered
+    const emailInNav = wide && emailShown.length <= 32;     // a long address would push the header wide, so it reads Account instead
+    const missing = s.consent ? (s.adult ? (emailOk ? "" : "email") : "adult") : "consent";
+    const keepWhy = {
+      consent: "Tick the consent box to continue. Without your agreement we cannot store the recipe.",
+      adult: "Confirm that you are 18 or older to continue.",
+      email: "Enter your email address to continue.",
+      "": "Next, we email you a 6-digit code."
+    }[missing];
+    const keep = {
+      consent: s.consent, adult: s.adult, email,
+      toggleConsent: () => this.patch({ consent: !s.consent, variant: s.consent ? "noconsent" : "default" }),
+      toggleAdult: () => this.patch({ adult: !s.adult }),
+      onEmail: (e) => this.patch({ email: e.target.value, emailErr: false }),
+      blocked: missing !== "", why: keepWhy,
+      bg: missing ? "none" : RED, fg: missing ? MUTE : INK, border: missing ? "1px dashed " + DASH : "1px solid " + RED, cursor: missing ? "not-allowed" : "pointer",
+      submit: (e) => { noop(e); if (missing) { this.focusNow("keep-" + missing); return; } this.go("code", "default", "h1", { sentTo: email })(); },
+      clearIdle: !s.clearAsk, clearAsk: s.clearAsk,
+      askClear: () => this.patch({ clearAsk: true }),
+      cancelClear: () => { this.focusNext = "keep-clear"; this.patch({ clearAsk: false }); },
+      doClear: this.go("entry", "default", "h1", { email: null, sentTo: null })
+    };
+
+    // ── code
+    const digits = s.code.replace(/\D/g, "");
+    const vExpired = c.variant === "expired", vLocked = c.variant === "locked", dead = vExpired || vLocked;
+    const wrongNow = c.variant === "wrong" && digits === WRONG_CODE;
+    const codeError = s.codeErr === "short" ? "Enter all 6 digits of the code."
+      : (wrongNow ? "That code does not match. Check the most recent email and try again. " + s.tries + (s.tries === 1 ? " try left." : " tries left.") : "");
+    const emailError = s.emailErr && !emailOk ? "Enter a full email address, such as name@example.com." : "";
+    const code = {
+      // Sign in from the header starts with the address; from Keep the address is already known
+      stepEmail: s.needEmail, stepCode: !s.needEmail, hasDraft: !s.signin, noDraft: s.signin,
+      emailError, emailInvalid: emailError !== "", emailBorder: emailError ? "2px solid " + ERR : "1px solid " + INK,
+      draftNote: s.signin ? "" : "Your piece is still a draft in this browser, so nothing has been lost.",
+      start: (e) => {
+        noop(e);
+        if (!emailOk) { this.patch({ emailErr: true }); this.focusNow("signin-email"); return; }
+        this.focusNext = "h1"; this.patch({ needEmail: false, emailErr: false, sentTo: email });
+      },
+      value: s.code, error: codeError, invalid: codeError !== "", fieldOff: dead,
+      border: codeError ? "2px solid " + ERR : (dead ? "1px dashed " + DASH : "1px solid " + INK),
+      onInput: (e) => this.patch({ code: sixDigits(e.target.value), codeErr: "" }),
+      submit: (e) => {
+        noop(e);
+        if (dead) return;
+        if (digits.length < 6) { this.patch({ codeErr: "short" }); this.focusNow("code"); return; }
+        if (wrongNow) {
+          if (s.tries <= 1) this.go("code", "locked", "h1", { signin: s.signin })();
+          else { this.patch({ tries: s.tries - 1 }); this.focusNow("code"); }
+          return;
+        }
+        if (s.signin) this.go("account", "default")();      // signed in without a draft: the account home
+        else this.go("returned", "default", "keep")();      // focus returns to the Keep control
+      },
+      resend: (e) => {
+        noop(e);
+        if (s.changeEmail && !emailOk) { this.patch({ emailErr: true }); this.focusNow("code-email"); return; }
+        this.focusNext = "code";
+        this.show("code", "default", { sent: true, signin: s.signin, sentTo: s.changeEmail ? email : (s.sentTo || email) });
+      },
+      showExpired: vExpired, showLocked: vLocked, showSent: s.sent && !dead,
+      canSubmit: !dead, mustResend: dead,
+      emailClosed: !s.changeEmail, emailOpen: s.changeEmail,
+      openEmail: () => { this.focusNext = "code-email"; this.patch({ changeEmail: true }); }
+    };
+
+    // ── account
+    const full = c.variant !== "empty";
+    const acct = {
+      full: is("account") ? full : true, empty: is("account") && !full,
+      piecesCount: full ? "1 piece" : "0 pieces", ordersCount: full ? "1 order" : "0 orders", consentsCount: full ? "3 consents" : "0 consents",
+      signOut: this.go("entry", "default", "h1", { auth: false, email: null, sentTo: null })
+    };
+
+    // ── privacy
+    const live = is("privacy") && c.variant === "liveorder";
+    const delOpen = is("privacy") && (c.variant === "deleteconfirm" || live) && !s.delClosed && !s.deleted;
+    const keepState = { wd: s.wd, deviceCleared: s.deviceCleared };
+    const withdraw = (k) => () => this.patch({ wd: Object.assign({}, s.wd, { [k]: true }), variant: k === "keep" && c.variant === "default" ? "withdrawn" : c.variant });
+    const consentRow = (k, title, given, allows, recipients, stored, retention, effect, after) => {
+      const off = !!s.wd[k];
+      return {
+        key: k, hid: "rel-consent-" + k, title, purpose: k === "make" ? "make_artwork" : (k === "keep" ? "keep_recipe" : "print_and_send_to_printer"),
+        given, allows, recipients, stored, retention,
+        pill: off ? "Withdrawn" : "Active", pillColor: off ? MUTE : OK,
+        btn: off ? "Withdrawn" : "Withdraw", off, effect: off ? after : effect,
+        bg: off ? "none" : PAPER, fg: off ? MUTE : INK, border: off ? "1px dashed " + DASH : "1px solid " + INK, cursor: off ? "not-allowed" : "pointer",
+        withdraw: off ? noop : withdraw(k)
+      };
+    };
+    const priv = {
+      open: !s.deleted, deleted: s.deleted, live, notLive: !live,
+      wdKeep: s.wd.keep, wdMake: s.wd.make, wdPrint: s.wd.print,
+      consents: [
+        consentRow("make", "Make an artwork from one window", "given before a window was read · policy version 1",
+          "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.",
+          "none", "in your browser only", "draft removed after 30 days",
+          "After you withdraw, we ask again before another window is read.",
+          "We will ask again before another window is read."),
+        consentRow("keep", "Keep the recipe for a piece", "given when you kept " + P.title + " · policy version 1",
+          "Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time.",
+          "GeneratedArt only", "encrypted, in the EU", "until you delete the piece",
+          "Withdrawing deletes the stored recipe and the kept piece made from it.",
+          "The recipe and the kept piece have been deleted. You are asked again the next time you keep a piece."),
+        consentRow("print", "Print and send to the print partner", "given with order " + P.orderId + " · policy version 1",
+          "The print partner receives the image file, the print size, your name and delivery address. Nothing else.",
+          "our print partner (named here at launch)", "the print file, in private storage in the EU", "until delivery plus the reprint window",
+          live ? "An order that uses this consent is in production. It is finished and delivered first; after that no print is made." : "After you withdraw, no new print or reprint is made from this piece.",
+          "No new print or reprint will be made. You are asked again if you order another print.")
+      ],
+      deviceIdle: !s.deviceCleared, deviceCleared: s.deviceCleared, clearDevice: () => this.patch({ deviceCleared: true }),
+      delIdle: !delOpen, delOpen,
+      askDelete: live ? () => { this.focusNext = "delete"; this.patch({ delClosed: false }); } : this.go("privacy", "deleteconfirm", "delete", keepState),
+      cancelDelete: live ? () => { this.focusNext = "delete-open"; this.patch({ delClosed: true, delAck: false }); } : this.go("privacy", s.wd.keep ? "withdrawn" : "default", "delete-open", keepState),
+      ack: s.delAck, toggleAck: () => this.patch({ delAck: !s.delAck }),
+      delBlocked: !s.delAck, delWhy: s.delAck ? "" : "Tick the box to confirm.",
+      delBg: s.delAck ? PAPER : "none", delFg: s.delAck ? ERR : MUTE, delBorder: s.delAck ? "1px solid " + ERR : "1px dashed " + DASH, delCursor: s.delAck ? "pointer" : "not-allowed",
+      doDelete: () => { if (!s.delAck) { this.focusNow("delete-ack"); return; } this.focusNext = "deleted"; this.patch({ deleted: true, auth: false }); }
+    };
+
+    // ── makers, passkey
+    const makers = {
+      idle: !s.walletAsk, asking: s.walletAsk,
+      connect: () => this.patch({ walletAsk: true }),
+      cancel: () => { this.focusNext = "wallet"; this.patch({ walletAsk: false }); }
+    };
+    const passkey = {
+      idle: !s.passkeyAdded, added: s.passkeyAdded, state: s.passkeyAdded ? "added on this device" : "none yet",
+      add: () => { this.focusNext = "passkey-continue"; this.patch({ passkeyAdded: true }); },
+      skip: this.go("returned", "default", "keep")
+    };
+
+    return {
+      rootRef: this.rootRef, noop,
+      // which screen is open
+      isEntry: is("entry"), isExample: is("example"), isKeep: is("keep"), isCode: is("code"), isReturned: is("returned"),
+      isOtherDevice: is("otherdevice"), isAccount: is("account"), isPrivacy: is("privacy"), isMakers: is("makers"), isPasskey: is("passkey"),
+      // layout flags and precomputed style values
+      isWide: wide, isPhone: L === "phone", isNarrow: narrow,
+      rootMax: wide ? "none" : (narrow ? "320px" : "390px"),
+      padMain: wide ? "40px 24px 72px" : "24px 16px 48px", padHead: wide ? "0 24px" : "0 16px", padFoot: wide ? "0 24px 40px" : "0 16px 32px",
+      padCell: wide ? "24px" : "20px 16px", padPanel: wide ? "20px 22px" : "16px", padBand: wide ? "14px 18px" : "14px 16px",
+      h1Size: wide ? "40px" : "28px", h2Size: wide ? "28px" : "22px", codeSize: wide ? "28px" : (narrow ? "22px" : "24px"),
+      btnW: wide ? "auto" : "100%", rowDir: wide ? "row" : "column", rowAlign: wide ? "center" : "stretch",
+      tagAlign: wide ? "center" : "flex-start", endJustify: wide ? "flex-end" : "flex-start",
+      cols2: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)", cols3: wide ? "repeat(3,minmax(0,1fr))" : "minmax(0,1fr)", cols4: wide ? "repeat(4,minmax(0,1fr))" : "minmax(0,1fr)",
+      colsForm: wide ? "minmax(0,1.6fr) minmax(0,1fr)" : "minmax(0,1fr)", colsArt: wide ? "420px minmax(0,560px)" : "minmax(0,1fr)",
+      colsConsent: wide ? "minmax(0,1.5fr) minmax(0,1fr) minmax(0,0.9fr)" : "minmax(0,1fr)",
+      gapSplit: wide ? "48px" : "32px", navGap: wide ? "24px" : "12px",
+      artLW: wide ? "420px" : "100%", artLH: wide ? "560px" : (narrow ? "384px" : "477px"),   // 3:4 of the column: 420, 288, 358
+      artMW: wide ? "300px" : (narrow ? "216px" : "240px"), artMH: wide ? "400px" : (narrow ? "288px" : "320px"),
+      // header
+      signedIn, guest: !signedIn,
+      nav: { makeCur: onRoute(MAKE_ROUTES) ? "page" : "false", makeRule: onRoute(MAKE_ROUTES) ? RED : "transparent", accountCur: onRoute(ACCOUNT_ROUTES) ? "page" : "false", accountRule: onRoute(ACCOUNT_ROUTES) ? RED : "transparent" },
+      labelPieces: wide ? "Your pieces" : "Pieces", accountLabel: emailInNav ? emailShown : "Account", accountCase: emailInNav ? "none" : "uppercase", accountTrack: emailInNav ? "0" : "0.08em",
+      goEntry: this.go("entry"), goExample: this.go("example"), goSignIn: this.go("code", "default", "h1", { signin: true, needEmail: true, email: s.email == null ? "" : s.email }), goAccount: this.go("account"), goPrivacy: this.go("privacy"),
+      // the one piece
+      pc: P, pr: PR, emailShown,
+      artLabel: (P.title || "Synthetic night 01") + " · " + (P.label || "Synthetic series · not real data"), artDescription: P.description || "",
+      // screens
+      keep, code, acct, priv, makers, passkey,
+      // prototype · states
+      variantButtons: VARIANTS[c.screen].map((v) => ({ key: v, label: v, on: v === c.variant, border: v === c.variant ? INK : RULE, pick: this.go(c.screen, v, "none", is("code") ? { signin: s.signin } : undefined) })),
+      protoNote: NOTES[c.screen] || ""
+    };
+  }
+}
+
+</script>
+</body>
+</html>

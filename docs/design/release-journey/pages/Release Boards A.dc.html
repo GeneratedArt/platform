@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  body { margin: 0; background: #EFEEE8; }
+  a { color: #0A0A0A; text-decoration: none; }
+  a:hover { color: #0A0A0A; text-decoration: underline; }
+</style>
+</helmet>
+
+<div style="padding:48px;display:flex;flex-direction:column;gap:64px;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;align-items:flex-start">
+  <div style="width:1440px">
+    <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66)">GeneratedArt · release journey · happy path at 1440 · 22 boards</div>
+    <p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;color:rgba(10,10,10,0.66);margin:12px 0 0;max-width:110ch">One piece, Synthetic night 01, from the first screen to the delivered order, then the guest import path. Every frame is the page itself at layout wide. Every board is held still except 06. The line under a frame reads issue · route · contract. All data shown is example data.</p>
+  </div>
+
+  <div style="width:1440px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">A · begin and connect</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">01</span> · entry · choose how to begin</span><span style="color:rgba(10,10,10,0.66);text-align:right">three separate ways in · nothing preselected · connect is tagged invite-only</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 1 Entry and Account" screen="entry" variant="default" layout="wide" motion="still" hint-size="1440px,1160px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-106 · /make/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">02</span> · consent · read one window from a wearable</span><span style="color:rgba(10,10,10,0.66);text-align:right">plain-language consent for make_artwork · 18+ · link to the receipt</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="consent" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-302 · /make/ · POST /v1/consents</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">03</span> · leaving · handing over to the provider sign-in</span><span style="color:rgba(10,10,10,0.66);text-align:right">exactly three read permissions listed · Continue or Stay here</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="leaving" variant="default" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-203 · /make/ · GET /v1/connect/:provider/start</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">04</span> · returning · granted</span><span style="color:rgba(10,10,10,0.66);text-align:right">back from the provider · one next action · focus returns to the Connect card</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="returning" variant="granted" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-205 · /make/ · GET /v1/connect/:provider/callback, POST /v1/connect/:provider/token</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">05</span> · windows · choose one window</span><span style="color:rgba(10,10,10,0.66);text-align:right">nights and workouts as a list, in words · trace and keyboard trim on the selected row</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="windows" variant="default" layout="wide" motion="still" hint-size="1440px,1500px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+  </section>
+
+  <div style="width:1440px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">B · make and keep</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">06</span> · render · the piece drawing</span><span style="color:rgba(10,10,10,0.66);text-align:right">the one live board: draws once, then rests · one finished frame under reduced motion · preview number is not the kept number</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 3 Keep and Library" screen="render" variant="default" layout="wide" motion="auto" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-304 · /make/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">07</span> · keep · what is stored, consent, email</span><span style="color:rgba(10,10,10,0.66);text-align:right">the first time anything is stored · consent for keep_recipe · 18+ declaration</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 1 Entry and Account" screen="keep" variant="default" layout="wide" motion="still" hint-size="1440px,1200px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-102, REL-302 · /make/ · POST /v1/session/guest, POST /v1/consents</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">08</span> · code · the 6-digit code</span><span style="color:rgba(10,10,10,0.66);text-align:right">one pasteable field · wrong, expired and locked are on Boards C</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 1 Entry and Account" screen="code" variant="default" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-103 · /account/ · POST /v1/auth/email/start, POST /v1/auth/email/verify</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">09</span> · kept · your piece is kept</span><span style="color:rgba(10,10,10,0.66);text-align:right">kept number · text description · Make a print leads to board 10</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 3 Keep and Library" screen="kept" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-303, REL-305 · /pieces/view/ · none</div>
+  </section>
+
+  <div style="width:1440px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">C · proof and pay</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">10</span> · option · one print</span><span style="color:rgba(10,10,10,0.66);text-align:right">size, paper, availability · example price, set by the server</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="option" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-401 · /pieces/proof/ · GET /v1/catalog</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">11</span> · placement · the artwork on the 3:4 sheet</span><span style="color:rgba(10,10,10,0.66);text-align:right">trim and safe-area guides · move and scale by buttons and arrow keys · position readout in text</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="placement" variant="default" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-308 · /pieces/proof/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">12</span> · proof · ready</span><span style="color:rgba(10,10,10,0.66);text-align:right">approve checkbox: I have checked the crop and edges</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="proof" variant="ready" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-307, REL-308 · /pieces/proof/ · POST /v1/pieces/:id/proofs, POST …/proofs/:pid/approve</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">13</span> · details · contact and delivery</span><span style="color:rgba(10,10,10,0.66);text-align:right">labelled fields · inline errors and the unshippable state are on Boards C</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="details" variant="default" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-402, REL-408 · /checkout/ · POST /v1/quotes</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">14</span> · quote · order summary</span><span style="color:rgba(10,10,10,0.66);text-align:right">item, shipping, tax included, delivery window, valid-until time</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="quote" variant="default" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-402 · /checkout/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">15</span> · handoff · leaving for the payment provider</span><span style="color:rgba(10,10,10,0.66);text-align:right">the amount · what happens on return</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="handoff" variant="default" layout="wide" motion="still" hint-size="1440px,900px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-403 · /checkout/ · POST /v1/orders</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">16</span> · returned · paid</span><span style="color:rgba(10,10,10,0.66);text-align:right">back from payment · pending, declined, expired and abandoned are on Boards C</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="returned" variant="paid" layout="wide" motion="still" hint-size="1440px,1100px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-403, REL-404 · /checkout/return/ · GET /v1/orders/:id</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">17</span> · receipt · the durable receipt</span><span style="color:rgba(10,10,10,0.66);text-align:right">order id, item, amounts, address summary · what the print partner receives · link to track</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 4 Proof and Checkout" screen="receipt" variant="default" layout="wide" motion="still" hint-size="1440px,1200px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-405 · /orders/view/ · none</div>
+  </section>
+
+  <div style="width:1440px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">D · after the order</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">18</span> · order · shipped</span><span style="color:rgba(10,10,10,0.66);text-align:right">timeline as an ordered list with text status · masked destination · carrier link</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 5 Orders and Delivery" screen="order" variant="shipped" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">19</span> · order · delivered</span><span style="color:rgba(10,10,10,0.66);text-align:right">the same order page at its last step</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 5 Orders and Delivery" screen="order" variant="delivered" layout="wide" motion="still" hint-size="1440px,1300px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-504, REL-406, REL-410, REL-506a · /orders/view/ · GET /v1/orders/:id</div>
+  </section>
+
+  <div style="width:1440px;border-top:1px solid #0A0A0A;padding-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700">E · guest import path</div>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">20</span> · entry · the same first screen</span><span style="color:rgba(10,10,10,0.66);text-align:right">the guest takes the middle card, Import a file · open to everyone · no account needed to start</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 1 Entry and Account" screen="entry" variant="default" layout="wide" motion="still" hint-size="1440px,1160px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-106 · /make/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">21</span> · import · reading the file</span><span style="color:rgba(10,10,10,0.66);text-align:right">read in this browser, never uploaded · percent, rows read, Cancel</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="import" variant="progress" layout="wide" motion="still" hint-size="1440px,1000px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-208, REL-209b · /make/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span><span style="font-weight:700;font-size:16px;color:#E63946">22</span> · windows · choose one window</span><span style="color:rgba(10,10,10,0.66);text-align:right">the same picker · after an import its source line names the file, a state the prototype reaches from the import screen</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <dc-import name="Release 2 Connect and Window" screen="windows" variant="default" layout="wide" motion="still" hint-size="1440px,1500px" style="display:block;width:1440px"></dc-import>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">REL-206, REL-204 · /make/ · none</div>
+  </section>
+
+  <section>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:1440px;margin-bottom:14px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px"><span>onward · by reference</span><span style="color:rgba(10,10,10,0.66);text-align:right">no new frames · from the picker on, a guest import uses the screens already shown</span></div>
+    <div style="width:1440px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">
+      <div style="padding:32px">
+        <p style="font-size:16px;line-height:1.5;margin:0 0 24px;max-width:62ch">After board 22 the guest import path continues on the same screens as the wearable path. Boards 02 to 04 are the wearable sign-in and are not on this path. On both paths the email is confirmed at Keep.</p>
+        <table style="border-collapse:collapse;width:100%;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5">
+          <caption style="caption-side:top;text-align:left;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;padding-bottom:16px">Guest import path after the picker</caption>
+          <thead><tr><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0">Step</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0">Page</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0">Screen / variant</th><th scope="col" style="text-align:left;font-weight:400;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding:0 24px 12px 0;padding-right:0">Same as board</th></tr></thead>
+          <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Render</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 Keep and Library</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">render</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">06</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Keep prompt</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 Entry and Account</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">keep</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">07</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Email code</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 1 Entry and Account</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">code</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">08</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Kept</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 3 Keep and Library</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">kept</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">09</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Print option, placement, proof</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 Proof and Checkout</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">option · placement · proof / ready</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">10 to 12</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Details, summary, payment hand-off, return</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 Proof and Checkout</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">details · quote · handoff · returned / paid</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">13 to 16</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Receipt</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 4 Proof and Checkout</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">receipt</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">17</td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Order page</th><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">Release 5 Orders and Delivery</td><td style="padding:12px 24px 12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top">order / shipped · order / delivered</td><td style="padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);vertical-align:top;font-weight:700">18 and 19</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="width:1440px;margin-top:12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">routes and contracts as printed under boards 06 to 19</div>
+  </section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1538,"height":1400}}'>
+class Component extends DCLogic {
+  // A static sheet: every board is written out in the markup, so there is nothing to compute.
+  renderVals() {
+    return {};
+  }
+}
+
+</script>
+</body>
+</html>

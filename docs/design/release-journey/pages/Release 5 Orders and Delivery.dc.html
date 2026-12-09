@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ u.rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:break-word;-webkit-font-smoothing:antialiased">
+
+<!-- ── site header · REL-107 ── -->
+<header style="border-bottom:1px solid rgba(10,10,10,0.12)"><div style="max-width:1392px;margin:0 auto;padding:{{ u.headPad }};min-height:56px;display:flex;align-items:center;gap:{{ u.navGap }};box-sizing:border-box"><a href="Release 1 Entry and Account.dc.html" aria-label="GeneratedArt, start page" style="width:30px;height:44px;flex-shrink:0;display:flex;align-items:center"><svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block"><path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path><g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g></svg></a>
+<nav aria-label="Main" style="display:flex;align-items:center;gap:{{ u.navGap }};flex:1;min-width:0"><a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Make</a>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><a href="Release 3 Keep and Library.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">{{ nav.piecesLabel }}</a>
+<button type="button" onClick="{{ goOrders }}" aria-current="{{ nav.ordersCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.ordersRule }}">Orders</button>
+</sc-if>
+</nav>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;text-transform:{{ nav.accountCase }};letter-spacing:{{ nav.accountTrack }}">{{ nav.accountLabel }}</a>
+</sc-if>
+<sc-if value="{{ guest }}" hint-placeholder-val="{{ false }}"><a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Sign in</a>
+</sc-if></div>
+</header>
+
+<!-- ── 01 · lookup · /orders/lookup/ · REL-105 · POST /v1/orders/lookup ── -->
+<sc-if value="{{ isLookup }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="01 Lookup" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /orders/lookup/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Find an order</p>
+<sc-if value="{{ lk.isForm }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Find your order.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Enter the order number from your receipt email and the email address you ordered with. If the two match an order, we send a 6-digit code to that address. You do not need an account.</p>
+</sc-if>
+<sc-if value="{{ lk.isSent }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Check your email.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">If an order matches that number and email address, a 6-digit code is on its way to it. The code works for 10 minutes.</p>
+</sc-if>
+<sc-if value="{{ lk.isCode }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Enter the 6-digit code.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">We sent it to the email address you gave, if it matches the order. The code works for 10 minutes and for 5 tries.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsForm }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ lk.isForm }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ lk.submit }}" novalidate style="margin:0;max-width:520px"><div style="margin:0 0 20px;min-width:0">
+<label for="rel-lk-order" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Order number</label>
+<input id="rel-lk-order" data-rel-focus="rel-lk-order" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ lk.order.value }}" onInput="{{ lk.order.onInput }}" aria-invalid="{{ lk.order.invalid }}" aria-describedby="rel-lk-order-h rel-lk-order-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ lk.order.border }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace">
+<p id="rel-lk-order-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">It starts with GA- and is in the subject line of your receipt email.</p>
+<sc-if value="{{ lk.order.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-lk-order-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ lk.order.err }}</p>
+</sc-if></div><div style="margin:0 0 0;min-width:0">
+<label for="rel-lk-email" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Email address</label>
+<input id="rel-lk-email" data-rel-focus="rel-lk-email" type="email" autocomplete="email" value="{{ lk.email.value }}" onInput="{{ lk.email.onInput }}" aria-invalid="{{ lk.email.invalid }}" aria-describedby="rel-lk-email-h rel-lk-email-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ lk.email.border }}">
+<p id="rel-lk-email-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The address you gave at checkout. The code goes there and nowhere else.</p>
+<sc-if value="{{ lk.email.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-lk-email-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ lk.email.err }}</p>
+</sc-if></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="submit" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Send me a code</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:16px 0 0">We answer in the same way whether or not an order matches, so this page cannot be used to test order numbers or email addresses.</p>
+</form>
+<p style="font-size:14px;text-wrap:pretty;margin:32px 0 0;padding-top:16px;border-top:1px solid rgba(10,10,10,0.12);display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;max-width:520px"><span>Have an account?</span><a href="Release 1 Entry and Account.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Sign in to see all your orders</a></p>
+</sc-if>
+<sc-if value="{{ lk.isSent }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">The same answer for everyone</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">This page says the same thing whether or not an order matches. If nothing matches, no email is sent, and nobody can use this page to find out which order numbers exist.</p></div>
+<div style="border:1px solid rgba(10,10,10,0.12);padding:{{ u.panelPad }};max-width:80ch;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">You entered</p><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">order number</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ lk.shownOrder }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">email address</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ lk.shownEmail }}</dd>
+</dl><div style="margin-top:8px">
+<button type="button" onClick="{{ lk.change }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Change these details</button></div></div>
+<sc-if value="{{ lk.resent }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="font-size:14px;text-wrap:pretty;margin:16px 0 0;border-left:3px solid #1F6F4A;padding:2px 0 2px 14px;max-width:76ch">If an order matches, a new code has been sent. Any earlier code has stopped working.</p>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ lk.toCode }}" data-rel-focus="lk-tocode" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Enter the code</button>
+<button type="button" onClick="{{ lk.resend }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Send again</button></div>
+<section aria-labelledby="rel-lk-help" style="margin-top:40px;max-width:80ch">
+<h2 id="rel-lk-help" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin:0 0 12px">No email after a few minutes?</h2>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>Look in your spam or junk folder.</li>
+<li>Check the order number against your receipt. It starts with GA-.</li>
+<li>Use the email address you gave at checkout, not another address of yours.</li>
+<li>A new code can be sent once a minute. Each new code replaces the one before it.</li>
+</ul>
+</section>
+</sc-if>
+<sc-if value="{{ lk.isCode }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ lk.verify.go }}" novalidate style="margin:0;max-width:520px">
+<label for="rel-lk-code" style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 8px">6-digit code</label>
+<input id="rel-lk-code" data-rel-focus="rel-lk-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" value="{{ lk.code.value }}" onInput="{{ lk.code.onInput }}" aria-invalid="{{ lk.code.invalid }}" aria-describedby="rel-lk-code-h rel-lk-code-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;max-width:320px;min-height:64px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.codeSize }};letter-spacing:0.3em;border:{{ lk.code.border }}">
+<p id="rel-lk-code-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;font-size:14px;margin-top:8px">Paste the code or type it. Spaces are ignored.</p>
+<sc-if value="{{ lk.code.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-lk-code-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty;font-size:14px;margin-top:8px">{{ lk.code.err }}</p>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="submit" aria-disabled="{{ lk.verify.off }}" aria-describedby="rel-lk-verify-r" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:{{ lk.verify.bg }};color:{{ lk.verify.fg }};border:{{ lk.verify.border }};cursor:{{ lk.verify.cursor }}">Open my order</button><span id="rel-lk-verify-r" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ lk.verify.reason }}</span></div><div style="display:flex;gap:0 24px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ lk.resendFromCode }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Send a new code</button>
+<button type="button" onClick="{{ lk.change }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Use different details</button></div>
+</form>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:24px 0 0;padding-top:16px;border-top:1px solid rgba(10,10,10,0.12);max-width:520px">Sent for order {{ lk.shownOrder }} to {{ lk.shownEmail }}, if those two match. After 5 wrong tries the code stops working and you ask for a new one.</p>
+</sc-if></div>
+<aside aria-label="About order lookup" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">With a code you can</h2>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>See the status and the timeline of this one order.</li>
+<li>See the item and what you paid.</li>
+<li>Cancel while the order is on hold.</li>
+<li>Report a problem with the print.</li>
+</ul></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">What stays hidden</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">The delivery address is masked. You see the town and the country, never the street, the postal code or the full name.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">A code opens this one order on this device. It does not sign you in, and it does not show other orders.</p></div>
+<div style="padding:{{ u.panelPad }}">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">All your orders in one place</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Sign in with the email address you ordered with to see every order and your kept pieces.</p><div style="margin-top:4px"><a href="Release 1 Entry and Account.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Sign in</a></div></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 02 · orders · /orders/ · REL-504 · GET /v1/orders ── -->
+<sc-if value="{{ isOrders }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="02 Orders" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /orders/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Your orders</p>
+<sc-if value="{{ ol.full }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your orders.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Every print you have paid for, newest first. Open one to follow it from payment to delivery.</p>
+</sc-if>
+<sc-if value="{{ ol.empty }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">No orders yet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">An order appears here once a print has been paid for. Nothing is charged before the payment page.</p>
+</sc-if><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">{{ ol.count }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0">signed in as {{ pc.email }}</p></div>
+<sc-if value="{{ ol.full }}" hint-placeholder-val="{{ true }}">
+<ul role="list" aria-label="Your orders" style="list-style:none;margin:0;padding:0;display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:minmax(0,1fr)">
+<sc-for list="{{ ol.rows }}" as="r" hint-placeholder-count="2">
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);display:grid;grid-template-columns:{{ u.rowCols }};gap:{{ u.rowGap }};align-items:{{ u.rowAlign }}"><div style="grid-row:{{ u.rowThumb }}">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas></div><div style="min-width:0">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;margin:0">{{ r.id }}</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:4px 0 0">{{ pr.name }} · {{ pr.size }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:2px 0 0">{{ pc.title }} · {{ pr.paper }}</p></div><div style="min-width:0;grid-column:{{ u.rowC2 }}"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ r.tone }}">{{ r.status }}</span>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:6px 0 0">{{ r.updated }}</p></div><div style="min-width:0;grid-column:{{ u.rowC2 }}">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;margin:0">{{ r.total }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ r.paid }}</p></div><div style="grid-column:{{ u.rowFull }}">
+<button type="button" onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:13px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;width:{{ u.btnW }}">Open order</button></div></li>
+</sc-for>
+</ul><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:12px 0 0">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0">{{ pr.note }} · example times count days from the order</p><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div style="margin:16px 0 0;max-width:80ch">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description of the artwork</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">Both orders are prints of the same piece. {{ artDescription }}</p></div>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }};margin-top:40px"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Following an order</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Open it for the timeline.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Each order shows where it is, from payment to the carrier&#39;s delivery report, and what you can still do.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Something wrong</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Report it from the order.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Open the order and choose Report a problem. A person on our team reads every report.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Ordered without an account</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Look it up by number.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">An order paid for with another email address is not in this list.</p><div style="margin-top:4px">
+<button type="button" onClick="{{ goLookup }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Look up an order</button></div></div></div>
+</sc-if>
+<sc-if value="{{ ol.empty }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols2 }}"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">From a kept piece</p>
+<h2 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Make a print</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">Open a kept piece and choose Make a print. You place the artwork on the sheet and approve a proof before you pay.</p><div style="flex:1;min-height:16px"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:0"><a href="Release 3 Keep and Library.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Your pieces</a></div></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;display:flex;flex-direction:column">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Ordered without an account</p>
+<h2 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Look up an order</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">Use the order number and the email address from your receipt. An order paid for with another email address does not appear in this list.</p><div style="flex:1;min-height:16px"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:0">
+<button type="button" onClick="{{ goLookup }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Look up an order</button></div></div></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 03 · order · /orders/view/ · REL-504, REL-406, REL-410, REL-506a · GET /v1/orders/:id ── -->
+<sc-if value="{{ isOrder }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="03 Order" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /orders/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Order</p>
+<sc-if value="{{ lookupSession }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap;border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:4px 18px;margin:0 0 24px;max-width:80ch;box-sizing:border-box">
+<p style="font-size:14px;text-wrap:pretty;margin:10px 0">Opened with an emailed code. This session shows this one order only.</p>
+<button type="button" onClick="{{ endSession }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">End this session</button></div>
+</sc-if>
+<sc-if value="{{ od.isHold }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Paid. Production starts shortly.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">We hold every order for a short time before it goes to our print partner, so that you can still cancel. After that the print is made to order.</p>
+</sc-if>
+<sc-if value="{{ od.isProduction }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your print is being made.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Our print partner has the print file and is making your print. We email you the carrier link when the parcel leaves.</p>
+</sc-if>
+<sc-if value="{{ od.isShipped }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your print is on its way.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The parcel has left our print partner and is with the carrier. Tracking opens on the carrier&#39;s own page.</p>
+</sc-if>
+<sc-if value="{{ od.isDelivered }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Delivered.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The carrier reports the parcel as delivered. If something is wrong with the print, report it from this page and a person on our team answers.</p>
+</sc-if>
+<sc-if value="{{ od.isAttention }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">We need a corrected address.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Our print partner could not accept the delivery address, so the order is paused. Nothing has been printed, and you have not been charged again.</p>
+</sc-if>
+<sc-if value="{{ od.isReprint }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">A reprint is being made.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">You reported a problem with the first print and we accepted the report. The print is being made again at no cost to you.</p>
+</sc-if>
+<sc-if value="{{ od.isCancelled }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">This order is cancelled.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">You cancelled before production started, so nothing was printed. Your piece is still kept, and you can order a print of it again.</p>
+</sc-if>
+<sc-if value="{{ od.isRefundpending }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Your refund is on its way.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">We have asked our payment provider to return the full amount to the card you paid with. You do not need to do anything.</p>
+</sc-if>
+<sc-if value="{{ od.isRefunded }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Refunded in full.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The full amount went back to the card you paid with. This order is closed.</p>
+</sc-if>
+<sc-if value="{{ od.isRefundfailed }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">The refund did not go through.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Our payment provider could not return the money to the card you paid with. This is ours to fix. You do not need to pay again or order again.</p>
+</sc-if><div style="display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12);border-bottom:1px solid rgba(10,10,10,0.12);margin:0 0 32px">
+<p role="status" style="margin:0;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ od.pillTone }}">{{ od.pill }}</span><span style="font-size:14px">{{ od.summary }}</span></p><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-left:{{ u.stripPush }}">{{ od.id }} · last update {{ od.updated }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<sc-if value="{{ od.hasFlash }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">{{ od.flashLabel }}</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ od.flash }}</p></div>
+</sc-if>
+<sc-if value="{{ od.isHold }}" hint-placeholder-val="{{ true }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">You can still cancel</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Production starts in about 40 minutes (example time). Until then, cancelling returns the full amount to the card you paid with.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ od.toCancel }}" data-rel-focus="cancel-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Cancel this order</button></div></div>
+</sc-if>
+<sc-if value="{{ od.isProduction }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">Production has started</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Our print partner started on Day 1 at 11:31. From that moment an order can no longer be cancelled on this page.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" aria-disabled="true" aria-describedby="rel-od-nocancel" onClick="{{ noop }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:none;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed">Cancel this order</button><span id="rel-od-nocancel" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">Not available: the print is already being made.</span></div><div style="margin-top:4px">
+<button type="button" onClick="{{ od.whyNoCancel }}" data-rel-focus="cancel-why" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">What you can do instead</button></div></div>
+</sc-if>
+<sc-if value="{{ od.isShipped }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">With the carrier</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Tracking number EXAMPLE-TRACK-0001, with the carrier (named here at launch). The tracking page is the carrier&#39;s, not ours, and it opens in a new tab.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px"><a href="https://carrier.example/track/EXAMPLE-TRACK-0001" target="_blank" rel="noopener noreferrer" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Track the parcel</a><span style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">Estimated delivery Day 6 to Day 9. An estimate, not a promise.</span></div></div>
+</sc-if>
+<sc-if value="{{ od.isDelivered }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Delivered · carrier status</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The carrier marked the parcel as delivered on Day 7 at 11:20. This is the carrier&#39;s report, not an estimate.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ od.toProblem }}" data-rel-focus="problem-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Report a problem</button>
+<button type="button" onClick="{{ od.toCertificate }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">See the certificate</button></div></div>
+</sc-if>
+<sc-if value="{{ od.isAttention }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Action needed · address not accepted</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The postal code does not match the town. Correct the address below and we send the order to our print partner again. If it is not corrected by Day 8 (example limit of 7 days), the order is cancelled and refunded in full automatically.</p></div>
+<form onSubmit="{{ od.saveAddr }}" novalidate aria-labelledby="rel-od-addr" style="border:1px solid #0A0A0A;padding:{{ u.panelPad }};max-width:80ch;box-sizing:border-box;margin:0 0 40px;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px">
+<h2 id="rel-od-addr" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Correct the delivery address</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<sc-if value="{{ lookupSession }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 16px">You opened this order with a code, so the address we hold is not shown here. Type the full address again.</p>
+</sc-if><div style="margin:0 0 20px;min-width:0">
+<label for="rel-od-street" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Street and number</label>
+<input id="rel-od-street" data-rel-focus="rel-od-street" type="text" autocomplete="address-line1" value="{{ od.street.value }}" onInput="{{ od.street.onInput }}" aria-invalid="{{ od.street.invalid }}" aria-describedby="rel-od-street-h rel-od-street-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ od.street.border }}">
+<p id="rel-od-street-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Where the carrier hands over the parcel.</p>
+<sc-if value="{{ od.street.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-od-street-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ od.street.err }}</p>
+</sc-if></div>
+<div style="display:grid;grid-template-columns:{{ u.colsPostal }};gap:0 16px"><div style="margin:0 0 20px;min-width:0">
+<label for="rel-od-postal" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Postal code</label>
+<input id="rel-od-postal" data-rel-focus="rel-od-postal" type="text" autocomplete="postal-code" inputmode="numeric" value="{{ od.postal.value }}" onInput="{{ od.postal.onInput }}" aria-invalid="{{ od.postal.invalid }}" aria-describedby="rel-od-postal-h rel-od-postal-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ od.postal.border }}">
+<p id="rel-od-postal-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">4 digits for Switzerland.</p>
+<sc-if value="{{ od.postal.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-od-postal-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ od.postal.err }}</p>
+</sc-if></div><div style="margin:0 0 20px;min-width:0">
+<label for="rel-od-town" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Town or city</label>
+<input id="rel-od-town" data-rel-focus="rel-od-town" type="text" autocomplete="address-level2" value="{{ od.town.value }}" onInput="{{ od.town.onInput }}" aria-invalid="{{ od.town.invalid }}" aria-describedby="rel-od-town-h rel-od-town-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ od.town.border }}">
+<p id="rel-od-town-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">As it is written on your post.</p>
+<sc-if value="{{ od.town.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-od-town-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ od.town.err }}</p>
+</sc-if></div></div><div style="margin:0 0 4px">
+<p style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Country</p>
+<p style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:1px dashed rgba(10,10,10,0.35);display:flex;align-items:center">Switzerland</p>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The country cannot be changed here, because shipping and tax were set for it. To send the print to another country, cancel this order and place a new one.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="submit" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Save and resubmit</button>
+<button type="button" onClick="{{ od.askRefund }}" data-rel-focus="problem-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Ask for a refund instead</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:16px 0 0">Saving sends the corrected address to our print partner with the same print file. The price, the proof and the delivery method stay as they are. A refund at this point is arranged by our team, because the order has already reached our print partner.</p>
+</form>
+</sc-if>
+<sc-if value="{{ od.isReprint }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">Reprint · no charge</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Report GA-EXAMPLE-R-0001 was accepted. The second print comes from the same approved proof and goes to the same address. Keep the first print and its packaging until we tell you what to do with them.</p></div>
+</sc-if>
+<sc-if value="{{ od.isCancelled }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">Cancelled before production</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Nothing was printed and nothing was sent to our print partner. The refund of {{ pr.total }} has been started, and this page shows when it is confirmed.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px"><a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Order this print again</a></div></div>
+</sc-if>
+<sc-if value="{{ od.isRefundpending }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Refund pending</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ pr.total }} is going back to the card you paid with. Our payment provider has accepted the request. Your bank decides when it appears on your statement, usually within 5 to 10 working days.</p></div>
+</sc-if>
+<sc-if value="{{ od.isRefunded }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Refund complete</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ pr.total }} was returned to the card you paid with. Refund reference GA-EXAMPLE-RF-0001. If your statement does not show it within 10 working days, give this reference to your bank.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px"><a href="Release 4 Proof and Checkout.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Order this print again</a></div></div>
+</sc-if>
+<sc-if value="{{ od.isRefundfailed }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Refund failed · we still owe you {{ pr.total }}</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The card could not be credited. A person on our team now handles this refund and will send it another way. We write to {{ od.maskedEmail }} within 2 working days (example time). You do not need to do anything first.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ od.toProblem }}" data-rel-focus="problem-open" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Contact support</button></div></div>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsOrder }};gap:{{ u.gap }};align-items:start">
+<figure style="margin:0;min-width:0;display:grid;grid-template-columns:{{ u.figCols }};gap:{{ u.figGap }};align-items:start"><div style="grid-column:{{ u.figHeadCol }};grid-row:{{ u.figRow }};display:flex;flex-direction:{{ u.figHeadDir }};justify-content:space-between;gap:4px 12px;flex-wrap:wrap;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ pc.label }}</span>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:600;line-height:1.35;margin-top:6px">{{ pr.name }} · {{ pr.size }}</span>
+</sc-if></div><div style="grid-column:{{ u.figArtCol }};grid-row:{{ u.figRow }};min-width:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.artW }};height:{{ u.artH }}"></canvas></div><figcaption style="display:block;grid-column:{{ u.figCapCol }};margin:2px 0 0;min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></figcaption>
+</figure>
+<section aria-labelledby="rel-od-tl" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px">
+<h2 id="rel-od-tl" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Timeline</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 12px;text-wrap:pretty">{{ od.stepSummary }} · example times count days from the order · Europe/Zurich (UTC+1)</p>
+<ol role="list" style="list-style:none;margin:0;padding:0;border-top:1px solid #0A0A0A">
+<sc-for list="{{ od.steps }}" as="st" hint-placeholder-count="5">
+<li aria-current="{{ st.cur }}" style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:16px 0;border-bottom:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:{{ st.numTone }}">{{ st.n }}</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:{{ st.weight }}">{{ st.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;font-weight:{{ st.statusWeight }};color:{{ st.tone }}">{{ st.status }}</span></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:2px 0 0">{{ st.time }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:6px 0 0">{{ st.body }}</p>
+<sc-if value="{{ st.hasLink }}" hint-placeholder-val="{{ false }}"><div style="margin-top:2px"><a href="https://carrier.example/track/EXAMPLE-TRACK-0001" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Track with the carrier (opens in a new tab)</a></div>
+</sc-if></div></li>
+</sc-for>
+</ol>
+</section>
+<aside aria-label="Order details" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 0">Order</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">order</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ od.id }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">placed</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">Day 1 · 10:42</dd><dt style="color:rgba(10,10,10,0.66);margin:0">piece</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pc.title }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">paid with</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">card · our payment provider</dd>
+</dl></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Items</h2>
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<table aria-label="Items in this order" style="width:100%;border-collapse:collapse;margin:0 0 14px"><thead><tr><th scope="col" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;font-weight:400;color:rgba(10,10,10,0.66);padding:0 0 6px;border-bottom:1px solid rgba(10,10,10,0.12);text-align:left">Item</th><th scope="col" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;font-weight:400;color:rgba(10,10,10,0.66);padding:0 0 6px;border-bottom:1px solid rgba(10,10,10,0.12);text-align:right;width:40px">Qty</th><th scope="col" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;font-weight:400;color:rgba(10,10,10,0.66);padding:0 0 6px;border-bottom:1px solid rgba(10,10,10,0.12);text-align:right;width:96px">Price</th></tr></thead><tbody><tr><td style="font-size:14px;padding:10px 0 0;vertical-align:top"><span style="font-weight:600">{{ pr.name }}</span><br><span style="color:rgba(10,10,10,0.66)">{{ pr.size }} · {{ pr.paper }}</span></td><td style="font-size:14px;padding:10px 0 0;vertical-align:top;text-align:right;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">1</td><td style="font-size:14px;padding:10px 0 0;vertical-align:top;text-align:right;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;white-space:nowrap">{{ pr.price }}</td></tr></tbody>
+</table>
+</sc-if>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ false }}">
+<div style="margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid rgba(10,10,10,0.12)">
+<p style="font-size:14px;font-weight:600;margin:0">{{ pr.name }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:2px 0 10px">{{ pr.size }} · {{ pr.paper }}</p>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">quantity</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">1</dd><dt style="color:rgba(10,10,10,0.66);margin:0">price</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.price }}</dd>
+</dl></div>
+</sc-if>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">tracked shipping</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.shipping }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">tax</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">included</dd><dt style="color:rgba(10,10,10,0.66);margin:0;color:#0A0A0A;font-weight:700;border-top:1px solid rgba(10,10,10,0.12);padding-top:8px">total paid</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere;font-weight:700;border-top:1px solid rgba(10,10,10,0.12);padding-top:8px">{{ pr.total }}</dd>
+</dl>
+<sc-if value="{{ od.hasRefund }}" hint-placeholder-val="{{ false }}">
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0;margin-top:8px"><dt style="color:rgba(10,10,10,0.66);margin:0">refund</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere;color:{{ od.refundTone }}">{{ od.refundLine }}</dd>
+</dl>
+</sc-if>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">{{ pr.note }}</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Deliver to</h2>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;margin:0">E. P. · Example Town · Switzerland</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:6px 0 0">Masked on this page: the street, the postal code and the full name are hidden. Tracked delivery only.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">What our print partner has</h2>
+<sc-if value="{{ od.sentNotYet }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Nothing yet. When production starts: the print partner receives the image file, the print size, your name and delivery address. Nothing else.</p>
+</sc-if>
+<sc-if value="{{ od.sentAll }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">The print partner receives the image file, the print size, your name and delivery address. Nothing else.</p>
+</sc-if>
+<sc-if value="{{ od.sentNever }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Nothing. This order was cancelled before production, so no file, name or address was sent.</p>
+</sc-if>
+<sc-if value="{{ od.keepsFile }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0">We keep the print file for the reprint window, in case this print has to be made again.</p>
+</sc-if></div>
+<div style="padding:{{ u.panelPad }};display:flex;flex-direction:column;align-items:flex-start"><a href="Release 4 Proof and Checkout.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Open the receipt</a>
+<sc-if value="{{ od.canReport }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ od.toProblem }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Report a problem</button>
+</sc-if>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ goOrders }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">All your orders</button>
+</sc-if></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 04 · cancel · /orders/view/ · REL-406 · POST /v1/orders/:id/cancel ── -->
+<sc-if value="{{ isCancel }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="04 Cancel" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /orders/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Cancel an order</p>
+<sc-if value="{{ cx.confirm }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Cancel this order?</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Nothing has been printed yet, so you can cancel now and get the full amount back.</p>
+</sc-if>
+<sc-if value="{{ cx.refused }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">This order can no longer be cancelled.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Production started before the cancellation reached us. The print is being made and will be delivered.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsForm }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ cx.confirm }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }}"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">The print</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Nothing has been printed.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">The order has not gone to our print partner, so no file, name or address is sent.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Your money</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">{{ pr.total }} comes back.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">The full amount returns to the card you paid with. Your bank decides when it appears, usually within 5 to 10 working days.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 8px">Your piece</p>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">{{ pc.title }} stays kept.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">It remains in your pieces. You can order a print again at any time; the price is quoted again then.</p></div></div>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:24px 0 0">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8A5800">Only while the order is on hold</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Production starts in about 40 minutes (example time). If it starts before you confirm, nothing is cancelled, and this page tells you so.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="button" onClick="{{ cx.doCancel }}" data-rel-focus="cancel-do" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Cancel order and refund</button>
+<button type="button" onClick="{{ cx.keep }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Keep my order</button></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:16px 0 0">Cancelling cannot be undone. To get this print later you place a new order.</p>
+</sc-if>
+<sc-if value="{{ cx.refused }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 32px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Not cancelled</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">Nothing has changed. You have not been refunded, and the order continues. The reason: the print file was already with our print partner when you asked. Production started on Day 1 at 11:31.</p></div>
+<h2 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin:0 0 16px">What you can do</h2>
+<ol role="list" aria-label="What you can do" style="list-style:none;margin:0;padding:0;display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }}">
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946;display:block;margin:0 0 8px">1</span>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Let it arrive.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">We email the carrier link when the parcel leaves. Delivery is estimated 5 to 9 working days after production started.</p></li>
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946;display:block;margin:0 0 8px">2</span>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Read the sale terms on returns.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">The sale terms say whether and how a made-to-order print can be returned. Read them before you send anything back.</p></li>
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946;display:block;margin:0 0 8px">3</span>
+<p style="font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px">Tell us if something is wrong.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Report a damaged or faulty print from the order page. A person on our team answers, and the sale terms say what we offer.</p></li>
+</ol><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="button" onClick="{{ cx.back }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Back to the order</button>
+<button type="button" onClick="{{ cx.toProblem }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Report a problem</button></div>
+</sc-if></div>
+<aside aria-label="The order" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 14px">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 0">This order</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0">
+<p style="font-size:16px;font-weight:600;line-height:1.25;margin:0">{{ pc.title }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ pc.label }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:8px 0 0">{{ od.id }}</p></div></div>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">{{ artDescription }}</p></div>
+<div style="padding:{{ u.panelPad }}">
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">item</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.name }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">size</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.size }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">status</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ cx.status }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">total paid</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere;font-weight:700">{{ pr.total }}</dd>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">{{ pr.note }}</p></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 05 · problem · /support/ · REL-504, REL-507 ── -->
+<sc-if value="{{ isProblem }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="05 Problem" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /support/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Report a problem</p>
+<sc-if value="{{ pb.form }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Report a problem.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Tell us what is wrong with this order. A person on our team reads every report and answers by email.</p>
+</sc-if>
+<sc-if value="{{ pb.sent }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">We have your report.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Thank you for telling us. You do not need to do anything else for now.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsForm }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ pb.form }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ pb.submit }}" novalidate style="margin:0;max-width:640px">
+<div style="border:1px solid rgba(10,10,10,0.12);padding:{{ u.panelPad }};box-sizing:border-box;margin:0 0 32px;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 14px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">This report is about</p><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:72px;height:96px"></canvas><div style="min-width:0">
+<p style="font-size:16px;font-weight:600;line-height:1.25;margin:0">{{ pc.title }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ pc.label }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:8px 0 0">{{ od.id }} · {{ pr.name }} · {{ pr.size }}</p></div></div>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">{{ artDescription }}</p></div>
+<fieldset aria-describedby="rel-pb-reason-e" style="border:0;padding:0;margin:0 0 28px;min-width:0"><legend style="display:block;font-size:14px;font-weight:600;margin:0 0 6px;padding:0;margin:0 0 8px">What is wrong?</legend><div style="border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ pb.reasons }}" as="r" hint-placeholder-count="6">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;padding:10px 0;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px;box-sizing:border-box">
+<input type="radio" name="rel-pb-reason" id="{{ r.inputId }}" data-rel-focus="{{ r.inputId }}" checked="{{ r.on }}" onChange="{{ r.pick }}" aria-describedby="{{ r.noteId }}" style="width:20px;height:20px;margin:2px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="{{ r.inputId }}" style="display:block;font-size:16px;font-weight:{{ r.weight }};cursor:pointer">{{ r.label }}</label>
+<p id="{{ r.noteId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;margin-top:2px">{{ r.note }}</p></div></div>
+</sc-for></div>
+<sc-if value="{{ pb.reasonErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-pb-reason-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty;margin-top:8px">Choose the reason that fits best.</p>
+</sc-if>
+</fieldset><div style="margin:0 0 28px">
+<label for="rel-pb-desc" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">What happened</label>
+<textarea id="rel-pb-desc" data-rel-focus="rel-pb-desc" rows="5" maxlength="1000" value="{{ pb.desc.value }}" onInput="{{ pb.desc.onInput }}" aria-invalid="{{ pb.desc.invalid }}" aria-describedby="rel-pb-desc-h rel-pb-desc-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;min-height:132px;line-height:1.5;resize:vertical;border:{{ pb.desc.border }}"></textarea><div style="display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap">
+<p id="rel-pb-desc-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">A few sentences are enough. Please do not include card numbers.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:6px 0 0">{{ pb.count }}</p></div>
+<sc-if value="{{ pb.desc.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-pb-desc-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ pb.desc.err }}</p>
+</sc-if></div><div style="margin:0 0 28px">
+<p id="rel-pb-photos" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Photos <span style="font-weight:400;color:rgba(10,10,10,0.66)">· optional</span></p>
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:{{ u.panelPad }};box-sizing:border-box"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<button type="button" onClick="{{ pb.pickFile }}" data-rel-focus="rel-pb-pick" aria-describedby="rel-pb-photos-h" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Choose photos</button>
+<input id="rel-pb-file" type="file" accept="image/jpeg,image/png,image/heic" multiple="{{ true }}" tabindex="-1" aria-hidden="true" onChange="{{ pb.addPhoto }}" style="display:none"><span id="rel-pb-photos-h" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">Up to 4 photos · JPEG, PNG or HEIC · 10 MB each. On a computer you can also drop them here.</span></div>
+<sc-if value="{{ pb.hasPhotos }}" hint-placeholder-val="{{ false }}">
+<ul role="list" aria-labelledby="rel-pb-photos" style="list-style:none;margin:16px 0 0;padding:0;border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ pb.photos }}" as="ph" hint-placeholder-count="2">
+<li style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;min-width:0;overflow-wrap:anywhere">{{ ph.name }} <span style="color:rgba(10,10,10,0.66)">· {{ ph.size }}</span></span>
+<button type="button" onClick="{{ ph.remove }}" aria-label="{{ ph.removeLabel }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left;flex-shrink:0">Remove</button></li>
+</sc-for>
+</ul>
+</sc-if>
+<p role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">{{ pb.photoNote }}</p></div>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">For damage, show the print and the outside of the parcel with its label. Photos are used only to check this report.</p></div><div style="margin:0 0 0;min-width:0">
+<label for="rel-pb-email" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Where we reply</label>
+<input id="rel-pb-email" data-rel-focus="rel-pb-email" type="email" autocomplete="email" value="{{ pb.email.value }}" onInput="{{ pb.email.onInput }}" aria-invalid="{{ pb.email.invalid }}" aria-describedby="rel-pb-email-h rel-pb-email-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ pb.email.border }}">
+<p id="rel-pb-email-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">We answer by email. Change this if you want the reply at another address.</p>
+<sc-if value="{{ pb.email.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-pb-email-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ pb.email.err }}</p>
+</sc-if></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="submit" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Send report</button>
+<button type="button" onClick="{{ pb.back }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the order</button></div>
+<sc-if value="{{ pb.hasErrors }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty;font-size:14px;margin-top:12px">{{ pb.errorSummary }}</p>
+</sc-if>
+</form>
+</sc-if>
+<sc-if value="{{ pb.sent }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Report GA-EXAMPLE-R-0001 · received</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">We sent a copy to {{ pb.shownEmail }}. A person on our team replies within 2 working days (example time). Keep the print and its packaging until then.</p></div>
+<div style="border:1px solid rgba(10,10,10,0.12);padding:{{ u.panelPad }};max-width:80ch;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">What you sent</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0"><dt style="color:rgba(10,10,10,0.66);margin:0">order</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ od.id }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">reason</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pb.shownReason }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">photos</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pb.shownPhotos }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">reply to</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pb.shownEmail }}</dd>
+</dl>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:16px 0 4px">Your description</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ pb.shownDesc }}</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ pb.back }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Back to the order</button>
+<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ goOrders }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">All your orders</button>
+</sc-if></div>
+</sc-if></div>
+<aside aria-label="What happens next" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">What happens next</h2>
+<ol role="list" aria-label="What happens next" style="list-style:none;margin:0;padding:0">
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:0 0 12px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946">1</span><div style="min-width:0">
+<p style="font-size:14px;font-weight:600;margin:1px 0 0">You get a copy.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:2px 0 0">The report is emailed to you at once, with a report number.</p></div></li>
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946">2</span><div style="min-width:0">
+<p style="font-size:14px;font-weight:600;margin:1px 0 0">A person reads it.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:2px 0 0">We reply within 2 working days (example time) and may ask one question.</p></div></li>
+<li style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0 0;border-top:1px solid rgba(10,10,10,0.12)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:24px;font-weight:700;color:#E63946">3</span><div style="min-width:0">
+<p style="font-size:14px;font-weight:600;margin:1px 0 0">We put it right.</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:2px 0 0">A reprint at no cost, or a refund to the card you paid with. Which one depends on the problem and on the sale terms.</p></div></li>
+</ol></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Until we reply</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Keep the print and its packaging. Do not send anything back before we ask; we tell you if we need it.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Who sees this report</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Our support team reads your message and your photos. If a reprint is made, the print partner gets what it got for the first print: the image file, the print size, your name and delivery address. Nothing else.</p></div>
+<div style="padding:{{ u.panelPad }}">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Not about an order?</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Questions about your data, your consents or deleting your account are answered in your account, under Privacy.</p><div style="margin-top:4px"><a href="Release 1 Entry and Account.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px">Open your account</a></div></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 06 · certificate · /verify/ · REL-508 ── -->
+<sc-if value="{{ isCertificate }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="06 Certificate" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /verify/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">06</span> · Certificate</p>
+<sc-if value="{{ ct.isDefault }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Check a certificate.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Every delivered print comes with a certificate number. Enter it to confirm that the certificate is ours and which print it belongs to.</p>
+</sc-if>
+<sc-if value="{{ ct.found }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">This certificate is valid.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">We issued it for one print. The details below are everything the registry holds about it.</p>
+</sc-if>
+<sc-if value="{{ ct.notfound }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">No certificate has this number.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Check the number on the card and try again. Dashes and spaces do not matter.</p>
+</sc-if>
+<sc-if value="{{ ct.notissued }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline-offset:6px">Certificates are not issued yet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">The certificate registry is not open yet. Until it opens there is nothing to look up.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.colsForm }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ ct.found }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">Valid</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ pc.certificateId }} was issued by GeneratedArt for one print.</p></div>
+<section aria-labelledby="rel-ct-card" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);max-width:760px">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap">
+<h2 id="rel-ct-card" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Certificate</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div style="padding:{{ u.panelPad }};display:grid;grid-template-columns:{{ u.certCols }};gap:{{ u.certGap }};align-items:start">
+<figure style="margin:0;min-width:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:{{ u.certW }};height:{{ u.certH }}"></canvas><figcaption style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ pc.label }}</figcaption>
+</figure><div style="min-width:0">
+<p style="font-size:{{ u.certTitle }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">{{ pc.title }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;margin:8px 0 20px">{{ pc.certificateId }}</p>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0;gap:10px 16px"><dt style="color:rgba(10,10,10,0.66);margin:0">status</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:#1F6F4A">Valid</span></dd><dt style="color:rgba(10,10,10,0.66);margin:0">edition</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">1 of 1 · one print exists</dd><dt style="color:rgba(10,10,10,0.66);margin:0">print</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.name }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">size</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.size }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">paper</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ pr.paper }}</dd><dt style="color:rgba(10,10,10,0.66);margin:0">order month</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">0000-00 · example</dd><dt style="color:rgba(10,10,10,0.66);margin:0">issued by</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">GeneratedArt</dd>
+</dl></div></div>
+</section><div style="margin:16px 0 0;max-width:760px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description of the artwork</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">{{ artDescription }}</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="button" onClick="{{ ct.again }}" data-rel-focus="ct-again" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Check another number</button></div>
+</sc-if>
+<sc-if value="{{ ct.notfound }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Not found</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ ct.shown }} is not in the registry. This answer says nothing about any order or any person; it only means that we did not issue a certificate with this number.</p></div>
+</sc-if>
+<sc-if value="{{ ct.notissued }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px">Not open yet</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">No certificate has been issued yet, so no certificate number is valid today. A number shown to you before the registry opens did not come from us.</p></div>
+</sc-if>
+<sc-if value="{{ ct.showForm }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ ct.check.go }}" novalidate style="margin:0;max-width:520px"><div style="margin:0 0 0;min-width:0">
+<label for="rel-ct-id" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Certificate number</label>
+<input id="rel-ct-id" data-rel-focus="rel-ct-id" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled="{{ ct.fieldOff }}" value="{{ ct.field.value }}" onInput="{{ ct.field.onInput }}" aria-invalid="{{ ct.field.invalid }}" aria-describedby="rel-ct-id-h rel-ct-id-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:{{ ct.field.border }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace">
+<p id="rel-ct-id-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Printed on the card that comes with the print. It starts with GA-. Capital and small letters both work.</p>
+<sc-if value="{{ ct.field.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="rel-ct-id-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">{{ ct.field.err }}</p>
+</sc-if></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="submit" aria-disabled="{{ ct.check.off }}" aria-describedby="rel-ct-check-r" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:{{ ct.check.bg }};color:{{ ct.check.fg }};border:{{ ct.check.border }};cursor:{{ ct.check.cursor }}">Check certificate</button><span id="rel-ct-check-r" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ ct.check.reason }}</span></div>
+</form>
+</sc-if>
+<sc-if value="{{ ct.notfound }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;text-wrap:pretty;margin:32px 0 0;padding-top:16px;border-top:1px solid rgba(10,10,10,0.12);display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;max-width:520px"><span>The card came with a print you bought from us?</span>
+<button type="button" onClick="{{ ct.toProblem }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Report a problem</button></p>
+</sc-if></div>
+<aside aria-label="About certificates" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">A certificate shows</h2>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The title of the piece.</li>
+<li>The edition: one of one.</li>
+<li>The print: size and paper.</li>
+<li>The month the order was placed.</li>
+</ul></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">It never shows</h2>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The date or time of the data the piece was made from.</li>
+<li>Any measured value.</li>
+<li>Any number derived from data, including the kept number.</li>
+<li>A device or account name.</li>
+<li>The buyer&#39;s name, email or address.</li>
+</ul></div>
+<div style="padding:{{ u.panelPad }}">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Who can check</h2>
+<p style="font-size:14px;text-wrap:pretty;margin:0 0 0">Anyone who has the number, for example a later owner of the print. No sign-in is needed, and a lookup tells us nothing about you.</p></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── prototype · states ── -->
+<footer style="max-width:1392px;margin:0 auto;padding:{{ u.footPad }};box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+<sc-for list="{{ stateButtons }}" as="b" hint-placeholder-count="3">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for>
+<sc-for list="{{ protoActions }}" as="b" hint-placeholder-count="0">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · screens</span>
+<sc-for list="{{ screenButtons }}" as="b" hint-placeholder-count="6">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div>
+<p style="margin:10px 0 0">{{ protoNote }}</p>
+</footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"lookup","options":["lookup","orders","order","cancel","problem","certificate"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","sent","code","empty","hold","production","shipped","delivered","attention","reprint","cancelled","refundpending","refunded","refundfailed","confirm","refused","found","notfound","notissued"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", WARN = "#8A5800", ERR = "#8C1D18";
+
+/* Screens of this page, in flow order, and the states each one has. The first state of a screen is its default. */
+const SCREENS = ["lookup", "orders", "order", "cancel", "problem", "certificate"];
+const VARIANTS = {
+  lookup: ["default", "sent", "code"],
+  orders: ["default", "empty"],
+  order: ["hold", "production", "shipped", "delivered", "attention", "reprint", "cancelled", "refundpending", "refunded", "refundfailed"],
+  cancel: ["confirm", "refused"],
+  problem: ["default", "sent"],
+  certificate: ["default", "found", "notfound", "notissued"]
+};
+const ORDER_ROUTES = ["orders", "order", "cancel"];   // /orders/ and /orders/view/
+const NOTES = {
+  lookup: "REL-105 · POST /v1/orders/lookup · the answer is the same for any input; a code then opens one order with a masked destination",
+  orders: "REL-504 · GET /v1/orders · the kit draws one artwork, so both rows show the same image",
+  order: "REL-504, REL-406, REL-410, REL-506a · GET /v1/orders/:id · every state is read from the server; example times count days from the order",
+  cancel: "REL-406 · POST /v1/orders/:id/cancel · cancel and the start of production race on one transition; refused is the losing side",
+  problem: "REL-504, REL-507 · /support/ · sent is the confirmation after Send report",
+  certificate: "REL-508 · /verify/ · no dates of the window, no values, no numbers derived from data · notissued is the page before the registry opens"
+};
+
+/* Same values as release-kit.js, used only until the kit has loaded. */
+const FALLBACK_PIECE = {
+  title: "Synthetic night 01", label: "Synthetic series · not real data",
+  description: "Short, thick brush-like strokes in deep blue, teal and magenta cover a pale paper ground, with burnt-orange strokes gathered along the left and right edges. The strokes are packed tightly on the left, where they rise upward, then lean and dip leftward across the middle and thin out toward the right, where bare paper shows between them.",
+  keptNumber: "GA-EXAMPLE-K-0001", previewNumber: "preview 0x5EED", orderId: "GA-EXAMPLE-0001", certificateId: "GA-EXAMPLE-C-0001",
+  email: "visitor@example.com", engine: "engine 1.0.0", source: "Overnight heart rate · 7–8 h · full coverage"
+};
+const FALLBACK_PRINT = {
+  name: "Giclée print", size: "30 × 40 cm (12 × 16 in)", paper: "Cotton rag, matte",
+  price: "CHF 000.00", shipping: "CHF 00.00", total: "CHF 000.00", note: "Example amounts · the server sets every price"
+};
+
+/* Order states: the pill, its colour, the one-line status and the time of the last event. Times are synthetic: days counted from the order. */
+const ORDER_STATE = {
+  hold: ["Paid · on hold", INK, "Production starts in about 40 minutes (example time).", "Day 1 · 10:43"],
+  production: ["In production", INK, "With our print partner since Day 1 · 11:31.", "Day 1 · 11:31"],
+  shipped: ["Shipped", INK, "With the carrier since Day 4 · 16:05.", "Day 4 · 16:05"],
+  delivered: ["Delivered", OK, "Delivered on Day 7 at 11:20, by the carrier’s report.", "Day 7 · 11:20"],
+  attention: ["Needs your attention", WARN, "Paused until the delivery address is corrected.", "Day 1 · 11:34"],
+  reprint: ["Reprint in production", INK, "Second print in production since Day 8 · 14:30.", "Day 8 · 14:30"],
+  cancelled: ["Cancelled", INK, "Cancelled by you before production. The refund has been started.", "Day 1 · 11:02"],
+  refundpending: ["Refund pending", WARN, "Refund accepted by our payment provider. Waiting for your bank.", "Day 1 · 11:04"],
+  refunded: ["Refunded", OK, "Refund confirmed on Day 3 at 08:15.", "Day 3 · 08:15"],
+  refundfailed: ["Refund failed", ERR, "The refund could not be completed. Our team is handling it.", "Day 3 · 08:16"]
+};
+/* What a timeline step says about itself, in words: [status, colour, is the current step, numeral in accent]. */
+const STEP_KIND = {
+  done: ["Done", OK, false, true], now: ["Now", INK, true, true], soon: ["Starts shortly", INK, true, true], next: ["Next", MUTE, false, false],
+  need: ["Needs you", WARN, true, true], paused: ["Paused", WARN, false, false], waiting: ["Waiting", INK, true, true], started: ["Started", INK, true, true],
+  cancelled: ["Cancelled", INK, false, true], failed: ["Failed", ERR, false, true], team: ["With our team", INK, true, true]
+};
+/* The order events of each state, oldest first: [title, kind, time, text, carrier link]. */
+function orderSteps(variant, total, mail) {
+  const placed = ["Order placed", "done", "Day 1 · 10:42", "Created from the proof you approved."];
+  const paid = ["Payment received", "done", "Day 1 · 10:43", "Confirmed by our payment provider. The receipt went to " + mail + "."];
+  const made = ["In production", "done", "Day 1 · 11:31", "Our print partner printed and packed the order."];
+  const shippedDone = ["Shipped", "done", "Day 4 · 16:05", "Handed to the carrier (named here at launch). Tracking number EXAMPLE-TRACK-0001.", true];
+  const shipNext = ["Shipped", "next", "not yet", "We email the carrier link when the parcel leaves."];
+  const delNext = ["Delivered", "next", "estimate · 5 to 9 working days after production starts", "Tracked delivery to Example Town, Switzerland."];
+  const cancelled = ["Cancelled", "cancelled", "Day 1 · 11:02", "Cancelled by you during the hold. Nothing was sent to our print partner, and nothing was printed."];
+  const asked = ["Refund requested", "done", "Day 1 · 11:02", "We asked our payment provider to return " + total + " to the card you paid with."];
+  switch (variant) {
+    case "production": return [placed, paid,
+      ["In production", "now", "since Day 1 · 11:31", "Our print partner has the print file and is making your print."],
+      shipNext, delNext];
+    case "shipped": return [placed, paid, made,
+      ["Shipped", "now", "Day 4 · 16:05", "Handed to the carrier (named here at launch). Tracking number EXAMPLE-TRACK-0001.", true],
+      ["Delivered", "next", "estimate · Day 6 to Day 9", "An estimate, not a promise. This step turns to Done when the carrier reports the delivery."]];
+    case "delivered": return [placed, paid, made, shippedDone,
+      ["Delivered", "done", "Day 7 · 11:20", "Carrier status: delivered. This is the carrier’s report, not an estimate."]];
+    case "attention": return [placed, paid,
+      ["Address not accepted", "need", "Day 1 · 11:34", "The postal code does not match the town. Correct the address above by Day 8 (example limit of 7 days), or the order is cancelled and refunded in full."],
+      ["In production", "paused", "starts when the address is corrected", "Nothing has been printed yet."],
+      shipNext, delNext];
+    case "reprint": return [placed, paid,
+      ["First print delivered", "done", "Day 7 · 11:20", "Carrier status: delivered."],
+      ["Problem reported", "done", "Day 8 · 09:10", "Reason given: it arrived damaged. Report GA-EXAMPLE-R-0001, accepted the same day."],
+      ["Reprint in production", "now", "since Day 8 · 14:30", "A second print job for this order, from the same approved proof. No new payment."],
+      ["Reprint shipped", "next", "not yet", "We email the new carrier link when the parcel leaves."],
+      ["Reprint delivered", "next", "estimate · 5 to 9 working days after the reprint started", "Tracked delivery to the same address."]];
+    case "cancelled": return [placed, paid, cancelled,
+      ["Refund", "started", "Day 1 · 11:02", total + " is going back to the card you paid with. We have asked our payment provider to send it."]];
+    case "refundpending": return [placed, paid, cancelled, asked,
+      ["Refund confirmed", "waiting", "usually within 5 to 10 working days", "Our payment provider accepted the request on Day 1 at 11:04. Your bank decides when the money appears on your statement."]];
+    case "refunded": return [placed, paid, cancelled, asked,
+      ["Refund confirmed", "done", "Day 3 · 08:15", total + " was returned to the card you paid with. Reference GA-EXAMPLE-RF-0001."]];
+    case "refundfailed": return [placed, paid, cancelled, asked,
+      ["Refund failed", "failed", "Day 3 · 08:15", "Our payment provider could not credit the card you paid with."],
+      ["Refund by another route", "team", "since Day 3 · 08:16", "A person on our team now handles this refund and will email you. You do not need to do anything first."]];
+    default: return [placed, paid,
+      ["In production", "soon", "on hold since Day 1 · 10:43", "A short hold before the order goes to our print partner, so that you can still cancel. Production starts in about 40 minutes (example time)."],
+      shipNext, delNext];
+  }
+}
+
+/* Report a problem: the reasons a person can choose. */
+const REASONS = [
+  ["damaged", "It arrived damaged", "Creases, dents, tears or marks from transport."],
+  ["fault", "The print has a fault", "Colour, sharpness or trimming is not as the proof showed."],
+  ["wrong", "It is not what I ordered", "Another size, another paper or another image."],
+  ["missing", "It has not arrived", "The estimated delivery time has passed, or tracking has stopped."],
+  ["refund", "A refund has not reached me", "A refund was confirmed or has failed, and the money has not appeared."],
+  ["other", "Something else", "Anything about this order that the list does not cover."]
+];
+const EXAMPLE_DESC = "The parcel arrived with one corner pushed in. The print has a crease about 4 cm long near the top right edge.";
+const EXAMPLE_PHOTOS = [{ name: "example-photo-1.jpg", size: "2.4 MB" }, { name: "example-photo-2.jpg", size: "1.9 MB" }];
+const MAX_PHOTOS = 4, MAX_DESC = 1000;
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const digits = (t) => String(t || "").replace(/\D/g, "");
+const tidy = (t) => String(t || "").trim();
+const certKey = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const maskEmail = (t) => { const p = String(t || "").split("@"); return p.length === 2 && p[0] ? p[0].charAt(0) + "•••@" + p[1] : "your email address"; };
+const fileSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+
+class Component extends DCLogic {
+  state = {
+    screen: null, variant: null,     // seeded from props in componentDidMount
+    session: null,                   // "guest", "member" (signed in) or "lookup" (one order opened with an emailed code)
+    oid: null,                       // order shown, when it is not the kit's order
+    backTo: null,                    // order state to return to from cancel and from report a problem
+    flash: "", flashLabel: "",       // one confirmation line on the order page after an action
+    lkOrder: "", lkEmail: "", lkTried: false, lkResent: false, lkCode: "", lkCodeErr: "",
+    adStreet: "", adPostal: "", adTown: "", adTried: false, adTouched: false,
+    pbReason: "", pbDesc: "", pbPhotos: [], pbEmail: "", pbTried: false,
+    ctValue: "", ctTried: false
+  };
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+  piece() { const G = window.GARelease; return (G && G.PIECE) || FALLBACK_PIECE; }
+
+  /* The open screen and state: state once seeded, props before that. Unknown values fall back to the first. */
+  cur() {
+    const s = this.state;
+    let screen = s.screen || this.props.screen || SCREENS[0];
+    if (SCREENS.indexOf(screen) < 0) screen = SCREENS[0];
+    let variant = s.screen ? s.variant : this.props.variant;
+    if (VARIANTS[screen].indexOf(variant) < 0) variant = VARIANTS[screen][0];
+    return { screen, variant };
+  }
+  /* Who is looking: the lookup page is for guests, the order list for members; a code session stays a code session on its one order. */
+  sessionFor(screen, now) {
+    if (screen === "lookup") return "guest";
+    if (screen === "orders") return "member";
+    if (screen === "certificate") return now === "member" ? "member" : "guest";
+    return now === "lookup" ? "lookup" : "member";
+  }
+  /* What each screen and state starts with. Values a person typed are kept where the next state shows them. */
+  defaults(screen, variant, session) {
+    const s = this.state, P = this.piece();
+    const d = { flash: "", flashLabel: "", lkTried: false, lkResent: false, lkCode: "", lkCodeErr: "", adTried: false, adTouched: false, pbTried: false, ctTried: false };
+    if (screen === "lookup") {
+      const keep = variant !== "default";
+      d.lkOrder = keep ? (tidy(s.lkOrder) || P.orderId) : "";
+      d.lkEmail = keep ? (tidy(s.lkEmail) || P.email) : "";
+    }
+    if (screen === "lookup" || screen === "orders" || screen === "certificate") { d.oid = null; d.backTo = null; }
+    if (screen === "order" && variant === "attention") Object.assign(d, this.address(session));
+    if (screen === "problem") {
+      const sent = variant === "sent";
+      d.pbReason = sent ? (s.pbReason || "damaged") : "";
+      d.pbDesc = sent ? (tidy(s.pbDesc) || EXAMPLE_DESC) : "";
+      d.pbPhotos = sent ? (s.pbPhotos && s.pbPhotos.length ? s.pbPhotos : EXAMPLE_PHOTOS) : [];
+      d.pbEmail = sent ? (tidy(s.pbEmail) || P.email) : P.email;
+    }
+    if (screen === "certificate") {
+      const typed = tidy(s.ctValue);
+      d.ctValue = variant === "found" ? P.certificateId : (variant === "notfound" ? (typed && certKey(typed) !== certKey(P.certificateId) ? typed : "GA-EXAMPLE-C-9999") : "");
+    }
+    return d;
+  }
+  /* The address form of the "attention" state. A code session never shows the stored address, so its fields start empty. */
+  address(session) {
+    return session === "lookup" ? { adStreet: "", adPostal: "", adTown: "" } : { adStreet: "Example Street 1", adPostal: "0000", adTown: "Example Town" };
+  }
+  show(screen, variant, extra) {
+    const sc = SCREENS.indexOf(screen) > -1 ? screen : SCREENS[0];
+    const v = VARIANTS[sc].indexOf(variant) > -1 ? variant : VARIANTS[sc][0];
+    const session = (extra && extra.session) || this.sessionFor(sc, this.state.session);
+    this.setState(Object.assign({ screen: sc, variant: v, session }, this.defaults(sc, v, session), extra || {}));
+  }
+  patch(o) {
+    if (this.state.screen) { this.setState(o); return; }
+    const c = this.cur(), session = this.sessionFor(c.screen, null);
+    this.setState(Object.assign({ screen: c.screen, variant: c.variant, session }, this.defaults(c.screen, c.variant, session), o));
+  }
+  /* A control that moves the flow. Focus goes to the new screen heading unless another target is named. */
+  go(screen, variant, focus, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.focusNext = focus === "none" ? null : (focus || "h1");
+      this.show(screen, variant, extra);
+    };
+  }
+  focusNow(name) {
+    const root = this.root(); if (!root) return;
+    const el = (name !== "h1" && root.querySelector("[data-rel-focus=\"" + name + "\"]")) || root.querySelector("h1"); // a missing target falls back to the heading
+    if (el && el.focus) el.focus();
+  }
+
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.still = this.props.motion === "still" || (rm && this.props.motion !== "live");
+    this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+    const c = this.cur();
+    this.show(c.screen, c.variant);
+    this.mountArt();
+  }
+  componentDidUpdate() {
+    if (this.props.screen !== this.propScreen || this.props.variant !== this.propVariant) { // a board or the editor asked for another screen
+      this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+      this.show(this.props.screen, this.props.variant);
+      return;
+    }
+    this.mountArt();
+    if (this.focusNext) { const f = this.focusNext; this.focusNext = null; this.focusNow(f); }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); }
+
+  /* Every artwork on this page is the finished frame of the one piece. Nothing here animates, so reduced motion changes nothing visible. */
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; } // retry every 80 ms
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    const still = this.still != null ? this.still : this.props.motion === "still";
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => G.mount(cv, { mode: "final", still }));
+  }
+
+  /* One text field: its value, its error and the styles that follow from the error. */
+  field(key, value, err, also) {
+    return {
+      value: value || "", err: err || "", hasErr: !!err, invalid: err ? "true" : "false",
+      border: err ? "2px solid " + ERR : "1px solid " + INK,
+      onInput: (e) => this.patch(Object.assign({ [key]: e && e.target ? e.target.value : "" }, also || {}))
+    };
+  }
+  /* A primary button that stays dashed, with its reason beside it, until its condition holds. */
+  gate(open, reason, go) {
+    return {
+      go, off: open ? "false" : "true", reason: open ? "" : reason,
+      bg: open ? RED : "none", fg: open ? INK : MUTE, border: open ? "1px solid " + RED : "1px dashed " + DASH, cursor: open ? "pointer" : "not-allowed"
+    };
+  }
+
+  renderVals() {
+    const c = this.cur(), v = c.variant;
+    const seeded = !!this.state.screen;
+    const s = seeded ? this.state : Object.assign({}, this.state, { session: this.sessionFor(c.screen, null) }, this.defaults(c.screen, v, this.sessionFor(c.screen, null)));
+    const G = window.GARelease, P = this.piece(), R = (G && G.PRINT) || FALLBACK_PRINT;
+    const L = this.props.layout === "phone" || this.props.layout === "narrow" ? this.props.layout : "wide";
+    const wide = L === "wide", narrow = L === "narrow";
+    const noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const is = (name) => c.screen === name;
+    const member = s.session === "member";
+    const lookupSession = s.session === "lookup" && (is("order") || is("cancel") || is("problem"));
+    const oid = s.oid || P.orderId;
+    const mail = maskEmail(P.email);
+
+    // ── 01 lookup
+    const lkOrder = tidy(s.lkOrder), lkEmail = tidy(s.lkEmail);
+    const lkOrderErr = !s.lkTried ? "" : (!lkOrder ? "Enter the order number from your receipt email." : (!/^GA-/i.test(lkOrder) ? "An order number starts with GA-. Check your receipt email." : ""));
+    const lkEmailErr = !s.lkTried ? "" : (!lkEmail ? "Enter the email address you ordered with." : (!EMAIL_RE.test(lkEmail) ? "Enter a full email address, like name@example.com." : ""));
+    const code = digits(s.lkCode), codeFull = code.length === 6;
+    const lk = {
+      isForm: is("lookup") && v === "default", isSent: is("lookup") && v === "sent", isCode: is("lookup") && v === "code",
+      order: this.field("lkOrder", s.lkOrder, lkOrderErr), email: this.field("lkEmail", s.lkEmail, lkEmailErr),
+      submit: (e) => {
+        noop(e);
+        const o = tidy(this.state.lkOrder), m = tidy(this.state.lkEmail);
+        const badOrder = !o || !/^GA-/i.test(o), badEmail = !EMAIL_RE.test(m);
+        if (badOrder || badEmail) { this.focusNext = badOrder ? "rel-lk-order" : "rel-lk-email"; this.patch({ lkTried: true }); return; }
+        this.focusNext = "h1"; this.show("lookup", "sent");
+      },
+      shownOrder: lkOrder || P.orderId, shownEmail: lkEmail || P.email,
+      change: this.go("lookup", "default", "rel-lk-order", { lkOrder: s.lkOrder, lkEmail: s.lkEmail }),
+      toCode: this.go("lookup", "code"),
+      resent: !!s.lkResent, resend: (e) => { noop(e); this.patch({ lkResent: true }); },
+      resendFromCode: this.go("lookup", "sent", "h1", { lkResent: true }),
+      code: this.field("lkCode", s.lkCode, s.lkCodeErr, { lkCodeErr: "" }),
+      verify: this.gate(codeFull, "Enter all 6 digits.", (e) => {
+        noop(e);
+        if (digits(this.state.lkCode).length !== 6) { this.focusNow("rel-lk-code"); return; }
+        this.focusNext = "h1"; this.show("order", "shipped", { session: "lookup" });
+      })
+    };
+
+    // ── 02 orders
+    const full = !(is("orders") && v === "empty");
+    const ol = {
+      full, empty: !full, count: full ? "2 orders · newest first" : "0 orders",
+      rows: full ? [
+        { key: "a", id: P.orderId, status: "Shipped", tone: INK, updated: "last update Day 4 · 16:05", total: R.total, paid: "paid by card",
+          open: this.go("order", "shipped", "h1", { oid: null }), openLabel: "Open order " + P.orderId },
+        { key: "b", id: "GA-EXAMPLE-0000", status: "Refunded", tone: OK, updated: "an earlier order of the same print", total: R.total, paid: "refunded in full",
+          open: this.go("order", "refunded", "h1", { oid: "GA-EXAMPLE-0000" }), openLabel: "Open order GA-EXAMPLE-0000" }
+      ] : []
+    };
+
+    // ── 03 order
+    const ov = is("order") ? v : (is("cancel") ? (v === "refused" ? "production" : "hold") : (s.backTo || "delivered"));
+    const st = ORDER_STATE[ov] || ORDER_STATE.hold;
+    const raw = orderSteps(ov, R.total, mail);
+    const steps = raw.map((r, i) => {
+      const k = STEP_KIND[r[1]] || STEP_KIND.next;
+      return { key: i, n: String(i + 1), title: r[0], status: k[0], tone: k[1], cur: k[2] ? "step" : "false", weight: k[2] ? "600" : "500", statusWeight: k[2] ? "700" : "400",
+        numTone: k[3] ? RED : MUTE, time: r[2], body: r[3], hasLink: !!r[4] };
+    });
+    const doneCount = raw.filter((r) => r[1] === "done" || r[1] === "cancelled").length;
+    const refundStates = { cancelled: ["started", INK], refundpending: ["pending", WARN], refunded: ["returned", OK], refundfailed: ["failed · still owed to you", ERR] };
+    const refund = refundStates[ov];
+    const adStreet = tidy(s.adStreet), adPostal = tidy(s.adPostal), adTown = tidy(s.adTown);
+    const postalErr = !s.adTouched ? (s.session === "lookup" ? "The postal code we hold does not match the town. Enter it again." : "This postal code does not match the town.") : (s.adTried && !/^\d{4}$/.test(adPostal) ? "Enter the 4 digits of the postal code." : "");
+    const od = {
+      id: oid, pill: st[0], pillTone: st[1], summary: st[2], updated: st[3], maskedEmail: mail,
+      isHold: is("order") && v === "hold", isProduction: is("order") && v === "production", isShipped: is("order") && v === "shipped",
+      isDelivered: is("order") && v === "delivered", isAttention: is("order") && v === "attention", isReprint: is("order") && v === "reprint",
+      isCancelled: is("order") && v === "cancelled", isRefundpending: is("order") && v === "refundpending", isRefunded: is("order") && v === "refunded",
+      isRefundfailed: is("order") && v === "refundfailed",
+      steps, stepSummary: doneCount + " of " + raw.length + " steps done",
+      hasFlash: is("order") && !!s.flash, flash: s.flash || "", flashLabel: s.flashLabel || "",
+      hasRefund: !!refund, refundLine: refund ? R.total + " · " + refund[0] : "", refundTone: refund ? refund[1] : INK,
+      sentNotYet: ov === "hold", sentNever: !!refund, sentAll: ov !== "hold" && !refund,
+      keepsFile: ov !== "hold" && !refund,
+      canReport: true,   // a report is possible in every state, also for a refund that has not arrived
+      street: this.field("adStreet", s.adStreet, s.adTried && !adStreet ? "Enter the street and the house number." : ""),
+      postal: this.field("adPostal", s.adPostal, postalErr, { adTouched: true }),
+      town: this.field("adTown", s.adTown, s.adTried && !adTown ? "Enter the town or city." : ""),
+      saveAddr: (e) => {
+        noop(e);
+        const t = this.state, street = tidy(t.adStreet), postal = tidy(t.adPostal), town = tidy(t.adTown);
+        const badPostal = !t.adTouched || !/^\d{4}$/.test(postal);
+        if (!street || badPostal || !town) { this.focusNext = !street ? "rel-od-street" : (badPostal ? "rel-od-postal" : "rel-od-town"); this.patch({ adTried: true }); return; }
+        this.focusNext = "h1";
+        this.show("order", "production", { flashLabel: "Address saved", flash: "The corrected address went to our print partner with the same print file, and production has started. Nothing was charged." });
+      },
+      toCancel: this.go("cancel", "confirm"),
+      // an order that reached the print partner cannot be cancelled from this page: the refund is asked for through support
+      askRefund: this.go("problem", "default", "h1", { backTo: "attention", pbReason: "other" }),
+      whyNoCancel: this.go("cancel", "refused"),
+      toProblem: this.go("problem", "default", "h1", { backTo: is("order") ? v : s.backTo, pbReason: v === "refundfailed" || v === "refundpending" ? "refund" : "" }),
+      toCertificate: this.go("certificate", "found")
+    };
+
+    // ── 04 cancel
+    const cx = {
+      confirm: is("cancel") && v === "confirm", refused: is("cancel") && v === "refused",
+      status: v === "refused" ? "In production" : "Paid · on hold",
+      doCancel: this.go("order", "cancelled"),
+      keep: this.go("order", "hold", "cancel-open"),
+      back: this.go("order", "production", "cancel-why"),
+      toProblem: this.go("problem", "default", "h1", { backTo: "production" })
+    };
+
+    // ── 05 problem
+    const pbDesc = String(s.pbDesc || ""), pbEmail = tidy(s.pbEmail);
+    const photos = s.pbPhotos || [];
+    const descErr = s.pbTried && tidy(pbDesc).length < 10 ? "Describe what happened in a sentence or two." : "";
+    const pbEmailErr = s.pbTried && !EMAIL_RE.test(pbEmail) ? "Enter a full email address, like name@example.com." : "";
+    const reasonErr = !!s.pbTried && !s.pbReason;
+    const addPhotos = (list) => {
+      const have = this.state.screen ? (this.state.pbPhotos || []) : [];
+      this.patch({ pbPhotos: have.concat(list).slice(0, MAX_PHOTOS) });
+    };
+    const reasonRow = REASONS.filter((r) => r[0] === s.pbReason)[0];
+    const pb = {
+      form: is("problem") && v !== "sent", sent: is("problem") && v === "sent",
+      reasons: REASONS.map((r) => ({ key: r[0], inputId: "rel-pb-r-" + r[0], noteId: "rel-pb-n-" + r[0], label: r[1], note: r[2], on: s.pbReason === r[0],
+        weight: s.pbReason === r[0] ? "600" : "400", pick: () => this.patch({ pbReason: r[0] }) })),
+      reasonErr,
+      desc: this.field("pbDesc", s.pbDesc, descErr), count: pbDesc.length + " / " + MAX_DESC,
+      photos: photos.map((p, i) => ({ key: i, name: p.name, size: p.size, removeLabel: "Remove " + p.name,
+        remove: (e) => { noop(e); this.patch({ pbPhotos: (this.state.pbPhotos || []).filter((x, j) => j !== i) }); } })),
+      hasPhotos: photos.length > 0,
+      photoNote: photos.length === 0 ? "No photos added." : (photos.length >= MAX_PHOTOS ? MAX_PHOTOS + " of " + MAX_PHOTOS + " photos added. Remove one to add another." : photos.length + " of " + MAX_PHOTOS + " photos added."),
+      pickFile: (e) => { noop(e); const root = this.root(), el = root && root.querySelector("#rel-pb-file"); if (el && photos.length < MAX_PHOTOS) el.click(); },
+      addPhoto: (e) => {
+        const files = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+        addPhotos(files.map((f) => ({ name: f.name, size: fileSize(f.size) })));
+        if (e && e.target) e.target.value = "";
+      },
+      email: this.field("pbEmail", s.pbEmail, pbEmailErr),
+      hasErrors: reasonErr || !!descErr || !!pbEmailErr,
+      errorSummary: "Nothing has been sent yet. Check the fields marked above.",
+      submit: (e) => {
+        noop(e);
+        const t = this.state, noReason = !t.pbReason, noDesc = tidy(t.pbDesc).length < 10, noEmail = !EMAIL_RE.test(tidy(t.pbEmail));
+        if (noReason || noDesc || noEmail) { this.focusNext = noReason ? "rel-pb-r-" + REASONS[0][0] : (noDesc ? "rel-pb-desc" : "rel-pb-email"); this.patch({ pbTried: true }); return; }
+        this.focusNext = "h1";
+        this.show("problem", "sent", { pbReason: t.pbReason, pbDesc: t.pbDesc, pbPhotos: t.pbPhotos || [], pbEmail: t.pbEmail }); // what was typed, not the example
+      },
+      back: this.go("order", s.backTo || "delivered", "problem-open"),
+      shownReason: reasonRow ? reasonRow[1] : "", shownDesc: tidy(pbDesc), shownEmail: pbEmail || P.email,
+      shownPhotos: photos.length === 0 ? "none" : (photos.length === 1 ? "1 photo" : photos.length + " photos")
+    };
+
+    // ── 06 certificate
+    const notissued = is("certificate") && v === "notissued";
+    const ctTyped = tidy(s.ctValue);
+    const ct = {
+      isDefault: is("certificate") && v === "default", found: is("certificate") && v === "found",
+      notfound: is("certificate") && v === "notfound", notissued,
+      showForm: !(is("certificate") && v === "found"),
+      field: this.field("ctValue", s.ctValue, s.ctTried && !ctTyped ? "Enter the certificate number from the card." : ""), fieldOff: notissued,
+      shown: ctTyped || "GA-EXAMPLE-C-9999",
+      check: this.gate(!notissued, "Not available: no certificate has been issued yet.", (e) => {
+        noop(e);
+        if (notissued) return;
+        const typed = tidy(this.state.ctValue);
+        if (!typed) { this.focusNext = "rel-ct-id"; this.patch({ ctTried: true }); return; }
+        this.focusNext = "h1";
+        if (certKey(typed) === certKey(P.certificateId)) this.show("certificate", "found");
+        else this.show("certificate", "notfound", { ctValue: typed });
+      }),
+      again: this.go("certificate", "default", "rel-ct-id"),
+      toProblem: this.go("problem", "default", "h1", { backTo: "delivered" })
+    };
+
+    // ── layout: every size that changes between 1440, 390 and 320 is decided here
+    const u = {
+      rootMax: wide ? "none" : (narrow ? "320px" : "390px"),
+      mainPad: wide ? "40px 24px 72px" : "24px 16px 48px", headPad: wide ? "0 24px" : "0 16px", footPad: wide ? "0 24px 40px" : "0 16px 32px",
+      navGap: wide ? "24px" : "12px",
+      h1: wide ? "40px" : "28px",
+      btnW: wide ? "auto" : "100%", actDir: wide ? "row" : "column", actAlign: wide ? "center" : "stretch",
+      gap: wide ? "48px" : "32px",
+      colsOrder: wide ? "300px minmax(0,1fr) 380px" : "minmax(0,1fr)",
+      colsForm: wide ? "minmax(0,1fr) 400px" : "minmax(0,1fr)",
+      cols2: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)", cols3: wide ? "repeat(3,minmax(0,1fr))" : "minmax(0,1fr)",
+      colsPostal: wide ? "160px minmax(0,1fr)" : (narrow ? "minmax(0,1fr)" : "120px minmax(0,1fr)"),
+      cellPad: wide ? "24px" : "20px 16px", panelPad: wide ? "20px 22px" : "16px",
+      // the order's artwork: a column of its own at 1440, a small picture beside its name on a phone (always 3:4)
+      artW: wide ? "300px" : (narrow ? "96px" : "120px"), artH: wide ? "400px" : (narrow ? "128px" : "160px"),
+      figCols: wide ? "minmax(0,1fr)" : (narrow ? "96px minmax(0,1fr)" : "120px minmax(0,1fr)"), figGap: wide ? "12px" : "12px 16px",
+      figHeadCol: wide ? "auto" : "2", figArtCol: wide ? "auto" : "1", figRow: wide ? "auto" : "1", figCapCol: wide ? "auto" : "1 / -1",
+      figHeadDir: wide ? "row" : "column",
+      certCols: wide ? "240px minmax(0,1fr)" : "minmax(0,1fr)", certGap: wide ? "32px" : "20px",
+      certW: narrow ? "216px" : "240px", certH: narrow ? "288px" : "320px", certTitle: wide ? "28px" : "22px",
+      rowCols: wide ? "72px minmax(0,1.4fr) minmax(0,1fr) minmax(0,0.8fr) auto" : "72px minmax(0,1fr)",
+      rowGap: wide ? "24px" : "12px 16px", rowAlign: wide ? "center" : "start",
+      rowThumb: wide ? "auto" : "1 / span 3", rowC2: wide ? "auto" : "2", rowFull: wide ? "auto" : "1 / -1",
+      codeSize: wide ? "28px" : (narrow ? "20px" : "24px"),
+      stripPush: wide ? "auto" : "0"
+    };
+
+    // ── prototype · states
+    const proto = (label, fn) => ({ key: label, label, on: false, border: RULE, go: (e) => { noop(e); fn(); } });
+    let protoActions = [];
+    if (lk.isForm) protoActions = [proto("fill the example", () => this.patch({ lkOrder: P.orderId, lkEmail: P.email, lkTried: false }))];
+    if (lk.isCode) protoActions = [proto("type a code", () => this.patch({ lkCode: "123 456", lkCodeErr: "" })),
+      proto("wrong code", () => this.patch({ lkCode: "123 456", lkCodeErr: "That code did not match. You have 4 tries left. If the code is older than 10 minutes, send a new one." }))];
+    if (is("order")) {
+      const other = s.session === "lookup" ? "member" : "lookup";
+      protoActions = [proto(other === "lookup" ? "opened with a code" : "signed-in view", () => this.patch(Object.assign({ session: other, adTried: false, adTouched: false }, v === "attention" ? this.address(other) : {})))];
+    }
+    if (cx.confirm) protoActions = [proto("production starts first", () => { this.focusNext = "h1"; this.show("cancel", "refused"); })];
+    if (pb.form) protoActions = [proto("fill the example", () => this.patch({ pbReason: "damaged", pbDesc: EXAMPLE_DESC, pbTried: false })),
+      proto("add an example photo", () => addPhotos([{ name: "example-photo-" + (photos.length + 1) + ".jpg", size: "2.4 MB" }]))];
+    if (ct.isDefault || ct.notfound) protoActions = [proto("type the example number", () => this.patch({ ctValue: P.certificateId, ctTried: false }))];
+
+    return {
+      rootRef: this.rootRef, noop, u,
+      // which screen is open
+      isLookup: is("lookup"), isOrders: is("orders"), isOrder: is("order"), isCancel: is("cancel"), isProblem: is("problem"), isCertificate: is("certificate"),
+      isWide: wide, isPhone: L === "phone", isNarrow: narrow, isCompact: !wide,
+      // header
+      signedIn: member, guest: !member, lookupSession,
+      nav: {
+        ordersCur: ORDER_ROUTES.indexOf(c.screen) > -1 ? "page" : "false", ordersRule: ORDER_ROUTES.indexOf(c.screen) > -1 ? RED : "transparent",
+        piecesLabel: wide ? "Your pieces" : "Pieces",
+        accountLabel: wide ? P.email : "Account", accountCase: wide ? "none" : "uppercase", accountTrack: wide ? "0" : "0.08em"
+      },
+      goOrders: this.go("orders", "default"), goLookup: this.go("lookup", "default"), endSession: this.go("lookup", "default"),
+      // the one piece and its print
+      pc: P, pr: R,
+      artLabel: (P.title || "Synthetic night 01") + " · " + (P.label || "Synthetic series · not real data"), artDescription: P.description || "",
+      // screens
+      lk, ol, od, cx, pb, ct,
+      // prototype · states
+      stateButtons: VARIANTS[c.screen].map((name) => ({ key: name, label: name, on: name === v, border: name === v ? INK : RULE, go: this.go(c.screen, name, "none") })),
+      protoActions,
+      screenButtons: SCREENS.map((name) => ({ key: name, label: name, on: name === c.screen, border: name === c.screen ? INK : RULE, go: this.go(name, VARIANTS[name][0], "none") })),
+      protoNote: NOTES[c.screen] || ""
+    };
+  }
+}
+
+</script>
+</body>
+</html>

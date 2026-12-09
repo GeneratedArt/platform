@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ u.rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:{{ u.wrap }};-webkit-font-smoothing:antialiased">
+
+<!-- ── 1 · consent · /make/ · REL-302 ── -->
+<sc-if value="{{ isConsent }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="01 Consent" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Consent</p>
+<sc-if value="{{ consent.open }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Read one window from your wearable.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">To make an artwork from your own data we need your permission first. This page says what is read, where it goes and what is not kept. You can say no and still import a file or try an example.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<div style="display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:0"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">What is read</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">One window that you choose: a night of heart rate, or a workout. Read access only, from Fitbit or Pixel Watch (signs in with Google).</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Where it goes</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Nowhere beyond this browser. Your browser reads the window directly from your wearable account and draws the artwork on this device.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">What is not kept</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">No token and no data. Nothing derived from the window reaches us unless you later choose Keep, and Keep asks you again.</p></div></div>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">True at this step</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.</p></div>
+<fieldset style="border:0;padding:0;margin:32px 0 0;min-width:0"><legend style="padding:0;font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin-bottom:12px">Your agreement</legend>
+<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 14px;align-items:start;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)">
+<input type="checkbox" id="rel-consent-make" checked="{{ consent.agree }}" onChange="{{ consent.toggleAgree }}" aria-describedby="rel-consent-make-note" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="rel-consent-make" style="display:flex;align-items:center;min-height:44px;font-size:16px;cursor:pointer;text-wrap:pretty">I agree that GeneratedArt may read one window I choose from my wearable account and use it in this browser to make an artwork.</label><div id="rel-consent-make-note" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);padding-bottom:6px">purpose · make_artwork · policy version 1 (example)</div></div></div>
+<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 14px;align-items:start;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);border-bottom:1px solid rgba(10,10,10,0.12)">
+<input type="checkbox" id="rel-consent-adult" checked="{{ consent.adult }}" onChange="{{ consent.toggleAdult }}" aria-describedby="rel-consent-adult-note" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="rel-consent-adult" style="display:flex;align-items:center;min-height:44px;font-size:16px;cursor:pointer">I am 18 or older.</label><div id="rel-consent-adult-note" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);padding-bottom:6px">self-declared · we do not ask for a date of birth</div></div></div>
+</fieldset><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ consent.gate.go }}" disabled="{{ consent.gate.off }}" aria-describedby="rel-consent-reason" style="background:{{ consent.gate.bg }};color:{{ consent.gate.fg }};border:{{ consent.gate.border }};cursor:{{ consent.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Agree and continue</button>
+<button type="button" onClick="{{ consent.decline }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">No thanks</button><span id="rel-consent-reason" role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">{{ consent.gate.reason }}</span></div><div style="display:flex;flex-direction:{{ u.actDir }};gap:0 24px;flex-wrap:wrap;margin-top:16px;align-items:{{ u.actStart }}">
+<button type="button" onClick="{{ goReceipt }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">See the consent receipt</button><span style="font-size:14px;color:rgba(10,10,10,0.66);max-width:52ch">You can withdraw at any time under Account, Privacy. It takes one action.</span></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">Consent in brief</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Purpose</dt><dd style="margin:0;font-size:14px;min-width:0">Make an artwork</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Data</dt><dd style="margin:0;font-size:14px;min-width:0">One window, read once</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read by</dt><dd style="margin:0;font-size:14px;min-width:0">Your browser, directly from your wearable account</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Sent to us</dt><dd style="margin:0;font-size:14px;min-width:0">None of your data</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">We record</dt><dd style="margin:0;font-size:14px;min-width:0">That you agreed: the purpose, the policy version, the time and a random receipt id. No measured value.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Draft</dt><dd style="margin:0;font-size:14px;min-width:0">Stays in this browser for up to 30 days, or until you clear it</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Withdraw</dt><dd style="margin:0;font-size:14px;min-width:0">Account, Privacy · one action</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Age</dt><dd style="margin:0;font-size:14px;min-width:0">18 or older, self-declared</dd></div>
+</dl>
+</aside></div>
+</sc-if>
+<sc-if value="{{ consent.declined }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">No connection was made.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">You said no, so your wearable account was not contacted and no permission was recorded. You can still bring a moment in two other ways.</p>
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Nothing was shared</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Your data stays in this browser. Nothing derived from it has been sent to us.</p></div>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:0"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Without a connection</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Import a file</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Use an export you already have from your device or app. It is read in this browser and never uploaded.</p><div style="flex:1"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goImport }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Import a file instead</button></div></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Without your data</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Try an example</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">See how a piece is made from a synthetic series. An example cannot be kept or ordered.</p><div style="flex:1"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<a href="Release 1 Entry and Account.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Try an example</a></div></div></div><div style="margin-top:16px">
+<button type="button" onClick="{{ consent.reopen }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Read the consent again</button></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 2 · invite-only · /make/ · REL-205 ── -->
+<sc-if value="{{ isInvite }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="02 Invite-only" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Invite-only preview</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Connecting a wearable is invite-only for now.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Our request for access is still being reviewed by the wearable account provider. Until that is done, only accounts on a short preview list can sign in. Importing a file works for everyone today.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:16px 20px;margin:0 0 24px;max-width:80ch"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px">Not open yet</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Connect opens to everyone once the provider has approved our access. We do not have a date for that.</p></div>
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">This account is not on the preview list</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">You are using this page as <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ piece.email }}</span>. Google refuses the sign-in for an account that is not listed, so we stop here instead of sending you there. Nothing was read and nothing was sent to Google.</p><div style="margin-top:12px"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div></div>
+<h2 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:32px 0 16px">What you can do now</h2>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:0"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Works today</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Import a file</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Use an export you already have from your device or app. It is read in this browser and never uploaded.</p><div style="flex:1"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goImport }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Import a file instead</button></div></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Works today</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Try an example</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">See how a piece is made from a synthetic series. An example cannot be kept or ordered.</p><div style="flex:1"></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<a href="Release 1 Entry and Account.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Try an example</a></div></div></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">Why invite-only</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Provider</dt><dd style="margin:0;font-size:14px;min-width:0">Fitbit or Pixel Watch (signs in with Google)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Status</dt><dd style="margin:0;font-size:14px;min-width:0">Preview · listed accounts only</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">This account</dt><dd style="margin:0;font-size:14px;min-width:0">Not on the list</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Later</dt><dd style="margin:0;font-size:14px;min-width:0">Connect opens to everyone after the provider's review</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Your consent</dt><dd style="margin:0;font-size:14px;min-width:0">Recorded when you agreed. It stays unused until you can connect, and you can withdraw it under Account, Privacy.</dd></div>
+</dl><div style="padding:0 {{ u.panelX }} 12px;border-top:1px solid rgba(10,10,10,0.12)">
+<button type="button" onClick="{{ goReceipt }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">See the consent receipt</button></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 3 · leaving notice · /make/ · REL-203 ── -->
+<sc-if value="{{ isLeaving }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="03 Leaving" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Leaving for sign-in</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">You are leaving for Google to sign in to Fitbit or Pixel Watch.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Google will ask you to sign in and to allow three read permissions. When you are done, Google sends you back to this page, and your draft will still be here.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<h2 id="rel-perms-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;margin:0 0 10px">The three read permissions Google will show</h2>
+<ol aria-labelledby="rel-perms-title" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12)">
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;align-items:baseline"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:20px;color:#E63946;font-weight:700">1</span><div style="min-width:0"><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2">Heart rate</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:6px 0 8px">read only</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The line your artwork is drawn from.</p></div></li>
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;align-items:baseline"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:20px;color:#E63946;font-weight:700">2</span><div style="min-width:0"><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2">Sleep</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:6px 0 8px">read only</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Used only to find where each night begins and ends, so that your nights can be listed.</p></div></li>
+<li style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;align-items:baseline"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:20px;color:#E63946;font-weight:700">3</span><div style="min-width:0"><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2">Exercise</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:6px 0 8px">read only</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Used only to find where each workout begins and ends, so that your workouts can be listed.</p></div></li>
+</ol>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);margin:12px 0 0;max-width:80ch">Not requested: location, write access, your profile, or access while you are away.</p>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">True at this step</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.</p></div>
+<sc-if value="{{ leaving.stayed }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">You stayed here</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Nothing was sent to Google. Continue when you are ready, or bring a moment another way.</p><div style="margin-top:4px">
+<button type="button" onClick="{{ goImport }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Import a file instead</button></div></div>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<button type="button" onClick="{{ leaving.cont }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Continue</button>
+<button type="button" onClick="{{ leaving.stay }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Stay here</button><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);max-width:46ch">Opens Google in this tab. Check that the address bar shows a google.com address before you sign in.</span></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">What happens next</div>
+<ol style="list-style:none;margin:0;padding:0 {{ u.panelX }} 8px">
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">1</span><span>Google&#39;s sign-in page opens in this tab.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">2</span><span>You choose what to allow. You can allow less than we ask for.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">3</span><span>Google sends you back to this page.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">4</span><span>You choose one night or workout, and your browser reads it.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">5</span><span>When the import is done, access ends and we ask Google to revoke it.</span></li>
+</ol>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Provider</dt><dd style="margin:0;font-size:14px;min-width:0">Fitbit or Pixel Watch (signs in with Google)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Access</dt><dd style="margin:0;font-size:14px;min-width:0">Read only · this session</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Token</dt><dd style="margin:0;font-size:14px;min-width:0">None stored by us</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Draft</dt><dd style="margin:0;font-size:14px;min-width:0">Saved in this browser while you are away</dd></div>
+</dl>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 4 · returning · /make/ · REL-205 ── -->
+<sc-if value="{{ isReturning }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="04 Returning" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Back from sign-in</p>
+<sc-if value="{{ ret.isGranted }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Connected. Now choose one window.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Google allowed all three read permissions. Nothing has been read yet. The next step lists your nights and workouts so that you can pick one.</p>
+</sc-if>
+<sc-if value="{{ ret.isPartial }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Connected, with one permission missing.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">You allowed heart rate and sleep, but not exercise. That is yours to decide, and most of the flow still works.</p>
+</sc-if>
+<sc-if value="{{ ret.isDenied }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Nothing was shared.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">You chose not to allow access at Google, so we received nothing. You can still bring a moment another way.</p>
+</sc-if>
+<sc-if value="{{ ret.isError }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">The sign-in did not complete.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Something went wrong between Google and this page before any permission was given. Nothing was read and your draft is unchanged.</p>
+</sc-if>
+<sc-if value="{{ ret.isExpired }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">That sign-in took too long.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">A sign-in request is valid for a short time only, and this one ran out before Google sent you back. Nothing was read.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start">
+<section aria-labelledby="rel-connect-title" tabindex="-1" data-rel-focus="1" style="border:1px solid rgba(10,10,10,0.12);border-top:3px solid #E63946;padding:{{ u.cardPad }};min-width:0;outline-offset:4px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Invite-only preview</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ ret.tone }};color:{{ ret.tone }}">{{ ret.pill }}</span></div>
+<h2 id="rel-connect-title" style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Connect a wearable</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:6px 0 20px">Fitbit or Pixel Watch (signs in with Google)</p>
+<sc-if value="{{ ret.isGranted }}" hint-placeholder-val="{{ true }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#1F6F4A;margin-bottom:6px">All three permissions allowed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Heart rate, sleep and exercise can be read for this session. We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toWindows }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose a window</button></div>
+</sc-if>
+<sc-if value="{{ ret.isPartial }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Exercise was not allowed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">What still works: your nights of heart rate can be listed and read. What does not: workouts cannot be listed. To include workouts, start Connect again and allow Exercise.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ ret.toNights }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose from nights</button></div>
+</sc-if>
+<sc-if value="{{ ret.isDenied }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">No permission given</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">No permission was given, so there is nothing for us to revoke or delete. You can come back to Connect later; it starts from this card.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ goImport }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Import a file instead</button></div>
+</sc-if>
+<sc-if value="{{ ret.isError }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8C1D18;margin-bottom:6px">Sign-in not completed</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Either Google returned an error, or the reply did not match the request this page sent, so we did not accept it. No access was granted.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ goLeaving }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Try again</button></div>
+</sc-if>
+<sc-if value="{{ ret.isExpired }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Sign-in request expired</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">For your safety a sign-in request can be used once and only for a few minutes. Starting again creates a fresh one.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ goLeaving }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Start again</button></div>
+</sc-if>
+</section>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">What Google returned</div>
+<ul style="list-style:none;margin:0;padding:0 {{ u.panelX }}">
+<sc-for list="{{ ret.perms }}" as="pm" hint-placeholder-count="3">
+<li style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><span style="font-size:14px">{{ pm.name }} · read</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:{{ pm.tone }}">{{ pm.status }}</span></li>
+</sc-for>
+</ul>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read so far</dt><dd style="margin:0;font-size:14px;min-width:0">Nothing</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Token</dt><dd style="margin:0;font-size:14px;min-width:0">None stored by us</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Draft</dt><dd style="margin:0;font-size:14px;min-width:0">Unchanged, in this browser</dd></div>
+</dl>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 5 · window picker · /make/ · REL-206, REL-204 ── -->
+<sc-if value="{{ isWindows }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="05 Windows" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Choose a window</p>
+<sc-if value="{{ win.hasList }}" hint-placeholder-val="{{ true }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Choose one window.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">These are the nights and workouts this browser can see {{ win.where }}. Choose one, trim it if you like, and your browser reads only that window.</p>
+</sc-if>
+<sc-if value="{{ win.isNoDevice }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">No device on this account.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The sign-in worked, but there is nothing to list. This usually means the Google account you used is not the one your device is set up with.</p>
+</sc-if>
+<sc-if value="{{ win.isEmpty }}" hint-placeholder-val="{{ false }}">
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">No nights or workouts yet.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Your wearable account is connected, but it holds no night or workout with heart rate that we can list.</p>
+</sc-if><div style="display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;border-top:1px solid #0A0A0A;border-bottom:1px solid rgba(10,10,10,0.12);padding:12px 0;margin-bottom:24px"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;min-width:0"><div><span style="color:rgba(10,10,10,0.66)">{{ win.sourceKind }}</span> · {{ win.sourceLine }}</div><div style="margin-top:2px"><span style="color:rgba(10,10,10,0.66)">{{ win.syncKind }}</span> · {{ win.syncLine }}</div></div>
+<sc-if value="{{ win.canRefresh }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ win.refresh }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;width:{{ u.btnW }}">Refresh list</button>
+</sc-if></div>
+<sc-if value="{{ win.hasRefreshNote }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:-8px 0 24px">{{ win.refreshNote }}</p>
+</sc-if>
+<sc-if value="{{ win.isStale }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">The device has not synced</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">{{ win.lastSync }}. Newer nights and workouts are missing, and Workout 2 ends early. Sync the device app, then refresh.</p></div>
+</sc-if>
+<sc-if value="{{ win.nightsOnly }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Nights only</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Workouts are not listed because Exercise was not allowed at Google. To include them, start Connect again and allow Exercise.</p></div>
+</sc-if>
+<sc-if value="{{ win.hasList }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:{{ u.splitWin }};gap:{{ u.gap }};align-items:start">
+<section aria-labelledby="rel-win-title" style="min-width:0;border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-win-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Nights and workouts · {{ win.count }}</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<ul aria-labelledby="rel-win-title" style="list-style:none;margin:0;padding:0;background:#FAFAF7">
+<sc-for list="{{ win.rows }}" as="w" hint-placeholder-count="5">
+<li style="border-bottom:1px solid rgba(10,10,10,0.12);border-left:3px solid {{ w.mark }};background:{{ w.bg }}">
+<div style="display:grid;grid-template-columns:{{ u.rowCols }};gap:4px 16px;align-items:start;padding:8px 16px 12px 13px">
+<input type="radio" name="rel-window" id="{{ w.inputId }}" checked="{{ w.on }}" disabled="{{ w.off }}" onChange="{{ w.pick }}" aria-describedby="{{ w.descId }}" style="width:18px;height:18px;margin:13px 0 0;accent-color:#0A0A0A">
+<label for="{{ w.inputId }}" style="display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:0;cursor:{{ w.cursor }}"><span style="font-size:16px;font-weight:600;line-height:1.3">{{ w.day }}</span><span style="font-size:14px;color:rgba(10,10,10,0.66);line-height:1.3">{{ w.label }}</span></label><div id="{{ w.descId }}" style="grid-column:{{ u.rowSub }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:1.5;color:rgba(10,10,10,0.66);min-width:0;padding-top:{{ u.rowTop }}"><div style="color:#0A0A0A">{{ w.range }}</div><div>{{ w.facts }}</div>
+<sc-if value="{{ w.hasNote }}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;color:#0A0A0A">{{ w.note }}</div>
+</sc-if></div><span style="grid-column:{{ u.rowSub }};justify-self:start;margin-top:{{ u.rowTop }};display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ w.tone }};color:{{ w.tone }}">{{ w.pill }}</span></div>
+<sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;background:#FAFAF7"><div style="padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">Selected window</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ sel.tone }};color:{{ sel.tone }}">{{ sel.pill }}</span></div><div style="padding:16px {{ u.panelX }}">
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">{{ sel.day }} · {{ sel.label }}</h3>
+<dl style="margin:12px 0 0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Starts</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.starts }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Ends</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.ends }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Duration</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.duration }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Coverage</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.coverage }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Signal</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.quality }}</dd></div>
+</dl>
+<canvas data-rel-art="trace" data-rel-trim="1" data-rel-window="{{ sel.index }}" role="img" aria-label="{{ sel.traceLabel }}" style="display:block;width:100%;height:{{ u.traceH }};border:1px solid rgba(10,10,10,0.12);margin-top:16px;box-sizing:border-box"></canvas>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ sel.traceText }}</p>
+<sc-if value="{{ sel.isPartial }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Partial coverage</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">About two thirds of this night has samples and two stretches are missing. The artwork is drawn from what is there. Gaps stay gaps; nothing is filled in. You can use this window or choose another.</p></div>
+</sc-if>
+<sc-if value="{{ sel.isStale }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Not fully synced</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">This workout ends early because the rest has not reached your wearable account yet. It can be used once the device has synced.</p></div>
+</sc-if>
+<sc-if value="{{ sel.crosses }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Crosses a time zone change</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">This window crosses a time zone change. It starts in Europe/Zurich (UTC+1) and ends in Europe/London (UTC+0). The duration is elapsed time, and each end is shown in its own zone.</p></div>
+</sc-if></div>
+<sc-if value="{{ sel.canUse }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-labelledby="rel-trim-title" style="padding:16px {{ u.panelX }};border-top:1px solid rgba(10,10,10,0.12)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-bottom:12px">
+<h3 id="rel-trim-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Trim the window</h3><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ trim.stepLabel }}</span></div>
+<div style="display:grid;grid-template-columns:{{ u.trimCols }};gap:20px 24px"><div style="min-width:0">
+<label for="rel-trim-start" style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:14px;font-weight:500"><span>Start of the selection</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:400">{{ trim.startClock }}</span></label>
+<input id="rel-trim-start" type="range" min="0" max="{{ trim.max }}" step="{{ trim.step }}" value="{{ trim.a }}" onChange="{{ trim.onA }}" aria-valuetext="{{ trim.aText }}" style="display:block;width:100%;height:44px;margin:0;accent-color:#0A0A0A">
+<div role="group" aria-label="Trim start" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:center"><span style="grid-column:1 / -1;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Trim start</span>
+<button type="button" onClick="{{ trim.startEarlier }}" aria-label="{{ trim.startEarlierLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Earlier</button>
+<button type="button" onClick="{{ trim.startLater }}" aria-label="{{ trim.startLaterLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Later</button></div></div><div style="min-width:0">
+<label for="rel-trim-end" style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:14px;font-weight:500"><span>End of the selection</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:400">{{ trim.endClock }}</span></label>
+<input id="rel-trim-end" type="range" min="0" max="{{ trim.max }}" step="{{ trim.step }}" value="{{ trim.b }}" onChange="{{ trim.onB }}" aria-valuetext="{{ trim.bText }}" style="display:block;width:100%;height:44px;margin:0;accent-color:#0A0A0A">
+<div role="group" aria-label="Trim end" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:center"><span style="grid-column:1 / -1;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Trim end</span>
+<button type="button" onClick="{{ trim.endEarlier }}" aria-label="{{ trim.endEarlierLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Earlier</button>
+<button type="button" onClick="{{ trim.endLater }}" aria-label="{{ trim.endLaterLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Later</button></div></div></div>
+<p role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:16px 0 0;padding:10px 12px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">{{ trim.readout }}</p><div style="margin-top:12px">
+<button type="button" onClick="{{ trim.reset }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;width:{{ u.btnW }}">Reset trim</button></div></div>
+</sc-if><div style="padding:16px {{ u.panelX }} 20px;border-top:1px solid rgba(10,10,10,0.12)">
+<sc-if value="{{ sel.canUse }}" hint-placeholder-val="{{ true }}">
+<a href="Release 3 Keep and Library.dc.html" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%">Make the artwork</a>
+</sc-if>
+<sc-if value="{{ sel.blocked }}" hint-placeholder-val="{{ false }}">
+<button type="button" disabled="{{ true }}" aria-describedby="rel-win-blocked" style="background:transparent;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%">Make the artwork</button>
+<p id="rel-win-blocked" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ sel.blockedWhy }}</p>
+</sc-if>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">Your browser reads this window when you continue. Your data stays in this browser. Nothing derived from it has been sent to us.</p></div></div>
+</sc-if></li>
+</sc-for>
+</ul>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:12px {{ u.panelX }};background:#FAFAF7">Times are local to where the device was, with the zone and its offset from UTC. No measured value is shown on this page.</p>
+</section>
+<sc-if value="{{ win.sidePanel }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Selected window" style="border:1px solid #0A0A0A;min-width:0"><div style="padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12);display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">Selected window</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ sel.tone }};color:{{ sel.tone }}">{{ sel.pill }}</span></div><div style="padding:16px {{ u.panelX }}">
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">{{ sel.day }} · {{ sel.label }}</h3>
+<dl style="margin:12px 0 0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Starts</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.starts }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Ends</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.ends }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Duration</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.duration }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Coverage</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.coverage }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Signal</dt><dd style="margin:0;font-size:14px;min-width:0">{{ sel.quality }}</dd></div>
+</dl>
+<canvas data-rel-art="trace" data-rel-trim="1" data-rel-window="{{ sel.index }}" role="img" aria-label="{{ sel.traceLabel }}" style="display:block;width:100%;height:{{ u.traceH }};border:1px solid rgba(10,10,10,0.12);margin-top:16px;box-sizing:border-box"></canvas>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ sel.traceText }}</p>
+<sc-if value="{{ sel.isPartial }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Partial coverage</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">About two thirds of this night has samples and two stretches are missing. The artwork is drawn from what is there. Gaps stay gaps; nothing is filled in. You can use this window or choose another.</p></div>
+</sc-if>
+<sc-if value="{{ sel.isStale }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Not fully synced</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">This workout ends early because the rest has not reached your wearable account yet. It can be used once the device has synced.</p></div>
+</sc-if>
+<sc-if value="{{ sel.crosses }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:16px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Crosses a time zone change</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">This window crosses a time zone change. It starts in Europe/Zurich (UTC+1) and ends in Europe/London (UTC+0). The duration is elapsed time, and each end is shown in its own zone.</p></div>
+</sc-if></div>
+<sc-if value="{{ sel.canUse }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-labelledby="rel-trim-title" style="padding:16px {{ u.panelX }};border-top:1px solid rgba(10,10,10,0.12)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-bottom:12px">
+<h3 id="rel-trim-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Trim the window</h3><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ trim.stepLabel }}</span></div>
+<div style="display:grid;grid-template-columns:{{ u.trimCols }};gap:20px 24px"><div style="min-width:0">
+<label for="rel-trim-start" style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:14px;font-weight:500"><span>Start of the selection</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:400">{{ trim.startClock }}</span></label>
+<input id="rel-trim-start" type="range" min="0" max="{{ trim.max }}" step="{{ trim.step }}" value="{{ trim.a }}" onChange="{{ trim.onA }}" aria-valuetext="{{ trim.aText }}" style="display:block;width:100%;height:44px;margin:0;accent-color:#0A0A0A">
+<div role="group" aria-label="Trim start" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:center"><span style="grid-column:1 / -1;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Trim start</span>
+<button type="button" onClick="{{ trim.startEarlier }}" aria-label="{{ trim.startEarlierLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Earlier</button>
+<button type="button" onClick="{{ trim.startLater }}" aria-label="{{ trim.startLaterLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Later</button></div></div><div style="min-width:0">
+<label for="rel-trim-end" style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:14px;font-weight:500"><span>End of the selection</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:400">{{ trim.endClock }}</span></label>
+<input id="rel-trim-end" type="range" min="0" max="{{ trim.max }}" step="{{ trim.step }}" value="{{ trim.b }}" onChange="{{ trim.onB }}" aria-valuetext="{{ trim.bText }}" style="display:block;width:100%;height:44px;margin:0;accent-color:#0A0A0A">
+<div role="group" aria-label="Trim end" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:center"><span style="grid-column:1 / -1;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66)">Trim end</span>
+<button type="button" onClick="{{ trim.endEarlier }}" aria-label="{{ trim.endEarlierLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Earlier</button>
+<button type="button" onClick="{{ trim.endLater }}" aria-label="{{ trim.endLaterLabel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center">Later</button></div></div></div>
+<p role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:16px 0 0;padding:10px 12px;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7">{{ trim.readout }}</p><div style="margin-top:12px">
+<button type="button" onClick="{{ trim.reset }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;width:{{ u.btnW }}">Reset trim</button></div></div>
+</sc-if><div style="padding:16px {{ u.panelX }} 20px;border-top:1px solid rgba(10,10,10,0.12)">
+<sc-if value="{{ sel.canUse }}" hint-placeholder-val="{{ true }}">
+<a href="Release 3 Keep and Library.dc.html" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%">Make the artwork</a>
+</sc-if>
+<sc-if value="{{ sel.blocked }}" hint-placeholder-val="{{ false }}">
+<button type="button" disabled="{{ true }}" aria-describedby="rel-win-blocked" style="background:transparent;color:rgba(10,10,10,0.66);border:1px dashed rgba(10,10,10,0.35);cursor:not-allowed;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%">Make the artwork</button>
+<p id="rel-win-blocked" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);margin:8px 0 0">{{ sel.blockedWhy }}</p>
+</sc-if>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:12px 0 0;text-wrap:pretty">Your browser reads this window when you continue. Your data stays in this browser. Nothing derived from it has been sent to us.</p></div>
+</aside>
+</sc-if></div>
+</sc-if>
+<sc-if value="{{ win.isNoDevice }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">No device found</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Google signed you in, but this Google account has no Fitbit or Pixel Watch data. You may have signed in with a different Google account from the one your device uses. Nothing was read.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:0">
+<button type="button" onClick="{{ goLeaving }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Connect with another account</button>
+<button type="button" onClick="{{ goImport }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Import a file instead</button></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">What we looked for</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Looked for</dt><dd style="margin:0;font-size:14px;min-width:0">Nights of heart rate · workouts with heart rate</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Found</dt><dd style="margin:0;font-size:14px;min-width:0">No device on this account</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read</dt><dd style="margin:0;font-size:14px;min-width:0">Nothing</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Token</dt><dd style="margin:0;font-size:14px;min-width:0">None stored by us</dd></div>
+</dl>
+</aside></div>
+</sc-if>
+<sc-if value="{{ win.isEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Nothing to choose from yet</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">If the device is new, or has not been worn through a night or a workout, there may be nothing yet. If you have worn it, open the device app and let it sync, then refresh the list.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:0">
+<button type="button" onClick="{{ win.refresh }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Refresh list</button>
+<button type="button" onClick="{{ goImport }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Import a file instead</button></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">What we looked for</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Looked for</dt><dd style="margin:0;font-size:14px;min-width:0">Nights of heart rate · workouts with heart rate</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Found</dt><dd style="margin:0;font-size:14px;min-width:0">None</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Device</dt><dd style="margin:0;font-size:14px;min-width:0">{{ win.syncLine }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read</dt><dd style="margin:0;font-size:14px;min-width:0">Nothing</dd></div>
+</dl>
+</aside></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 6 · consent receipt · /account/privacy/ · REL-302 ── -->
+<sc-if value="{{ isReceipt }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="06 Receipt" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/privacy/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">06</span> · Privacy · consent receipt</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Consent receipt</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">A record of what you agreed to, in plain words. It holds no measured value: no heart rate, no times from your window and no device name.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<section aria-labelledby="rel-receipt-title" style="border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-receipt-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Receipt {{ rec.id }}</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div style="display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12)">
+<article style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;color:rgba(10,10,10,0.66)">purpose 1 · make_artwork</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #1F6F4A;color:#1F6F4A">Given</span></div>
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;text-wrap:balance">Make an artwork from one window</h3>
+<dl style="margin:12px 0 0">
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Covers</dt><dd style="margin:0;font-size:14px;min-width:0">Reading one night or workout that you choose, and drawing the artwork in this browser.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Recipients</dt><dd style="margin:0;font-size:14px;min-width:0">None. Your browser reads the window directly from your wearable account.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Stored</dt><dd style="margin:0;font-size:14px;min-width:0">In this browser only, as a draft.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept for</dt><dd style="margin:0;font-size:14px;min-width:0">Up to 30 days in this browser, or until you clear it.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Withdraw</dt><dd style="margin:0;font-size:14px;min-width:0">Account, Privacy · one action. The permission ends at once.</dd></div>
+</dl>
+</article>
+<article style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;color:rgba(10,10,10,0.66)">purpose 2 · keep_recipe</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #0A0A0A;color:#0A0A0A">Not asked yet</span></div>
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;text-wrap:balance">Keep a recipe so the piece can be drawn again</h3>
+<dl style="margin:12px 0 0">
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Covers</dt><dd style="margin:0;font-size:14px;min-width:0">Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Recipients</dt><dd style="margin:0;font-size:14px;min-width:0">GeneratedArt only.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Stored</dt><dd style="margin:0;font-size:14px;min-width:0">Encrypted, in our storage in the EU.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept for</dt><dd style="margin:0;font-size:14px;min-width:0">Until you delete the piece or your account.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Asked</dt><dd style="margin:0;font-size:14px;min-width:0">When you choose Keep.</dd></div>
+</dl>
+</article>
+<article style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;color:rgba(10,10,10,0.66)">purpose 3 · print_and_send_to_printer</span><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #0A0A0A;color:#0A0A0A">Not asked yet</span></div>
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;text-wrap:balance">Print the piece and send it to you</h3>
+<dl style="margin:12px 0 0">
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Covers</dt><dd style="margin:0;font-size:14px;min-width:0">Making the print file and having it printed and delivered.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Recipients</dt><dd style="margin:0;font-size:14px;min-width:0">Our print partner (named here at launch). The print partner receives the image file, the print size, your name and delivery address. Nothing else. Payment is taken by our payment provider (named here at launch), which receives no artwork data.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Stored</dt><dd style="margin:0;font-size:14px;min-width:0">The print file, in our storage in the EU, with the order.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept for</dt><dd style="margin:0;font-size:14px;min-width:0">Until delivery plus the reprint window. Order and tax records are kept for the period the law requires, without artwork inputs.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvStack }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Asked</dt><dd style="margin:0;font-size:14px;min-width:0">At checkout.</dd></div>
+</dl>
+</article></div>
+</section>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Not on this receipt</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">No measured value, no window times, no device name and no artwork. It records what you agreed to, not what was read.</p></div>
+<h2 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:32px 0 8px">How to withdraw</h2>
+<p style="font-size:16px;margin:0;max-width:62ch;text-wrap:pretty">Open Account, then Privacy, and choose Withdraw beside the purpose. It takes one action and no reason is asked. Withdrawing a purpose that was never asked changes nothing.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:32px">
+<a href="Release 1 Entry and Account.dc.html" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Manage consents in Privacy</a>
+<button type="button" onClick="{{ rec.back }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Back</button></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">This record</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Receipt id</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ rec.id }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept by us</dt><dd style="margin:0;font-size:14px;min-width:0">In our storage in the EU, under this random id.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Recorded</dt><dd style="margin:0;font-size:14px;min-width:0">Example day, 21:04 · Europe/Zurich (UTC+1)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Policy</dt><dd style="margin:0;font-size:14px;min-width:0">Version 1 (example)</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Text hash</dt><dd style="margin:0;font-size:14px;min-width:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px">EXAMPLE-HASH-0001</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Age</dt><dd style="margin:0;font-size:14px;min-width:0">18 or older, self-declared</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Given as</dt><dd style="margin:0;font-size:14px;min-width:0">Guest session, no email address yet</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Copy</dt><dd style="margin:0;font-size:14px;min-width:0">Shown here now. Emailed once you add an email address.</dd></div>
+</dl>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 7 · connections · /account/connections/ · REL-207 ── -->
+<sc-if value="{{ isConnections }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="07 Connections" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /account/connections/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">07</span> · Account · connections</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Connections</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">The wearable account you have let this browser read from. We hold the fact that you connected, never a token and never your data.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<section aria-labelledby="rel-conn-title" style="border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-conn-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Wearable account</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div><div style="background:#FAFAF7;padding:{{ u.cardPad }}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap"><div style="min-width:0">
+<h3 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Fitbit or Pixel Watch</h3>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:4px 0 0">signs in with Google</p></div><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid {{ conn.tone }};color:{{ conn.tone }}">{{ conn.pill }}</span></div>
+<dl style="margin:16px 0 0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Access</dt><dd style="margin:0;font-size:14px;min-width:0">{{ conn.access }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Session</dt><dd style="margin:0;font-size:14px;min-width:0">{{ conn.session }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Kept pieces</dt><dd style="margin:0;font-size:14px;min-width:0">{{ conn.kept }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Held by us</dt><dd style="margin:0;font-size:14px;min-width:0">A consent event, receipt <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere">{{ rec.id }}</span></dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kv }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Token</dt><dd style="margin:0;font-size:14px;min-width:0">None stored</dd></div>
+</dl>
+<sc-if value="{{ conn.showPiece }}" hint-placeholder-val="{{ true }}"><div style="margin-top:20px"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:0">Kept from this connection</div>
+<div style="display:grid;grid-template-columns:{{ u.pieceCols }};gap:12px 16px;align-items:start;padding:16px 0;border-top:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;width:{{ u.thumbW }};height:{{ u.thumbH }};border:1px solid rgba(10,10,10,0.12);box-sizing:border-box"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ piece.keptNumber }} · {{ piece.label }}</div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ artDescription }}</p></div></div></div>
+</sc-if>
+<sc-if value="{{ conn.isConnected }}" hint-placeholder-val="{{ true }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:20px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Access ends by itself</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">When your import is done, access ends and we ask Google to revoke it. Disconnecting ends it now.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goWindows }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose another window</button>
+<button type="button" onClick="{{ conn.ask }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Disconnect</button></div>
+</sc-if>
+<sc-if value="{{ conn.isReconnect }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:20px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Access has ended</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The session that could read from your wearable account is over, so no new window can be read. Nothing is lost: kept pieces stay kept. Reconnecting sends you to Google to sign in again.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goLeaving }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Reconnect</button>
+<button type="button" onClick="{{ conn.ask }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Remove this connection</button></div>
+</sc-if>
+<sc-if value="{{ conn.isDisconnect }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:20px 0 0">Answer the question below to disconnect.</p>
+</sc-if>
+<sc-if value="{{ conn.isDisconnected }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:16px 20px;margin:20px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#1F6F4A;margin-bottom:6px">Access revoked</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We asked Google to revoke the permission, and this browser has forgotten the session. {{ conn.pieceResult }} The disconnection is recorded as a consent event.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ goLeaving }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Connect again</button>
+<a href="Release 3 Keep and Library.dc.html" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Your pieces</a></div><div style="margin-top:8px">
+<button type="button" onClick="{{ goReceipt }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">See the consent receipt</button></div>
+</sc-if></div>
+</section>
+<sc-if value="{{ conn.isDisconnect }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="rel-disc-title" style="border:1px solid #0A0A0A;margin-top:24px;padding:{{ u.cardPad }}">
+<h2 id="rel-disc-title" style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Disconnect Fitbit or Pixel Watch?</h2>
+<ol style="margin:16px 0 0;padding:0;list-style:none;max-width:80ch">
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">1</span><span>We ask Google to revoke the permission you gave.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">2</span><span>This browser forgets the session, so no new window can be read.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">3</span><span>The disconnection is recorded as a consent event on your receipt.</span></li>
+</ol>
+<fieldset style="border:0;padding:0;margin:24px 0 0;min-width:0"><legend style="padding:0;font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin-bottom:4px">What should happen to the piece you kept from this connection?</legend>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:0 0 12px">Nothing is chosen for you.</p><div style="background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px);border:1px solid rgba(10,10,10,0.12);padding:0 {{ u.panelX }};margin-bottom:8px"><div style="padding:12px 0 0"><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div style="display:grid;grid-template-columns:{{ u.pieceCols }};gap:12px 16px;align-items:start;padding:16px 0;border-top:0">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;width:{{ u.thumbW }};height:{{ u.thumbH }};border:1px solid rgba(10,10,10,0.12);box-sizing:border-box"></canvas><div style="min-width:0"><div style="font-size:16px;font-weight:600">{{ piece.title }}</div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ piece.keptNumber }} · {{ piece.label }}</div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ artDescription }}</p></div></div></div>
+<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 14px;align-items:start;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)">
+<input type="radio" name="rel-kept" id="rel-kept-keep" checked="{{ conn.keep }}" onChange="{{ conn.pickKeep }}" aria-describedby="rel-kept-keep-note" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="rel-kept-keep" style="display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:600;cursor:pointer">Keep it</label>
+<p id="rel-kept-keep-note" style="font-size:14px;color:rgba(10,10,10,0.66);margin:0 0 8px;text-wrap:pretty">The piece stays in Your pieces and can still be printed. Nothing more is read from your wearable account.</p></div></div>
+<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 14px;align-items:start;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12)">
+<input type="radio" name="rel-kept" id="rel-kept-delete" checked="{{ conn.del }}" onChange="{{ conn.pickDelete }}" aria-describedby="rel-kept-delete-note" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="rel-kept-delete" style="display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:600;cursor:pointer">Delete it</label>
+<p id="rel-kept-delete-note" style="font-size:14px;color:rgba(10,10,10,0.66);margin:0 0 8px;text-wrap:pretty">The recipe and the preview are deleted from our storage. This cannot be undone. If the piece is in an order that is already in production, the order is finished first and the piece is deleted after the reprint window.</p></div></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0;padding:10px 0 0;border-top:1px solid rgba(10,10,10,0.12);max-width:80ch">Where a provider&#39;s terms require kept pieces to be deleted on disconnect, we say so here and this choice is not offered.</p>
+</fieldset><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ conn.gate.go }}" disabled="{{ conn.gate.off }}" aria-describedby="rel-disc-reason" style="background:{{ conn.gate.bg }};color:{{ conn.gate.fg }};border:{{ conn.gate.border }};cursor:{{ conn.gate.cursor }};padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Disconnect</button>
+<button type="button" onClick="{{ conn.cancel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Cancel</button><span id="rel-disc-reason" role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66)">{{ conn.gate.reason }}</span></div>
+</section>
+</sc-if>
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;margin:40px 0 10px">Other ways in</h2>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:16px">
+<div style="border:1px solid rgba(10,10,10,0.12);padding:{{ u.cellPad }};min-width:0"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">No connection to manage</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Files you import</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">A file is read in this browser and never uploaded, so there is nothing to disconnect.</p><div style="margin-top:8px">
+<button type="button" onClick="{{ goImport }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Import a file</button></div></div>
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:{{ u.cellPad }};min-width:0"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px">Not open yet</div><div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;margin-bottom:8px">Other wearable accounts</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">We add a provider only after its own access review is complete.</p></div></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">About connections</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">What it is</dt><dd style="margin:0;font-size:14px;min-width:0">A permission you gave at the provider so that this browser can read one window.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">We hold</dt><dd style="margin:0;font-size:14px;min-width:0">That you connected, and when. No token and no data.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Ending it</dt><dd style="margin:0;font-size:14px;min-width:0">Disconnect here, or remove our access in your Google Account settings.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Recorded</dt><dd style="margin:0;font-size:14px;min-width:0">Connecting and disconnecting are consent events on your receipt.</dd></div>
+</dl><div style="padding:0 {{ u.panelX }} 12px;border-top:1px solid rgba(10,10,10,0.12)">
+<button type="button" onClick="{{ goReceipt }}" style="background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">See the consent receipt</button></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 8 · import · /make/ · REL-208, REL-209b ── -->
+<sc-if value="{{ isImport }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="08 Import" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /make/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">08</span> · Import a file</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;max-width:22em;text-wrap:balance;outline:none">Import a file.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 {{ u.ledeGap }};text-wrap:pretty">Choose an export from your device or app. It is read in this browser and never uploaded. If the file holds more than one night or workout, you choose one on the next step.</p>
+<div style="display:grid;grid-template-columns:{{ u.split }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<sc-if value="{{ imp.isDefault }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ imp.cancelled }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">Import cancelled</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Reading stopped and what had been read was discarded. Nothing was kept.</p></div>
+</sc-if>
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:{{ u.dropPad }};text-align:center">
+<sc-if value="{{ isWide }}" hint-placeholder-val="{{ true }}">
+<h2 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Drop a file here</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px auto 0;max-width:44ch;text-wrap:pretty">or choose one from this computer.</p>
+</sc-if>
+<sc-if value="{{ isSmall }}" hint-placeholder-val="{{ false }}">
+<h2 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Choose a file from this phone</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px auto 0;max-width:44ch;text-wrap:pretty">from Files, or from the app that made the export.</p>
+</sc-if><div style="display:flex;justify-content:center;margin-top:20px">
+<button type="button" onClick="{{ imp.start }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose a file</button></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:20px 0 0">.csv · .json · .tcx · .gpx · .fit · Apple Health export.zip</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);margin:4px 0 0">Size limit on this device: {{ imp.limitHere }}</p></div>
+<div style="display:grid;grid-template-columns:{{ u.cells3 }};gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);margin:24px 0 0"><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Read here</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The file is opened by this browser and read in the background, so the page stays usable. It is never uploaded.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">Size limit</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">200 MB on a computer, 50 MB on a phone. A larger file is refused before any reading starts.</p></div><div style="background:#FAFAF7;padding:{{ u.cellPad }};min-width:0;display:flex;flex-direction:column"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:10px">What comes next</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">If we are unsure which column holds the signal, you choose it. Then you pick one night or workout from the file.</p></div></div>
+</sc-if>
+<sc-if value="{{ imp.isProgress }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="rel-imp-title" style="border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-imp-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Reading a file</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div><div style="background:#FAFAF7;padding:{{ u.cardPad }}">
+<h3 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">{{ imp.fileName }}</h3>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);margin:4px 0 20px">{{ imp.fileSize }} · CSV · read in this browser</p>
+<div role="progressbar" aria-label="Reading the file" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ imp.pct }}" aria-valuetext="{{ imp.pctText }}" style="height:12px;border:1px solid #0A0A0A;box-sizing:border-box;background:#FAFAF7"><div style="height:100%;width:{{ imp.pctCss }};background:#0A0A0A"></div></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap;margin-top:12px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:28px;font-weight:500;line-height:1">{{ imp.pctLabel }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">{{ imp.rows }} rows read</span></div>
+<p role="status" style="font-size:14px;margin:16px 0 0;text-wrap:pretty">{{ imp.statusLine }}</p>
+<sc-if value="{{ imp.running }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ imp.cancel }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Cancel</button></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0">Cancelling discards what has been read. Nothing is kept and nothing is uploaded.</p>
+</sc-if>
+<sc-if value="{{ imp.done }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:20px">
+<button type="button" onClick="{{ imp.toColumns }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Continue</button>
+<button type="button" onClick="{{ imp.reset }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose a different file</button></div>
+</sc-if></div>
+</section>
+</sc-if>
+<sc-if value="{{ imp.isColumns }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="rel-cols-title" style="border:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px {{ u.panelX }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="rel-cols-title" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;margin:0">Columns found in {{ imp.fileName }}</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div><div style="background:#FAFAF7;padding:{{ u.cardPad }}">
+<h3 style="font-size:{{ u.h2 }};line-height:1.15;letter-spacing:-0.01em;font-weight:600;margin:0">Which column holds the signal?</h3>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 24px;max-width:62ch;text-wrap:pretty">This file has more than one column we could draw from. Choose the time column and the signal column. No values are shown here, only what each column looks like.</p>
+<div style="display:grid;grid-template-columns:{{ u.cells2 }};gap:24px 32px;align-items:start"><div style="min-width:0">
+<label for="rel-time-col" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Time column</label>
+<select id="rel-time-col" value="{{ imp.timeCol }}" onChange="{{ imp.onTimeCol }}" aria-describedby="rel-time-col-note" style="width:100%;min-height:44px;box-sizing:border-box;border:1px solid #0A0A0A;border-radius:0;background:#FAFAF7;color:#0A0A0A;padding:10px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px"><option value="timestamp">timestamp · date and time with offset</option><option value="elapsed_s">elapsed_s · seconds from the start</option></select>
+<p id="rel-time-col-note" style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ imp.timeNote }}</p>
+<fieldset style="border:0;padding:0;margin:24px 0 0;min-width:0"><legend style="padding:0;font-size:14px;font-weight:600;margin-bottom:6px">Signal column</legend>
+<ul style="list-style:none;margin:0;padding:0;border-bottom:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ imp.cols }}" as="c" hint-placeholder-count="4">
+<li style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 14px;align-items:start;padding:6px 0;border-top:1px solid rgba(10,10,10,0.12)">
+<input type="radio" name="rel-sigcol" id="{{ c.inputId }}" checked="{{ c.on }}" disabled="{{ c.off }}" onChange="{{ c.pick }}" aria-describedby="{{ c.descId }}" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A"><div style="min-width:0">
+<label for="{{ c.inputId }}" style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:44px;cursor:{{ c.cursor }}"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:500">{{ c.name }}</span>
+<sc-if value="{{ c.suggested }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;border-radius:9999px;padding:3px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;background:#FAFAF7;border:1px solid #0A0A0A;color:#0A0A0A">Suggested</span>
+</sc-if></label><div id="{{ c.descId }}" style="font-size:14px;color:rgba(10,10,10,0.66);padding-bottom:6px">{{ c.looks }}</div></div></li>
+</sc-for>
+</ul>
+</fieldset></div><div style="min-width:0"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:6px">Preview of the chosen column</div>
+<canvas data-rel-art="trace" data-rel-window="{{ imp.previewIndex }}" role="img" aria-label="{{ imp.previewLabel }}" style="display:block;width:100%;height:{{ u.traceH }};border:1px solid rgba(10,10,10,0.12);box-sizing:border-box"></canvas>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);margin:8px 0 0;text-wrap:pretty">{{ imp.previewText }}</p></div></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ imp.useColumn }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Use this column</button>
+<button type="button" onClick="{{ imp.reset }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose a different file</button></div></div>
+</section>
+</sc-if>
+<sc-if value="{{ imp.isUnreadable }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">{{ imp.badName }} · {{ imp.badSize }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8C1D18;margin-bottom:6px">We could not read this file</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">It does not look like a CSV, JSON, TCX, GPX, FIT or Apple Health export, or it is damaged. Nothing was kept and nothing was uploaded.</p></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:0">What to try</div>
+<ul style="margin:12px 0 0;padding:0;list-style:none;max-width:80ch">
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>Export the file again from the app that made it, then import the new copy.</span></li>
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>If it is a spreadsheet, save it as CSV first.</span></li>
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>Choose a different file.</span></li>
+</ul><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ imp.reset }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose another file</button></div>
+</sc-if>
+<sc-if value="{{ imp.isTooLarge }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">{{ imp.bigName }} · {{ imp.bigSize }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">This file is larger than the limit</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">{{ imp.bigName }} is {{ imp.bigSize }}. The limit on this device is {{ imp.limit }}. It was refused before any reading started, so nothing was read.</p></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:0">What to try</div>
+<ul style="margin:12px 0 0;padding:0;list-style:none;max-width:80ch">
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>Export a shorter date range, or a single night or workout.</span></li>
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>The limit is 200 MB on a computer and 50 MB on a phone.</span></li>
+</ul><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ imp.reset }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose another file</button></div>
+</sc-if>
+<sc-if value="{{ imp.isNoSignal }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">{{ imp.fileName }} · {{ imp.fileSize }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">No usable signal in this file</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The file was read to the end, but we did not find a series to draw from. We looked for a time column and a column of heart rate. Nothing was kept.</p></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:0">What to try</div>
+<ul style="margin:12px 0 0;padding:0;list-style:none;max-width:80ch">
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>Check that the export includes heart rate, then export it again.</span></li>
+<li style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding:8px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:rgba(10,10,10,0.66)">·</span><span>If you know which column holds the signal, choose it yourself.</span></li>
+</ul><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ imp.reset }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose another file</button>
+<button type="button" onClick="{{ imp.toColumns }}" style="background:transparent;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose the column yourself</button></div>
+</sc-if>
+<sc-if value="{{ imp.isAppleLarge }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px">{{ imp.appleName }} · {{ imp.appleSize }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:0.08em;color:#0A0A0A;border:1px solid #0A0A0A;padding:2px 6px;white-space:nowrap;background:#FAFAF7">EXAMPLE · NOT REAL DATA</span></div>
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8A5800;padding:16px 20px;margin:0 0 24px;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#8A5800;margin-bottom:6px">Too large for this phone</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">The list of contents in this Apple Health export shows that it is {{ imp.appleUnzipped }} once unzipped, which is more than a phone browser can hold in memory. No records were read and nothing was uploaded. Use a computer.</p></div><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin-bottom:0">On a computer</div>
+<ol style="margin:12px 0 0;padding:0;list-style:none;max-width:80ch">
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">1</span><span>Save export.zip where a computer can reach it, for example in your files.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">2</span><span>Open this page on the computer.</span></li>
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12);font-size:14px"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;color:rgba(10,10,10,0.66);padding-top:2px">3</span><span>Import the same file there. A computer reads it in pieces.</span></li>
+</ol><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ imp.reset }}" style="background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer;padding:14px 24px;min-height:44px;box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.3;text-align:center;text-decoration:none;display:{{ u.btnD }};align-items:center;justify-content:center;width:{{ u.btnW }}">Choose another file</button></div>
+</sc-if>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:16px 20px;margin:24px 0 0;max-width:80ch;background:#FAFAF7"><div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#0A0A0A;margin-bottom:6px">True at this step</div>
+<p style="margin:0;font-size:14px;text-wrap:pretty">Your data stays in this browser. Nothing derived from it has been sent to us.</p></div></div>
+<aside style="border:1px solid #0A0A0A;min-width:0"><div style="padding:14px {{ u.panelX }} 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase">Accepted files</div>
+<dl style="margin:0;padding:0 {{ u.panelX }} 8px">
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">.csv</dt><dd style="margin:0;font-size:14px;min-width:0">A time column and at least one column of numbers. Quoted fields are fine.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">.json</dt><dd style="margin:0;font-size:14px;min-width:0">A list of time and value pairs.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">.tcx .gpx .fit</dt><dd style="margin:0;font-size:14px;min-width:0">Workout files. We read heart rate and time only; route and location are ignored.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">export.zip</dt><dd style="margin:0;font-size:14px;min-width:0">An Apple Health export. Heart rate records are read; a large export needs a computer.</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Size limit</dt><dd style="margin:0;font-size:14px;min-width:0">200 MB on a computer · 50 MB on a phone</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">This device</dt><dd style="margin:0;font-size:14px;min-width:0">{{ imp.limitHere }}</dd></div>
+<div style="display:grid;grid-template-columns:{{ u.kvSide }};gap:2px 16px;padding:10px 0;border-top:1px solid rgba(10,10,10,0.12)"><dt style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66);padding-top:2px">Read where</dt><dd style="margin:0;font-size:14px;min-width:0">In this browser, in the background. Never uploaded.</dd></div>
+</dl>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── prototype footer ── -->
+<footer style="max-width:1392px;margin:0 auto;padding:{{ u.footPad }};box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+<sc-for list="{{ stateButtons }}" as="b" hint-placeholder-count="3">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · screens</span>
+<sc-for list="{{ screenButtons }}" as="b" hint-placeholder-count="8">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div>
+<p style="margin:10px 0 0">{{ protoNote }}</p>
+</footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"consent","options":["consent","invite","leaving","returning","windows","receipt","connections","import"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","declined","granted","partial","denied","error","expired","nodevice","empty","stale","timezone","connected","reconnect","disconnect","disconnected","progress","columns","unreadable","toolarge","nosignal","applelarge"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", WARN = "#8A5800", ERR = "#8C1D18";
+const SCREENS = ["consent", "invite", "leaving", "returning", "windows", "receipt", "connections", "import"];
+const VARIANTS = {
+  consent: ["default", "declined"],
+  invite: ["default"],
+  leaving: ["default"],
+  returning: ["granted", "partial", "denied", "error", "expired"],
+  windows: ["default", "nodevice", "empty", "partial", "stale", "timezone"],
+  receipt: ["default"],
+  connections: ["connected", "reconnect", "disconnect", "disconnected"],
+  import: ["default", "progress", "columns", "unreadable", "toolarge", "nosignal", "applelarge"]
+};
+const SCREEN_LABEL = { consent: "consent", invite: "invite-only", leaving: "leaving notice", returning: "returning", windows: "window picker", receipt: "consent receipt", connections: "connections", import: "import" };
+const VARIANT_LABEL = { default: "default", declined: "declined", granted: "granted", partial: "partial coverage", denied: "denied", error: "error", expired: "expired", nodevice: "no device", empty: "empty",
+  stale: "stale", timezone: "time zone change", connected: "connected", reconnect: "reconnect", disconnect: "disconnect", disconnected: "disconnected", progress: "progress", columns: "choose column",
+  unreadable: "unreadable", toolarge: "too large", nosignal: "no signal", applelarge: "Apple export too large" };
+const ZONE_A = "Europe/Zurich (UTC+1)", ZONE_B = "Europe/London (UTC+0)";
+// Index-aligned with GARelease.windows: minutes after midnight at the start, elapsed minutes, trim step in minutes.
+// Window 3 crosses a zone change at 46% of its length, where local time moves back one hour.
+const WIN_META = [
+  { start: 1390, dur: 460, step: 5 },
+  { start: 1085, dur: 50, step: 1 },
+  { start: 1420, dur: 410, step: 5 },
+  { start: 1350, dur: 460, step: 5, zoneAt: 0.46, shift: -60 },
+  { start: 435, dur: 42, step: 1 },
+  { start: 1380, dur: 480, step: 5 }
+];
+// Used only until release-kit.js has loaded; the same six synthetic windows as GARelease.windows.
+const FALLBACK_WINDOWS = [
+  { id: "w-night-1", kind: "night", label: "A night of heart rate", day: "Night 1", localRange: "23:10 – 06:50 · Europe/Zurich (UTC+1)", duration: "7 h 40 min", coverage: "Full coverage", quality: "Steady signal", state: "ok", stateLabel: "Ready", crossesZone: false,
+    summary: "Night 1. A night of heart rate, 23:10 to 06:50, Europe/Zurich, UTC+1. 7 hours 40 minutes. Full coverage, steady signal." },
+  { id: "w-workout-1", kind: "workout", label: "A workout", day: "Workout 1", localRange: "18:05 – 18:55 · Europe/Zurich (UTC+1)", duration: "50 min", coverage: "Full coverage", quality: "Steady signal", state: "ok", stateLabel: "Ready", crossesZone: false,
+    summary: "Workout 1. A workout, 18:05 to 18:55, Europe/Zurich, UTC+1. 50 minutes. Full coverage, steady signal." },
+  { id: "w-night-2", kind: "night", label: "A night of heart rate", day: "Night 2", localRange: "23:40 – 06:30 · Europe/Zurich (UTC+1)", duration: "6 h 50 min", coverage: "About two thirds covered · two gaps", quality: "Usable, with gaps", state: "partial", stateLabel: "Partial", crossesZone: false,
+    summary: "Night 2. A night of heart rate, 23:40 to 06:30, Europe/Zurich, UTC+1. 6 hours 50 minutes. About two thirds covered, with two gaps." },
+  { id: "w-night-3", kind: "night", label: "A night of heart rate", day: "Night 3", localRange: "22:30 Europe/Zurich (UTC+1) – 05:10 Europe/London (UTC+0)", duration: "7 h 40 min", coverage: "Full coverage", quality: "Steady signal", state: "ok", stateLabel: "Ready", crossesZone: true,
+    summary: "Night 3. A night of heart rate, 22:30 Europe/Zurich, UTC+1, to 05:10 Europe/London, UTC+0. 7 hours 40 minutes of elapsed time. Full coverage, steady signal." },
+  { id: "w-workout-2", kind: "workout", label: "A workout", day: "Workout 2", localRange: "07:15 – 07:57 · Europe/Zurich (UTC+1)", duration: "42 min", coverage: "Ends early · the rest has not synced yet", quality: "Incomplete until the next sync", state: "stale", stateLabel: "Not synced", crossesZone: false, lastSync: "Last sync 2 days ago",
+    summary: "Workout 2. A workout, 07:15 to 07:57, Europe/Zurich, UTC+1. 42 minutes. Ends early because the rest has not synced yet. Last sync 2 days ago." },
+  { id: "w-night-4", kind: "night", label: "A night of heart rate", day: "Night 4", localRange: "23:00 – 07:00 · Europe/Zurich (UTC+1)", duration: "8 h", coverage: "No samples", quality: "Nothing to draw from", state: "empty", stateLabel: "No data", crossesZone: false,
+    summary: "Night 4. A night of heart rate, 23:00 to 07:00, Europe/Zurich, UTC+1. 8 hours. No samples in this window." }
+];
+const IMPORT_ROWS = 402400;
+// Everything a screen can change. A footer button or a new prop value starts again from here.
+function freshState() {
+  return { agree: false, adult: false, stayed: false, nightsOnly: false, source: "connect", win: null, trimA: 0, trimB: null, refreshNote: "",
+    keepChoice: "", applied: "", connFrom: "", pct: 64, ran: false, cancelled: false, timeCol: "timestamp", sigCol: "heart_rate", back: "consent", backVariant: "" };
+}
+
+class Component extends DCLogic {
+  state = Object.assign(freshState(), { screen: (this.props && this.props.screen) || "consent", variant: (this.props && this.props.variant) || "default" });
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+  propKey() { const p = this.props || {}; return (p.screen || "") + "|" + (p.variant || ""); }
+  layout() { const l = (this.props || {}).layout; return l === "phone" || l === "narrow" ? l : "wide"; }
+  isStill() {
+    const m = (this.props || {}).motion;
+    const rm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    return m === "still" || (rm && m !== "live");
+  }
+  // The open screen and its state. A variant that does not belong to the screen falls back to the screen's first one.
+  cur() {
+    const s = this.state, p = this.props || {};
+    let screen = s.screen || p.screen || "consent";
+    if (SCREENS.indexOf(screen) < 0) screen = "consent";
+    const list = VARIANTS[screen];
+    let variant = s.variant || p.variant || list[0];
+    if (list.indexOf(variant) < 0) variant = list[0];
+    return { screen, variant };
+  }
+
+  componentDidMount() {
+    this.still = this.isStill();
+    this.seedKey = this.propKey();
+    this.mountArt();
+  }
+  componentDidUpdate() {
+    const k = this.propKey();
+    if (k !== this.seedKey) { // the screen or variant prop changed: seed the state again
+      this.seedKey = k;
+      clearInterval(this.timer);
+      this.setState(Object.assign(freshState(), { screen: this.props.screen || "consent", variant: this.props.variant || "default" }));
+      return;
+    }
+    this.mountArt();
+    if (this.focusNext) { // a step changed: focus goes to the Connect card where there is one, otherwise to the heading
+      this.focusNext = false;
+      const root = this.root(), target = root && (root.querySelector("[data-rel-focus]") || root.querySelector("h1"));
+      if (target && target.focus) { try { target.focus(); } catch (e) { /* not focusable here */ } }
+    }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); clearInterval(this.timer); }
+
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; } // retry every 80 ms
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    const still = this.isStill();
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => {
+      const kind = cv.getAttribute("data-rel-art");
+      if (kind === "trace") {
+        const trimmed = cv.getAttribute("data-rel-trim") === "1";
+        G.trace(cv, parseInt(cv.getAttribute("data-rel-window"), 10) || 0, trimmed ? { from: this.trimFrom, to: this.trimTo } : {});
+      } else if (kind === "proof") G.proof(cv, { showTrim: true, showSafe: true });
+      else G.mount(cv, { mode: kind === "live" ? "live" : "final", still });
+    });
+  }
+
+  go(screen, variant, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      clearInterval(this.timer);
+      this.focusNext = true;
+      this.setState(Object.assign({ screen, variant: variant || VARIANTS[screen][0] }, extra || {}));
+    };
+  }
+  // "Choose a file": the prototype reads a synthetic file. With reduced motion the result appears at once.
+  startImport() {
+    clearInterval(this.timer);
+    this.focusNext = true;
+    if (this.isStill()) { this.setState({ screen: "import", variant: "progress", pct: 100, ran: true, cancelled: false }); return; }
+    this.setState({ screen: "import", variant: "progress", pct: 0, ran: true, cancelled: false });
+    this.timer = setInterval(() => {
+      const c = this.cur();
+      if (this.gone || c.screen !== "import" || c.variant !== "progress" || !this.state.ran) { clearInterval(this.timer); return; }
+      const next = Math.min(100, this.state.pct + 4);
+      this.setState({ pct: next });
+      if (next >= 100) clearInterval(this.timer);
+    }, 220);
+  }
+
+  renderVals() {
+    const s = this.state, G = window.GARelease, P = (G && G.PIECE) || {};
+    const c = this.cur(), screen = c.screen, variant = c.variant;
+    const L = this.layout(), wide = L === "wide", narrow = L === "narrow";
+    const noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    // every layout-dependent value, so the markup holds no media query
+    const u = {
+      rootMax: wide ? "none" : (narrow ? "320px" : "390px"), // phone and narrow are fixed frames, also when the page is opened on its own
+      wrap: wide ? "break-word" : "anywhere", // in the small frames a long mono string (an id, a file name, a zone) may break anywhere rather than push the frame wider
+      mainPad: wide ? "48px 24px 40px" : "32px 16px 32px",
+      footPad: wide ? "0 24px 48px" : "0 16px 32px",
+      h1: wide ? "40px" : "28px",
+      h2: wide ? "28px" : "22px",
+      ledeGap: wide ? "32px" : "24px",
+      split: wide ? "minmax(0,1fr) 400px" : "minmax(0,1fr)",
+      splitWin: wide ? "minmax(0,1.2fr) minmax(0,1fr)" : "minmax(0,1fr)",
+      gap: wide ? "48px" : "32px",
+      cells3: wide ? "repeat(3,minmax(0,1fr))" : "minmax(0,1fr)",
+      cells2: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)",
+      cellPad: wide ? "24px" : "16px",
+      cardPad: wide ? "24px" : "16px",
+      panelX: wide ? "24px" : "16px",
+      dropPad: wide ? "56px 32px" : "32px 16px",
+      kv: wide ? "152px minmax(0,1fr)" : (narrow ? "minmax(0,1fr)" : "112px minmax(0,1fr)"),
+      kvSide: narrow ? "minmax(0,1fr)" : "112px minmax(0,1fr)",
+      kvStack: "minmax(0,1fr)",
+      btnW: wide ? "auto" : "100%",
+      btnD: wide ? "inline-flex" : "flex",
+      actDir: wide ? "row" : "column",
+      actAlign: wide ? "center" : "stretch",
+      actStart: wide ? "center" : "flex-start",
+      rowCols: wide ? "18px minmax(0,0.8fr) minmax(0,1.5fr) auto" : "18px minmax(0,1fr)",
+      rowSub: wide ? "auto" : "2",
+      rowTop: wide ? "12px" : "0",
+      trimCols: wide ? "repeat(2,minmax(0,1fr))" : "minmax(0,1fr)",
+      traceH: wide ? "128px" : "96px",
+      pieceCols: wide ? "120px minmax(0,1fr)" : (narrow ? "minmax(0,1fr)" : "96px minmax(0,1fr)"),
+      thumbW: wide ? "120px" : "96px",
+      thumbH: wide ? "160px" : "128px"
+    };
+    // a primary button that stays dashed and disabled until its condition holds; the reason is shown beside it
+    const gate = (on, go, reason) => on
+      ? { off: false, bg: RED, fg: INK, border: "1px solid " + RED, cursor: "pointer", go, reason }
+      : { off: true, bg: "transparent", fg: MUTE, border: "1px dashed " + DASH, cursor: "not-allowed", go: noop, reason };
+    const freshWindows = { win: null, trimA: 0, trimB: null, refreshNote: "" };
+
+    // ── consent
+    const both = !!(s.agree && s.adult);
+    const consent = {
+      open: variant !== "declined", declined: variant === "declined", agree: !!s.agree, adult: !!s.adult,
+      toggleAgree: () => this.setState({ agree: !s.agree }), toggleAdult: () => this.setState({ adult: !s.adult }),
+      gate: gate(both, this.go("leaving", "default", { stayed: false }),
+        both ? "Records this permission, then shows what Google will ask." : (s.agree || s.adult ? "Tick the other box to continue." : "Tick both boxes to continue.")),
+      decline: this.go("consent", "declined"), reopen: this.go("consent", "default")
+    };
+
+    // ── leaving
+    const leaving = { stayed: !!s.stayed, cont: this.go("returning", "granted"), stay: () => this.setState({ stayed: true }) };
+
+    // ── returning: pill, tone, and what each of the three permissions came back as (0 not allowed, 1 allowed, 2 no answer)
+    const RET = { granted: ["Connected", OK, [1, 1, 1]], partial: ["Partly connected", WARN, [1, 1, 0]], denied: ["Not connected", INK, [0, 0, 0]], error: ["Not connected", ERR, [2, 2, 2]], expired: ["Not connected", WARN, [2, 2, 2]] };
+    const rv = RET[variant] || RET.granted;
+    const ret = {
+      pill: rv[0], tone: rv[1],
+      isGranted: variant === "granted", isPartial: variant === "partial", isDenied: variant === "denied", isError: variant === "error", isExpired: variant === "expired",
+      perms: ["Heart rate", "Sleep", "Exercise"].map((name, i) => ({ key: name, name, status: ["Not allowed", "Allowed", "No answer"][rv[2][i]], tone: [INK, OK, MUTE][rv[2][i]] })),
+      toWindows: this.go("windows", "default", Object.assign({ nightsOnly: false, source: "connect" }, freshWindows)),
+      toNights: this.go("windows", "default", Object.assign({ nightsOnly: true, source: "connect" }, freshWindows))
+    };
+
+    // ── window picker
+    const W = (G && G.windows) || FALLBACK_WINDOWS;
+    const fromFile = s.source === "file";
+    const hasList = screen !== "windows" || (variant !== "nodevice" && variant !== "empty");
+    const listStale = variant === "stale";
+    let order = listStale ? [4, 0, 1, 2, 3, 5] : [0, 1, 2, 3, 5];
+    if (s.nightsOnly) order = order.filter((i) => W[i].kind === "night");
+    const seedWin = { partial: 2, stale: 4, timezone: 3 }[variant];
+    let selIdx = s.win != null ? s.win : (seedWin != null ? seedWin : 0);
+    if (order.indexOf(selIdx) < 0 || W[selIdx].state === "empty") selIdx = order[0];
+    const sw = W[selIdx], sm = WIN_META[selIdx];
+    const toneOf = (st) => st === "ok" ? OK : (st === "empty" ? INK : WARN);
+    const hhmm = (m) => { const v = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
+    const span = (m) => { const h = Math.floor(m / 60), r = m % 60; return h && r ? h + " h " + r + " min" : (h ? h + " h" : r + " min"); };
+    const crossed = (t) => sm.zoneAt != null && t / sm.dur >= sm.zoneAt;
+    const zone = (t) => crossed(t) ? ZONE_B : ZONE_A;
+    const clock = (t) => hhmm(sm.start + t + (crossed(t) ? sm.shift : 0));
+    const clockZ = (t) => clock(t) + (sm.zoneAt != null ? " " + zone(t) : "");
+    const minGap = sm.step * 4;
+    const A = Math.max(0, Math.min(s.trimA || 0, sm.dur - minGap));
+    const B = Math.max(A + minGap, Math.min(s.trimB == null ? sm.dur : s.trimB, sm.dur));
+    this.trimFrom = A / sm.dur; this.trimTo = B / sm.dur; // read by mountArt for the trace
+    const setA = (v) => this.setState({ trimA: Math.max(0, Math.min(isFinite(v) ? v : 0, B - minGap)) });
+    const setB = (v) => this.setState({ trimB: Math.max(A + minGap, Math.min(isFinite(v) ? v : sm.dur, sm.dur)) });
+    const whole = A === 0 && B === sm.dur;
+    const stepWords = sm.step + (sm.step === 1 ? " minute" : " minutes");
+    const readout = ["Selection " + clockZ(A) + " to " + clockZ(B), span(B - A) + (whole ? "" : " of " + span(sm.dur))];
+    if (whole) readout.push("the whole window");
+    else { if (A > 0) readout.push("starts " + span(A) + " in"); if (B < sm.dur) readout.push("ends " + span(sm.dur - B) + " before the end"); }
+    const trim = {
+      max: String(sm.dur), step: String(sm.step), a: A, b: B,
+      onA: (e) => setA(parseFloat(e.target.value)), onB: (e) => setB(parseFloat(e.target.value)),
+      startEarlier: () => setA(A - sm.step), startLater: () => setA(A + sm.step), endEarlier: () => setB(B - sm.step), endLater: () => setB(B + sm.step),
+      reset: () => this.setState({ trimA: 0, trimB: null }),
+      startClock: clockZ(A), endClock: clockZ(B),
+      aText: "Start at " + clockZ(A) + ", " + (A > 0 ? span(A) + " after the window begins" : "the beginning of the window"),
+      bText: "End at " + clockZ(B) + ", " + (B < sm.dur ? span(sm.dur - B) + " before the window ends" : "the end of the window"),
+      stepLabel: "in steps of " + sm.step + " min",
+      startEarlierLabel: "Trim start " + stepWords + " earlier", startLaterLabel: "Trim start " + stepWords + " later",
+      endEarlierLabel: "Trim end " + stepWords + " earlier", endLaterLabel: "Trim end " + stepWords + " later",
+      readout: readout.join(" · ")
+    };
+    const usable = sw.state === "ok" || sw.state === "partial";
+    const sel = {
+      index: String(selIdx), day: sw.day, label: sw.label, pill: sw.stateLabel, tone: toneOf(sw.state),
+      starts: hhmm(sm.start) + " · " + ZONE_A, ends: hhmm(sm.start + sm.dur + (sm.shift || 0)) + " · " + (sm.zoneAt != null ? ZONE_B : ZONE_A),
+      duration: sw.duration + (sw.crossesZone ? " of elapsed time" : ""), coverage: sw.coverage, quality: sw.quality,
+      crosses: !!sw.crossesZone, isPartial: sw.state === "partial", isStale: sw.state === "stale", lastSync: sw.lastSync || "Last sync 2 days ago",
+      traceLabel: "Line trace, " + sw.summary,
+      traceText: sw.summary + " Drawn as a line with no scale and no numbers."
+        + (sw.state === "partial" ? " Dashed stretches on the baseline are gaps with no samples." : "")
+        + (sw.state === "stale" ? " The dashed stretch at the end has not synced yet." : "")
+        + (sw.crossesZone ? " The dotted vertical line marks the zone change." : "")
+        + (whole ? "" : " The solid part between the two markers is your selection."),
+      canUse: usable, blocked: !usable,
+      blockedWhy: sw.state === "stale" ? "Not available until the device has synced. Sync the device app, then refresh." : "This window has no samples."
+    };
+    const rows = order.map((i) => {
+      const w = W[i], on = i === selIdx, off = w.state === "empty";
+      return { key: w.id, inputId: "rel-w-" + i, descId: "rel-w-" + i + "-d", day: w.day, label: w.label, range: w.localRange, facts: w.duration + " · " + w.coverage,
+        pill: w.stateLabel, tone: toneOf(w.state), on, off, mark: on ? RED : "transparent", bg: on ? "rgba(10,10,10,0.04)" : "transparent", cursor: off ? "not-allowed" : "pointer",
+        hasNote: off || !!w.lastSync, note: off ? "Nothing to draw from, so this window cannot be chosen." : (w.lastSync || ""), open: on && !wide,
+        pick: () => this.setState({ win: i, trimA: 0, trimB: null }) };
+    });
+    const win = {
+      hasList, isNoDevice: screen === "windows" && variant === "nodevice", isEmpty: screen === "windows" && variant === "empty",
+      isStale: hasList && listStale, nightsOnly: hasList && !!s.nightsOnly, sidePanel: wide, count: String(order.length), rows,
+      where: fromFile ? "in the file you imported" : "in your wearable account",
+      sourceKind: fromFile ? "file" : "source",
+      sourceLine: fromFile ? "synthetic-night.csv · read in this browser · never uploaded" : "Fitbit or Pixel Watch (signs in with Google) · read access · this session",
+      syncKind: fromFile ? "found" : "device",
+      syncLine: fromFile ? order.length + " windows in 38 MB" : (variant === "nodevice" ? "none found on this account" : (variant === "empty" ? "found · no night or workout yet" : (listStale ? "last sync 2 days ago" : "last sync a few minutes ago"))),
+      canRefresh: !fromFile && variant !== "empty", lastSync: W[4].lastSync || "Last sync 2 days ago",
+      refreshNote: s.refreshNote || "", hasRefreshNote: !!s.refreshNote,
+      refresh: () => this.setState({ refreshNote: listStale ? "Refreshed. The last sync is still 2 days ago. Open the device app, let it sync, then refresh again."
+        : (variant === "empty" ? "Refreshed. There is still nothing to list." : (variant === "nodevice" ? "Refreshed. There is still no device on this account." : "Refreshed. No new nights or workouts.")) })
+    };
+
+    // ── receipt and connections
+    // The kit has no consent receipt id. This one follows its GA-EXAMPLE pattern and stays clear of the problem-report id (GA-EXAMPLE-R-0001) on the order pages.
+    const rec = { id: "GA-EXAMPLE-CONSENT-0001", back: this.go(SCREENS.indexOf(s.back) < 0 || s.back === "receipt" ? "consent" : s.back, s.backVariant || "") };
+    const title = P.title || "Synthetic night 01";
+    const connBase = variant === "disconnect" ? (s.connFrom || "connected") : variant;
+    const CONN = { connected: ["Connected", OK], reconnect: ["Access ended", WARN], disconnected: ["Disconnected", INK] };
+    const cv = CONN[connBase] || CONN.connected;
+    const applied = s.applied || "keep";
+    const conn = {
+      pill: cv[0], tone: cv[1],
+      isConnected: variant === "connected", isReconnect: variant === "reconnect", isDisconnect: variant === "disconnect", isDisconnected: variant === "disconnected",
+      access: connBase === "disconnected" ? "None · revoked at Google" : (connBase === "reconnect" ? "Ended · it was read only" : "Read only · heart rate, sleep, exercise"),
+      session: connBase === "disconnected" ? "Closed" : (connBase === "reconnect" ? "Over" : "This session only"),
+      kept: connBase === "disconnected" && applied === "delete" ? "None · 1 deleted on disconnect" : "1 · " + title,
+      showPiece: variant !== "disconnect" && !(variant === "disconnected" && applied === "delete"),
+      keep: s.keepChoice === "keep", del: s.keepChoice === "delete",
+      pickKeep: () => this.setState({ keepChoice: "keep" }), pickDelete: () => this.setState({ keepChoice: "delete" }),
+      gate: gate(!!s.keepChoice, this.go("connections", "disconnected", { applied: s.keepChoice }),
+        s.keepChoice === "delete" ? "Disconnects and deletes 1 kept piece." : (s.keepChoice === "keep" ? "Disconnects and keeps 1 piece." : "Choose what happens to your kept piece first.")),
+      ask: this.go("connections", "disconnect", { keepChoice: "", connFrom: variant === "reconnect" ? "reconnect" : "connected" }),
+      cancel: this.go("connections", s.connFrom === "reconnect" ? "reconnect" : "connected"),
+      pieceResult: applied === "delete" ? "The piece you kept from this connection was deleted; its recipe and preview are gone from our storage." : "The piece you kept from this connection is still in Your pieces."
+    };
+
+    // ── import
+    const pct = Math.max(0, Math.min(100, Math.round(s.pct)));
+    const done = pct >= 100;
+    const rowsRead = (Math.round(IMPORT_ROWS * pct / 10000) * 100).toLocaleString("en-US");
+    const previewIndex = { heart_rate: 0, cadence: 1, steps: 2 }[s.sigCol] || 0;
+    const onPhone = !wide || (screen === "import" && variant === "applelarge"); // the Apple state exists on phones only, so it reads as a phone at every layout
+    const imp = {
+      isDefault: variant === "default", isProgress: variant === "progress", isColumns: variant === "columns", isUnreadable: variant === "unreadable",
+      isTooLarge: variant === "toolarge", isNoSignal: variant === "nosignal", isAppleLarge: variant === "applelarge",
+      cancelled: !!s.cancelled, limitHere: onPhone ? "50 MB (phone)" : "200 MB (computer)", limit: onPhone ? "50 MB" : "200 MB",
+      fileName: "synthetic-night.csv", fileSize: "38 MB",
+      pct, pctCss: pct + "%", pctLabel: pct + "%", pctText: pct + " percent, " + rowsRead + " rows read", rows: rowsRead, running: !done, done,
+      statusLine: done ? "Finished reading. " + IMPORT_ROWS.toLocaleString("en-US") + " rows. Nothing was uploaded." : "Reading in the background. You can keep using this page.",
+      start: () => this.startImport(),
+      cancel: this.go("import", "default", { cancelled: true, ran: false, pct: 64 }),
+      reset: this.go("import", "default", { cancelled: false, ran: false, pct: 64 }),
+      toColumns: this.go("import", "columns"),
+      useColumn: this.go("windows", "default", Object.assign({ nightsOnly: false, source: "file" }, freshWindows)),
+      timeCol: s.timeCol, onTimeCol: (e) => this.setState({ timeCol: e.target.value }),
+      timeNote: s.timeCol === "elapsed_s" ? "Rows are counted in seconds from the start of the file, so the whole file is treated as one window."
+        : "Each row has a date and time with its offset from UTC, so nights and workouts can be told apart.",
+      cols: [["heart_rate", "Numbers, one every few seconds, no gaps.", true, false], ["cadence", "Numbers, present during the workout only.", false, false],
+        ["steps", "Whole numbers with long empty stretches.", false, false], ["note", "Text, so it cannot be drawn.", false, true]].map(([name, looks, suggested, off], i) => ({
+        key: name, name, looks, suggested, off, on: s.sigCol === name, inputId: "rel-col-" + i, descId: "rel-col-" + i + "-d", cursor: off ? "not-allowed" : "pointer",
+        pick: () => this.setState({ sigCol: name }) })),
+      previewIndex: String(previewIndex),
+      previewLabel: "Line trace of the column " + s.sigCol + ", synthetic series, no scale",
+      previewText: previewIndex === 0 ? "A synthetic night-shaped line: it starts high, settles low with small waves, rises briefly before the middle and climbs again at the end. No scale and no numbers."
+        : "The chosen column drawn as a line with no scale and no numbers." + (previewIndex === 2 ? " Dashed stretches on the baseline are rows with no value." : ""),
+      badName: "synthetic-file.bin", badSize: "2 MB", bigName: "synthetic-year.csv", bigSize: wide ? "412 MB" : "61 MB",
+      appleName: "export.zip", appleSize: "44 MB zipped", appleUnzipped: "900 MB" // zipped it is under the phone limit, so it is the unzipped size that stops it
+    };
+
+    // ── prototype footer
+    const jump = (sc, v) => () => { clearInterval(this.timer); this.setState(Object.assign(freshState(), { screen: sc, variant: v })); };
+    const labelOf = (sc, v) => sc === "returning" && v === "partial" ? "partial grant" : (VARIANT_LABEL[v] || v);
+
+    return {
+      rootRef: this.rootRef, u, noop,
+      isWide: wide, isPhone: L === "phone", isNarrow: narrow, isSmall: !wide,
+      isConsent: screen === "consent", isInvite: screen === "invite", isLeaving: screen === "leaving", isReturning: screen === "returning",
+      isWindows: screen === "windows", isReceipt: screen === "receipt", isConnections: screen === "connections", isImport: screen === "import",
+      consent, leaving, ret, win, sel, trim, rec, conn, imp,
+      piece: { title, label: P.label || "Synthetic series · not real data", keptNumber: P.keptNumber || "GA-EXAMPLE-K-0001", email: P.email || "visitor@example.com" },
+      artLabel: title + " · " + (P.label || "Synthetic series · not real data"),
+      artDescription: P.description || "",
+      goImport: this.go("import", "default", { cancelled: false, ran: false, pct: 64 }),
+      goLeaving: this.go("leaving", "default", { stayed: false }),
+      goWindows: this.go("windows", "default", Object.assign({ nightsOnly: false, source: "connect" }, freshWindows)),
+      goReceipt: this.go("receipt", "default", { back: screen, backVariant: variant }),
+      stateButtons: VARIANTS[screen].map((v) => ({ key: v, label: labelOf(screen, v), on: v === variant, border: v === variant ? INK : RULE, go: jump(screen, v) })),
+      screenButtons: SCREENS.map((sc) => ({ key: sc, label: SCREEN_LABEL[sc], on: sc === screen, border: sc === screen ? INK : RULE, go: jump(sc, VARIANTS[sc][0]) })),
+      protoNote: screen === "returning" ? "focus · returns to the Connect card when the provider sends the person back"
+        : (screen === "import" ? "focus · moves to the page heading on each step change · the 200 MB and 50 MB limits are design placeholders until REL-208 sets them"
+          + (variant === "applelarge" && wide ? " · this state appears on phones only" : "")
+          : "focus · moves to the page heading on each step change")
+    };
+  }
+}
+
+</script>
+</body>
+</html>

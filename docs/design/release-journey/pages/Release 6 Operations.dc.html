@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="./bioart.js"></script>
+<script src="./release-kit.js"></script>
+<style>
+  body { margin: 0; background: #FAFAF7; }
+  a { color: #0A0A0A; }
+  a:hover { color: #0A0A0A; }
+</style>
+</helmet>
+
+<div data-rel-root="1" ref="{{ rootRef }}" style="width:100%;max-width:{{ u.rootMax }};margin:0 auto;box-sizing:border-box;background:#FAFAF7;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:break-word;-webkit-font-smoothing:antialiased">
+
+<!-- ── operations header · REL-509 ── -->
+<sc-if value="{{ opsChrome }}" hint-placeholder-val="{{ true }}">
+<header aria-hidden="{{ nav.hidden }}" style="border-bottom:1px solid rgba(10,10,10,0.12);pointer-events:{{ nav.pe }}"><div style="max-width:1392px;margin:0 auto;padding:{{ u.headPad }};min-height:56px;display:flex;align-items:center;flex-wrap:wrap;gap:0 {{ u.navGap }};box-sizing:border-box"><span style="display:flex;align-items:center;gap:12px;min-height:56px;flex-shrink:0"><svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block"><path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path><g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g></svg><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500">Operations</span></span>
+<nav aria-label="Operations" style="display:flex;align-items:center;gap:{{ u.navGap }};order:{{ u.navOrder }};flex:{{ u.navFlex }};min-width:0;border-top:{{ u.navRule }};box-sizing:border-box">
+<button type="button" tabindex="{{ nav.tab }}" onClick="{{ nav.goOrders }}" aria-current="{{ nav.ordersCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.ordersRule }}">Orders</button>
+<button type="button" tabindex="{{ nav.tab }}" onClick="{{ nav.goQueues }}" aria-current="{{ nav.queuesCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.queuesRule }}">Money</button>
+<button type="button" tabindex="{{ nav.tab }}" onClick="{{ nav.goAudit }}" aria-current="{{ nav.auditCur }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid {{ nav.auditRule }}">Audit log</button>
+</nav><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);order:1;margin-left:auto;text-align:right;min-width:0;overflow-wrap:anywhere">{{ op.line }}</span></div>
+</header>
+</sc-if>
+
+<!-- ── public header · shown only on the not-found screen ── -->
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}">
+<header style="border-bottom:1px solid rgba(10,10,10,0.12)"><div style="max-width:1392px;margin:0 auto;padding:{{ u.headPad }};min-height:56px;display:flex;align-items:center;gap:{{ u.navGap }};box-sizing:border-box"><a href="Release 1 Entry and Account.dc.html" aria-label="GeneratedArt, start page" style="width:30px;height:44px;flex-shrink:0;display:flex;align-items:center"><svg aria-hidden="true" viewBox="0 0 500 500" style="width:30px;height:30px;display:block"><path fill="#E63946" d="M250 30C371 30 470 128 470 250C470 372 371 470 250 470C129 470 30 372 30 250C30 128 129 30 250 30Z"></path><g transform="translate(250 245) scale(0.9 0.945) translate(-250 -245)"><path fill="#FAFAF7" d="M219.3 209L250.3 209A92 96 0 1 0 256 231L148 231L148 259L227.6 259A64 68 0 1 1 219.3 209Z"></path><path fill="#FAFAF7" d="M242.8 338L273.1 338L330.7 200.5L395.4 338L426.5 338L342.1 158.7Q329.3 131.5 317.7 159.2Z"></path></g></svg></a>
+<nav aria-label="Main" style="display:flex;align-items:center;gap:{{ u.navGap }};flex:1;min-width:0"><a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Make</a>
+</nav><a href="Release 1 Entry and Account.dc.html" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;padding:0;margin:0;min-height:56px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent">Sign in</a></div>
+</header>
+</sc-if>
+
+<!-- ── 01 · queue · /admin/orders/ · REL-509 · GET /v1/admin/orders ── -->
+<sc-if value="{{ isQueue }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="01 Queue" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/orders/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">01</span> · Orders needing attention</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere">Orders that need a person.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Every order here has stopped moving on its own. Open one to see what happened, what the system will do next without you, and what you can do.</p>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols4 }}"><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Need a person</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ q.count }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">{{ q.countNote }}</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Waiting longest</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ q.oldest }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">{{ q.oldestNote }}</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Runs out first</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ q.first }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">{{ q.firstNote }}</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">List rebuilt</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">every 5 min</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">A check finds paid orders with no print job, jobs that never confirmed and refunds that take too long.</p></div></div>
+<sc-if value="{{ q.isList }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;margin:40px 0 12px"><div style="min-width:0">
+<p id="{{ uid }}-q-by" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Raised by</p>
+<div role="group" aria-labelledby="{{ uid }}-q-by" style="display:flex;gap:0 24px;flex-wrap:wrap;min-width:0">
+<sc-for list="{{ q.filters }}" as="f" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.go }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;padding:0;margin:0;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;font-weight:{{ f.weight }};border-bottom:2px solid {{ f.rule }}">{{ f.label }} · {{ f.count }}</button>
+</sc-for></div></div><div style="width:{{ u.searchW }};min-width:0">
+<label for="{{ uid }}-q-search" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Order number</label>
+<input id="{{ uid }}-q-search" data-rel-focus="q-search" type="search" inputmode="text" autocomplete="off" spellcheck="false" value="{{ q.search.value }}" onInput="{{ q.search.onInput }}" aria-describedby="{{ uid }}-q-search-h" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;border:1px solid #0A0A0A">
+<p id="{{ uid }}-q-search-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Part of a number is enough, for example 0004.</p></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px">
+<p id="{{ uid }}-q-status" role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0">{{ q.status }}</p><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div role="table" aria-label="Orders that need a person" aria-describedby="{{ uid }}-q-status" style="border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;border-bottom:0">
+<div role="rowgroup">
+<div role="row" style="display:{{ u.headDisp }};grid-template-columns:{{ u.qCols }};gap:{{ u.rowGap }};padding:10px 16px;border-bottom:1px solid rgba(10,10,10,0.12)"><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Order</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">State</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Why it is here</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Waiting</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Next automatic step</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Order page</span></div></div>
+<div role="rowgroup">
+<sc-for list="{{ q.rows }}" as="r" hint-placeholder-count="7">
+<div role="row" style="display:grid;grid-template-columns:{{ u.qCols }};gap:{{ u.rowGap }};align-items:start;padding:{{ u.rowPad }};border-bottom:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)">
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Order</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ r.id }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ r.item }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">State</span><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ r.tone }}">{{ r.pill }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Why it is here</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.why }}</span>
+<sc-if value="{{ r.handled }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:4px">{{ r.handledNote }}</span>
+</sc-if></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Waiting</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere">{{ r.waiting }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Next automatic step</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ r.auto }}</span></div>
+<div role="cell" style="min-width:0">
+<button type="button" data-rel-focus="{{ r.focusId }}" onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open</button></div></div>
+</sc-for></div></div>
+<sc-if value="{{ q.noMatch }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding:{{ u.cellPad }};border:1px solid rgba(10,10,10,0.12);border-top:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 6px">No order matches</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">No order in this list has that number and that filter. Orders that are moving on their own are not shown here.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ q.clear }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Clear the filters</button></div></div>
+</sc-if>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;max-width:80ch;margin:20px 0 0">This list shows order numbers, states and reasons. It never shows a recipe, a source window, a kept number or anything measured from a person.</p>
+</sc-if>
+<sc-if value="{{ q.isEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;padding:{{ u.emptyPad }};margin:40px 0 0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">Queue empty</p>
+<h2 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Nothing needs a person right now.</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:8px 0 0;max-width:62ch">Orders move on their own until something stops them: the print partner raises an issue, a customer reports a problem, or a check finds a payment that does not add up. When that happens the order appears here and an alert is sent.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ q.refresh }}" data-rel-focus="q-refresh" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Check again</button>
+<sc-if value="{{ canAudit }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ nav.goAudit }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open the audit log</button></sc-if><span role="status" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;min-width:0">{{ q.checked }}</span></div></div>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 02 · order · /admin/orders/view/ · REL-509 ── -->
+<sc-if value="{{ isOrder }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="02 Order" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/orders/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">02</span> · Order</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere">Order {{ o.id }}</h1><div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px">
+<sc-for list="{{ o.pills }}" as="pl" hint-placeholder-count="2"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ pl.tone }}">{{ pl.label }}</span>
+</sc-for></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 8px;text-wrap:pretty">{{ o.line }}</p><div style="margin:0 0 20px">
+<button type="button" onClick="{{ o.back }}" data-rel-focus="o-back" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">{{ o.backLabel }}</button></div>
+<sc-if value="{{ o.hasFlash }}" hint-placeholder-val="{{ false }}">
+<div role="status" data-rel-focus="o-flash" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px;outline-offset:4px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">{{ o.flashLabel }}</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ o.flash }}</p></div>
+</sc-if>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid {{ o.whyTone }};padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 40px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:{{ o.whyTone }}">{{ o.whyLabel }}</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ o.whyBody }}</p>
+<sc-if value="{{ o.hasQuote }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:10px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">The customer wrote</span>{{ o.quote }}</p>
+</sc-if></div>
+<div style="display:grid;grid-template-columns:{{ u.colsSide }};gap:{{ u.gap }};align-items:start"><div style="min-width:0">
+<section aria-labelledby="{{ uid }}-o-ev" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px">
+<h2 id="{{ uid }}-o-ev" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Events</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 12px;text-wrap:pretty">{{ o.eventSummary }}</p>
+<ol style="list-style:none;margin:0;padding:0;border-top:1px solid #0A0A0A">
+<sc-for list="{{ o.events }}" as="ev" hint-placeholder-count="9">
+<li style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;padding:14px 12px;border-bottom:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><span aria-hidden="true" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;line-height:24px;color:rgba(10,10,10,0.66)">{{ ev.n }}</span><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap"><span style="font-size:16px;font-weight:{{ ev.weight }}">{{ ev.title }}</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:rgba(10,10,10,0.66)">{{ ev.source }}</span></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:2px 0 0">{{ ev.time }}</p>
+<sc-if value="{{ ev.hasBody }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:6px 0 0">{{ ev.body }}</p>
+</sc-if></div></li>
+</sc-for>
+</ol>
+</section>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols2 }};margin:40px 0 0">
+<section aria-labelledby="{{ uid }}-o-pay" style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 16px">
+<h2 id="{{ uid }}-o-pay" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Payment</h2><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ o.payTone }}">{{ o.payState }}</span></div>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+<sc-for list="{{ o.pay }}" as="kv" hint-placeholder-count="6"><dt style="color:rgba(10,10,10,0.66);margin:0">{{ kv.k }}</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ kv.v }}</dd>
+</sc-for>
+</dl>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;margin-top:14px">{{ pr.note }}. Card numbers never reach this system.</p>
+</section>
+<section aria-labelledby="{{ uid }}-o-jobs" style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 16px">
+<h2 id="{{ uid }}-o-jobs" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Print jobs</h2><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66)">{{ o.jobSummary }}</span></div>
+<sc-for list="{{ o.jobs }}" as="j" hint-placeholder-count="1"><div style="border-top:{{ j.rule }};padding:{{ j.pad }}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px"><span style="font-size:16px;font-weight:600">{{ j.title }}</span><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ j.tone }}">{{ j.state }}</span></div>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+<sc-for list="{{ j.rows }}" as="kv" hint-placeholder-count="6"><dt style="color:rgba(10,10,10,0.66);margin:0">{{ kv.k }}</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ kv.v }}</dd>
+</sc-for>
+</dl></div>
+</sc-for>
+</section></div>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:24px 0 0">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">What the print partner received</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The image file, the print size, the name and the delivery address. Nothing else. The job reference says nothing about the artwork or the person.</p></div></div>
+<aside aria-label="Actions and snapshot" style="border:1px solid #0A0A0A;min-width:0;box-sizing:border-box;order:{{ u.asideOrder }}">
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 id="{{ uid }}-o-act" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 6px">Actions</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 16px">{{ o.roleLine }}</p>
+<div role="group" aria-labelledby="{{ uid }}-o-act">
+<sc-for list="{{ o.acts }}" as="a" hint-placeholder-count="4"><div style="margin:0 0 14px">
+<button type="button" data-rel-focus="{{ a.focusId }}" onClick="{{ a.go }}" aria-disabled="{{ a.off }}" aria-describedby="{{ a.descId }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:14px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:{{ a.bg }};color:{{ a.fg }};border:{{ a.border }};cursor:{{ a.cursor }}">{{ a.label }}</button>
+<p id="{{ a.descId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">{{ a.note }}</p></div>
+</sc-for></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0;text-wrap:pretty">Every action asks for a reason and adds an entry to the audit log.</p></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12);background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 6px">
+<h2 id="{{ uid }}-o-snap" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0">Snapshot</h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 16px">Written once when the order was created. It cannot be edited; a correction is a new event.</p>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+<sc-for list="{{ o.snap }}" as="kv" hint-placeholder-count="6"><dt style="color:rgba(10,10,10,0.66);margin:0">{{ kv.k }}</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ kv.v }}</dd>
+</sc-for>
+</dl></div>
+<div style="padding:{{ u.panelPad }};border-bottom:1px solid rgba(10,10,10,0.12)">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 12px">Print file</h2>
+<sc-if value="{{ o.fileClosed }}" hint-placeholder-val="{{ true }}">
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:16px;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 6px">Not open yet</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0">Operators cannot open the print file, so this page shows no image. Whether staff may look at an artwork is still being decided.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin:10px 0 0">file state · present · 3600 × 4800 px · sRGB</p></div>
+</sc-if>
+<sc-if value="{{ o.fileHidden }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px dashed rgba(10,10,10,0.35);padding:16px;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 6px">Hidden</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Opening the print file adds an audit entry under your name. Open it only when the decision needs it, for example to compare it with a customer&#39;s photos.</p><div style="margin-top:14px">
+<button type="button" data-rel-focus="file-show" onClick="{{ o.showFile }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Show the print file</button></div></div>
+</sc-if>
+<sc-if value="{{ o.fileShown }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start">
+<canvas data-rel-art="final" role="img" aria-label="{{ artLabel }}" style="display:block;box-sizing:border-box;border:1px solid rgba(10,10,10,0.12);background:#FAFAF7;max-width:100%;width:120px;height:160px"></canvas><div style="min-width:0">
+<p style="font-size:16px;font-weight:600;line-height:1.25;margin:0">{{ pc.title }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:4px 0 0">{{ pc.label }}</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin:10px 0 0">3600 × 4800 px · sRGB · the file sent to the print partner</p></div></div>
+<p style="display:block;margin:14px 0 0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Description</span><span style="display:block;font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty">{{ artDescription }}</span></p>
+<p role="status" data-rel-focus="file-status" tabindex="-1" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:12px 0 0;outline-offset:4px">{{ o.fileNote }}</p>
+<button type="button" onClick="{{ o.hideFile }}" style="background:none;border:0;border-radius:0;padding:0;margin:0;font-family:inherit;font-size:14px;line-height:1.5;color:#0A0A0A;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-align:left">Hide the print file</button>
+</sc-if></div>
+<div style="padding:{{ u.panelPad }}">
+<h2 style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 8px">Not on this page</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">The recipe, the source window, the kept number and anything measured from a person are not available to operators. This page works from the order snapshot alone.</p></div>
+</aside></div>
+</main>
+</sc-if>
+
+<!-- ── 03 · action · /admin/orders/view/ · REL-509 · POST /v1/admin/orders/:id/actions ── -->
+<sc-if value="{{ isAction }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="03 Action" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/orders/view/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">03</span> · Action on an order</p><div style="display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;border-top:1px solid #0A0A0A;border-bottom:1px solid rgba(10,10,10,0.12);padding:12px 0;margin:0"><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ o.id }}</span>
+<sc-for list="{{ o.pills }}" as="pl" hint-placeholder-count="2"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ pl.tone }}">{{ pl.label }}</span>
+</sc-for><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);min-width:0">{{ d.strip }}</span><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div><div style="background:{{ u.scrimBg }};padding:{{ u.scrimPad }}">
+<div role="dialog" aria-modal="true" aria-labelledby="{{ uid }}-dlg-title" onKeyDown="{{ d.onKey }}" style="max-width:720px;margin:0 auto;background:#FAFAF7;border:{{ u.dlgBorder }};padding:{{ u.dlgPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px">{{ d.kicker }}</p>
+<h1 tabindex="-1" id="{{ uid }}-dlg-title" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere"><sc-if value="{{ d.isRefund }}" hint-placeholder-val="{{ true }}"><span>Refund this order.</span></sc-if><sc-if value="{{ d.isCancel }}" hint-placeholder-val="{{ false }}"><span>Cancel this order.</span></sc-if><sc-if value="{{ d.isReprint }}" hint-placeholder-val="{{ false }}"><span>Order a reprint.</span></sc-if><sc-if value="{{ d.isResend }}" hint-placeholder-val="{{ false }}"><span>Send an email again.</span></sc-if><sc-if value="{{ d.isRefusal }}" hint-placeholder-val="{{ false }}"><span>Refunds need the operations role.</span></sc-if><sc-if value="{{ d.isHandover }}" hint-placeholder-val="{{ false }}"><span>Hand this order to operations.</span></sc-if></h1>
+<sc-if value="{{ d.isForm }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ d.isRefund }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 28px;text-wrap:pretty">The money goes back to the card the customer paid with, through our payment provider. A refund that has been sent cannot be taken back.</p>
+</sc-if>
+<sc-if value="{{ d.cancelClean }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 20px;text-wrap:pretty">The order is paid and on hold. The print job has not been sent to our print partner, so nothing is printed and the full amount goes back to the customer.</p>
+<div style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #0A0A0A;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#0A0A0A">The hold ends in about 24 min · example time</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">If the print job is sent before you confirm, this cancel is refused and nothing changes. The check and the cancel happen in one step, so an order is never both cancelled and printed.</p></div>
+</sc-if>
+<sc-if value="{{ d.cancelRequest }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 28px;text-wrap:pretty">The print job is already with our print partner. We ask them to cancel it. The refund is sent only when they confirm that nothing was printed.</p>
+</sc-if>
+<sc-if value="{{ d.isReprint }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 28px;text-wrap:pretty">A second print job is made from the same approved proof and sent to the same address. The customer pays nothing.</p>
+</sc-if>
+<sc-if value="{{ d.isResend }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 28px;text-wrap:pretty">Sends one of this order&#39;s emails again to the address on the order. Nothing about the order changes.</p>
+</sc-if>
+<sc-if value="{{ d.isRefusal }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Not allowed · nothing was changed</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">You are signed in as {{ op.email }} with the support role. Refunds, cancellations and reprints need the operations role. The server refused the request and wrote the attempt to the audit log.</p></div>
+</sc-if>
+<sc-if value="{{ d.isHandover }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 24px;text-wrap:pretty">Operations see the order at the top of their queue, with your note. Nothing about the order, the payment or the print job changes.</p>
+</sc-if>
+<sc-if value="{{ d.isForbidden }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols2 }};margin:0 0 32px"><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">The support role can</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>Read the queue and the order page, with contact details masked.</li>
+<li>Send an order email again.</li>
+<li>Hand an order over to operations with a note.</li>
+</ul></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">Only the operations role can</p>
+<ul style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>Refund all or part of an order.</li>
+<li>Cancel an order.</li>
+<li>Order a reprint.</li>
+<li>Read the audit log.</li>
+</ul>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">A role is granted by an operations lead, and each grant is an audit entry.</p></div></div>
+</sc-if>
+<sc-if value="{{ d.isRefusal }}" hint-placeholder-val="{{ false }}">
+<h2 style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0;margin:0 0 6px">Hand this order over.</h2>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0;margin-bottom:20px">Operations see the order at the top of their queue, with your note.</p>
+</sc-if>
+<form onSubmit="{{ d.submit }}" novalidate style="margin:0">
+<sc-if value="{{ d.isRefund }}" hint-placeholder-val="{{ true }}">
+<fieldset style="border:0;padding:0;margin:0 0 28px;min-width:0"><legend style="display:block;font-size:14px;font-weight:600;margin:0 0 6px;padding:0;margin:0 0 8px">How much</legend><div style="border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ d.amounts }}" as="r" hint-placeholder-count="2">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;padding:0;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px;box-sizing:border-box">
+<input type="radio" name="{{ uid }}-dlg-amount" id="{{ r.inputId }}" checked="{{ r.on }}" onChange="{{ r.pick }}" aria-describedby="{{ r.noteId }}" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="{{ r.inputId }}" style="display:block;box-sizing:border-box;min-height:44px;padding:10px 0;font-size:16px;font-weight:{{ r.weight }};cursor:pointer">{{ r.label }}</label>
+<p id="{{ r.noteId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:-8px 0 10px;text-wrap:pretty">{{ r.note }}</p></div></div>
+</sc-for></div>
+</fieldset>
+<sc-if value="{{ d.isPartial }}" hint-placeholder-val="{{ false }}"><div style="margin:0 0 28px;max-width:280px">
+<label for="{{ uid }}-dlg-partial" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Amount in CHF</label>
+<input id="{{ uid }}-dlg-partial" data-rel-focus="dlg-partial" type="text" inputmode="decimal" autocomplete="off" aria-required="true" value="{{ d.partial.value }}" onInput="{{ d.partial.onInput }}" aria-invalid="{{ d.partial.invalid }}" aria-describedby="{{ uid }}-dlg-partial-h {{ uid }}-dlg-partial-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;border:{{ d.partial.border }}">
+<p id="{{ uid }}-dlg-partial-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Up to {{ pr.total }}: the amount captured, less any refund already sent. The server checks the sum again.</p>
+<sc-if value="{{ d.partial.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="{{ uid }}-dlg-partial-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">Enter an amount above zero with at most two decimals, for example 12.50.</p>
+</sc-if></div>
+</sc-if><div style="margin:0 0 28px;max-width:360px">
+<label for="{{ uid }}-dlg-cause" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Cause</label>
+<select id="{{ uid }}-dlg-cause" value="{{ d.cause }}" onChange="{{ d.onCause }}" aria-describedby="{{ uid }}-dlg-cause-h" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;border:1px solid #0A0A0A"><option value="damaged">Damaged in delivery</option><option value="fault">Print fault</option><option value="lost">Lost by the carrier</option><option value="late">Late delivery</option><option value="goodwill">Goodwill</option><option value="other">Other</option></select>
+<p id="{{ uid }}-dlg-cause-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Used for counting causes. The reason below says what happened in this order.</p></div>
+</sc-if>
+<sc-if value="{{ d.isCancel }}" hint-placeholder-val="{{ false }}">
+<fieldset style="border:0;padding:0;margin:0 0 28px;min-width:0"><legend style="display:block;font-size:14px;font-weight:600;margin:0 0 6px;padding:0;margin:0 0 8px">Who asked for this</legend><div style="border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ d.whos }}" as="r" hint-placeholder-count="2">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;padding:0;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px;box-sizing:border-box">
+<input type="radio" name="{{ uid }}-dlg-who" id="{{ r.inputId }}" checked="{{ r.on }}" onChange="{{ r.pick }}" aria-describedby="{{ r.noteId }}" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="{{ r.inputId }}" style="display:block;box-sizing:border-box;min-height:44px;padding:10px 0;font-size:16px;font-weight:{{ r.weight }};cursor:pointer">{{ r.label }}</label>
+<p id="{{ r.noteId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:-8px 0 10px;text-wrap:pretty">{{ r.note }}</p></div></div>
+</sc-for></div>
+</fieldset>
+</sc-if>
+<sc-if value="{{ d.isReprint }}" hint-placeholder-val="{{ false }}">
+<fieldset style="border:0;padding:0;margin:0 0 28px;min-width:0"><legend style="display:block;font-size:14px;font-weight:600;margin:0 0 6px;padding:0;margin:0 0 8px">What went wrong</legend><div style="border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ d.faults }}" as="r" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;padding:0;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px;box-sizing:border-box">
+<input type="radio" name="{{ uid }}-dlg-fault" id="{{ r.inputId }}" checked="{{ r.on }}" onChange="{{ r.pick }}" aria-describedby="{{ r.noteId }}" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="{{ r.inputId }}" style="display:block;box-sizing:border-box;min-height:44px;padding:10px 0;font-size:16px;font-weight:{{ r.weight }};cursor:pointer">{{ r.label }}</label>
+<p id="{{ r.noteId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:-8px 0 10px;text-wrap:pretty">{{ r.note }}</p></div></div>
+</sc-for></div>
+</fieldset><div style="margin:0 0 28px;min-width:0">
+<p style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Sent to</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;border:1px dashed rgba(10,10,10,0.35);padding:14px;margin:0;box-sizing:border-box">{{ o.shipTo }}</p>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">The same name and address as the first print. To send it somewhere else, the customer corrects the address on their order page first.</p></div>
+</sc-if>
+<sc-if value="{{ d.isResend }}" hint-placeholder-val="{{ false }}">
+<fieldset style="border:0;padding:0;margin:0 0 28px;min-width:0"><legend style="display:block;font-size:14px;font-weight:600;margin:0 0 6px;padding:0;margin:0 0 8px">Which email</legend><div style="border-top:1px solid rgba(10,10,10,0.12)">
+<sc-for list="{{ d.mails }}" as="r" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;padding:0;border-bottom:1px solid rgba(10,10,10,0.12);min-height:44px;box-sizing:border-box">
+<input type="radio" name="{{ uid }}-dlg-mail" id="{{ r.inputId }}" checked="{{ r.on }}" onChange="{{ r.pick }}" aria-describedby="{{ r.noteId }}" style="width:20px;height:20px;margin:12px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="{{ r.inputId }}" style="display:block;box-sizing:border-box;min-height:44px;padding:10px 0;font-size:16px;font-weight:{{ r.weight }};cursor:pointer">{{ r.label }}</label>
+<p id="{{ r.noteId }}" style="font-size:13px;color:rgba(10,10,10,0.66);margin:-8px 0 10px;text-wrap:pretty">{{ r.note }}</p></div></div>
+</sc-for></div>
+</fieldset><div style="margin:0 0 28px;min-width:0">
+<p style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">To</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;border:1px dashed rgba(10,10,10,0.35);padding:14px;margin:0;box-sizing:border-box">{{ o.email }}</p>
+<p style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">{{ d.toNote }}</p></div>
+</sc-if><div style="margin:0 0 28px">
+<label for="{{ uid }}-dlg-reason" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px"><sc-if value="{{ d.isAction }}" hint-placeholder-val="{{ true }}"><span>Reason (required)</span></sc-if><sc-if value="{{ d.isForbidden }}" hint-placeholder-val="{{ false }}"><span>Note for operations (required)</span></sc-if></label>
+<textarea id="{{ uid }}-dlg-reason" data-rel-focus="dlg-reason" rows="4" maxlength="500" aria-required="true" value="{{ d.reason.value }}" onInput="{{ d.reason.onInput }}" aria-invalid="{{ d.reason.invalid }}" aria-describedby="{{ uid }}-dlg-reason-h {{ uid }}-dlg-reason-e" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;min-height:112px;line-height:1.5;resize:vertical;border:{{ d.reason.border }}"></textarea><div style="display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap">
+<p id="{{ uid }}-dlg-reason-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty;max-width:56ch">At least 10 characters. It is written to the audit log, where other operators read it. Do not paste customer messages, addresses or card details.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:6px 0 0">{{ d.reason.count }}</p></div>
+<sc-if value="{{ d.reason.hasErr }}" hint-placeholder-val="{{ false }}">
+<p id="{{ uid }}-dlg-reason-e" role="alert" style="font-size:13px;font-weight:500;color:#8C1D18;margin:6px 0 0;text-wrap:pretty">Write at least 10 characters, so the next person understands why.</p>
+</sc-if></div>
+<sc-if value="{{ d.hasNotify }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;margin:0 0 28px;min-height:44px">
+<input type="checkbox" id="{{ uid }}-dlg-notify" checked="{{ d.notify.on }}" onChange="{{ d.notify.toggle }}" aria-describedby="{{ uid }}-dlg-notify-h" style="width:22px;height:22px;margin:11px 0 0;accent-color:#0A0A0A;cursor:pointer"><div style="min-width:0">
+<label for="{{ uid }}-dlg-notify" style="display:block;box-sizing:border-box;min-height:44px;padding:10px 0;font-size:16px;font-weight:500;cursor:pointer">Email the customer</label>
+<p id="{{ uid }}-dlg-notify-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:-8px 0 0;text-wrap:pretty">{{ d.notify.help }}</p></div></div>
+</sc-if>
+<sc-if value="{{ d.isRefund }}" hint-placeholder-val="{{ true }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>One refund row is written and sent to our payment provider under that row&#39;s key. Confirming twice cannot refund twice.</li>
+<li>The customer&#39;s order page shows Refund pending until the payment provider confirms.</li>
+<li>If the card cannot be credited, the order appears under Money as Refund failed and a person sends the amount another way.</li>
+</ol></div>
+</sc-if>
+<sc-if value="{{ d.cancelClean }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The print job is withdrawn in the same step that checks it has not been sent.</li>
+<li>{{ pr.total }} is refunded in full to the card the customer paid with.</li>
+<li>The customer&#39;s order page shows Cancelled, and that the refund has been started.</li>
+</ol></div>
+</sc-if>
+<sc-if value="{{ d.cancelRequest }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>A cancel request for job 1 goes to our print partner.</li>
+<li>If they confirm, {{ pr.total }} is refunded in full. If the print is already made, nothing is refunded and the order comes back to the queue for a decision.</li>
+<li>The customer&#39;s order page does not change until the print partner answers.</li>
+</ol></div>
+</sc-if>
+<sc-if value="{{ d.isReprint }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>Job 2 is created for this order with the kind reprint. Job 1 stays in the record.</li>
+<li>The print partner receives the image file, the print size, the name and the delivery address. Nothing else.</li>
+<li>The customer&#39;s order page shows Reprint in production, with no new payment.</li>
+</ol></div>
+</sc-if>
+<sc-if value="{{ d.isResend }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The email is sent once more with a new link to the order page. Links in earlier emails keep working until they expire.</li>
+<li>No email contains the artwork file, a recipe or anything measured from a person.</li>
+<li>At most 3 resends per order per day (example limit).</li>
+</ol></div>
+</sc-if>
+<sc-if value="{{ d.isForbidden }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #0A0A0A;padding:16px 0 0;margin:0 0 28px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">What happens when you confirm</p>
+<ol style="margin:0;padding:0 0 0 18px;font-size:14px;display:grid;gap:6px">
+<li>The order is marked for operations and moves to the top of their queue.</li>
+<li>Your note is written to the audit log as a handover entry.</li>
+<li>Nothing about the order, the payment or the print job changes.</li>
+</ol></div>
+</sc-if><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<button type="submit" data-rel-focus="dlg-submit" aria-disabled="{{ d.go.off }}" aria-describedby="{{ uid }}-dlg-why" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:{{ d.go.bg }};color:{{ d.go.fg }};border:{{ d.go.border }};cursor:{{ d.go.cursor }}">{{ d.go.label }}</button>
+<button type="button" onClick="{{ d.close }}" data-rel-focus="dlg-close" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">{{ d.closeLabel }}</button></div>
+<p id="{{ uid }}-dlg-why" style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:12px 0 0">{{ d.go.why }}</p>
+</form>
+</sc-if>
+<sc-if value="{{ d.isRefused }}" hint-placeholder-val="{{ false }}">
+<div role="alert" data-rel-focus="dlg-refused" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 8px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Not cancelled · the print job was sent first</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">The job went to our print partner a moment before your confirmation, so nothing changed and no refund was sent. You can ask the print partner to cancel instead. The refund follows only if they confirm that nothing was printed.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:24px">
+<button type="button" onClick="{{ d.toRequest }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Ask the print partner to cancel</button>
+<button type="button" onClick="{{ d.close }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the order</button></div>
+</sc-if>
+<sc-if value="{{ d.isDone }}" hint-placeholder-val="{{ false }}">
+<div role="status" data-rel-focus="dlg-done" tabindex="-1" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #1F6F4A;padding:14px 18px;box-sizing:border-box;margin:16px 0 24px;outline-offset:4px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#1F6F4A">{{ d.doneLabel }}</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">{{ d.doneBody }}</p></div>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 10px">Audit entry</p>
+<dl style="display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);gap:8px 16px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;margin:0">
+<sc-for list="{{ d.doneRows }}" as="kv" hint-placeholder-count="6"><dt style="color:rgba(10,10,10,0.66);margin:0">{{ kv.k }}</dt><dd style="margin:0;text-align:right;min-width:0;overflow-wrap:anywhere">{{ kv.v }}</dd>
+</sc-for>
+</dl><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:28px">
+<button type="button" onClick="{{ d.back }}" data-rel-focus="dlg-back" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Back to the order</button>
+<sc-if value="{{ canAudit }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ d.toAudit }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">See the audit entry</button></sc-if></div>
+</sc-if></div></div>
+</main>
+</sc-if>
+
+<!-- ── 04 · audit · /admin/audit/ · REL-509 ── -->
+<sc-if value="{{ isAudit }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="04 Audit" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/audit/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">04</span> · Audit log</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere">Every action, in the order it happened.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">Who did what to which order, why, and what changed. The log is append-only, and only the operations role can read it.</p>
+<sc-if value="{{ au.blocked }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border:1px solid rgba(10,10,10,0.12);border-left:3px solid #8C1D18;padding:14px 18px;box-sizing:border-box;max-width:80ch;margin:0 0 24px">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 6px;color:#8C1D18">Not allowed · operations role only</p>
+<p style="font-size:14px;text-wrap:pretty;margin:0">You are signed in as {{ op.email }} with the support role, which cannot read the audit log. What you do is still written to it, and each action shows you its own entry when it is confirmed.</p></div><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap">
+<button type="button" onClick="{{ nav.goOrders }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Back to the queue</button></div>
+</sc-if>
+<sc-if value="{{ au.canRead }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols4 }}"><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Entries</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ au.count }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Numbered in the order they were written. A missing number would show.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Edits and deletes</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">none</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Entries are added, never changed or removed. A correction is a new entry that names the earlier one.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Reason</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">required</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">For every operator action. An automatic step names the rule that ran instead.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Artwork inputs</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">never</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">No recipe, source window, measured value or card detail is written to this log.</p></div></div><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;margin:40px 0 12px"><div style="min-width:0">
+<p id="{{ uid }}-a-kind" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Kind of entry</p>
+<div role="group" aria-labelledby="{{ uid }}-a-kind" style="display:flex;gap:0 24px;flex-wrap:wrap;min-width:0">
+<sc-for list="{{ au.filters }}" as="f" hint-placeholder-count="7">
+<button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.go }}" style="background:none;border:0;border-radius:0;color:#0A0A0A;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;padding:0;margin:0;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;cursor:pointer;white-space:nowrap;font-weight:{{ f.weight }};border-bottom:2px solid {{ f.rule }}">{{ f.label }} · {{ f.count }}</button>
+</sc-for></div></div><div style="width:{{ u.searchW }};min-width:0">
+<label for="{{ uid }}-a-search" style="display:block;font-size:14px;font-weight:600;margin:0 0 6px">Order number</label>
+<input id="{{ uid }}-a-search" type="search" inputmode="text" autocomplete="off" spellcheck="false" value="{{ au.search.value }}" onInput="{{ au.search.onInput }}" aria-describedby="{{ uid }}-a-search-h" style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.3;color:#0A0A0A;background:#FAFAF7;border-radius:0;margin:0;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;border:1px solid #0A0A0A">
+<p id="{{ uid }}-a-search-h" style="font-size:13px;color:rgba(10,10,10,0.66);margin:6px 0 0;text-wrap:pretty">Shows every entry about one order, for example 0001.</p></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px">
+<p id="{{ uid }}-a-status" role="status" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0">{{ au.status }}</p><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<div role="table" aria-label="Audit log" aria-describedby="{{ uid }}-a-status" style="border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;border-bottom:0">
+<div role="rowgroup">
+<div role="row" style="display:{{ u.headDisp }};grid-template-columns:{{ u.aCols }};gap:{{ u.rowGap }};padding:10px 16px;border-bottom:1px solid rgba(10,10,10,0.12);border-left:3px solid transparent"><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Entry</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Time</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Actor and role</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Action</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Reason</span><span role="columnheader" style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);font-weight:500;min-width:0">Before and after</span></div></div>
+<div role="rowgroup">
+<sc-for list="{{ au.rows }}" as="a" hint-placeholder-count="10">
+<div role="row" style="display:grid;grid-template-columns:{{ u.aCols }};gap:{{ u.rowGap }};align-items:start;padding:{{ u.rowPad }};border-bottom:1px solid rgba(10,10,10,0.12);border-left:3px solid {{ a.mark }};background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)">
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Entry</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ a.n }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Time</span><span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere">{{ a.time }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Actor and role</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere">{{ a.actor }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ a.role }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Action</span><span style="display:block;font-size:14px;font-weight:600">{{ a.action }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:2px">{{ a.order }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Reason</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ a.reason }}</span></div>
+<div role="cell" style="min-width:0"><span style="display:{{ u.labDisp }};font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Before and after</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere"><span style="color:rgba(10,10,10,0.66)">before · </span>{{ a.before }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin-top:4px"><span style="color:rgba(10,10,10,0.66)">after · </span>{{ a.after }}</span></div></div>
+</sc-for></div></div>
+<sc-if value="{{ au.noMatch }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding:{{ u.cellPad }};border:1px solid rgba(10,10,10,0.12);border-top:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;font-weight:500;margin:0 0 6px">No entry matches</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">No entry has that order number and that kind. The log itself is complete: entries are never removed.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:16px">
+<button type="button" onClick="{{ au.clear }}" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Clear the filters</button></div></div>
+</sc-if>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;max-width:80ch;margin:20px 0 0">Example times count days from the first day of this example, shown in Europe/Zurich (UTC+1) and stored in UTC. Entries written in this session appear at the top. {{ pr.note }}.</p>
+</sc-if>
+</main>
+</sc-if>
+
+<!-- ── 05 · queues · /admin/orders/ · REL-407b, REL-410 ── -->
+<sc-if value="{{ isQueues }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="05 Queues" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/orders/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">05</span> · Money</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere">Refunds, disputes and the daily match.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 12px;text-wrap:pretty">Three lists that need a person because money is involved. Each row says what happened, what is blocked and what to do next.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 32px;text-wrap:pretty">{{ pr.note }}</p>
+<div style="display:grid;gap:1px;background:rgba(10,10,10,0.12);border:1px solid rgba(10,10,10,0.12);grid-template-columns:{{ u.cols3 }}"><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Refunds failed or late</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ m.refundCount }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Money a customer is still owed. The oldest one comes first.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Disputes open</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ m.disputeCount }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">A dispute blocks refunds and unsent print jobs for its order until it closes.</p></div><div style="background-color:#FAFAF7;padding:{{ u.cellPad }};min-width:0;box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 0">Daily match flags</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:{{ u.big }};line-height:1.15;font-weight:500;letter-spacing:-0.01em;margin:8px 0 6px;overflow-wrap:anywhere">{{ m.flagCount }}</p>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0">Records that exist on one side only, or that disagree between us and a partner.</p></div></div>
+<section aria-labelledby="{{ uid }}-m-refunds" style="margin:48px 0 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:0 0 6px">
+<h2 id="{{ uid }}-m-refunds" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Refunds that failed or take too long <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:500;color:rgba(10,10,10,0.66)">· {{ m.refundCount }}</span></h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0;max-width:80ch;margin-bottom:16px">A refund is one row with one key, so retrying cannot pay twice, and the refunds of an order never add up to more than was captured.</p>
+<ul style="list-style:none;margin:0;padding:0;border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;border-bottom:0">
+<sc-for list="{{ m.refunds }}" as="r" hint-placeholder-count="2">
+<li style="display:grid;grid-template-columns:{{ u.mCols }};gap:{{ u.rowGap }};align-items:start;padding:{{ u.rowPad }};border-bottom:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">{{ r.refLabel }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ r.ref }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin-top:4px">{{ r.amount }}</span>
+<sc-if value="{{ r.hasPill }}" hint-placeholder-val="{{ true }}"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ r.tone }};margin-top:8px">{{ r.pill }}</span>
+</sc-if>
+<sc-if value="{{ r.hasDir }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:6px">{{ r.dir }}</span>
+</sc-if></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">What happened</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.what }}</span></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Next step</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.next }}</span></div><div style="min-width:0">
+<sc-if value="{{ r.hasOrder }}" hint-placeholder-val="{{ true }}">
+<button type="button" data-rel-focus="{{ r.focusId }}" onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open</button>
+</sc-if>
+<sc-if value="{{ r.noOrder }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);padding:14px 0">No order to open</span>
+</sc-if></div></li>
+</sc-for>
+</ul>
+</section>
+<section aria-labelledby="{{ uid }}-m-disputes" style="margin:56px 0 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:0 0 6px">
+<h2 id="{{ uid }}-m-disputes" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Disputes <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:500;color:rgba(10,10,10,0.66)">· {{ m.disputeCount }}</span></h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0;max-width:80ch;margin-bottom:16px">Opened by a cardholder&#39;s bank through our payment provider. While one is open, a refund could pay the customer twice, so refunds and unsent print jobs are blocked.</p>
+<ul style="list-style:none;margin:0;padding:0;border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;border-bottom:0">
+<sc-for list="{{ m.disputes }}" as="r" hint-placeholder-count="1">
+<li style="display:grid;grid-template-columns:{{ u.mCols }};gap:{{ u.rowGap }};align-items:start;padding:{{ u.rowPad }};border-bottom:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">{{ r.refLabel }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ r.ref }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin-top:4px">{{ r.amount }}</span>
+<sc-if value="{{ r.hasPill }}" hint-placeholder-val="{{ true }}"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ r.tone }};margin-top:8px">{{ r.pill }}</span>
+</sc-if>
+<sc-if value="{{ r.hasDir }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:6px">{{ r.dir }}</span>
+</sc-if></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">What happened</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.what }}</span></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Next step</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.next }}</span></div><div style="min-width:0">
+<sc-if value="{{ r.hasOrder }}" hint-placeholder-val="{{ true }}">
+<button type="button" data-rel-focus="{{ r.focusId }}" onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open</button>
+</sc-if>
+<sc-if value="{{ r.noOrder }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);padding:14px 0">No order to open</span>
+</sc-if></div></li>
+</sc-for>
+</ul>
+</section>
+<section aria-labelledby="{{ uid }}-m-match" style="margin:56px 0 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:0 0 6px">
+<h2 id="{{ uid }}-m-match" style="font-size:20px;line-height:1.2;letter-spacing:-0.01em;font-weight:600;margin:0">Daily match <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:14px;font-weight:500;color:rgba(10,10,10,0.66)">· {{ m.flagCount }}</span></h2><span style="display:inline-block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#0A0A0A;border:1px solid #0A0A0A;background:#FAFAF7;padding:2px 8px;line-height:16px;white-space:nowrap">Example · not real data</span></div>
+<p style="font-size:14px;color:rgba(10,10,10,0.66);text-wrap:pretty;margin:0 0 0;max-width:80ch;margin-bottom:16px">Once a day our charges, refunds, disputes and print jobs are compared with the records of our payment provider and our print partner, in both directions.</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 16px;text-wrap:pretty">{{ m.runLine }}</p>
+<ul style="list-style:none;margin:0;padding:0;border:1px solid rgba(10,10,10,0.12);border-top:1px solid #0A0A0A;border-bottom:0">
+<sc-for list="{{ m.flags }}" as="r" hint-placeholder-count="3">
+<li style="display:grid;grid-template-columns:{{ u.mCols }};gap:{{ u.rowGap }};align-items:start;padding:{{ u.rowPad }};border-bottom:1px solid rgba(10,10,10,0.12);background-color:#FAFAF7;background-image:repeating-linear-gradient(135deg, rgba(10,10,10,0.035) 0 6px, transparent 6px 12px)"><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">{{ r.refLabel }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;overflow-wrap:anywhere">{{ r.ref }}</span><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;margin-top:4px">{{ r.amount }}</span>
+<sc-if value="{{ r.hasPill }}" hint-placeholder-val="{{ true }}"><span style="display:inline-block;border:1px solid currentColor;border-radius:9999px;padding:2px 10px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;line-height:16px;white-space:nowrap;background:#FAFAF7;color:{{ r.tone }};margin-top:8px">{{ r.pill }}</span>
+</sc-if>
+<sc-if value="{{ r.hasDir }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin-top:6px">{{ r.dir }}</span>
+</sc-if></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">What happened</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.what }}</span></div><div style="min-width:0"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 4px">Next step</span><span style="display:block;font-size:14px;text-wrap:pretty">{{ r.next }}</span></div><div style="min-width:0">
+<sc-if value="{{ r.hasOrder }}" hint-placeholder-val="{{ true }}">
+<button type="button" data-rel-focus="{{ r.focusId }}" onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 12px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Open</button>
+</sc-if>
+<sc-if value="{{ r.noOrder }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);padding:14px 0">No order to open</span>
+</sc-if></div></li>
+</sc-for>
+</ul>
+</section>
+</main>
+</sc-if>
+
+<!-- ── 06 · denied · /admin/ · REL-509 ── -->
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="06 Denied" style="max-width:1392px;margin:0 auto;padding:{{ u.mainPad }};box-sizing:border-box">
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;color:rgba(10,10,10,0.66);margin:0 0 24px">route · /admin/</p>
+<p style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(10,10,10,0.66);margin:0 0 14px"><span style="color:#E63946;font-weight:700">404</span> · Not found</p>
+<h1 tabindex="-1" style="font-size:{{ u.h1 }};line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px;text-wrap:balance;outline-offset:6px;overflow-wrap:anywhere">Page not found.</h1>
+<p style="font-size:16px;color:rgba(10,10,10,0.66);max-width:62ch;margin:0 0 32px;text-wrap:pretty">There is nothing at this address. Check the link, or start again from the first page.</p><div style="display:flex;flex-direction:{{ u.actDir }};align-items:{{ u.actAlign }};gap:12px 16px;flex-wrap:wrap;margin-top:0"><a href="Release 1 Entry and Account.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#E63946;color:#0A0A0A;border:1px solid #E63946;cursor:pointer">Go to the start</a><a href="Release 5 Orders and Delivery.dc.html" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:14px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;line-height:14px;text-transform:uppercase;text-align:center;text-decoration:none;border-radius:0;margin:0;width:{{ u.btnW }};background:#FAFAF7;color:#0A0A0A;border:1px solid #0A0A0A;cursor:pointer">Find an order</a></div>
+</main>
+</sc-if>
+
+<!-- ── prototype · states ── -->
+<footer style="max-width:1392px;margin:0 auto;padding:{{ u.footPad }};box-sizing:border-box;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;color:rgba(10,10,10,0.66)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(10,10,10,0.12);padding-top:16px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · states</span>
+<sc-for list="{{ stateButtons }}" as="b" hint-placeholder-count="2">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for>
+<sc-for list="{{ protoActions }}" as="b" hint-placeholder-count="1">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="letter-spacing:0.1em;text-transform:uppercase">prototype · screens</span>
+<sc-for list="{{ screenButtons }}" as="b" hint-placeholder-count="6">
+<button type="button" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="background:none;border:1px solid {{ b.border }};color:#0A0A0A;padding:3px 9px;min-height:24px;font-family:inherit;font-size:10px;cursor:pointer">{{ b.label }}</button>
+</sc-for></div>
+<p style="margin:10px 0 0;text-wrap:pretty">{{ protoNote }}</p>
+</footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100},"screen":{"editor":"enum","default":"queue","options":["queue","order","action","audit","queues","denied"],"tsType":"string","section":"Prototype"},"variant":{"editor":"enum","default":"default","options":["default","empty","refund","cancel","reprint","resend","forbidden"],"tsType":"string","section":"Prototype"},"layout":{"editor":"enum","default":"wide","options":["wide","phone","narrow"],"tsType":"string","section":"Prototype"},"motion":{"editor":"enum","default":"auto","options":["auto","still","live"],"tsType":"string","section":"Motion"}}'>
+const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)", DASH = "rgba(10,10,10,0.35)", RED = "#E63946", OK = "#1F6F4A", WARN = "#8A5800", ERR = "#8C1D18";
+
+/* Screens of this page and the states each one has. The first state of a screen is its default. */
+const SCREENS = ["queue", "order", "action", "audit", "queues", "denied"];
+const VARIANTS = {
+  queue: ["default", "empty"], order: ["default"], action: ["refund", "cancel", "reprint", "resend", "forbidden"],
+  audit: ["default"], queues: ["default"], denied: ["default"]
+};
+const NOTES = {
+  queue: "REL-509 · /admin/orders/ · GET /v1/admin/orders · operators sign in by email through single sign-on, and every admin route needs a role · empty: nothing is waiting",
+  order: "REL-509 · /admin/orders/view/ · snapshot, events, payment and print jobs only; no recipe, source window or kept number reaches this page · no artwork image is shown: whether staff may view artwork is an open decision (REL-212) · the footer switch shows the page after a yes: the print file stays hidden until asked for and every view is an audit entry · contact details are masked for the support role · the kit draws one artwork, so every order would show the same print file",
+  action: "REL-509 · /admin/orders/view/ · POST /v1/admin/orders/:id/actions · a reason is required · the page behind the dialog is inert while it is open; Escape closes it and focus returns to the button that opened it · forbidden: the support role cannot refund · the operations role on these screens is the role named admin in the API contract",
+  audit: "REL-509 · /admin/audit/ · append-only: entries are added, never edited or removed · read by the operations role only; view as support shows the refusal · actions confirmed in this prototype appear at the top",
+  queues: "REL-407b, REL-410 · /admin/orders/ · refund rows that failed or wait too long, open disputes, and the flags of the daily ledger match",
+  denied: "REL-509 · /admin/ · an account without a role gets the ordinary not-found page with status 404: no sign-in prompt, no word about operations"
+};
+
+/* Layout values. Nothing on the page uses a media query: the layout prop picks one of these sets. */
+const LAYOUT = {
+  wide: {
+    rootMax: "none", mainPad: "48px 24px 64px", headPad: "0 24px", navGap: "24px", navOrder: "0", navFlex: "1 1 auto", navRule: "0",
+    h1: "40px", big: "28px", gap: "48px", btnW: "auto", actDir: "row", actAlign: "center", panelPad: "20px 24px", cellPad: "20px", emptyPad: "48px",
+    footPad: "0 24px 48px", colsSide: "minmax(0,1fr) 400px", asideOrder: "0",
+    cols4: "repeat(4,minmax(0,1fr))", cols3: "repeat(3,minmax(0,1fr))", cols2: "repeat(2,minmax(0,1fr))",
+    qCols: "148px 170px minmax(0,1fr) 96px 220px 88px", aCols: "64px 120px 200px minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.4fr)",
+    mCols: "190px minmax(0,1.2fr) minmax(0,1fr) 104px", headDisp: "grid", labDisp: "none", rowGap: "0 24px", rowPad: "14px 16px", searchW: "280px",
+    scrimBg: "rgba(10,10,10,0.04)", scrimPad: "48px 24px", dlgBorder: "1px solid #0A0A0A", dlgPad: "32px"
+  },
+  phone: {
+    rootMax: "390px", mainPad: "32px 16px 48px", headPad: "0 16px", navGap: "20px", navOrder: "3", navFlex: "1 0 100%", navRule: "1px solid rgba(10,10,10,0.12)",
+    h1: "28px", big: "20px", gap: "40px", btnW: "100%", actDir: "column", actAlign: "stretch", panelPad: "16px", cellPad: "16px", emptyPad: "24px 16px",
+    footPad: "0 16px 32px", colsSide: "minmax(0,1fr)", asideOrder: "-1",
+    cols4: "minmax(0,1fr)", cols3: "minmax(0,1fr)", cols2: "minmax(0,1fr)",
+    qCols: "minmax(0,1fr)", aCols: "minmax(0,1fr)", mCols: "minmax(0,1fr)", headDisp: "none", labDisp: "block", rowGap: "12px 0", rowPad: "16px", searchW: "100%",
+    scrimBg: "transparent", scrimPad: "0", dlgBorder: "0", dlgPad: "24px 0 0"
+  }
+};
+
+/* Same values as release-kit.js, used only until the kit has loaded. */
+const FALLBACK_PIECE = {
+  title: "Synthetic night 01", label: "Synthetic series · not real data",
+  description: "Short, thick brush-like strokes in deep blue, teal and magenta cover a pale paper ground, with burnt-orange strokes gathered along the left and right edges. The strokes are packed tightly on the left, where they rise upward, then lean and dip leftward across the middle and thin out toward the right, where bare paper shows between them.",
+  orderId: "GA-EXAMPLE-0001", email: "visitor@example.com"
+};
+const FALLBACK_PRINT = {
+  name: "Giclée print", size: "30 × 40 cm (12 × 16 in)", paper: "Cotton rag, matte", price: "CHF 000.00", shipping: "CHF 00.00", total: "CHF 000.00",
+  note: "Example amounts · the server sets every price"
+};
+
+/* The two roles of the workbench and the example operator signed in under each. */
+const OPERATORS = { operations: "ops.lead@example.com", support: "support.one@example.com" };
+const NOW = "Now · this session";
+let UID_SEQ = 0; // each instance on a board gets its own id prefix, so labels and descriptions never point into another frame
+const LAST_BASE_ENTRY = 150;
+
+/* Which story each example order tells. */
+const ORDER_KIND = {
+  "0001": "problem", "0002": "attention", "0003": "refundfailed", "0004": "hold", "0005": "dispute",
+  "0006": "stuck", "0007": "noupdate", "0012": "refunddiff", "0013": "refundpending"
+};
+
+/* The queue, longest wait first. `by` is who raised it: partner, customer or payment. */
+const QUEUE_ROWS = [
+  { n: "0005", by: "payment", pill: "Dispute open", tone: ERR, waiting: "2 d 6 h",
+    why: "The cardholder's bank opened a dispute: product not received. Refunds and unsent print jobs are blocked.", auto: "Evidence is due in 5 days (example time)." },
+  { n: "0002", by: "partner", pill: "Needs attention", tone: WARN, waiting: "1 d 2 h",
+    why: "Our print partner did not accept the address: the postal code does not match the town.", auto: "Cancelled and refunded in full in 6 days if the address is not corrected (example limit)." },
+  { n: "0007", by: "partner", pill: "Waiting too long", tone: WARN, waiting: "9 h 20 min",
+    why: "In production for 6 days without an update. This print normally ships within 2 to 4 days (example times).", auto: "The status is read again from the print partner every hour." },
+  { n: "0003", by: "payment", pill: "Refund failed", tone: ERR, waiting: "5 h 40 min",
+    why: "The card could not be credited. The customer is still owed the full amount.", auto: "None. A person sends the refund." },
+  { n: "0001", by: "customer", pill: "Problem reported", tone: WARN, waiting: "3 h 05 min",
+    why: "The customer reports that the print arrived damaged. Report GA-EXAMPLE-R-0001, 2 photos.", auto: "None. Decide between a reprint and a refund." },
+  { n: "0006", by: "partner", pill: "Needs attention", tone: WARN, waiting: "35 min",
+    why: "Print job 1 was sent 35 min ago and our print partner has not confirmed it.", auto: "Looked up by reference again in 5 min." },
+  { n: "0004", by: "customer", pill: "Paid · on hold", tone: INK, waiting: "6 min",
+    why: "The customer wrote to support asking to cancel: ordered twice by mistake.", auto: "Sent to the print partner in 24 min." }
+];
+const QUEUE_FILTERS = [["all", "All"], ["partner", "Print partner"], ["customer", "Customer"], ["payment", "Payment"]];
+
+/* The audit log before this session, newest first. kind groups entries for the filter. */
+const BASE_LOG = [
+  { n: "0150", time: "Day 8 · 12:04", actor: OPERATORS.support, role: "support", kind: "refused", action: "Refund refused", order: "GA-EXAMPLE-0001",
+    reason: "None asked: the server refused before any form opened. The support role cannot refund.", before: "Delivered · problem reported", after: "No change" },
+  { n: "0149", time: "Day 8 · 11:41", actor: OPERATORS.operations, role: "operations", kind: "email", action: "Email sent again · shipping notice", order: "GA-EXAMPLE-0008",
+    reason: "The customer says the tracking link never arrived.", before: "Shipping notice sent 1 time", after: "Shipping notice sent 2 times" },
+  { n: "0148", time: "Day 8 · 11:00", actor: "system", role: "automatic step", kind: "cancel", action: "Cancelled and refunded · time limit", order: "GA-EXAMPLE-0009",
+    reason: "Rule: address not corrected within 7 days (example limit).", before: "Needs attention", after: "Cancelled · refund pending" },
+  { n: "0147", time: "Day 8 · 10:32", actor: OPERATORS.operations, role: "operations", kind: "reprint", action: "Reprint ordered", order: "GA-EXAMPLE-0010",
+    reason: "Print fault confirmed from the customer's photos: banding along the top edge.", before: "Print jobs: 1, delivered", after: "Print jobs: 2, job 2 sent" },
+  { n: "0146", time: "Day 8 · 10:29", actor: OPERATORS.operations, role: "operations", kind: "note", action: "Note added", order: "GA-EXAMPLE-0010",
+    reason: "Photos from the customer checked: banding is visible along the top edge of the print.", before: "Delivered · problem reported", after: "No change to the order" },
+  { n: "0145", time: "Day 8 · 09:48", actor: OPERATORS.operations, role: "operations", kind: "cancel", action: "Cancelled before production", order: "GA-EXAMPLE-0011",
+    reason: "The customer asked by email to cancel during the hold.", before: "Paid · on hold", after: "Cancelled · refund pending" },
+  { n: "0144", time: "Day 8 · 09:25", actor: OPERATORS.operations, role: "operations", kind: "refund", action: "Refund started · full amount", order: "GA-EXAMPLE-0015",
+    reason: "Parcel lost by the carrier, confirmed by the tracking record.", before: "Refunded: none", after: "Refund pending · CHF 000.00" },
+  { n: "0143", time: "Day 8 · 09:10", actor: "system", role: "automatic step", kind: "system", action: "Marked as needing a person", order: "GA-EXAMPLE-0001",
+    reason: "Rule: a damage report was received. Report GA-EXAMPLE-R-0001.", before: "Delivered", after: "Delivered · problem reported" },
+  { n: "0142", time: "Day 7 · 14:20", actor: OPERATORS.operations, role: "operations", kind: "role", action: "Role granted · support", order: "Account EXAMPLE-ACCT-0002",
+    reason: "New support colleague. Identity checked at single sign-on.", before: "No role", after: "support" },
+  { n: "0141", time: "Day 7 · 09:30", actor: OPERATORS.operations, role: "operations", kind: "email", action: "Email sent again · receipt", order: "GA-EXAMPLE-0014",
+    reason: "The first receipt bounced: the customer's mailbox was full.", before: "Receipt sent 1 time", after: "Receipt sent 2 times" }
+];
+const AUDIT_FILTERS = [["all", "All"], ["refund", "Refunds"], ["cancel", "Cancels"], ["reprint", "Reprints"], ["email", "Emails"], ["role", "Roles"], ["refused", "Refused"]];
+
+/* The money lists (REL-407b, REL-410). */
+const MONEY_REFUNDS = [
+  { n: "0003", refLabel: "Order", pill: "Refund failed", tone: ERR,
+    what: "Refund GA-EXAMPLE-RF-0003 came back on Day 3 at 08:15: the card could not be credited. The customer has been told that a person will handle it.",
+    next: "Retry once. If it fails again, send the amount another way and say how in the reason." },
+  { n: "0013", refLabel: "Order", pill: "Refund pending", tone: WARN,
+    what: "Refund GA-EXAMPLE-RF-0013 was accepted 11 working days ago and is not confirmed. The usual time is 5 to 10 working days.",
+    next: "Ask our payment provider about this refund. Do not start a second one: the first is still open." }
+];
+const MONEY_DISPUTES = [
+  { n: "0005", refLabel: "Order", pill: "Dispute open", tone: ERR,
+    what: "Opened on Day 5 at 14:30 by the cardholder's bank. Reason given: product not received. The parcel is with the carrier and not yet delivered.",
+    next: "Send the tracking record through our payment provider. Evidence is due in 5 days (example time). Refunds stay blocked until the dispute closes." }
+];
+const MONEY_FLAGS = [
+  { ref: "EXAMPLE-CHARGE-0031", refLabel: "Charge without an order", dir: "payment provider → us",
+    what: "A paid checkout that no order claimed. The 5-minute check refunds these on its own; this one is still open after 30 min.",
+    next: "Refund the charge from the payment provider's record and put its reference in the reason." },
+  { ref: "EXAMPLE-JOB-0044-1", refLabel: "Print job without a paid order", dir: "print partner → us", amount: "1 print job · no charge open",
+    what: "Our print partner lists a job for an order that is cancelled here and already refunded.",
+    next: "Ask the print partner to cancel the job. No refund is due: it was sent when the order was cancelled." },
+  { n: "0012", refLabel: "Refund amounts differ", dir: "us → payment provider", amount: "full amount here · shipping amount there",
+    what: "Our record shows a refund of the full amount. The payment provider's record shows the shipping amount only.",
+    next: "Open the order and compare the refund rows before sending anything." }
+];
+
+function setRow(rows, key, value) { for (let i = 0; i < rows.length; i++) if (rows[i][0] === key) { rows[i] = [key, value]; return; } rows.push([key, value]); }
+
+/* One example order as the workbench reads it: snapshot, events, payment, print jobs. No artwork inputs exist in this record. */
+function orderRecord(n, P, PR, masked) {
+  const kind = ORDER_KIND[n] || "problem";
+  const id = "GA-EXAMPLE-" + n, job = "EXAMPLE-JOB-" + n + "-1", rf = "GA-EXAMPLE-RF-" + n, track = "EXAMPLE-TRACK-" + n;
+  const main = n === "0001";
+  const fullEmail = main ? (P.email || "visitor@example.com") : "customer." + n + "@example.com";
+  // the support role sees who and where only in outline: first letter of the mailbox, initials, town and country
+  const email = masked ? fullEmail.charAt(0) + "•••@" + fullEmail.split("@")[1] : fullEmail;
+  const shipTo = masked ? (main ? "A. E." : "E. P.") + " · Example Town · Switzerland"
+    : (main ? "Alex Example · Example Street 1" : "Example Person " + n + " · Example Street " + parseInt(n, 10)) + " · 0000 Example Town · Switzerland";
+  const E = {
+    created: ["Day 1 · 10:42", "Order created", "customer", "The snapshot was written. The quote was used once and is closed."],
+    paid: ["Day 1 · 10:43", "Payment confirmed", "payment provider", "The signed notification was checked and the session read back: status, order, attempt, currency and amount all match."],
+    hold: ["Day 1 · 10:43", "Hold started", "system", "The print job waits until 11:30 before it is sent, so a cancel in that time is clean."],
+    sent: ["Day 1 · 11:31", "Print job 1 sent", "system", "Looked up by reference first: no earlier job existed. Reference " + job + "."],
+    prod: ["Day 1 · 11:31", "In production", "print partner", ""],
+    shipped: ["Day 4 · 16:05", "Shipped", "print partner", "Tracked shipping. Tracking " + track + "."],
+    delivered: ["Day 7 · 11:20", "Delivered", "carrier status", "Reported by the carrier. Not an estimate."],
+    custCancel: ["Day 1 · 11:02", "Cancelled by the customer", "customer", "Within the hold. The print job was withdrawn before it was sent."],
+    refundStart: ["Day 1 · 11:02", "Refund started", "system", "Refund " + rf + ", full amount."]
+  };
+  const M = {
+    receipt: ["receipt", "Receipt", "Order summary and the link to the order page. First sent Day 1 · 10:43."],
+    shipping: ["shipping", "Shipping notice", "Carrier and tracking link. First sent Day 4 · 16:05."],
+    delivered: ["delivered", "Delivered notice", "Says the carrier reported delivery. First sent Day 7 · 11:21."],
+    address: ["address", "Action needed · correct the address", "Link to the address form on the order page. First sent Day 1 · 11:34."],
+    cancelled: ["cancelled", "Cancellation notice", "Confirms the cancel and the refund. First sent Day 1 · 11:02."],
+    refundfailed: ["refundfailed", "Refund failed notice", "Says a person will send the money another way. First sent Day 3 · 08:16."]
+  };
+  const pay = (status, refunded, match, extra) => [["status", status], ["captured", PR.total + " · tax included"], ["refunded", refunded]].concat(extra || [], [
+    ["checkout", "attempt 1 of 1 · EXAMPLE-SESSION-" + n], ["notifications", "2 received · 1 duplicate ignored"], ["daily match", match], ["card details", "held by our payment provider, not here"]]);
+  const jobBase = [["reference", job], ["kind", "print · job 1 of this order"], ["key", "the job id, so a repeated send cannot print twice"]];
+  const r = { n, id, kind, rf, job, email, shipTo, quote: "", payState: ["Paid", OK], cancelMode: "clean" };
+  const no = (why) => [false, "Not available: " + why];
+  const yes = [true, ""];
+
+  if (kind === "problem") {
+    r.pills = [["Delivered", OK], ["Problem reported", WARN]];
+    r.why = [WARN, "Why this order is here · problem reported",
+      "The customer reports that the print arrived damaged: report GA-EXAMPLE-R-0001, received Day 8 at 09:10, with 2 photos in the support inbox. No automatic step applies. Decide between a reprint and a refund."];
+    r.quote = "“The lower left corner is creased and the tube was dented.”";
+    r.events = [E.created, E.paid, E.hold, E.sent, E.prod, E.shipped, E.delivered,
+      ["Day 8 · 09:10", "Problem reported", "customer", "Arrived damaged. Report GA-EXAMPLE-R-0001 with 2 photos."],
+      ["Day 8 · 09:10", "Marked as needing a person", "system", "No automatic step applies to a damage report."]];
+    r.pay = pay("paid", "none", "matched on Day 2");
+    r.jobs = [{ title: "Job 1 · print", state: "Delivered", tone: OK, rows: jobBase.concat([["sent", "Day 1 · 11:31"], ["shipped", "Day 4 · 16:05 · " + track], ["delivered", "Day 7 · 11:20 · carrier status"]]) }];
+    r.mails = [M.receipt, M.shipping, M.delivered];
+    r.can = { refund: yes, reprint: yes, cancel: no("the print is already delivered. Use Refund or Reprint."), resend: yes };
+  } else if (kind === "attention") {
+    r.pills = [["Needs attention", WARN]];
+    r.why = [WARN, "Why this order is here · address not accepted",
+      "Our print partner did not accept the delivery address: the postal code does not match the town. The customer was emailed on Day 1 at 11:34 and can correct it on their order page; the job is then sent again. If nothing changes by Day 8 (example limit of 7 days), the order is cancelled and refunded in full automatically."];
+    r.events = [E.created, E.paid, E.hold, E.sent,
+      ["Day 1 · 11:34", "Print job 1 put on hold", "print partner", "Address not accepted: the postal code does not match the town."],
+      ["Day 1 · 11:34", "Needs attention", "system", "The customer was asked by email to correct the address. Automatic refund on Day 8 if it is not corrected."]];
+    r.pay = pay("paid", "none", "matched on Day 2");
+    r.jobs = [{ title: "Job 1 · print", state: "On hold", tone: WARN, rows: jobBase.concat([["sent", "Day 1 · 11:31"], ["issue", "address not accepted"], ["waiting for", "a corrected address from the customer"]]) }];
+    r.mails = [M.receipt, M.address];
+    r.cancelMode = "request";
+    r.can = { refund: no("the print job is on hold with the print partner. Use Cancel: the refund follows their answer."), reprint: no("nothing has been printed yet."), cancel: yes, resend: yes };
+  } else if (kind === "refundfailed") {
+    r.pills = [["Cancelled", INK], ["Refund failed", ERR]];
+    r.payState = ["Refund failed", ERR];
+    r.why = [ERR, "Why this order is here · refund failed",
+      "The refund of " + PR.total + " could not be credited to the card. The customer is still owed the full amount and has been told that a person will handle it within 2 working days (example time). Retry the refund once; if it fails again, send the amount another way and say how in the reason."];
+    r.events = [E.created, E.paid, E.hold, E.custCancel, E.refundStart,
+      ["Day 3 · 08:15", "Refund failed", "payment provider", "The card could not be credited."],
+      ["Day 3 · 08:16", "Customer told", "system", "Refund-failed notice sent."]];
+    r.pay = pay("refund failed", "none · " + PR.total + " still owed", "matched on Day 2 · the next run will flag the failed refund", [["refund row", rf + " · failed Day 3 · 08:15"]]);
+    r.jobs = [{ title: "Job 1 · print", state: "Withdrawn", tone: INK, rows: jobBase.concat([["sent", "never · withdrawn during the hold"], ["print partner", "received nothing for this order"]]) }];
+    r.mails = [M.receipt, M.cancelled, M.refundfailed];
+    r.can = { refund: yes, reprint: no("the order is cancelled and nothing was printed."), cancel: no("the order is already cancelled."), resend: yes };
+  } else if (kind === "hold") {
+    r.pills = [["Paid · on hold", INK]];
+    r.why = [INK, "Why this order is here · the customer asked to cancel",
+      "The customer wrote to support at 11:00 asking to cancel: ordered twice by mistake. The order is still on hold. The print job is sent at 11:30, in about 24 min (example time). Until then a cancel is clean and refunds the full amount. The customer can also cancel on their own order page."];
+    r.quote = "“I ordered twice by mistake. Please cancel this one.”";
+    r.events = [E.created, E.paid, E.hold, ["Day 1 · 11:00", "Message to support", "customer", "Asks to cancel: ordered twice by mistake."]];
+    r.pay = pay("paid", "none", "not yet run for this order");
+    r.jobs = [{ title: "Job 1 · print", state: "Waiting", tone: INK, rows: jobBase.concat([["sent", "not yet · due Day 1 · 11:30"], ["print partner", "has received nothing yet"]]) }];
+    r.mails = [M.receipt];
+    r.can = { refund: no("before production, use Cancel. It refunds the full amount in the same step."), reprint: no("nothing has been printed yet."), cancel: yes, resend: yes };
+  } else if (kind === "dispute") {
+    r.pills = [["Shipped", INK], ["Dispute open", ERR]];
+    r.payState = ["Disputed", ERR];
+    r.why = [ERR, "Why this order is here · dispute open",
+      "The cardholder's bank opened a dispute on Day 5 at 14:30, reason given: product not received. The parcel is with the carrier and not yet delivered. Refunds and unsent print jobs are blocked while the dispute is open. Answer through our payment provider with the tracking record; evidence is due in 5 days (example time)."];
+    r.events = [E.created, E.paid, E.hold, E.sent, E.prod, E.shipped,
+      ["Day 5 · 14:30", "Dispute opened", "payment provider", "Reason given by the cardholder's bank: product not received."],
+      ["Day 5 · 14:30", "Refunds and unsent jobs blocked", "system", "A refund now could pay the customer twice."]];
+    r.pay = pay("paid · disputed", "none", "matched on Day 2 · dispute seen on Day 6", [["dispute", "open since Day 5 · 14:30"], ["evidence due", "in 5 days (example time)"], ["blocked", "refunds · unsent print jobs"]]);
+    r.jobs = [{ title: "Job 1 · print", state: "Shipped", tone: INK, rows: jobBase.concat([["sent", "Day 1 · 11:31"], ["shipped", "Day 4 · 16:05 · " + track], ["delivered", "not yet"]]) }];
+    r.mails = [M.receipt, M.shipping];
+    r.can = { refund: no("blocked while the dispute is open. A refund now could pay the customer twice."), reprint: no("new print jobs are blocked while the dispute is open."), cancel: no("the print is already shipped."), resend: yes };
+  } else if (kind === "stuck") {
+    r.pills = [["Needs attention", WARN]];
+    r.why = [WARN, "Why this order is here · print job not confirmed",
+      "Job 1 was sent to our print partner 35 min ago and no confirmation came back. The 5-minute check looks the job up by its reference before anything is sent again, so the order cannot be printed twice. The next lookup runs in 5 min. If the job is still unknown after 60 min (example limit), it is sent again under the same key."];
+    r.events = [E.created, E.paid, E.hold,
+      ["Day 1 · 11:31", "Print job 1 sending", "system", "The request was sent. No answer was stored."],
+      ["Day 1 · 12:06", "Still sending after 35 min", "system", "Found by the 5-minute check. Looked up by reference at the print partner: no job yet."]];
+    r.pay = pay("paid", "none", "not yet run for this order");
+    r.jobs = [{ title: "Job 1 · print", state: "Sending", tone: WARN, rows: jobBase.concat([["sent", "Day 1 · 11:31 · no answer stored"], ["last lookup", "Day 1 · 12:06 · not found"], ["next lookup", "in 5 min"]]) }];
+    r.mails = [M.receipt];
+    const wait = "the print job is being sent. The next lookup decides whether there is a job to cancel.";
+    r.can = { refund: no(wait), reprint: no("nothing has been printed yet."), cancel: no(wait), resend: yes };
+  } else if (kind === "noupdate") {
+    r.pills = [["In production", INK], ["Waiting too long", WARN]];
+    r.why = [WARN, "Why this order is here · no update from the print partner",
+      "The job has been in production for 6 days without an update. This print normally ships within 2 to 4 days (example times). The status is read again every hour. Ask the print partner about job " + job + ". If it is lost, cancel with them: the refund follows once they confirm."];
+    r.events = [E.created, E.paid, E.hold, E.sent, E.prod,
+      ["Day 7 · 03:00", "No update for 6 days", "system", "Longer than the 2 to 4 days this print normally takes (example times)."]];
+    r.pay = pay("paid", "none", "matched on Day 2");
+    r.jobs = [{ title: "Job 1 · print", state: "In production", tone: INK, rows: jobBase.concat([["sent", "Day 1 · 11:31"], ["last update", "Day 1 · 11:31 · in production"], ["status read", "every hour"]]) }];
+    r.mails = [M.receipt];
+    r.cancelMode = "request";
+    r.can = { refund: no("the print job is with the print partner. Use Cancel: the refund follows their answer."), reprint: no("job 1 is still open. A second job could print the order twice."), cancel: yes, resend: yes };
+  } else {
+    const diff = kind === "refunddiff";
+    r.pills = [["Cancelled", INK], ["Refund pending", WARN]];
+    r.payState = ["Refund pending", WARN];
+    r.why = diff
+      ? [WARN, "Why this order is here · refund amounts differ",
+         "The daily match found that our record and the payment provider's record of this refund disagree: ours shows the full amount, theirs shows the shipping amount only. Compare the refund row below with the payment provider's record before sending anything. Do not start a second refund while the first is open."]
+      : [WARN, "Why this order is here · refund pending too long",
+         "The refund was accepted by our payment provider 11 working days ago and is not confirmed. The usual time is 5 to 10 working days. Ask the payment provider about refund " + rf + ". Do not start a second refund: the first one is still open."];
+    r.events = [E.created, E.paid, E.hold, E.custCancel, E.refundStart,
+      diff ? ["Day 9 · 03:00", "Flagged by the daily match", "system", "Refund amounts differ between our record and the payment provider's."]
+           : ["Day 16 · 03:00", "Refund pending too long", "system", "11 working days. The usual time is 5 to 10."]];
+    r.pay = pay("refund pending", "pending · " + PR.total, diff ? "flagged on Day 9 · amounts differ" : "flagged on Day 16 · refund not confirmed", [["refund row", rf + " · accepted Day 1 · 11:04"]]);
+    r.jobs = [{ title: "Job 1 · print", state: "Withdrawn", tone: INK, rows: jobBase.concat([["sent", "never · withdrawn during the hold"], ["print partner", "received nothing for this order"]]) }];
+    r.mails = [M.receipt, M.cancelled];
+    r.can = { refund: no("a refund of the full amount is already pending."), reprint: no("the order is cancelled and nothing was printed."), cancel: no("the order is already cancelled."), resend: yes };
+  }
+  r.snap = [["order", id], ["item", PR.name], ["size", PR.size], ["paper", PR.paper], ["quantity", "1"], ["proof", "version 2 · approved by the customer"],
+    ["print file", "3600 × 4800 px · sRGB · no bleed"], ["item price", PR.price], ["shipping", PR.shipping], ["total paid", PR.total + " · tax included"],
+    ["deliver to", masked ? shipTo + " · masked for the support role" : shipTo], ["contact", masked ? email + " · masked for the support role" : email]];
+  return r;
+}
+
+/* What the actions confirmed in this session changed. Each one also added an audit entry. */
+function applyActions(r, list, PR) {
+  const no = (why) => [false, "Not available: " + why];
+  list.forEach((a) => {
+    const ref = " The reason is in audit entry " + a.entry + ".";
+    if (a.type === "refund") {
+      r.events.push([NOW, "Refund started", "operator", "Refund " + r.rf + ", " + a.amount + "." + ref, true]);
+      r.pills = [r.pills[0], ["Refund pending", WARN]]; r.payState = ["Refund pending", WARN];
+      setRow(r.pay, "status", "refund pending"); setRow(r.pay, "refunded", "pending · " + a.amount);
+      r.why = [INK, "Handled in this session · refund pending", "A refund of " + a.amount + " was sent to our payment provider. The order leaves the queue when they confirm it. If the card cannot be credited, it comes back under Money."];
+      r.can.refund = no("a refund is already pending for this order."); r.can.reprint = no("a refund is pending. A reprint would send both.");
+    } else if (a.type === "cancel") {
+      r.events.push([NOW, "Cancelled before production", "operator", "The print job was withdrawn before it was sent." + ref, true]);
+      r.events.push([NOW, "Refund started", "system", "Refund " + r.rf + ", full amount.", true]);
+      r.pills = [["Cancelled", INK], ["Refund pending", WARN]]; r.payState = ["Refund pending", WARN];
+      setRow(r.pay, "status", "refund pending"); setRow(r.pay, "refunded", "pending · " + PR.total);
+      r.jobs[0].state = "Withdrawn"; r.jobs[0].tone = INK; setRow(r.jobs[0].rows, "sent", "never · withdrawn during the hold");
+      r.why = [INK, "Handled in this session · cancelled", "The order was cancelled before the print job was sent. " + PR.total + " is on its way back to the card. The order leaves the queue when the refund is confirmed."];
+      r.can.cancel = no("the order is already cancelled."); r.can.refund = no("a refund of the full amount is already pending."); r.can.reprint = no("the order is cancelled and nothing was printed.");
+    } else if (a.type === "cancelreq") {
+      if (a.afterSend) { // the hold ended a moment before a clean cancel could land
+        r.events.push([NOW, "Print job 1 sent", "system", "The hold ended. Reference " + r.job + ".", true]);
+        r.pills = [["In production", INK]]; r.cancelMode = "request"; setRow(r.jobs[0].rows, "sent", NOW); setRow(r.jobs[0].rows, "print partner", "received the job");
+      }
+      r.events.push([NOW, "Cancel requested from the print partner", "operator", "No refund has been sent. It follows only if they confirm that nothing was printed." + ref, true]);
+      r.pills = r.pills.concat([["Cancel requested", WARN]]);
+      r.jobs[0].state = "Cancel requested"; r.jobs[0].tone = WARN;
+      r.why = [INK, "Handled in this session · cancel requested", "Our print partner was asked to cancel job 1. No refund has been sent yet. If they confirm, " + PR.total + " is refunded in full; if the print is already made, the order comes back here for a decision."];
+      r.can.cancel = no("a cancel is already requested. Waiting for the print partner."); r.can.reprint = no("a cancel is requested for this order.");
+    } else if (a.type === "reprint") {
+      r.events.push([NOW, "Reprint ordered · job 2 sent", "operator", "Same approved proof, same address. Reference EXAMPLE-JOB-" + r.n + "-2." + ref, true]);
+      r.pills = [["Reprint in production", INK]];
+      r.jobs.push({ title: "Job 2 · reprint", state: "Sent", tone: INK, rows: [["reference", "EXAMPLE-JOB-" + r.n + "-2"], ["kind", "reprint · job 2 of this order"], ["key", "the job id, so a repeated send cannot print twice"], ["sent", NOW], ["charge", "none · no cost to the customer"]] });
+      r.why = [INK, "Handled in this session · reprint ordered", "Job 2 was sent to our print partner from the same approved proof. The customer's order page shows Reprint in production, with no new payment. The order leaves the queue now and returns only if job 2 raises an issue."];
+      r.can.reprint = no("job 2 is open. A third job needs job 2 to finish first.");
+    } else if (a.type === "resend") {
+      r.events.push([NOW, "Email sent again · " + a.mail, "operator", "To the address on the order." + ref, true]);
+    } else if (a.type === "handover") {
+      r.events.push([NOW, "Handed over to operations", "operator", "Marked for operations by the support role." + ref, true]);
+      r.pills = r.pills.concat([["Handed over", INK]]);
+    }
+  });
+  return r;
+}
+
+class Component extends DCLogic {
+  state = {
+    screen: null, variant: null,     // seeded from props in componentDidMount
+    role: "operations",              // the signed-in operator's role: operations or support
+    orderId: "0001",                 // which example order the order page and the dialog show
+    filter: "all", q: "",            // queue: who raised it, order number search
+    aFilter: "all", aQ: "", mark: null, // audit: kind, order number search, the entry to mark
+    reason: "", tried: false,        // dialog: the required reason, and whether confirm was tried without it
+    done: null, refused: false,      // dialog: the confirmed action, or the cancel refused because the job was sent first
+    mode: "",                        // dialog: cancel asked of the print partner after a refused cancel
+    amount: "full", partial: "", cause: "damaged", who: "customer", fault: "damaged", mail: "receipt", notify: true,
+    fileShown: {},                   // order: audit entry number of the print file view, per order
+    log: [],                         // audit entries written in this session, newest first
+    applied: {},                     // actions confirmed in this session, per order
+    handover: false,                 // dialog: the support role opened the handover itself, no request was refused
+    from: "queue",                   // order: which list it was opened from, so Back returns there
+    artOpen: false,                  // order: staff may open the print file. Off until that decision is made (REL-212)
+    flash: null, checks: 0
+  };
+  uid = "rel6-" + (++UID_SEQ);
+  rootRef = React.createRef();
+  root() { return this.rootRef.current || document.querySelector("[data-rel-root]"); }
+  layoutName() { const l = this.props.layout; return l === "phone" || l === "narrow" ? l : "wide"; }
+
+  /* What each screen and state starts with. */
+  defaults(screen, variant) {
+    const d = { reason: "", tried: false, done: null, refused: false, mode: "", amount: "full", partial: "", cause: "damaged", who: "customer", fault: "damaged", mail: "receipt", notify: true, flash: null, mark: null, handover: false };
+    if (screen === "action") { d.role = variant === "forbidden" ? "support" : "operations"; d.orderId = variant === "cancel" ? "0004" : "0001"; }
+    return d;
+  }
+  /* The open screen, state, role and order: state once seeded, props before that. Unknown values fall back to the first. */
+  cur() {
+    const s = this.state;
+    let screen = s.screen || this.props.screen || "queue";
+    if (SCREENS.indexOf(screen) < 0) screen = "queue";
+    let variant = s.screen ? s.variant : this.props.variant;
+    if (VARIANTS[screen].indexOf(variant) < 0) variant = VARIANTS[screen][0];
+    const d = s.screen ? {} : this.defaults(screen, variant);
+    return { screen, variant, role: d.role || s.role, orderId: d.orderId || s.orderId };
+  }
+  show(screen, variant, extra) {
+    const sc = SCREENS.indexOf(screen) > -1 ? screen : "queue";
+    const v = VARIANTS[sc].indexOf(variant) > -1 ? variant : VARIANTS[sc][0];
+    this.setState(Object.assign({ screen: sc, variant: v }, this.defaults(sc, v), extra || {}));
+  }
+  patch(o) {
+    if (this.state.screen) { this.setState(o); return; }
+    const c = this.cur();
+    this.setState(Object.assign({ screen: c.screen, variant: c.variant }, this.defaults(c.screen, c.variant), o));
+  }
+  /* A control that moves the flow. Focus goes to the new screen heading unless another target is named. */
+  go(screen, variant, focus, extra) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.focusNext = focus === "none" ? null : (focus || "h1");
+      this.show(screen, variant, extra);
+    };
+  }
+  focusNow(name) {
+    const root = this.root(); if (!root) return;
+    const el = root.querySelector(name === "h1" ? "h1" : "[data-rel-focus=\"" + name + "\"]");
+    if (el && el.focus) el.focus();
+  }
+
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.still = this.props.motion === "still" || (rm && this.props.motion !== "live");
+    this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+    const c = this.cur();
+    this.show(c.screen, c.variant);
+    this.mountArt();
+  }
+  componentDidUpdate() {
+    if (this.props.screen !== this.propScreen || this.props.variant !== this.propVariant) { // a board or the editor asked for another screen
+      this.propScreen = this.props.screen; this.propVariant = this.props.variant;
+      this.show(this.props.screen, this.props.variant);
+      return;
+    }
+    this.mountArt();
+    if (this.focusNext) { const f = this.focusNext; this.focusNext = null; this.focusNow(f); }
+  }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.artWait); }
+
+  /* The print file is the only artwork on this page. It is drawn by the shared kit, as on every other page. */
+  mountArt() {
+    const G = window.GARelease, root = this.root();
+    if (this.gone) return;
+    if (!G || !root) { clearTimeout(this.artWait); this.artWait = setTimeout(() => this.mountArt(), 80); return; }
+    if (!this.kitReady) { this.kitReady = true; this.forceUpdate(); return; } // first render ran before the kit loaded: fill labels and copy
+    root.querySelectorAll("canvas[data-rel-art]").forEach((cv) => G.mount(cv, { mode: "final", still: this.still }));
+  }
+
+  entryNo(offset) { return String(LAST_BASE_ENTRY + this.state.log.length + 1 + (offset || 0)).padStart(4, "0"); }
+
+  /* Confirm the open dialog. Without a reason nothing is sent: the error shows and focus goes to the field. */
+  submit(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = this.state, c = this.cur(), v = c.variant;
+    if (c.screen !== "action" || s.done || s.refused) return;
+    const G = window.GARelease, P = (G && G.PIECE) || FALLBACK_PIECE, PR = (G && G.PRINT) || FALLBACK_PRINT;
+    const partialOk = v !== "refund" || s.amount === "full" || this.partialOk(s.partial);
+    const reasonOk = s.reason.trim().length >= 10;
+    if (!partialOk || !reasonOk) { this.focusNext = partialOk ? "dlg-reason" : "dlg-partial"; this.patch({ tried: true }); return; }
+    const rec = applyActions(orderRecord(c.orderId, P, PR, c.role === "support"), s.applied[c.orderId] || [], PR);
+    const afterSend = v === "cancel" && rec.kind === "hold" && s.mode === "request";
+    if (afterSend) rec.pills = [["In production", INK]];
+    const before = rec.pills.map((p) => p[0]).join(" · ");
+    const entry = this.entryNo(), reason = s.reason.trim(), mail = (rec.mails.find((m) => m[0] === s.mail) || rec.mails[0])[1];
+    const told = s.notify ? " The customer was told by email." : " No email was sent to the customer.";
+    let type = v, action = "", after = "", label = "", body = "", kind = v, amount = "";
+    if (v === "refund") {
+      amount = s.amount === "full" ? PR.total : "CHF " + parseFloat(s.partial).toFixed(2);
+      action = "Refund started · " + (s.amount === "full" ? "full amount" : "part of the amount"); after = "Refund pending · " + amount;
+      label = "Refund started · pending";
+      body = "Refund " + rec.rf + " for " + amount + " was sent to our payment provider. The order now shows Refund pending." + told;
+    } else if (v === "cancel") {
+      const request = (s.mode || rec.cancelMode) === "request";
+      type = request ? "cancelreq" : "cancel";
+      action = request ? "Cancel requested from the print partner" : "Cancelled before production";
+      after = request ? before + " · cancel requested, no refund yet" : "Cancelled · refund pending";
+      label = request ? "Cancel requested · waiting for the print partner" : "Order cancelled · refund pending";
+      body = request ? "Our print partner was asked to cancel job 1. No refund has been sent. It follows only if they confirm that nothing was printed." + told
+                     : "Nothing was sent to our print partner. " + PR.total + " is on its way back to the card the customer paid with." + told;
+    } else if (v === "reprint") {
+      action = "Reprint ordered"; after = "Print jobs: 2, job 2 sent";
+      label = "Reprint ordered · job 2 sent";
+      body = "Job 2 was sent to our print partner under reference EXAMPLE-JOB-" + rec.n + "-2, from the same approved proof and to the same address." + told;
+    } else if (v === "resend") {
+      kind = "email"; action = "Email sent again · " + mail.toLowerCase(); after = mail + " sent 2 times";
+      label = "Email sent again"; body = mail + " was sent once more to " + rec.email + ". Nothing about the order changed.";
+    } else {
+      type = "handover"; kind = "handover"; action = "Handed over to operations"; after = before + " · handed over";
+      label = "Handed over · operations will pick it up"; body = "The order is marked for operations with your note. Nothing about the order, the payment or the print job changed.";
+    }
+    const row = { n: entry, time: NOW, actor: OPERATORS[c.role], role: c.role, kind, action, order: rec.id, reason,
+      before: v === "reprint" ? "Print jobs: " + rec.jobs.length : (v === "resend" ? mail + " sent 1 time" : (v === "refund" ? "Refunded: none" : before)), after };
+    const applied = Object.assign({}, s.applied);
+    applied[c.orderId] = (applied[c.orderId] || []).concat([{ type, entry, amount, afterSend, mail: mail.toLowerCase() }]);
+    this.focusNext = "dlg-done";
+    this.patch({ log: [row].concat(s.log), applied, tried: false, done: { label, body, row } });
+  }
+  partialOk(t) { const x = String(t || "").trim(); return /^\d{1,4}(\.\d{1,2})?$/.test(x) && parseFloat(x) > 0; }
+
+  renderVals() {
+    const s = this.state, c = this.cur(), noop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const lay = this.layoutName(), wide = lay === "wide";
+    const u = Object.assign({}, wide ? LAYOUT.wide : LAYOUT.phone, lay === "narrow" ? { rootMax: "320px" } : {});
+    const G = window.GARelease, P = (G && G.PIECE) || FALLBACK_PIECE, PR = (G && G.PRINT) || FALLBACK_PRINT;
+    const is = (x) => c.screen === x, v = c.variant;
+    const role = c.role, support = role === "support", opEmail = OPERATORS[role];
+    const on = (b) => (b ? "true" : "false");
+    const kv = (rows) => rows.map((x, i) => ({ key: i, k: x[0], v: x[1] }));
+    const pillList = (rows) => rows.map((x, i) => ({ key: i, label: x[0], tone: x[1] }));
+    const chips = (defs, cur, count, set) => defs.map(([id, label], i) => ({ key: i, label, count: count(id), on: on(cur === id), weight: cur === id ? 700 : 500, rule: cur === id ? RED : "transparent", go: () => this.patch(set(id)) }));
+    const open = (n, from) => this.go("order", "default", "h1", { orderId: n, from });
+
+    // ── the order behind the order page and the dialog
+    const rec = applyActions(orderRecord(c.orderId, P, PR, c.role === "support"), s.applied[c.orderId] || [], PR);
+    if (is("action") && v === "cancel" && rec.kind === "hold" && (s.refused || s.mode === "request")) rec.pills = [["In production", INK]]; // the job was sent first
+    const fileEntry = s.fileShown[c.orderId] || null;
+    const actDefs = [
+      ["refund", "Refund", "All or part of the amount, back to the card the customer paid with."],
+      ["reprint", "Reprint", "A second print job from the same approved proof, at no charge."],
+      ["cancel", "Cancel order", rec.cancelMode === "request" ? "Asks the print partner to cancel. The refund follows their answer." : "Before the print job is sent. Refunds the full amount."],
+      ["resend", "Send an email again", "The receipt or a notice, to the address on the order."]
+    ];
+    const acts = actDefs.map(([type, label, note], i) => {
+      let ok = rec.can[type][0], why = rec.can[type][1];
+      if (support && type !== "resend") { ok = false; why = "Not available: needs the operations role."; }
+      return { key: type, label, off: on(!ok), note: ok ? note : why, focusId: "act-" + type, descId: this.uid + "-act-" + type,
+        bg: ok ? PAPER : "none", fg: ok ? INK : MUTE, border: ok ? "1px solid " + INK : "1px dashed " + DASH, cursor: ok ? "pointer" : "not-allowed",
+        go: ok ? this.go("action", type, "h1", { orderId: c.orderId, role }) : noop };
+    });
+    if (support) acts.push({ key: "handover", label: "Hand over to operations", off: "false", note: "Marks the order for operations, with your note.", focusId: "act-handover", descId: this.uid + "-act-handover",
+      bg: PAPER, fg: INK, border: "1px solid " + INK, cursor: "pointer", go: this.go("action", "forbidden", "h1", { orderId: c.orderId, role: "support", handover: true }) });
+    const o = {
+      id: rec.id, pills: pillList(rec.pills), email: rec.email, shipTo: rec.shipTo,
+      line: PR.name + " · " + PR.size + " · placed Day 1 · 10:42 · example times count days from the order · shown in Europe/Zurich (UTC+1), stored in UTC",
+      backLabel: s.from === "queues" ? "Back to Money" : "Back to the queue",
+      back: this.go(s.from === "queues" ? "queues" : "queue", "default", s.from === "queues" ? "m-open-" + c.orderId : "q-open-" + c.orderId),
+      hasFlash: !!s.flash, flashLabel: s.flash ? s.flash.label : "", flash: s.flash ? s.flash.body : "",
+      whyTone: rec.why[0], whyLabel: rec.why[1], whyBody: rec.why[2], hasQuote: !!rec.quote, quote: rec.quote,
+      events: rec.events.map((e, i) => ({ key: i, n: String(i + 1).padStart(2, "0"), time: e[0], title: e[1], source: e[2], body: e[3], hasBody: !!e[3], weight: e[4] ? 600 : 500 })),
+      eventSummary: rec.events.length + " events · oldest first · read-only · example times count days from the order",
+      payState: rec.payState[0], payTone: rec.payState[1], pay: kv(rec.pay),
+      jobs: rec.jobs.map((j, i) => ({ key: i, title: j.title, state: j.state, tone: j.tone, rows: kv(j.rows), rule: i ? "1px solid " + RULE : "0", pad: i ? "16px 0 0" : "0 0 16px" })),
+      jobSummary: rec.jobs.length === 1 ? "1 job · one active at a time" : rec.jobs.length + " jobs · one active at a time",
+      snap: kv(rec.snap), acts,
+      roleLine: "Signed in as " + opEmail + " with the " + role + " role.",
+      fileClosed: !s.artOpen, fileHidden: !!s.artOpen && !fileEntry, fileShown: !!s.artOpen && !!fileEntry,
+      fileNote: fileEntry ? "Audit entry " + fileEntry + " · print file viewed by " + opEmail + "." : "",
+      showFile: () => {
+        const n = this.entryNo(), shown = Object.assign({}, s.fileShown); shown[c.orderId] = n;
+        this.focusNext = "file-status";
+        this.patch({ fileShown: shown, log: [{ n, time: NOW, actor: opEmail, role, kind: "view", action: "Print file viewed", order: rec.id, reason: "Opened from the order page.", before: "Hidden", after: "No change to the order" }].concat(s.log) });
+      },
+      hideFile: () => { const shown = Object.assign({}, s.fileShown); shown[c.orderId] = null; this.focusNext = "file-show"; this.patch({ fileShown: shown }); }
+    };
+
+    // ── 01 queue
+    const empty = is("queue") && v === "empty";
+    const needle = s.q.trim().toLowerCase();
+    const byCount = (id) => QUEUE_ROWS.filter((r) => id === "all" || r.by === id).length;
+    const qShown = QUEUE_ROWS.filter((r) => (s.filter === "all" || r.by === s.filter) && (!needle || ("ga-example-" + r.n).indexOf(needle) > -1));
+    const filterName = (QUEUE_FILTERS.find((f) => f[0] === s.filter) || QUEUE_FILTERS[0])[1];
+    const q = {
+      isList: !empty, isEmpty: empty,
+      count: empty ? "0" : String(QUEUE_ROWS.length),
+      countNote: empty ? "No order is waiting for a decision." : byCount("partner") + " raised by the print partner, " + byCount("customer") + " by customers, " + byCount("payment") + " by payment checks.",
+      oldest: empty ? "none" : QUEUE_ROWS[0].waiting,
+      oldestNote: empty ? "Nothing is waiting." : "GA-EXAMPLE-" + QUEUE_ROWS[0].n + ", an open dispute. Its evidence is due in 5 days (example time).",
+      first: empty ? "none" : "24 min",
+      firstNote: empty ? "No automatic step is due." : "GA-EXAMPLE-0004 is sent to the print partner when its hold ends.",
+      filters: chips(QUEUE_FILTERS, s.filter, byCount, (id) => ({ filter: id })),
+      search: { value: s.q, onInput: (e) => this.patch({ q: e.target.value }) },
+      rows: qShown.map((r) => {
+        const done = s.applied[r.n] || [];
+        return { key: r.n, id: "GA-EXAMPLE-" + r.n, item: PR.name, pill: r.pill, tone: r.tone, why: r.why, waiting: r.waiting, auto: r.auto,
+          handled: done.length > 0, handledNote: "Handled in this session. It leaves this list when the change is confirmed.",
+          focusId: "q-open-" + r.n, openLabel: "Open order GA-EXAMPLE-" + r.n, open: open(r.n, "queue") };
+      }),
+      noMatch: qShown.length === 0,
+      clear: () => { this.focusNext = "q-search"; this.patch({ filter: "all", q: "" }); },
+      status: (qShown.length === QUEUE_ROWS.length ? QUEUE_ROWS.length + " orders" : qShown.length + " of " + QUEUE_ROWS.length + " orders · " + (needle ? "number contains " + s.q.trim() + " · " : "") + "raised by: " + filterName.toLowerCase()) + " · longest wait first",
+      refresh: () => this.patch({ checks: s.checks + 1 }),
+      checked: s.checks ? "Checked just now. Still empty." : "Last rebuilt 2 min ago (example time)."
+    };
+
+    // ── 03 action dialog
+    const isAct = is("action"), forbidden = v === "forbidden";
+    const cancelMode = v === "cancel" ? (s.mode || rec.cancelMode) : "";
+    const reasonLen = s.reason.trim().length, reasonOk = reasonLen >= 10;
+    const partial = v === "refund" && s.amount === "partial", partialOk = !partial || this.partialOk(s.partial);
+    const ready = reasonOk && partialOk;
+    const amountLabel = partial ? (partialOk ? "CHF " + parseFloat(s.partial).toFixed(2) : "part of the amount") : PR.total;
+    const goLabel = { refund: "Refund " + amountLabel, cancel: cancelMode === "request" ? "Ask the print partner to cancel" : "Cancel order and refund " + PR.total,
+      reprint: "Order the reprint", resend: "Send the email again", forbidden: "Hand over to operations" }[v] || "";
+    const closeLabel = { refund: "Close without refunding", cancel: "Keep the order", reprint: "Close without a reprint", resend: "Close without sending", forbidden: "Back to the order" }[v] || "Close";
+    const closeTo = this.go("order", "default", "act-" + (forbidden ? "handover" : v), { orderId: c.orderId, role });
+    const radio = (name, cur, key, opts) => opts.map(([val, label, note]) => ({ key: val, inputId: this.uid + "-dlg-" + name + "-" + val, noteId: this.uid + "-dlg-" + name + "-" + val + "-n",
+      label, note, on: cur === val, weight: cur === val ? 600 : 400, pick: () => this.patch({ [key]: val }) }));
+    const noteFor = { refund: "the refund notice", cancel: "the cancellation notice", reprint: "the reprint notice" }[v] || "a notice";
+    const done = s.done;
+    const d = {
+      isRefund: v === "refund", isCancel: v === "cancel", isReprint: v === "reprint", isResend: v === "resend", isForbidden: forbidden, isRefusal: forbidden && !s.handover, isHandover: forbidden && !!s.handover, isAction: !forbidden,
+      cancelClean: cancelMode === "clean", cancelRequest: cancelMode === "request",
+      isForm: !done && !s.refused, isRefused: !done && !!s.refused, isDone: !!done,
+      kicker: "Dialog · " + ({ refund: "refund", cancel: "cancel", reprint: "reprint", resend: "send an email again", forbidden: s.handover ? "hand over to operations" : "not allowed for the support role" }[v] || ""),
+      strip: PR.name + " · " + PR.size + " · total paid " + PR.total + " · " + PR.note,
+      amounts: radio("amount", s.amount, "amount", [["full", "Full amount · " + PR.total, "Item and shipping. The order closes as refunded."],
+        ["partial", "Part of the amount", "For a shipping refund or a goodwill gesture. The print stays with the customer."]]),
+      isPartial: partial,
+      partial: { value: s.partial, onInput: (e) => this.patch({ partial: e.target.value }), invalid: on(s.tried && !partialOk), hasErr: s.tried && !partialOk,
+        border: "1px solid " + (s.tried && !partialOk ? ERR : INK) },
+      toNote: support ? "The address on the order, masked for the support role. It cannot be changed here." : "The address on the order. It cannot be changed here.",
+      cause: s.cause, onCause: (e) => this.patch({ cause: e.target.value }),
+      whos: radio("who", s.who, "who", [["customer", "The customer asked", "By email or through the support form."], ["us", "We found a problem", "For example a payment check or a duplicate order."]]),
+      faults: radio("fault", s.fault, "fault", [["damaged", "Damaged in delivery", "Creases, dents or water. The customer's photos show it."],
+        ["fault", "Print fault", "Banding, a colour shift or a wrong trim."], ["lost", "Lost by the carrier", "Tracking shows no delivery after the carrier's own time limit."]]),
+      mails: radio("mail", rec.mails.some((m) => m[0] === s.mail) ? s.mail : rec.mails[0][0], "mail", rec.mails),
+      reason: { value: s.reason, onInput: (e) => this.patch({ reason: e.target.value }), invalid: on(s.tried && !reasonOk), hasErr: s.tried && !reasonOk,
+        border: "1px solid " + (s.tried && !reasonOk ? ERR : INK), count: reasonLen + " of 500" },
+      hasNotify: v === "refund" || v === "cancel" || v === "reprint",
+      notify: { on: !!s.notify, toggle: () => this.patch({ notify: !s.notify }),
+        help: s.notify ? "Sends " + noteFor + " to " + rec.email + ". It names the order and what changed, nothing else." : "No email is sent. The customer still sees the change on their order page." },
+      go: { off: on(!ready), label: goLabel, bg: ready ? RED : "none", fg: ready ? INK : MUTE, border: ready ? "1px solid " + RED : "1px dashed " + DASH, cursor: ready ? "pointer" : "not-allowed",
+        why: ready ? "Escape closes this dialog without changing anything." : (!partialOk ? "Enter the amount to refund first." : (forbidden ? "Write a note first. It goes into the audit log." : "Write a reason first. It goes into the audit log.")) },
+      submit: (e) => this.submit(e),
+      closeLabel, close: closeTo,
+      onKey: (e) => { if (e && e.key === "Escape" && isAct) { if (done) d.back(e); else closeTo(e); } },
+      toRequest: () => { this.focusNext = "h1"; this.patch({ refused: false, mode: "request" }); },
+      doneLabel: done ? done.label : "", doneBody: done ? done.body : "",
+      doneRows: done ? kv([["entry", done.row.n], ["actor", done.row.actor], ["role", done.row.role], ["action", done.row.action], ["reason", done.row.reason], ["before", done.row.before], ["after", done.row.after]]) : [],
+      back: this.go("order", "default", "o-flash", { orderId: c.orderId, role, flash: done ? { label: done.label, body: "Audit entry " + done.row.n + " holds your reason. " + done.body } : null }),
+      toAudit: this.go("audit", "default", "h1", { mark: done ? done.row.n : null, aFilter: "all", aQ: "" })
+    };
+
+    // ── 04 audit
+    const log = s.log.concat(BASE_LOG);
+    const aNeedle = s.aQ.trim().toLowerCase();
+    const kindCount = (id) => log.filter((r) => id === "all" || r.kind === id).length;
+    const aShown = log.filter((r) => (s.aFilter === "all" || r.kind === s.aFilter) && (!aNeedle || r.order.toLowerCase().indexOf(aNeedle) > -1));
+    const au = {
+      canRead: !support, blocked: support,
+      count: String(LAST_BASE_ENTRY + s.log.length),
+      filters: chips(AUDIT_FILTERS, s.aFilter, kindCount, (id) => ({ aFilter: id })),
+      search: { value: s.aQ, onInput: (e) => this.patch({ aQ: e.target.value }) },
+      rows: aShown.map((r) => ({ key: r.n, n: r.n, time: r.time, actor: r.actor, role: r.role, action: r.action, order: r.order, reason: r.reason, before: r.before, after: r.after, mark: s.mark === r.n ? RED : "transparent" })),
+      noMatch: aShown.length === 0,
+      clear: () => this.patch({ aFilter: "all", aQ: "" }),
+      status: "Latest " + log.length + " of " + (LAST_BASE_ENTRY + s.log.length) + " entries loaded · " + aShown.length + " shown · newest first" + (s.mark ? " · entry " + s.mark + " is marked" : "")
+    };
+
+    // ── 05 money lists
+    const moneyRow = (r, i) => {
+      const hasOrder = !!r.n;
+      return { key: i, refLabel: r.refLabel, ref: hasOrder ? "GA-EXAMPLE-" + r.n : r.ref, amount: r.amount || PR.total, hasPill: !!r.pill, pill: r.pill || "", tone: r.tone || INK,
+        hasDir: !!r.dir, dir: r.dir ? "found: " + r.dir : "", what: r.what, next: r.next, hasOrder, noOrder: !hasOrder,
+        focusId: hasOrder ? "m-open-" + r.n : "", openLabel: hasOrder ? "Open order GA-EXAMPLE-" + r.n : "", open: hasOrder ? open(r.n, "queues") : noop };
+    };
+    const m = {
+      refundCount: String(MONEY_REFUNDS.length), disputeCount: String(MONEY_DISPUTES.length), flagCount: String(MONEY_FLAGS.length),
+      refunds: MONEY_REFUNDS.map(moneyRow), disputes: MONEY_DISPUTES.map(moneyRow), flags: MONEY_FLAGS.map(moneyRow),
+      runLine: "Last run Day 8 · 03:00 · compared 412 charges, 9 refunds, 1 dispute and 398 print jobs · 3 flags · example figures"
+    };
+
+    // ── prototype footer
+    const pbtn = (label, active, go) => ({ key: label, label, on: on(active), border: active ? INK : RULE, go });
+    const stateButtons = VARIANTS[c.screen].map((x) => pbtn(x, x === v, () => { this.focusNext = null; this.show(c.screen, x); }));
+    const protoActions = [];
+    if (is("queue") || is("order") || is("audit") || is("queues")) protoActions.push(pbtn("view as support", support, () => this.patch({ role: support ? "operations" : "support" })));
+    if (is("order")) protoActions.push(pbtn("after REL-212 · staff may open the print file", !!s.artOpen, () => this.patch({ artOpen: !s.artOpen })));
+    if (isAct && v === "cancel" && cancelMode === "clean" && !done) protoActions.push(pbtn("job sent first · cancel refused", !!s.refused, () => { this.focusNext = s.refused ? "h1" : "dlg-refused"; this.patch({ refused: !s.refused }); }));
+    const screenButtons = SCREENS.map((x) => pbtn(x, x === c.screen, () => { this.focusNext = null; this.show(x, VARIANTS[x][0]); }));
+    const moneyTab = is("queues") || (is("order") && s.from === "queues");
+
+    return {
+      rootRef: this.rootRef, uid: this.uid, noop, u, canAudit: !support,
+      isQueue: is("queue"), isOrder: is("order"), isAction: isAct, isAudit: is("audit"), isQueues: is("queues"), isDenied: is("denied"), opsChrome: !is("denied"),
+      nav: {
+        goOrders: isAct ? noop : this.go("queue", "default"), goQueues: isAct ? noop : this.go("queues", "default"), goAudit: isAct ? noop : this.go("audit", "default"),
+        ordersCur: (is("queue") || ((is("order") || isAct) && !moneyTab)) ? "page" : "false", ordersRule: (is("queue") || ((is("order") || isAct) && !moneyTab)) ? RED : "transparent",
+        queuesCur: moneyTab ? "page" : "false", queuesRule: moneyTab ? RED : "transparent",
+        auditCur: is("audit") ? "page" : "false", auditRule: is("audit") ? RED : "transparent",
+        hidden: isAct ? "true" : "false", pe: isAct ? "none" : "auto", tab: isAct ? "-1" : "0" // inert while the dialog is open
+      },
+      op: { email: opEmail, role, line: wide ? opEmail + " · " + role + " role" : role + " role" },
+      pc: { title: P.title, label: P.label }, pr: PR,
+      artLabel: (P.title || "Synthetic night 01") + " · " + (P.label || "Synthetic series · not real data"),
+      artDescription: P.description || "",
+      q, o, d, au, m,
+      stateButtons, protoActions, screenButtons, protoNote: NOTES[c.screen]
+    };
+  }
+}
+
+</script>
+</body>
+</html>
