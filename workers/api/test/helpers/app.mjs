@@ -56,6 +56,7 @@ export async function loadModule(relPath, name) {
     outfile,
     plugins: [stubVendorPlugin],
     logLevel: "silent",
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   });
   return import(pathToFileURL(outfile).href);
 }

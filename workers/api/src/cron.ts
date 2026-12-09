@@ -8,6 +8,8 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { runFrozenAudit } from "./jobs/frozenAudit";
 import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
+import { runRetention } from "./jobs/retention";
+import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { alertEvalTick } from "./jobs/alertRules";
 import { pruneCounters } from "./db/ops";
@@ -35,6 +37,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-310 (#94): queued exports, stalled builds, expiry purge.
+    consumer_exports: runExportJobs,
     alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
     // REL-405 (#65): receipts a crash after the paid batch left unsent.
     receipt_drain: withConsumer((env) => drainReceiptMail(env)),
@@ -56,6 +60,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
+    consumer_retention: runRetention,
     backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
     prune_ops_counters: async (env) => {
       if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
