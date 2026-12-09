@@ -76,7 +76,8 @@
           "style_id": { "type": "string" },
           "engine_version": { "type": "string" },
           "captured_at": { "type": "integer" },
-          "kept_number": { "type": ["integer", "null"] },
+          "kept_number": { "type": ["string", "null"], "description": "REL-303 kept number (hex), shown to the owner only." },
+          "provenance": { "type": "object", "description": "Bands only: source_class, signal_kind, duration_band, coverage_band." },
           "provenance_bands": { "type": "array" },
           "recipe": {
             "type": "object",

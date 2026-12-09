@@ -43,7 +43,7 @@ async function freshMember(call, email = `member${++ipN}@example.com`) {
 }
 
 const SENTINEL_POINTS = [7340033, 7340034, 7340035, 1234567];
-const SENTINEL_KEPT = 4242;
+const SENTINEL_KEPT = "4242aa";
 
 function seedFixtures(env, accountId) {
   const previewKey = `previews/pc_${randomBytes(6).toString("hex")}.png`;
@@ -97,7 +97,7 @@ test("reauth: a member session without a code in the last 10 minutes gets 403 re
 
 // ---------------------------------------------------------------- full flow
 
-test("unregistered sections are reported as unavailable, not as empty", async () => {
+test("sections not yet registered are reported as unavailable, not as empty", async () => {
   const env = envFor();
   const call = caller(worker, env);
   const m = await freshMember(call);
@@ -105,7 +105,9 @@ test("unregistered sections are reported as unavailable, not as empty", async ()
   assert.equal(r.status, 202);
   const man = await get(call, m.cookie, `/v1/account/exports/${r.json.id}/manifest`);
   assert.equal(man.status, 200, man.text);
-  assert.deepEqual(man.json.section_status, { pieces: "unavailable", proofs: "unavailable", orders: "unavailable" });
+  // Pieces are registered by src/index.ts (account/pieceParticipant.ts);
+  // proofs (REL-308) and orders (REL-400, #185) are not on this branch.
+  assert.deepEqual(man.json.section_status, { pieces: "included", proofs: "unavailable", orders: "unavailable" });
   assert.deepEqual(validate(schema, man.json), []);
 });
 
