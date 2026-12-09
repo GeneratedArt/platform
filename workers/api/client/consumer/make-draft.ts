@@ -1,0 +1,110 @@
+/**
+ * /make/ draft persistence (REL-102 #42), kept out of make.ts so the
+ * flow owner wires it with three calls:
+ *
+ *   const d = await attachMakeDraft({ snapshot, restore, notice });
+ *   d.onStep(step)    // after every step change
+ *   d.clear()         // "Clear this device"
+ *
+ * - The piece (recipe, style, step) lives in IndexedDB only. The server
+ *   gets entry path, style and step via PUT /v1/drafts/current, so a
+ *   signed-in member can be told the draft exists elsewhere.
+ * - ?d=<draft_id> names the local record (random UUID, nothing personal);
+ *   each step is a history entry, so Back/Forward move between steps and a
+ *   reload lands on the same step.
+ * - ?d= with no local record → the "Return to your original tab" state:
+ *   same-browser only, by design (D12).
+ */
+import { api } from "./api";
+import { loadDraft, purgeExpired, saveDraft, clearLocalDraft, type LocalDraft } from "./draft-store";
+import { renderOtherDevice } from "./other-device";
+import { ensureGuest } from "./session";
+
+export type DraftSnapshot = Omit<LocalDraft, "draft_id" | "updated_at" | "expires_at" | "schema_version" | "step">;
+
+export interface MakeDraftHooks {
+  /** Current piece, or null when there is nothing worth keeping yet. */
+  snapshot(): DraftSnapshot | null;
+  /** Redraw from a stored record and go to `step`. */
+  restore(d: LocalDraft, step: number): void;
+  /** Go to a step without changing the piece (Back/Forward). */
+  goStep(step: number): void;
+  /** Where the other-device state renders (usually the flow root). */
+  notice: HTMLElement;
+}
+
+export interface MakeDraft {
+  draftId(): string | null;
+  onStep(step: number): Promise<void>;
+  clear(): Promise<void>;
+  /** "restored" | "other_device" | "fresh" — what attach found. */
+  state: "restored" | "other_device" | "fresh";
+}
+
+function uuid(): string {
+  return crypto.randomUUID();
+}
+
+function urlWith(id: string | null, step: number | null): string {
+  const u = new URL(location.href);
+  if (id) u.searchParams.set("d", id);
+  else u.searchParams.delete("d");
+  u.hash = step ? `step-${step}` : "";
+  return u.pathname + u.search + u.hash;
+}
+
+function stepFromHash(): number | null {
+  const m = /^#step-([1-5])$/.exec(location.hash);
+  return m ? Number(m[1]) : null;
+}
+
+export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft> {
+  await purgeExpired().catch(() => 0);
+  const param = new URL(location.href).searchParams.get("d");
+  let id: string | null = null;
+  let state: MakeDraft["state"] = "fresh";
+
+  if (param && /^[0-9a-f-]{36}$/i.test(param)) {
+    const rec = await loadDraft(param).catch(() => null);
+    if (rec) {
+      id = rec.draft_id;
+      hooks.restore(rec, stepFromHash() ?? rec.step);
+      state = "restored";
+    } else {
+      renderOtherDevice(hooks.notice);
+      state = "other_device";
+    }
+  } else if (param) {
+    history.replaceState(null, "", urlWith(null, null));
+  }
+
+  window.addEventListener("popstate", (e) => {
+    const step = (e.state && typeof e.state.step === "number" ? e.state.step : stepFromHash()) ?? 1;
+    hooks.goStep(step);
+  });
+
+  async function onStep(step: number): Promise<void> {
+    if (state === "other_device") return;
+    const snap = hooks.snapshot();
+    if (!snap) return;
+    const first = !id;
+    if (!id) id = uuid();
+    await saveDraft({ ...snap, draft_id: id, step });
+    const url = urlWith(id, step);
+    if (first) history.replaceState({ step }, "", url);
+    else if (history.state?.step !== step) history.pushState({ step }, "", url);
+    // Server side: step only, best effort. A failed guest session or PUT
+    // never blocks the flow; the local draft is the source of truth.
+    const s = await ensureGuest().catch(() => null);
+    if (s) await api("PUT", "/v1/drafts/current", { draft_id: id, entry_path: snap.entry_path, style_id: snap.style_id, step });
+  }
+
+  async function clear(): Promise<void> {
+    await clearLocalDraft().catch(() => undefined);
+    await api("DELETE", "/v1/drafts/current");
+    id = null;
+    history.replaceState(null, "", urlWith(null, null));
+  }
+
+  return { draftId: () => id, onStep, clear, state };
+}
