@@ -226,6 +226,8 @@ export { registerOrderMailer } from ${src("orders/mailer")};
 export { mintStatusLink, attachOrderGrant } from ${src("orders/links")};
 export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${src("orders/receipt")};
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
+export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
+export { applyDisputeEvent } from ${src("orders/disputes")};
 `,
   );
   await build({

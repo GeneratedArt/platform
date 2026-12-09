@@ -50,7 +50,9 @@ export async function stepLoad(env: Env, p: WorkflowParams): Promise<{ hold_unti
   const f = await fulfilment(db, p.job_id);
   if (!o || !j || !f) return end("not_found");
   if (f.ended_at) return end("already_ended");
-  if (!["paid", "in_hold", "submitting", "in_production", "shipped", "needs_attention"].includes(o.status)) return end(`order_${o.status}`);
+  // A disputed order keeps tracking a job already with the supplier
+  // (#61); stepRecheck ends it before any submit.
+  if (!["paid", "in_hold", "submitting", "in_production", "shipped", "needs_attention", "disputed"].includes(o.status)) return end(`order_${o.status}`);
   if (o.status === "paid") await advanceOrderStatus(env, o.id, "in_hold", { kind: "workflow", ref: j.id }, { job_id: j.id });
   return { hold_until: f.hold_until };
 }

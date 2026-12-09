@@ -422,6 +422,18 @@ export async function getOrderHandler(c: Ctx) {
   const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
   if (display === "expired" && !payable) display = null;
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
+  // REL-410 (#61): refund states and a neutral review flag; never a
+  // provider id, reason code or dispute detail.
+  const refundRows = await db
+    .prepare(`SELECT amount_minor, state, created_at FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, id`)
+    .bind(order.id)
+    .all<{ amount_minor: number; state: string; created_at: number }>();
+  const refunds = (refundRows.results ?? []).map((r) => ({
+    amount_minor: r.amount_minor,
+    state: r.state === "succeeded" ? "done" : r.state === "failed" ? "failed" : "pending",
+    created_at: r.created_at,
+  }));
+  const underReview = (order.status === "disputed" && order.dispute_outcome === null) || (await hasOpenDispute(db, order.id));
   return c.json(
     {
       order: {
@@ -437,6 +449,8 @@ export async function getOrderHandler(c: Ctx) {
         destination_masked: { country: ship.country, postal_code: maskPostalCode(ship.postal_code ?? "") },
         attempt: attempt ? { state: attempt.status, expires_at: attempt.expires_at } : null,
         can_resume: payable,
+        refunds,
+        under_review: underReview,
       },
     },
     200,
@@ -449,6 +463,7 @@ export async function getOrderHandler(c: Ctx) {
 // the return page cannot be used to probe order ids. Cookie clearing from
 // requireConsumer is kept.
 import type { MiddlewareHandler } from "hono";
+import { hasOpenDispute } from "./disputes";
 import { requireConsumer } from "../consumer/middleware";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {
   const res = await requireConsumer(c, next);

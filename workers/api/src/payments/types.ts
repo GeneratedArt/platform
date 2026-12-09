@@ -83,6 +83,25 @@ export interface ProviderRefund {
   id: string;
   status: "pending" | "succeeded" | "failed" | "canceled" | "requires_action";
   amountMinor: number;
+  // REL-410 (#61). Optional so older fixtures still type-check.
+  paymentIntentId?: string | null;
+  currency?: string | null;
+  metadata?: Record<string, string>;
+  failureReason?: string | null;
+}
+
+// REL-410 (#61). No cardholder data, evidence or free text is mapped.
+export type DisputeStatus = "warning_needs_response" | "warning_under_review" | "warning_closed" | "needs_response" | "under_review" | "won" | "lost";
+export const CLOSED_DISPUTE: ReadonlySet<DisputeStatus> = new Set(["warning_closed", "won", "lost"]);
+
+export interface ProviderDispute {
+  id: string;
+  paymentIntentId: string | null;
+  amountMinor: number;
+  currency: string;
+  reason: string | null; // provider reason code, never shown to the customer
+  status: DisputeStatus;
+  dueBy: number | null; // 0 or null: no response allowed
 }
 
 export interface PaymentClient {
@@ -93,4 +112,8 @@ export interface PaymentClient {
   // Only an open session can be expired; the result is read back by the caller.
   expireSession(id: string): Promise<CheckoutSession>;
   createRefund(req: RefundRequest): Promise<ProviderRefund>;
+  // REL-410 (#61): every refund and dispute event is applied after a re-fetch.
+  retrieveRefund(id: string): Promise<ProviderRefund>;
+  listRefunds(paymentIntentId: string): Promise<ProviderRefund[]>;
+  retrieveDispute(id: string): Promise<ProviderDispute>;
 }

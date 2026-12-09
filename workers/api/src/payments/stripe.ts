@@ -4,7 +4,7 @@
 // mapping is checked against the sandbox (REL-004a #25): getPaymentClient
 // refuses this adapter in production while it is false.
 
-import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient, type ProviderRefund } from "./types";
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient, type ProviderDispute, type ProviderRefund, type DisputeStatus } from "./types";
 
 export const MAPPING_VERIFIED = false;
 export const TIMEOUT_MS = 10_000;
@@ -106,7 +106,20 @@ function mapAddress(d: any) {
 
 export function mapRefund(j: any): ProviderRefund {
   if (!j || typeof j.id !== "string" || typeof j.status !== "string") throw new PaymentError("bad_response");
-  return { id: j.id, status: j.status, amountMinor: j.amount };
+  const pi = typeof j.payment_intent === "string" ? j.payment_intent : j.payment_intent?.id ?? null;
+  const meta: Record<string, string> = {};
+  for (const k of ["order_id", "refund_id"]) if (typeof j.metadata?.[k] === "string") meta[k] = j.metadata[k];
+  return { id: j.id, status: j.status, amountMinor: j.amount, paymentIntentId: pi, currency: j.currency ? String(j.currency).toUpperCase() : null, metadata: meta, failureReason: typeof j.failure_reason === "string" ? j.failure_reason : null };
+}
+
+const DISPUTE_STATUSES: DisputeStatus[] = ["warning_needs_response", "warning_under_review", "warning_closed", "needs_response", "under_review", "won", "lost"];
+
+// Evidence, cardholder and free-text fields are deliberately not mapped.
+export function mapDispute(j: any): ProviderDispute {
+  if (!j || typeof j.id !== "string" || !DISPUTE_STATUSES.includes(j.status) || !Number.isInteger(j.amount)) throw new PaymentError("bad_response");
+  const pi = typeof j.payment_intent === "string" ? j.payment_intent : j.payment_intent?.id ?? null;
+  const due = j.evidence_details?.due_by;
+  return { id: j.id, paymentIntentId: pi, amountMinor: j.amount, currency: String(j.currency ?? "").toUpperCase(), reason: typeof j.reason === "string" ? j.reason : null, status: j.status, dueBy: Number.isInteger(due) && due > 0 ? due : null };
 }
 
 export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): PaymentClient {
@@ -164,6 +177,17 @@ export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): Payment
     async createRefund(req) {
       const form = formEncode({ payment_intent: req.paymentIntentId, amount: req.amountMinor, reason: req.reason ?? undefined, metadata: req.metadata });
       return mapRefund(await call("POST", "/v1/refunds", form, req.idempotencyKey));
+    },
+    async retrieveRefund(id) {
+      return mapRefund(await call("GET", `/v1/refunds/${encodeURIComponent(id)}`));
+    },
+    async listRefunds(pi) {
+      const j = await call("GET", `/v1/refunds?payment_intent=${encodeURIComponent(pi)}&limit=100`);
+      if (!Array.isArray(j?.data)) throw new PaymentError("bad_response");
+      return j.data.map(mapRefund);
+    },
+    async retrieveDispute(id) {
+      return mapDispute(await call("GET", `/v1/disputes/${encodeURIComponent(id)}`));
     },
     async expireSession(id) {
       return mapSession(await call("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams()));

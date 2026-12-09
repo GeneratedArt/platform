@@ -20,7 +20,10 @@ export async function tick(env: Env, p: WorkflowParams, now: number, opts: { sen
   const loaded = await stepLoad(env, p);
   if ("end" in loaded) return finish(env, p, loaded.reason);
   if (now < loaded.hold_until) return { waiting: "hold", until: loaded.hold_until };
-  const j = await env.CONSUMER_DB!.prepare(`SELECT state FROM production_jobs WHERE id = ?`).bind(p.job_id).first<{ state: string }>();
+  const j = await env.CONSUMER_DB!.prepare(`SELECT state, supplier_order_id FROM production_jobs WHERE id = ?`).bind(p.job_id).first<{ state: string; supplier_order_id: string | null }>();
+  // Held (dispute, asset or address problem) or cancelled before reaching
+  // the supplier: nothing to poll. An operator release (#67) starts a new run.
+  if ((j?.state === "held" || j?.state === "cancelled") && !j.supplier_order_id) return finish(env, p, `job_${j.state}`);
   if (j?.state === "queued" || j?.state === "submitting") {
     const rc = await stepRecheck(env, p);
     if ("end" in rc) return finish(env, p, rc.reason);

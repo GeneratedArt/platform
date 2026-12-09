@@ -273,8 +273,8 @@ test("mode mismatch 400; too large 413; unconfigured 503; provider down 500 then
   assert.equal(r.status, 503);
 });
 
-test("refund and dispute types are stored as deferred; other types ignored; unknown session ignored", async () => {
-  const t = await paidFlow();
+test("REFUNDS_ENABLED=0: refund and dispute types are stored as deferred; other types ignored; unknown session ignored", async () => {
+  const t = await paidFlow({ REFUNDS_ENABLED: "0" });
   await t.deliver(eventFor("charge.dispute.created", "dp_1"));
   await t.deliver(eventFor("charge.refunded", "ch_1"));
   await t.deliver(eventFor("customer.created", "cus_1"));
@@ -283,6 +283,14 @@ test("refund and dispute types are stored as deferred; other types ignored; unkn
   const rows = t.db.q("SELECT type, outcome FROM webhook_events").map((r) => `${r.type}:${r.outcome}`);
   assert.deepEqual(rows.sort(), ["charge.dispute.created:deferred", "charge.refunded:deferred", "checkout.session.completed:ignored", "customer.created:ignored"].sort());
   assert.equal(t.status(), "awaiting_payment");
+});
+
+test("refund and dispute objects the provider does not know are ignored with 200", async () => {
+  const t = await paidFlow();
+  assert.equal((await t.deliver(eventFor("charge.dispute.created", "dp_unknown"))).status, 200);
+  assert.equal((await t.deliver(eventFor("refund.updated", "re_unknown"))).status, 200);
+  const rows = t.db.q("SELECT type, outcome FROM webhook_events").map((r) => `${r.type}:${r.outcome}`);
+  assert.deepEqual(rows.sort(), ["charge.dispute.created:ignored", "refund.updated:ignored"]);
 });
 
 test("logs for a full claim, a refund and a refusal carry no email, address or signature", async () => {
