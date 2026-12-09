@@ -12,34 +12,10 @@ import { PaymentError } from "../payments/types";
 import { verifySignature } from "../payments/webhook";
 import { recordWebhookStatement } from "../db/orders";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
-import { startOrderWorkflow, WorkflowStartError } from "./start";
-import { sendReceiptMail } from "./receipt";
+import { afterClaim } from "./afterClaim";
 import { applyRefundEvent, refundsEnabled } from "./refunds";
 import { applyDisputeEvent } from "./disputes";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
-
-// Starts fulfilment for the order's queued job after the claim commits.
-// Never fails the webhook: a start that fails is logged, and the sweeper
-// (#64) finds queued jobs with no started workflow.
-async function startFulfilment(env: Env, db: D1Database, orderId: string): Promise<void> {
-  try {
-    const j = await db.prepare(`SELECT id FROM production_jobs WHERE order_id = ? AND state = 'queued' ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
-    if (!j) return;
-    await startOrderWorkflow(env, j.id);
-  } catch (e) {
-    const code = e instanceof WorkflowStartError ? e.code : "start_failed";
-    commerceAlert("workflow_start_failed", { order_id: orderId, code });
-  }
-}
-
-// One receipt per paid order (#65); the minute drain retries a failure.
-async function startReceipt(env: Env, orderId: string): Promise<void> {
-  try {
-    await sendReceiptMail(env, orderId);
-  } catch {
-    commerceLog("receipt_mail_failed", { order_id: orderId, code: "storage" }, "error");
-  }
-}
 
 function defer(c: Context<{ Bindings: Env }>, p: Promise<void>): Promise<void> | null {
   try {
@@ -167,7 +143,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       .bind(Math.floor(Date.now() / 1000), outcome, orderId, PROVIDER, eventId)
       .run();
     if (startOrder) {
-      const work = Promise.all([startFulfilment(env, db, startOrder), startReceipt(env, startOrder)]).then(() => undefined);
+      const work = afterClaim(env, db, startOrder);
       const inline = defer(c, work);
       if (inline) await inline;
     }

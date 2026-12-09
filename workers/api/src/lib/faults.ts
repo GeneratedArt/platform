@@ -15,8 +15,8 @@ export class InjectedFault extends Error {
 }
 
 // Points the #69 hook accepts; WIRED are the ones the code reads today.
-export const WIRED_FAULT_POINTS = ["after_supplier_create_before_persist", "supplier_create_timeout", "supplier_lookup_error"];
-export const FAULT_POINTS = [...WIRED_FAULT_POINTS, "after_paid_batch_before_workflow_start", "refund_failed", "master_missing", "mail_fail"];
+export const WIRED_FAULT_POINTS = ["after_supplier_create_before_persist", "supplier_create_timeout", "supplier_lookup_error", "after_paid_batch_before_workflow_start"];
+export const FAULT_POINTS = [...WIRED_FAULT_POINTS, "refund_failed", "master_missing", "mail_fail"];
 export const FAULT_TTL_S = 600;
 
 type FaultEnv = Pick<Env, "FAULT_INJECT" | "ENVIRONMENT" | "SENTRY_ENVIRONMENT">;
