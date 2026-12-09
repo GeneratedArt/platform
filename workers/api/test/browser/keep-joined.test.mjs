@@ -136,7 +136,7 @@ async function toKeep(page) {
   await page.click("[data-capture]");
   await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
 }
-/** Recapture after a reload: the draft brings the visitor back to the window and style. */
+/** Tick every box in the Keep consent prompt (the two purposes and the age box). */
 async function tickPrompt(page) {
   for (const cb of await page.$$("[data-keep-consent-purpose], [data-keep-consent-age]")) await cb.check();
 }
