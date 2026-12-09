@@ -35,8 +35,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
     "supplier", "api_version", "checked", "missing", "unavailable", "errors", "stale", "attempt", "status", "ms", "op",
     "kind", "lease_s", "basis", "until", "attempt_no", "session_ref"],
   supplier_call: [...BASE, "supplier", "apiVersion", "op", "attempt", "status", "ms", "code"],
-  // REL-606 (#97): maker Origin check in report mode.
-  maker_origin_check_report: [...BASE, "error_code", "route"],
+  maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
