@@ -233,6 +233,7 @@ export { requestCancel, settleCancellation, settleOpenCancellations } from ${src
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
 export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
+export { eraseOrderContact, eraseContactStatements, unlinkErasedOrders, isErasedShipTo, ERASED_RETAINS, UNLINKED_ACCOUNT } from ${src("orders/contact")};
 export { mockDatapoints } from ${src("analytics/sinks")};
 export { mockAlerts } from ${src("lib/alerts")};
 export { JOBS, runScheduled } from ${src("cron")};
