@@ -46,7 +46,7 @@ import {
   stateKeyUsable,
   unseal,
 } from "./state";
-import { defaultProviders, isProductionEnv, mockEnabled, ProviderError, type ProviderAdapter, type ProviderResolver } from "./providers";
+import { accessFor, defaultProviders, isProductionEnv, mockEnabled, ProviderError, type ProviderAdapter, type ProviderResolver } from "./providers";
 import { callbackUrl, mockRoutes } from "./providers/mock";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
@@ -131,8 +131,8 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       providers.push({
         key: p.key,
         configured: p.isConfigured(c.env) && wiring(c.env) === "ok",
-        access: p.access,
-        invited: p.access === "open" ? true : await inviteFor(db, p.key, consumer.accountId),
+        access: accessFor(c.env, p),
+        invited: accessFor(c.env, p) === "open" ? true : await inviteFor(db, p.key, consumer.accountId),
         scopes: p.scopes,
         delete_on_revoke: p.deleteOnRevoke,
         connection: { state, attempt_id: a && state !== "none" ? a.id : null },
@@ -169,7 +169,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
     const consent = await checkConsents(db, consumer.accountId, ["make_artwork"]);
     const ev = consent.ok ? await latestEventForAccount(db, consumer.accountId, "make_artwork") : null;
     if (!consent.ok || !ev) return c.json({ error: "consent_required", purpose: "make_artwork" }, 403);
-    if (p.access === "invite_only" && !(await inviteFor(db, p.key, consumer.accountId))) return c.json({ error: "connect_invite_required" }, 403);
+    if (accessFor(c.env, p) === "invite_only" && !(await inviteFor(db, p.key, consumer.accountId))) return c.json({ error: "connect_invite_required" }, 403);
 
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
     const rl1 = await checkRateLimit(c.env.RATE_LIMIT, { key: `connect_start:${consumer.accountId}`, limit: 10, windowSeconds: 3600 });

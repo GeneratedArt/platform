@@ -9,7 +9,14 @@ cd "$(dirname "$0")/.."
 API="$(pwd)"
 TMP="$(mktemp -d)"
 PORT="${PORT:-8788}"
-cleanup() { [ -n "${PID:-}" ] && kill "$PID" 2>/dev/null || true; rm -rf "$TMP"; }
+cleanup() {
+  if [ -n "${PID:-}" ]; then
+    pkill -TERM -P "$PID" 2>/dev/null || true
+    kill "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+  fi
+  rm -rf "$TMP"
+}
 trap cleanup EXIT
 KEY="$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64url"))')"
 cat > "$TMP/wrangler.toml" <<TOML
@@ -51,14 +58,17 @@ CONNECT_CALLBACK_BASE = "http://127.0.0.1:$PORT"
 TOML
 W="$API/node_modules/.bin/wrangler"
 (cd "$TMP" && CI=1 "$W" d1 migrations apply CONSUMER_DB --local --persist-to "$TMP/state" >/dev/null)
-(cd "$TMP" && CI=1 "$W" dev --port "$PORT" --ip 127.0.0.1 --persist-to "$TMP/state" >"$TMP/dev.log" 2>&1) &
+if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+  echo "port $PORT is already serving; stop that server or set PORT" >&2; exit 2
+fi
+(cd "$TMP" && CI=1 exec "$W" dev --port "$PORT" --ip 127.0.0.1 --persist-to "$TMP/state" >"$TMP/dev.log" 2>&1) &
 PID=$!
 for _ in $(seq 1 90); do
   if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then break; fi
   sleep 1
 done
-BASE="http://127.0.0.1:$PORT" ORIGIN="http://localhost:4000" node scripts/smoke_connect.mjs
-status=$?
+status=0
+BASE="http://127.0.0.1:$PORT" ORIGIN="http://localhost:4000" node scripts/smoke_connect.mjs || status=$?
 # Leak check on the dev log: no flow cookie, code or bearer token value is printed.
 if grep -Eq "mt\.[A-Za-z0-9_-]{8,}\.[0-9a-f]{64}|mc\.[A-Za-z0-9_-]+\.[0-9a-f]{64}|__Host-ga_cx=[A-Za-z0-9_-]" "$TMP/dev.log"; then
   echo "FAIL  a code, token or flow cookie appears in the wrangler dev log"; status=1

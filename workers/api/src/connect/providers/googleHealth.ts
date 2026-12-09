@@ -19,15 +19,16 @@ export const GOOGLE_SCOPES: Record<string, string> = {
 };
 
 export const googleHealth: ProviderAdapter = {
-  key: "google",
+  key: "google_health",
   scopes: [
     { key: "health_metrics", label: "Heart rate and other body measurements (read only)" },
     { key: "sleep", label: "Sleep (read only)" },
     { key: "activity", label: "Activity and workouts (read only)" },
   ],
+  // invite_only until REL-213 (#87); CONNECT_GOOGLE_HEALTH_MODE="open" lifts it.
   access: "invite_only",
   deleteOnRevoke: "unknown",
-  apiBase: () => "https://health.googleapis.com",
+  apiBase: () => "https://health.googleapis.com/v4",
   isConfigured: (env) => !!env.GOOGLE_HEALTH_CLIENT_ID && !!env.GOOGLE_HEALTH_CLIENT_SECRET,
   authorizeUrl(env, p) {
     const u = new URL(GOOGLE_AUTH_ENDPOINT);

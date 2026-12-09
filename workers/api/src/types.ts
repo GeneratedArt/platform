@@ -169,6 +169,8 @@ export interface Env {
   // Google Health OAuth client (REL-204 #71 / REL-212 #31). Unset: google answers 503 connect_unconfigured.
   GOOGLE_HEALTH_CLIENT_ID?: string;
   GOOGLE_HEALTH_CLIENT_SECRET?: string;
+  // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
+  CONNECT_GOOGLE_HEALTH_MODE?: string;
   // dev | staging | production (declared by REL-002 #23). Mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   ENVIRONMENT?: string;

@@ -4,7 +4,7 @@
 // verifier and, for confidential clients, the client secret) and revoke a grant. It
 // never stores anything. `mock` is listed only when CONNECT_MOCK is exactly "1".
 import type { Env } from "../../types";
-import { googleHealth } from "./google";
+import { googleHealth } from "./googleHealth";
 import { mockProvider } from "./mock";
 
 export interface ScopeInfo {
@@ -56,6 +56,12 @@ export function mockEnabled(env: Env): boolean {
 
 export function isProductionEnv(env: Env): boolean {
   return env.ENVIRONMENT === "production" || env.SENTRY_ENVIRONMENT === "production";
+}
+
+/** Access mode for a provider in this environment: the adapter default unless the env overrides it. */
+export function accessFor(env: Env, p: ProviderAdapter): "invite_only" | "open" {
+  if (p.key === "google_health" && env.CONNECT_GOOGLE_HEALTH_MODE === "open") return "open";
+  return p.access;
 }
 
 export const defaultProviders: ProviderResolver = (env) => (mockEnabled(env) ? [googleHealth, mockProvider] : [googleHealth]);
