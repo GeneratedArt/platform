@@ -201,3 +201,19 @@ test("MASTER_BYTES fixture hash matches the snapshot", async () => {
   const t = await paidOrder();
   assert.equal(t.snap.master_sha256, sha256hex(MASTER_BYTES));
 });
+
+test("lease clock seam (#62/#69): after a create timeout, tick's clock ages the 120 s lease; one supplier order", async () => {
+  const t = await paidOrder();
+  const at = ful(t).hold_until + 1;
+  t.env.FAULT_INJECT = "supplier_create_timeout";
+  await assert.rejects(W.tick(t.env, P(t), at), /supplier_unavailable/);
+  delete t.env.FAULT_INJECT;
+  assert.equal(job(t).state, "submitting");
+  // Inside the lease (same fake clock + 60 s): no second actor takes it.
+  await assert.rejects(W.tick(t.env, P(t), at + 60), /supplier_unavailable/);
+  assert.equal(creates(), 0);
+  // Past the lease by the injected clock alone, without waiting in real time.
+  assert.deepEqual(await W.tick(t.env, P(t), at + 121), { waiting: "supplier", stage: "accepted" });
+  assert.equal(job(t).state, "submitted");
+  assert.equal(creates(), 1);
+});
