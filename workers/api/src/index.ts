@@ -166,6 +166,8 @@ import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
 import { requireOrderAccess } from "./orders/access";
+import { uploadPhotoHandler, createRequestHandler, getRequestHandler } from "./support/handlers";
+import { adminSupportListHandler, adminSupportDetailHandler, adminSupportPhotoHandler, adminSupportStateHandler } from "./admin/support";
 import { receiptHandler } from "./orders/receipt";
 import { testHooks } from "./internal/testhooks";
 import { paymentsWebhookHandler } from "./orders/webhook";
@@ -305,6 +307,14 @@ v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
 v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
 v1.post("/orders/:id/issues", requireAllowedOrigin, requireOrderAccess("401"), reportIssueHandler); // REL-504 #68
 v1.get("/orders/:id/issues", requireOrderAccess("401"), listIssuesHandler);
+// REL-507 (#85): support intake; 404 unless SUPPORT_INTAKE_ENABLED=1.
+v1.post("/support/uploads", requireAllowedOrigin, requireConsumer, uploadPhotoHandler);
+v1.post("/support/requests", requireAllowedOrigin, createRequestHandler);
+v1.get("/support/requests/:ref", getRequestHandler);
+v1.get("/admin/support", requireOperator("view_support"), adminSupportListHandler);
+v1.get("/admin/support/:ref", requireOperator("view_support"), adminSupportDetailHandler);
+v1.get("/admin/support/:ref/photos/:n", requireOperator("view_support"), adminSupportPhotoHandler);
+v1.post("/admin/support/:ref/state", requireAllowedOrigin, requireOperator(), adminSupportStateHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);

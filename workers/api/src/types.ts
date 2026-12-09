@@ -1,4 +1,12 @@
 export interface Env {
+  // REL-507 (#85) support intake. Owner values from the #56 policy; unset
+  // means "not applicable" on the confirmation.
+  SUPPORT_INTAKE_ENABLED?: string;
+  SUPPORT_CLAIM_WINDOW_DAYS?: string;
+  SUPPORT_RETURNS_ACCEPTED?: string;
+  SUPPORT_REPLY_DAYS?: string;
+  SUPPORT_PHOTO_RETENTION_DAYS?: string;
+  // Turnstile vars are declared below with REL-102 (#42); support shares them.
   DB: D1Database;
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;

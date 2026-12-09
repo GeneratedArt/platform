@@ -48,7 +48,16 @@ export interface NoticeMail {
   params: NoticeParams;
 }
 
-export type OrderMail = ReceiptMail | ShippedMail | CancelledMail | NoticeMail;
+// REL-507 (#85): support_received; reference and next steps only, never the
+// description. idempotencyKey is support:{ref}.
+export interface SupportMail {
+  template: "support_received";
+  idempotencyKey: string;
+  to: string;
+  params: { request_ref: string; reply_within_days: number | null; support_url: string };
+}
+
+export type OrderMail = ReceiptMail | ShippedMail | CancelledMail | NoticeMail | SupportMail;
 // `code: "suppressed"` means the recipient is on the #33 suppression list.
 // env is passed so a sender registered at module load can reach the mail
 // adapter (src/mail/orderMail.ts, S06 #189); one-argument senders still fit.

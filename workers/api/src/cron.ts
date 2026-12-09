@@ -24,6 +24,8 @@ import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
 import { expireAttention } from "./orders/attention";
 import { drainOutbox } from "./notify/outbox";
+import { drainSupportMail } from "./support/handlers";
+import { purgeSupportPhotos } from "./support/purge";
 import { runLedgerMatch, checkLedgerStale } from "./jobs/ledgerMatch";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
@@ -43,7 +45,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-405 (#65): receipts a crash after the paid batch left unsent.
     receipt_drain: withConsumer((env) => drainReceiptMail(env)),
     // REL-505 (#84): order notices outbox.
-    notify_drain: withConsumer((env) => drainOutbox(env)),
+    notify_drain: withConsumer(async (env) => ({ notices: await drainOutbox(env), support: await drainSupportMail(env) })),
   },
   // REL-407a (#64): the reconciliation sweeper. A check that throws is
   // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.
@@ -71,6 +73,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
+    // REL-507 (#85): support photo retention.
+    support_purge: withConsumer((env) => purgeSupportPhotos(env)),
     ledger_match: withConsumer((env) => runLedgerMatch(env, { start: true })), // #79
   },
 };
