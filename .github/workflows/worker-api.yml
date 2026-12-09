@@ -15,11 +15,17 @@ on:
     paths:
       - "workers/api/**"
       - ".github/workflows/worker-api.yml"
+      - "docs/release/**"
+      - "docs/design/release-journey/ISSUES.md"
+      - "scripts/check_*.mjs"
   push:
     branches: [main]
     paths:
       - "workers/api/**"
       - ".github/workflows/worker-api.yml"
+      - "docs/release/**"
+      - "docs/design/release-journey/ISSUES.md"
+      - "scripts/check_*.mjs"
 
 concurrency:
   group: worker-api-${{ github.ref }}
@@ -56,6 +62,11 @@ jobs:
 
       - name: Unit + bundler-determinism tests
         run: npm test
+
+      # REL-004a (#25): every claim an issue spec cites is registered, and every
+      # claim still at grade B or C names its fallback and the issue it blocks.
+      - name: Claims register
+        run: node ../../scripts/check_claims.mjs
 
       # No Cloudflare credentials needed — --dry-run builds and reports the
       # binding set without touching the account.

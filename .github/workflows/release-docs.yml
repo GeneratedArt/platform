@@ -1,0 +1,37 @@
+name: Release docs
+
+# Deterministic checks for the release-plan documents under docs/release/ and the
+# offline tools under tools/. Plain Node, no install step, no network.
+# REL-003 (#24) may fold these steps into its site job; until then they run here.
+
+on:
+  pull_request:
+    paths:
+      - "docs/release/**"
+      - "scripts/**"
+      - "tools/**"
+      - ".github/workflows/release-docs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/release/**"
+      - "scripts/**"
+      - "tools/**"
+      - ".github/workflows/release-docs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: release docs · node tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Unit tests (scripts/test)
+        run: node --test scripts/test/*.test.mjs
+      - name: Provider matrix check
+        run: node scripts/check_provider_matrix.mjs
