@@ -1,0 +1,70 @@
+{
+  "_comment": "REL-408 (#56). Owner-signed source for /terms/, /returns/ and /shipping/. Every value marked owner_pending is a PROVISIONAL default awaiting REL-004b (#26); a release build fails while any remains. Shippable countries must equal the active countries of the catalogue file (scripts/check_commerce_data.mjs).",
+  "status": "draft",
+  "seller": {
+    "legal_name": null,
+    "contact_email": null,
+    "country": null,
+    "owner_pending": true
+  },
+  "currency": {
+    "code": "EUR",
+    "owner_pending": true
+  },
+  "hold_minutes": {
+    "value": null,
+    "range": "30–60",
+    "owner_pending": true
+  },
+  "returns_window_days": {
+    "value": null,
+    "owner_pending": true
+  },
+  "damage_claim_window_days": {
+    "value": null,
+    "owner_pending": true
+  },
+  "governing_law": {
+    "value": null,
+    "owner_pending": true
+  },
+  "shippable_countries": {
+    "owner_pending": true,
+    "list": [
+      {
+        "code": "CH",
+        "name": "Switzerland",
+        "duties_note_key": "outside_seller_customs_area"
+      },
+      {
+        "code": "DE",
+        "name": "Germany",
+        "duties_note_key": "inside_seller_customs_area"
+      },
+      {
+        "code": "FR",
+        "name": "France",
+        "duties_note_key": "inside_seller_customs_area"
+      },
+      {
+        "code": "GB",
+        "name": "United Kingdom",
+        "duties_note_key": "outside_seller_customs_area"
+      },
+      {
+        "code": "NL",
+        "name": "Netherlands",
+        "duties_note_key": "inside_seller_customs_area"
+      },
+      {
+        "code": "US",
+        "name": "United States",
+        "duties_note_key": "outside_seller_customs_area"
+      }
+    ]
+  },
+  "duties_notes": {
+    "inside_seller_customs_area": "No customs duties or import taxes are expected if the seller is in the same customs area; confirmed before launch, once the seller's country is fixed.",
+    "outside_seller_customs_area": "Customs duties or import taxes may be charged on arrival and are not part of our price. Who pays them is decided before launch."
+  }
+}

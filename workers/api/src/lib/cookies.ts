@@ -55,3 +55,13 @@ export function setPasskeyChallengeCookie(c: Context, value: string): void {
 export function clearPasskeyChallengeCookie(c: Context): void {
   c.header("Set-Cookie", `${PASSKEY_CHALLENGE_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`, { append: true });
 }
+
+// --- Order-access cookie (REL-405 #65) --------------------------------------
+// Issued by POST /v1/orders/link/exchange. Host-only, one hour, bound to one
+// order: it reads that order and its receipt and nothing else.
+export const ORDER_ACCESS_COOKIE = "__Host-ga_o";
+export const ORDER_ACCESS_TTL_S = 3600;
+
+export function orderAccessCookieHeader(value: string, maxAgeSeconds: number): string {
+  return `${ORDER_ACCESS_COOKIE}=${value}; Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
