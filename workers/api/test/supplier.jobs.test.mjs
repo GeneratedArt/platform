@@ -141,14 +141,14 @@ test("master missing or hash differs: no supplier call; kill switch; cancelled j
   assert.equal(sup.count("findOrdersByReference"), 0);
 });
 
-test("supplier rejects (address): job failed with failure_class, no retry creates", async () => {
+test("supplier rejects (address): job held (fixable, #67) with failure_class, no retry creates", async () => {
   const t = await paidOrder();
   sup.skus["SYN-GICLEE-30X40-EU"].countries = ["FR"];
   const r = await W.submitJob(t.env, t.jobId);
-  assert.deepEqual(r, { state: "failed", failure_class: "address" });
-  assert.equal(job(t).state, "failed");
+  assert.deepEqual(r, { state: "on_hold", failure_class: "address" });
+  assert.equal(job(t).state, "held");
   assert.equal(sjob(t).failure_class, "address");
-  assert.equal((await W.submitJob(t.env, t.jobId)).state, "failed");
+  assert.equal((await W.submitJob(t.env, t.jobId)).state, "on_hold");
   assert.equal(sup.count("createOrder"), 1);
 });
 

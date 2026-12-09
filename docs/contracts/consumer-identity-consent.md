@@ -206,3 +206,17 @@ The orders section is registered by S06 from S07's tables (`src/account/orderPar
 **Storage.** `exports/{account_id}/{export_id}/manifest.json` in `CONSUMER_BUCKET`, sealed with AES-256-GCM in the REL-305 envelope layout under the `PIECE_KEY_V*` ring, AAD `ga-export-v1|{export_id}`. No key → the build fails with `key_unconfigured`. Files expire after `EXPORT_TTL_DAYS` (default 7, owner decision); the minute cron purges them and fails builds stalled > 15 min. Account deletion (step 4) removes rows and objects.
 
 **Mail.** `export_ready` (param `expires_days` only) links to `/account/privacy/`; no token, id or data.
+
+## Wallet link, association only (REL-108 #91)
+
+All three routes answer 404 until `WALLET_LINK_ENABLED=1`. Before that flag is set, the owner states what a linked wallet is for and counsel words the notice (#91).
+
+- `POST /v1/account/wallet/nonce`: member, Origin check. Returns `{nonce, statement, chain_id, expires_at}`. The nonce lasts 5 minutes, is single use (an `auth_challenges` row of kind `wallet_link`, migration 0017) and is bound to the session's `id_hash`.
+- `POST /v1/account/wallet/link {message, signature}`: an EIP-4361 message with the exact statement "Link this wallet to your GeneratedArt account", a domain from `ALLOWED_ORIGINS`, a `uri` on the same authority and the chain `WALLET_LINK_CHAIN_ID` (default 1).
+  - Success: 200 `{address_masked, linked_at}`.
+  - Errors: 400 `invalid_message` or `nonce_expired`; 401 `bad_signature`; 409 `wallet_linked_elsewhere` (no merge) or `wallet_already_linked` (one wallet per account).
+- `DELETE /v1/account/wallet`: member, with a code verified in the last 10 minutes. 204, or 404 `no_wallet`.
+- `GET /v1/session` adds `wallet: {address_masked, linked_at} | null` for members while the flag is on. The issue named `GET /v1/account`, which doesn't exist; `/account/` reads the session.
+- Stored as `identities(type='wallet', subject=lower-case address)`. Account deletion removes it with the other identities, and the export lists it with the full address. Logs carry `wallet_link {outcome}` only.
+- **Isolation:** no maker `users` row, no `token_ledger` grant, no maker session. A consumer cookie still gets 401 on maker routes. `upsertUserByAddress` and the signup grant are not called.
+- Not built yet: the `/connect/link/` page and the `/account/` row. Both wait on the owner's purpose statement.

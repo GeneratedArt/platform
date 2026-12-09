@@ -5,6 +5,7 @@
 
 import type { ShippedMail } from "./notify";
 import type { Env } from "../types";
+import type { CancelledMailParams } from "./templates/order_cancelled";
 
 export interface ReceiptMail {
   template: "order_receipt";
@@ -30,9 +31,16 @@ export interface ReceiptMailParams {
   terms_url: string;
 }
 
-export type OrderMail = ReceiptMail | ShippedMail;
-// env is passed so the sender registered at module load can reach the
-// mail adapter (src/mail/orderMail.ts, S06); one-argument senders still fit.
+export interface CancelledMail {
+  template: "order_cancelled";
+  idempotencyKey: string; // cancelled:{order_id}
+  to: string;
+  params: CancelledMailParams;
+}
+
+export type OrderMail = ReceiptMail | ShippedMail | CancelledMail;
+// env is passed so a sender registered at module load can reach the mail
+// adapter (src/mail/orderMail.ts, S06 #189); one-argument senders still fit.
 export type OrderMailer = (m: OrderMail, env?: Env) => Promise<{ ok: boolean; code?: string }>;
 
 let mailer: OrderMailer | null = null;

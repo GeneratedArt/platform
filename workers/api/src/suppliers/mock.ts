@@ -13,6 +13,7 @@ import {
   type SupplierClient,
   type SupplierProduct,
   type SupplierQuote,
+  type SupplierCancelResult,
 } from "./types";
 
 export interface MockSku {
@@ -23,7 +24,7 @@ export interface MockSku {
   quotes?: { method: string; tracked: boolean; items_minor: number; shipping_minor: number; days: [number, number] }[];
 }
 
-export type MockOp = "getProduct" | "checkAvailability" | "quote" | "findOrdersByReference" | "createOrder" | "getOrder";
+export type MockOp = "getProduct" | "checkAvailability" | "quote" | "findOrdersByReference" | "createOrder" | "getOrder" | "cancelOrder";
 export type MockScript = Partial<Record<MockOp, (input: any) => unknown | Promise<unknown>>>;
 
 export interface MockCall {
@@ -155,6 +156,19 @@ export class MockSupplier implements SupplierClient {
   }
 
   // ── test controls ──
+  // Accepts while the order is only `accepted` (and marks it cancelled, as a
+  // later getOrder would show); refuses once production started. Script
+  // `cancelOrder` to refuse, time out or accept without cancelling.
+  cancelOrder(id: string): Promise<SupplierCancelResult> {
+    return this.run("cancelOrder", { id }, () => {
+      const o = this.orders.get(id);
+      if (!o) throw new SupplierError("not_found", "no such order", 404);
+      if (o.cancelled) return { accepted: true };
+      if (o.stage !== "accepted") return { accepted: false, reason: o.stage === "in_production" ? "in_production" : "shipped" };
+      o.cancelled = true;
+      return { accepted: true };
+    });
+  }
   advance(id: string, stage: SupplierStage, shipment?: Partial<SupplierOrder["shipments"][number]>): void {
     const o = this.orders.get(id)!;
     o.stage = stage;

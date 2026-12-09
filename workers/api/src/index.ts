@@ -134,6 +134,7 @@ import {
   deletePasskeyHandler,
 } from "./auth/passkey";
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
+import { walletNonceHandler, walletLinkHandler, walletUnlinkHandler } from "./auth/walletLink";
 import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
@@ -165,6 +166,9 @@ import { piecesDeletionParticipant, piecesExportSection, proofsExportSection } f
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+import { cancelOrderHandler } from "./orders/cancel";
+import { fixAddressHandler } from "./orders/address";
+import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -257,6 +261,11 @@ v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePas
 v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
 v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
 
+// Wallet link, association only (REL-108 #91). Off unless WALLET_LINK_ENABLED=1.
+v1.post("/account/wallet/nonce", requireAllowedOrigin, requireConsumer, walletNonceHandler);
+v1.post("/account/wallet/link", requireAllowedOrigin, requireConsumer, walletLinkHandler);
+v1.delete("/account/wallet", requireAllowedOrigin, requireConsumer, walletUnlinkHandler);
+
 // Self-serve export (REL-310 #94). Off unless EXPORT_ENABLED=1.
 v1.post("/account/exports", requireAllowedOrigin, exportGate, requireConsumer, requireMember, requestExportHandler);
 v1.get("/account/exports", exportGate, requireConsumer, requireMember, listExportsHandler);
@@ -308,6 +317,10 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
+v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
+v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
+v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
