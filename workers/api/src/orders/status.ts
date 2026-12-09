@@ -21,6 +21,9 @@ export async function advanceOrderStatus(
   const db = env.CONSUMER_DB!;
   const o = await findOrder(db, orderId);
   if (!o || FROZEN.has(o.status) || o.status === to) return "noop";
+  // A pending cancellation (#66) is not undone by a supplier observation:
+  // only its own settle moves cancel_requested back to production.
+  if (o.status === "cancel_requested" && FULFILMENT_RANK[to] !== undefined) return "noop";
   const now = Math.floor(Date.now() / 1000);
   if (o.status === "disputed") {
     const cur = FULFILMENT_RANK[o.resume_status as OrderStatus] ?? 0;

@@ -276,12 +276,14 @@ SENTRY_ENVIRONMENT   = "production"
 cron = "0 4 * * *"
 [[env.production.triggers.crons]]
 cron = "* * * * *"
+[[env.production.triggers.crons]]
+cron = "*/5 * * * *"
 
 # Local-dev cron trigger (matches the production schedule). Wrangler
 # dev with --test-scheduled lets you trigger this manually for
 # integration testing.
 [triggers]
-crons = ["0 4 * * *", "* * * * *"]
+crons = ["0 4 * * *", "* * * * *", "*/5 * * * *"]
 
 # REL-503 (#63): order fulfilment Workflow, one instance per production job.
 # Local and staging only for now; production is added by the owner with the
@@ -396,3 +398,5 @@ class_name = "OrderWorkflow"
 cron = "0 4 * * *"
 [[env.staging.triggers.crons]]
 cron = "* * * * *"
+[[env.staging.triggers.crons]]
+cron = "*/5 * * * *"
