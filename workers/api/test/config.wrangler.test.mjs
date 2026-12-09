@@ -64,7 +64,8 @@ test("staging origins and cookie domain stay on staging hosts", () => {
   const v = envs.staging.vars;
   for (const o of v.ALLOWED_ORIGINS.split(",")) assert.match(o.trim(), /^https:\/\/([a-z0-9-]+\.)*staging\.generatedart\.com$/);
   assert.match(v.COOKIE_DOMAIN, /staging\.generatedart\.com$/);
-  assert.ok(JSON.stringify(envs.staging.routes).includes("api.staging.generatedart.com"));
+  const patterns = (envs.staging.routes || []).map((r) => (typeof r === "string" ? r : r.pattern));
+  assert.ok(patterns.includes("api.staging.generatedart.com/*"), JSON.stringify(patterns));
 });
 
 test("migrations-consumer: every NNNN_*.sql has a down/ twin", () => {
