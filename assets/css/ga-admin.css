@@ -1,0 +1,16 @@
+/* Operations workbench (REL-509 #76): /admin/, /admin/orders/,
+   /admin/orders/view/, /admin/audit/. Builds on ga-ui.css tokens. */
+.ga-admin-nav, .ga-admin-tabs, .ga-admin-actions { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ga-admin-tabs { border-bottom: 1px solid var(--ga-rule); padding-bottom: 8px; }
+.ga-admin-nav a[aria-current], .ga-admin-tabs a[aria-current] { font-weight: 600; text-decoration-thickness: 2px; }
+.ga-admin-actions { flex-direction: column; gap: 10px; }
+.ga-admin-actions li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ga-admin-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 20px; }
+.ga-admin-kv dt { color: var(--ga-mute); font-family: var(--ga-font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ga-admin-kv dd { margin: 0; overflow-wrap: anywhere; }
+.ga-admin-scroll { overflow-x: auto; margin-bottom: 20px; }
+.ga-admin-scroll:focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
+.ga-admin-scroll .ga-table td, .ga-admin-scroll .ga-table th { white-space: nowrap; }
+.ga-admin-dialog { max-width: min(560px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--ga-ink); padding: 20px; }
+.ga-admin-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.ga-admin-dialog textarea, .ga-admin-dialog select, .ga-admin-dialog input { width: 100%; box-sizing: border-box; }

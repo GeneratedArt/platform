@@ -44,7 +44,7 @@
     "build:consumer-chrome": "esbuild client/consumer-chrome.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-consumer-chrome.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "build:mount": "esbuild client/mount.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-mount.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "build:connect": "esbuild client/connect.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-connect.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
-    "build:all": "npm run build:client && npm run build:dashboard && npm run build:studio && npm run build:profile && npm run build:project-detail && npm run build:profile-editor && npm run build:mint && npm run build:briefs && npm run build:explore && npm run build:search && npm run build:feed && npm run build:token-detail && npm run build:galleries && npm run build:wallet && npm run build:models && npm run build:datasets && npm run build:chrome && npm run build:landing && npm run build:make && npm run build:moments && npm run build:objects && npm run build:site && npm run build:makers && npm run build:import-worker && npm run build:engine-ref && npm run build:notfound && npm run build:boot && npm run build:consumer-chrome && npm run build:mount && npm run build:connect && npm run build:account && npm run build:order-lookup",
+    "build:all": "npm run build:client && npm run build:dashboard && npm run build:studio && npm run build:profile && npm run build:project-detail && npm run build:profile-editor && npm run build:mint && npm run build:briefs && npm run build:explore && npm run build:search && npm run build:feed && npm run build:token-detail && npm run build:galleries && npm run build:wallet && npm run build:models && npm run build:datasets && npm run build:chrome && npm run build:landing && npm run build:make && npm run build:moments && npm run build:objects && npm run build:site && npm run build:makers && npm run build:import-worker && npm run build:engine-ref && npm run build:notfound && npm run build:boot && npm run build:consumer-chrome && npm run build:mount && npm run build:connect && npm run build:account && npm run build:order-lookup && npm run build:admin",
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "migrate:prod": "bash scripts/migrate_with_bookmark.sh DB production",
     "deploy:staging": "wrangler deploy --env staging",
@@ -61,6 +61,7 @@
     "backup:rehearse": "bash scripts/backup_rehearsal_local.sh",
     "storage:check": "node scripts/check_storage_rules.mjs",
     "build:order-lookup": "esbuild client/order-lookup.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-order-lookup.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
+    "build:admin": "esbuild client/admin.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-admin.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "leak:passkey": "node scripts/passkey_leak_check.mjs",
     "test:workerd": "WRANGLER_SEND_METRICS=false node --test test/workerd/*.test.mjs"
   },

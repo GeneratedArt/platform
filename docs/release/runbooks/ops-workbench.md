@@ -1,6 +1,23 @@
-# Operations workbench (REL-509 #76): server side
+# Operations workbench (REL-509 #76)
 
-The workbench is the API under `/v1/admin/*`. The pages under `/admin/*` are a separate UI slice.
+The workbench is the API under `/v1/admin/*` and four pages that call it:
+
+| Page | What it shows |
+|---|---|
+| `/admin/` | Who is signed in and with which role |
+| `/admin/orders/` | The queues: needs attention, issues, refund failed, disputes, stuck, reconciliation, all. Masked recipient, country, age, flags |
+| `/admin/orders/view/#<order id>` | One order: status, product, payment and refunds, production jobs, issues, contact (masked for support), events, and the action list |
+| `/admin/audit/` | The audit log, admin only, filterable by target id |
+
+Page rules:
+- The server decides every permission. An action the role may not take stays on the page, disabled, with "Needs the admin role." beside it.
+- Each action opens a dialog that needs a reason (10 to 500 characters). The dialog keeps one idempotency key while it is open, so a double submit or a retry after a network error is applied once.
+- Errors from the server show inside the dialog in a `role=alert` that takes focus. On success the dialog closes, the result is announced, and focus returns to the action's button.
+- Without an active role, with no Access token, or with the switch off, every page shows the same "Page not found".
+- No image, recipe or piece data is requested or shown. The order id is in the URL fragment only, which is never sent to a server.
+- The pages are noindex and get the consumer CSP (`_headers.tmpl`); `/admin/stats/` is unchanged.
+
+Browser test: `test/e2e/admin.e2e.mjs` (keyboard only, 1440 and 390 px, both roles), run in `site-tests.yml`.
 
 ## Switching it on (OPS)
 
