@@ -141,6 +141,18 @@ export interface Env {
   CHECKOUT_ENABLED?: string;
   TERMS_VERSION?: string;
   QUOTE_TTL_MIN?: string;
+  // --- Payments and orders (REL-403 #59) ------------------------------------
+  // PAYMENT_PROVIDER is "fake" (refused in production) or "stripe" (D8).
+  // STRIPE_SECRET_KEY is a secret per environment (a sandbox key in
+  // staging). SITE_ORIGIN builds the return URL. CHECKOUT_SESSION_TTL_MIN:
+  // 30..1440, default 30. ORDER_PAYABLE_HOURS: default 24 (owner, #26).
+  PAYMENT_PROVIDER?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_API_VERSION?: string;
+  PAYMENT_METHOD_CONFIG_ID?: string;
+  SITE_ORIGIN?: string;
+  CHECKOUT_SESSION_TTL_MIN?: string;
+  ORDER_PAYABLE_HOURS?: string;
 }
 
 

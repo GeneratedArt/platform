@@ -1,0 +1,155 @@
+// Hosted-checkout adapter for the D8 provider (REL-403 #59), over fetch with
+// form encoding; no SDK in the Worker bundle. The API version, timeout and
+// retry count are explicit. MAPPING_VERIFIED stays false until the field
+// mapping is checked against the sandbox (REL-004a #25): getPaymentClient
+// refuses this adapter in production while it is false.
+
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient } from "./types";
+
+export const MAPPING_VERIFIED = false;
+export const TIMEOUT_MS = 10_000;
+export const MAX_RETRIES = 1;
+
+export interface StripeConfig {
+  key: string;
+  apiVersion: string;
+  paymentMethodConfigId: string;
+  base?: string;
+}
+
+export interface StripeDeps {
+  fetch: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+// Flattens nested params into the provider's bracketed form keys.
+export function formEncode(params: Record<string, unknown>, prefix = "", out = new URLSearchParams()): URLSearchParams {
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (Array.isArray(v)) v.forEach((x, i) => (typeof x === "object" ? formEncode(x as Record<string, unknown>, `${key}[${i}]`, out) : out.append(`${key}[${i}]`, String(x))));
+    else if (typeof v === "object") formEncode(v as Record<string, unknown>, key, out);
+    else out.append(key, String(v));
+  }
+  return out;
+}
+
+export function sessionParams(req: CheckoutSessionRequest, paymentMethodConfigId: string): Record<string, unknown> {
+  const days = req.deliveryDays;
+  return {
+    mode: "payment",
+    ui_mode: "hosted",
+    client_reference_id: req.orderId,
+    metadata: { order_id: req.orderId, attempt_no: String(req.attemptNo) },
+    customer_email: req.customerEmail,
+    expires_at: req.expiresAt,
+    success_url: req.successUrl,
+    cancel_url: req.cancelUrl,
+    payment_method_configuration: paymentMethodConfigId,
+    adaptive_pricing: { enabled: false },
+    automatic_tax: { enabled: true },
+    shipping_address_collection: { allowed_countries: [req.country] },
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: req.currency.toLowerCase(),
+          unit_amount: req.unitAmountMinor,
+          tax_behavior: "inclusive",
+          product_data: { name: req.productName, ...(req.taxCode ? { tax_code: req.taxCode } : {}) },
+        },
+      },
+    ],
+    shipping_options: [
+      {
+        shipping_rate_data: {
+          type: "fixed_amount",
+          display_name: req.shippingLabel,
+          tax_behavior: "inclusive",
+          fixed_amount: { amount: req.shippingAmountMinor, currency: req.currency.toLowerCase() },
+          ...(days.min && days.max
+            ? { delivery_estimate: { minimum: { unit: "business_day", value: days.min }, maximum: { unit: "business_day", value: days.max } } }
+            : {}),
+        },
+      },
+    ],
+  };
+}
+
+export function mapSession(j: any): CheckoutSession {
+  if (!j || typeof j.id !== "string" || !["open", "complete", "expired"].includes(j.status)) throw new PaymentError("bad_response");
+  const pi = typeof j.payment_intent === "string" ? j.payment_intent : j.payment_intent?.id ?? null;
+  return {
+    id: j.id,
+    url: j.url ?? null,
+    status: j.status,
+    paymentStatus: j.payment_status,
+    expiresAt: j.expires_at,
+    amountTotalMinor: j.amount_total ?? null,
+    currency: j.currency ? String(j.currency).toUpperCase() : null,
+    paymentIntentId: pi,
+    clientReferenceId: j.client_reference_id ?? null,
+    metadata: j.metadata ?? {},
+    lastPaymentError: j.payment_intent?.last_payment_error?.code ?? null,
+    shippingCountry: j.collected_information?.shipping_details?.address?.country ?? j.shipping_details?.address?.country ?? null,
+    amountTaxMinor: j.total_details?.amount_tax ?? null,
+  };
+}
+
+export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): PaymentClient {
+  const base = cfg.base ?? "https://api.stripe.com";
+  const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+
+  async function call(method: "GET" | "POST", path: string, body?: URLSearchParams, idempotencyKey?: string): Promise<any> {
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await deps.fetch(base + path, {
+          method,
+          signal: ctrl.signal,
+          headers: {
+            Authorization: `Bearer ${cfg.key}`,
+            "Stripe-Version": cfg.apiVersion,
+            ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+            // Same key on a retry: the provider replays the first outcome.
+            ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+          },
+          body: body?.toString(),
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        if (attempt < MAX_RETRIES) { await sleep(300); continue; }
+        throw new PaymentError((e as Error)?.name === "AbortError" ? "timeout" : "unavailable");
+      }
+      clearTimeout(timer);
+      if (res.status >= 500 && attempt < MAX_RETRIES) { await sleep(300); continue; }
+      const json = await res.json().catch(() => null);
+      if (res.ok) return json;
+      // Never surface the provider body: it can echo customer data.
+      const code =
+        res.status === 401 || res.status === 403 ? "auth"
+        : res.status === 404 ? "not_found"
+        : res.status === 429 ? "rate_limited"
+        : res.status >= 500 ? "unavailable"
+        : "invalid_request";
+      throw new PaymentError(code, `payment_${code}`, res.status);
+    }
+  }
+
+  return {
+    name: "stripe",
+    apiVersion: cfg.apiVersion,
+    async createCheckoutSession(req) {
+      const form = formEncode(sessionParams(req, cfg.paymentMethodConfigId));
+      return mapSession(await call("POST", "/v1/checkout/sessions", form, req.idempotencyKey));
+    },
+    async retrieveSession(id) {
+      return mapSession(await call("GET", `/v1/checkout/sessions/${encodeURIComponent(id)}?expand[]=payment_intent`));
+    },
+    async expireSession(id) {
+      return mapSession(await call("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams()));
+    },
+  };
+}

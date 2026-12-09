@@ -194,3 +194,46 @@ export function transitionStatements(db: D1Database, input: TransitionInput): [D
     );
   return [update, event];
 }
+
+// A non-status event (attempt opened/closed, payment event, note...). It
+// still bumps the order version, so order_events.seq stays the version after
+// the change and two writers on one version cannot both record.
+export function orderEventStatements(
+  db: D1Database,
+  input: {
+    orderId: string;
+    version: number;
+    kind: Exclude<EventKind, "status_changed">;
+    actor: { kind: ActorKind; ref?: string | null };
+    detail?: Record<string, string | number | boolean | null>;
+    now: number;
+    // Extra column assignments on orders, e.g. { current_attempt_no: 2 }.
+    set?: Record<string, string | number | null>;
+  },
+): [D1PreparedStatement, D1PreparedStatement] {
+  const extra = Object.entries(input.set ?? {});
+  for (const [k] of extra) if (!/^[a-z_]+$/.test(k) || k === "status") throw new Error(`bad column ${k}`);
+  const update = db
+    .prepare(
+      `UPDATE orders SET ${["version = version + 1", "updated_at = ?", ...extra.map(([k]) => `${k} = ?`)].join(", ")}
+        WHERE id = ? AND version = ?`,
+    )
+    .bind(input.now, ...extra.map(([, v]) => v), input.orderId, input.version);
+  const event = db
+    .prepare(
+      `INSERT INTO order_events (order_id, seq, kind, actor_kind, actor_ref, detail_json, created_at)
+       SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ?)`,
+    )
+    .bind(
+      input.orderId,
+      input.version + 1,
+      input.kind,
+      input.actor.kind,
+      input.actor.ref ?? null,
+      input.detail ? JSON.stringify(input.detail) : null,
+      input.now,
+      input.orderId,
+      input.version + 1,
+    );
+  return [update, event];
+}

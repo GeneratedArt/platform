@@ -120,6 +120,7 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { purgeQuotes } from "./db/quotes";
+import { createOrderHandler, resumeCheckoutHandler, getOrderHandler, consumerOr404 } from "./orders/handlers";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { catalogHandler } from "./catalog/handlers";
 import { getSupplierClient } from "./suppliers";
@@ -159,6 +160,10 @@ v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandle
 // REL-402 (#57): single-use quotes over an approved proof.
 v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+// REL-403 (#59): orders and hosted checkout.
+v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.get("/orders/:id", consumerOr404, getOrderHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);

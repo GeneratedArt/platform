@@ -195,3 +195,78 @@ export function pathTo(transitions, from, target) {
   }
   return null;
 }
+
+// ── checkout (REL-403 #59) ─────────────────────────────────────────────────
+let commerceWorker;
+// The real Worker plus handles on its in-isolate fakes (one bundle, so the
+// test scripts the same fake instances the routes use).
+export async function loadCommerceWorker() {
+  if (commerceWorker) return commerceWorker;
+  const tmp = mkdtempSync(join(tmpdir(), "ga-cworker-"));
+  const entry = join(tmp, "entry.ts");
+  const src = (p) => JSON.stringify(join(apiDir, "src", p));
+  writeFileSync(
+    entry,
+    `export { default } from ${src("index")};
+export { mockSupplier, resetMockSupplier } from ${src("suppliers/index")};
+export { MockSupplier } from ${src("suppliers/mock")};
+export { SupplierError } from ${src("suppliers/types")};
+export { fakePayments, resetFakePayments } from ${src("payments/index")};
+export { FakePayments } from ${src("payments/fake")};
+export { PaymentError } from ${src("payments/types")};
+`,
+  );
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    target: "node20",
+    outfile: join(tmp, "w.mjs"),
+    logLevel: "silent",
+    plugins: [
+      {
+        name: "stub-vendor",
+        setup(b) {
+          b.onResolve({ filter: /(^|\/)(p5|three)\.min\.js$/ }, (a) => ({ path: a.path, namespace: "stub" }));
+          b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: `export default "";`, loader: "js" }));
+        },
+      },
+    ],
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  });
+  commerceWorker = await import(pathToFileURL(join(tmp, "w.mjs")).href);
+  return commerceWorker;
+}
+
+export const MASTER_SHA = "ab".repeat(32);
+
+// A kept piece with a ready master, an approved proof over it and, unless
+// told otherwise, a given print consent for the account.
+export function seedOrderableProof(db, accountId, { consent = true, masterReady = true, sample = false, approved = true, variantId = VARIANT_ID, shaMismatch = false } = {}) {
+  const t = Math.floor(Date.now() / 1000);
+  const piece = id("pc");
+  const master = id("mst");
+  const proof = id("pf");
+  db.raw.prepare("INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (?, ?, 'kept', ?, ?)").run(piece, accountId, sample ? 1 : 0, t);
+  db.raw
+    .prepare("INSERT INTO master_renders (id, piece_id, account_id, variant_id, width_px, height_px, format, state, r2_key, sha256, renderer_version, created_at) VALUES (?, ?, ?, ?, 3600, 4800, 'png', ?, ?, ?, 'synthetic-1', ?)")
+    .run(master, piece, accountId, variantId, masterReady ? "ready" : "rendering", `masters/draft/${master}.png`, MASTER_SHA, t);
+  db.raw
+    .prepare("INSERT INTO proofs (id, account_id, piece_id, variant_id, master_id, master_key, master_sha256, renderer_version, approved_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'synthetic-1', ?, ?)")
+    .run(proof, accountId, piece, variantId, master, `masters/draft/${master}.png`, shaMismatch ? "cd".repeat(32) : MASTER_SHA, approved ? t : null, t);
+  if (consent) giveConsent(db, accountId);
+  return { pieceId: piece, proofId: proof, masterId: master };
+}
+
+export function giveConsent(db, accountId, type = "given") {
+  const t = Math.floor(Date.now() / 1000);
+  let p = db.raw.prepare("SELECT id FROM consent_principals WHERE account_id = ?").get(accountId)?.id;
+  if (!p) {
+    p = id("cp");
+    db.raw.prepare("INSERT INTO consent_principals (id, account_id, created_at) VALUES (?, ?, ?)").run(p, accountId, t);
+  }
+  const e = id("cev");
+  db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', ?)").run(e, p, type, t);
+  return e;
+}
