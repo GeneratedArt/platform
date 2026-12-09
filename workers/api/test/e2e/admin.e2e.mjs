@@ -268,6 +268,12 @@ if (!ready) {
       assert.deepEqual(rows.map((r) => r.outcome).sort(), ["applied", "requested"]);
       assert.equal(rows[0].actor_role, "admin");
       assert.ok(rows.every((r) => !JSON.stringify(r).includes("Korrekturweg")), "the address stays out of the audit log");
+      // No value of either revision, nor the contact email, in any audit row.
+      const email = t.db.q("SELECT contact_email FROM order_snapshots WHERE order_id = ?", t.orderId)[0].contact_email;
+      const secrets = [email, ...revs.flatMap((r) => Object.entries(JSON.parse(r.ship_to_json)).filter(([k]) => k !== "country").map(([, v]) => String(v)))].filter((v) => v && v.length > 2);
+      const all = t.db.q("SELECT * FROM audit_log");
+      for (const r of all) for (const v of secrets) assert.ok(!JSON.stringify(r).includes(v), `audit row ${r.id} holds no address or contact value`);
+      if (process.env.E2E_AUDIT_EVIDENCE) console.log("AUDIT_EVIDENCE", JSON.stringify(rows));
       assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
       await ctx.close();
     });
