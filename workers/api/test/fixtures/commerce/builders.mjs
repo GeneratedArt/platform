@@ -226,6 +226,7 @@ export { registerOrderMailer } from ${src("orders/mailer")};
 export { mintStatusLink, attachOrderGrant } from ${src("orders/links")};
 export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${src("orders/receipt")};
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
+export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
   await build({
