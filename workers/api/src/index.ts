@@ -1,3 +1,4 @@
+import { healthBody } from "./lib/health";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -121,6 +122,7 @@ import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
+import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -149,9 +151,8 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
-app.get("/health", (c) =>
-  c.json({ ok: true, service: "generatedart-api", ts: Date.now() }),
-);
+// REL-002 (#23): `env` and binding presence only; never an id or a name.
+app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 v1.post("/auth/siwe/nonce", nonceHandler);
@@ -174,6 +175,11 @@ v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftH
 // Email code sign-in and guest upgrade (REL-103 #43).
 v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
 v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
+
+// Order lookup without an account (REL-105 #78). Off unless
+// ORDER_LOOKUP_ENABLED=1 and the order seams are registered.
+v1.post("/orders/lookup", requireAllowedOrigin, orderLookupStartHandler);
+v1.post("/orders/lookup/verify", requireAllowedOrigin, orderLookupVerifyHandler);
 v1.post("/session/logout", requireAllowedOrigin, consumerLogoutHandler);
 
 // Consent events (REL-302 #44). Gate for other routes: consent/gate.ts.

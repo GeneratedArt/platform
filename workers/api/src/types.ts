@@ -3,6 +3,13 @@ export interface Env {
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
   CAPTURES?: R2Bucket;
+  // REL-002 (#23): private EU-jurisdiction consumer bucket (recipes,
+  // previews, print masters). Optional so routes fail closed when unbound.
+  // The consumer database binding (CONSUMER_DB) is declared by REL-101 (#32).
+  CONSUMER_BUCKET?: R2Bucket;
+  // "dev" | "staging" | "production", from wrangler.toml vars. Reported by
+  // GET /health; never used to relax a production guard.
+  ENVIRONMENT?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
@@ -153,11 +160,12 @@ export interface Env {
   // Secret: at least 32 random bytes (any encoding, >= 32 characters).
   // Missing or short: start and verify fail closed with 503.
   EMAIL_CODE_KEY?: string;
+  /** REL-105 (#78): "1" opens POST /v1/orders/lookup{,/verify}; unset → 404. */
+  ORDER_LOOKUP_ENABLED?: string;
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
-  // dev | staging | production (declared by REL-002 #23). Mail also treats
+  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
-  ENVIRONMENT?: string;
 }
 
 export interface ProjectMintState {
