@@ -1,0 +1,52 @@
+name: Window picker and import
+
+# REL-206 (#50) / REL-208 (#51): component tests in Chromium for the window picker and the
+# in-browser file import. Inputs are synthetic and generated at test time. Unit tests for the
+# same modules run in worker-api.yml (npm test).
+
+on:
+  pull_request:
+    paths:
+      - "workers/api/client/make/window-*.ts"
+      - "workers/api/client/make/import-panel.ts"
+      - "workers/api/client/import/**"
+      - "workers/api/test/browser/**"
+      - "assets/css/ga-window-picker.css"
+      - ".github/workflows/picker-import.yml"
+
+concurrency:
+  group: picker-import-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: picker + import · chromium
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - run: npm ci
+      - name: Install Playwright (Chromium only, not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Built worker matches the source
+        run: |
+          npm run build:import-worker
+          git diff --exit-code -- ../../assets/js/ga-import-worker.js
+      - name: Component tests (60 MB synthetic CSV)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: npm run test:browser
