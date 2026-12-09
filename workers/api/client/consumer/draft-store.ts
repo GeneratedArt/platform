@@ -1,0 +1,125 @@
+// Browser draft store (REL-102 #42): IndexedDB database `ga-make` v1,
+// object store `draft` keyed by draft_id. One record holds what is needed
+// to redraw a piece after a reload — never the raw imported series.
+// Records expire 30 days after their last update (D12) and are deleted on
+// load. "Clear this device" deletes every record.
+
+export const DB_NAME = "ga-make";
+export const DB_VERSION = 1;
+export const STORE = "draft";
+export const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_RECIPE_POINTS = 600;
+
+export interface LocalDraft {
+  draft_id: string;
+  schema_version: 1;
+  entry_path: "connect" | "import" | "sample";
+  is_sample: boolean;
+  style_id: string;
+  step: number;
+  recipe: number[];
+  provenance: { source_class?: string; duration_band?: string; coverage_band?: string };
+  capture_time: number | null;
+  engine_version: string;
+  updated_at: number;
+  expires_at: number;
+}
+
+const ALLOWED_KEYS = new Set([
+  "draft_id", "schema_version", "entry_path", "is_sample", "style_id", "step", "recipe",
+  "provenance", "capture_time", "engine_version", "updated_at", "expires_at",
+]);
+
+// Refuses anything that is not a draft record, so a raw series or a label
+// can never be persisted by mistake.
+export function validateDraft(d: LocalDraft): void {
+  for (const k of Object.keys(d)) if (!ALLOWED_KEYS.has(k)) throw new Error(`draft_unknown_field:${k}`);
+  if (!Array.isArray(d.recipe) || d.recipe.length > MAX_RECIPE_POINTS) throw new Error("draft_recipe_too_long");
+  for (const v of d.recipe) if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1) throw new Error("draft_recipe_not_normalised");
+  for (const k of Object.keys(d.provenance ?? {})) {
+    if (!["source_class", "duration_band", "coverage_band"].includes(k)) throw new Error(`draft_unknown_provenance:${k}`);
+  }
+}
+
+function open(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = factory.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "draft_id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, mode);
+    const s = t.objectStore(STORE);
+    const req = fn(s);
+    let result: T | undefined;
+    if (req) req.onsuccess = () => (result = req.result);
+    t.oncomplete = () => resolve(result);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
+}
+
+export async function saveDraft(d: Omit<LocalDraft, "updated_at" | "expires_at" | "schema_version">, now = Date.now()): Promise<LocalDraft> {
+  const rec: LocalDraft = { ...d, schema_version: 1, updated_at: now, expires_at: now + DRAFT_TTL_MS };
+  validateDraft(rec);
+  const db = await open();
+  try {
+    await tx(db, "readwrite", (s) => s.put(rec));
+  } finally {
+    db.close();
+  }
+  return rec;
+}
+
+export async function loadDraft(id: string, now = Date.now()): Promise<LocalDraft | null> {
+  const db = await open();
+  try {
+    const rec = (await tx<LocalDraft>(db, "readonly", (s) => s.get(id))) ?? null;
+    if (rec && rec.expires_at <= now) {
+      await tx(db, "readwrite", (s) => s.delete(id));
+      return null;
+    }
+    return rec;
+  } finally {
+    db.close();
+  }
+}
+
+// Deletes every record past its expiry. Run on page load.
+export async function purgeExpired(now = Date.now()): Promise<number> {
+  const db = await open();
+  try {
+    const all = (await tx<LocalDraft[]>(db, "readonly", (s) => s.getAll())) ?? [];
+    const old = all.filter((r) => r.expires_at <= now);
+    for (const r of old) await tx(db, "readwrite", (s) => s.delete(r.draft_id));
+    return old.length;
+  } finally {
+    db.close();
+  }
+}
+
+export async function countDrafts(): Promise<number> {
+  const db = await open();
+  try {
+    return (await tx<number>(db, "readonly", (s) => s.count())) ?? 0;
+  } finally {
+    db.close();
+  }
+}
+
+// "Clear this device": every local record goes.
+export async function clearLocalDraft(): Promise<void> {
+  const db = await open();
+  try {
+    await tx(db, "readwrite", (s) => s.clear());
+  } finally {
+    db.close();
+  }
+}

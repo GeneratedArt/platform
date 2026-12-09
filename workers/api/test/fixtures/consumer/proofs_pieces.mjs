@@ -6,8 +6,8 @@ export const PROOFS_SQL = `
 --   pieces            REL-305 (#46)
 --   master_renders    REL-307 (#53)
 --   proofs            REL-308 (#54)
---   consent_*         REL-302 (#44, PR #122)
--- Replace with the real migrations once they merge.
+-- Replace with the real migrations once they merge. consent_* comes from
+-- the real migrations-consumer/0006_consent.sql (REL-302 #44).
 CREATE TABLE pieces (
   id         TEXT PRIMARY KEY,
   account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -43,19 +43,5 @@ CREATE TABLE proofs (
   renderer_version TEXT,
   approved_at      INTEGER,
   created_at       INTEGER NOT NULL
-);
-CREATE TABLE consent_principals (
-  id         TEXT PRIMARY KEY,
-  account_id TEXT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE consent_events (
-  id             TEXT PRIMARY KEY,
-  principal_id   TEXT NOT NULL REFERENCES consent_principals(id),
-  purpose        TEXT NOT NULL CHECK (purpose IN ('make_artwork', 'keep_recipe', 'print_and_send_to_printer')),
-  event_type     TEXT NOT NULL CHECK (event_type IN ('given', 'withdrawn')),
-  policy_version TEXT NOT NULL,
-  text_hash      TEXT NOT NULL,
-  created_at     INTEGER NOT NULL
 );
 `;
