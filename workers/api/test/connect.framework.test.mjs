@@ -355,7 +355,7 @@ test("leak scan: sentinel code, state and token appear in no table, KV key or va
   for (const [where, text] of Object.entries(haystacks)) {
     for (const s of [SENT.code, SENT.token, state, encodeURIComponent(state)]) assert.ok(!text.includes(s), `${s.slice(0, 12)}… found in ${where}`);
   }
-  assert.ok(lines.some((l) => l.includes('"evt":"connect"')), "connect log lines exist (fields only)");
+  assert.ok(lines.some((l) => l.includes('"msg":"connect"')), "connect log lines exist (fields only)");
   assert.deepEqual(emitted.map(([, p]) => p.result), ["granted", "error"]);
 });
 

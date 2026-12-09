@@ -144,9 +144,6 @@ export interface Env {
   // the binding is absent instead of throwing. Nothing in this database is
   // joined with `DB`.
   CONSUMER_DB?: D1Database;
-  // REL-305 (#46): private EU bucket (REL-002 #23 binding name). Prefixes
-  // recipes/, previews/, masters/draft/, masters/ordered/.
-  CONSUMER_BUCKET?: R2Bucket;
   // REL-305 (#46): 32 random bytes, base64. A rotation adds PIECE_KEY_V2
   // and keeps V1 for reads. Keep is 503 storage_unconfigured without it.
   PIECE_KEY_V1?: string;

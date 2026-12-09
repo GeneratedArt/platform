@@ -33,6 +33,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
   // Maker Origin check in report mode (REL-606 #97).
   maker_origin_check_report: [...BASE, "route", "error_code"],
+  // REL-203 (#70): one line per connect step; no token, code or scope value beyond the granted list.
+  connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
