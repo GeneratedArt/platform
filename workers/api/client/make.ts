@@ -30,7 +30,7 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
-import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
+import { renderKeepCapture } from "./make/keep-capture";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
@@ -544,15 +544,12 @@ function wireGen() {
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
     const w = curWin();
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    // INTEGRATION ONLY (#231; #247's trial e0e2c3d, #35 row "/make/ renders through the engine", S03 + S05):
-    // an own-data capture is the engine v1 image of (recipe, style, capture time), so Keep sends what the master renders.
+    // INTEGRATION ONLY (#231): the shell calls S05's renderKeepCapture (#232 936dc4f) for an own-data
+    // capture, so Keep sends the engine v1 image (#35 row; the S03 call site, #247 trial e0e2c3d).
     let engineVersion = ENGINE_VERSION;
     const style = curStyle().id;
-    if (own && own.recipe.length >= 2 && isStyleId(style)) {
-      const ev = document.createElement("canvas"); ev.width = 600; ev.height = 800;
-      renderV1(ev.getContext("2d")!, { recipe: { v: 1, points: own.recipe }, style, captureT: Math.round(t * 1000) }, { width: 600, height: 800 });
-      src = ev.toDataURL("image/png"); engineVersion = ENGINE_V1;
-    }
+    const kc = own ? renderKeepCapture({ recipe: own.recipe, style, tMs: t * 1000 }) : null;
+    if (kc) { src = kc.src; engineVersion = kc.engine_version; }
     dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
     renderCaptures();
     const ex = M.captures[M.useCap].is_example;
