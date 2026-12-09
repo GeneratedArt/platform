@@ -1,0 +1,37 @@
+/* REL-306 (#52): library grid and piece page. 1 px cell rules like the
+   legacy grid; one column at 600 px and below; targets at least 44 px. */
+.ga-pieces { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+.ga-pieces [hidden] { display: none !important; }
+.ga-pieces-head { margin-bottom: 1.5rem; }
+.ga-pieces-grid {
+  list-style: none; margin: 0 0 1.5rem; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1px; background: var(--ga-rule, #d9d6cf); border: 1px solid var(--ga-rule, #d9d6cf);
+}
+.ga-piece-cell { background: var(--ga-paper, #faf8f3); padding: 1rem; min-width: 0; }
+.ga-piece-link { display: block; position: relative; min-height: 44px; }
+.ga-piece-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.ga-piece-thumb { display: block; aspect-ratio: 3 / 4; background: #f1eee7; overflow: hidden; }
+.ga-piece-thumb img, .ga-piece-art img, .ga-piece-art canvas { display: block; width: 100%; height: auto; }
+.ga-piece-tag { position: absolute; top: .5rem; left: .5rem; padding: .125rem .5rem; background: var(--ga-paper, #faf8f3); font-size: .8125rem; }
+.ga-piece-caption { margin: .75rem 0 0; font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ga-piece-missing { display: flex; align-items: center; justify-content: center; height: 100%; font-size: .875rem; }
+.ga-piece { display: grid; gap: 1.5rem; }
+.ga-piece-figure { margin: 0; max-width: 36rem; }
+.ga-piece-art { aspect-ratio: 3 / 4; background: #f1eee7; }
+.ga-piece-number { font-family: var(--ga-mono, ui-monospace, monospace); overflow-wrap: anywhere; font-size: .875rem; }
+.ga-piece-provenance { display: grid; grid-template-columns: max-content 1fr; gap: .375rem 1.5rem; margin: 0 0 .75rem; }
+.ga-piece-provenance dt { font-weight: 600; }
+.ga-piece-provenance dd { margin: 0; overflow-wrap: anywhere; }
+.ga-piece-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.ga-piece-actions .ga-btn, .ga-pieces .ga-btn { min-height: 44px; min-width: 44px; }
+.ga-piece-note { margin: 0; flex-basis: 100%; font-size: .875rem; }
+.ga-piece-notice, .ga-piece-kept { padding: .75rem 1rem; border: 1px solid var(--ga-rule, #d9d6cf); }
+.ga-delete-panel { border: 1px solid currentColor; padding: 1.25rem; max-width: 36rem; }
+a.ga-btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+@media (max-width: 600px) {
+  .ga-pieces-grid { grid-template-columns: 1fr; }
+  .ga-piece-provenance { grid-template-columns: 1fr; }
+  .ga-piece-provenance dd { margin-bottom: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ga-pieces * { transition: none !important; animation: none !important; } }

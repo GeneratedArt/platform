@@ -1,0 +1,43 @@
+---
+layout: ga
+title: Your pieces — GeneratedArt
+permalink: /pieces/
+robots: noindex, nofollow
+styles: [/assets/css/ga-pieces.css]
+scripts: [/assets/js/ga-pieces.js]
+---
+<main id="ga-pieces-library" class="ga-pieces" data-view="loading">
+  <header class="ga-pieces-head">
+    <p class="ga-eyebrow">Your pieces</p>
+    <h1 id="ga-pieces-heading" class="ga-h1" tabindex="-1">Your pieces</h1>
+  </header>
+
+  <div data-state="loading"><p>Loading your pieces…</p></div>
+
+  <div data-state="list" hidden>
+    <ul id="ga-pieces-grid" class="ga-pieces-grid"></ul>
+    <button type="button" id="ga-pieces-more" class="ga-btn" hidden>Show more</button>
+  </div>
+
+  <div data-state="empty" hidden>
+    <p>You have not kept a piece yet.</p>
+    <a class="ga-btn ga-btn-primary" href="/make/">Make a piece</a>
+  </div>
+
+  <div data-state="signin" hidden>
+    <p>Sign in to see the pieces you have kept.</p>
+    <a class="ga-btn ga-btn-primary" href="/account/?next=/pieces/">Sign in</a>
+  </div>
+
+  <div data-state="offline" role="status" hidden>
+    <p data-msg>You are offline.</p>
+    <button type="button" class="ga-btn" data-retry>Retry</button>
+  </div>
+
+  <div data-state="error" hidden>
+    <p data-msg>Something went wrong.</p>
+    <button type="button" class="ga-btn" data-retry>Retry</button>
+  </div>
+
+  <div data-state="notfound" hidden><p>Not found.</p></div>
+</main>
