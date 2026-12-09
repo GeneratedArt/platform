@@ -47,6 +47,9 @@ const THIRD_PARTY = (() => {
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")).third_party : ["fonts.googleapis.com"];
 })();
 const FIXTURE = join(ROOT, "workers/api/test/fixtures/leak/sentinel_import.csv");
+// "ui" (default): the visible Keep on /make/ (S03's mount + #232); "api": the
+// recorded stand-in, POST /v1/pieces from the test, for trees without the mount.
+const KEEP_MODE = process.env.SLICE_A_KEEP === "api" ? "api" : "ui";
 const CAPTURE_WAIT_MS = Number(process.env.SLICE_A_CAPTURE_WAIT_MS || 60000);
 const SHIP = { name: "Test Käuferin", line1: "Musterstraße 1", line2: "", postal_code: "10115", city: "Berlin", region: "", country: "DE" };
 
@@ -131,7 +134,16 @@ for (const [i, p] of PROJECTS.entries()) {
             return route.abort("failed").catch(() => {});
           }
           const body = Buffer.from(await res.arrayBuffer());
-          apiLog.push(`${req.method()} ${url.pathname} ${res.status}`);
+          let code = "";
+          if (res.status >= 400) { try { code = ` ${JSON.parse(body.toString()).error ?? ""}`; } catch {} }
+          // A refused Keep names the bands and versions it sent (no recipe, no preview).
+          if (res.status >= 400 && url.pathname === "/v1/pieces" && req.method() === "POST") {
+            try {
+              const k = JSON.parse(req.postData() ?? "{}");
+              code += ` [engine=${k.engine_version} style=${k.style_id} t=${k.capture_t_ms} n=${k.recipe?.points_q16?.length} prov=${JSON.stringify(k.provenance)}]`;
+            } catch {}
+          }
+          apiLog.push(`${req.method()} ${url.pathname} ${res.status}${code}`);
           apiBodies.push(`${req.method()} ${req.url()}\n${req.postData() ?? ""}`);
           if (req.method() === "POST" && url.pathname === "/v1/orders" && res.status < 300) {
             try { orderId = JSON.parse(body.toString()).order?.id ?? orderId; } catch {}
@@ -160,48 +172,95 @@ for (const [i, p] of PROJECTS.entries()) {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
 
-      // /make/: the synthetic file, its window, a render and a capture.
-      await page.goto(`${origin}/make/`);
-      await page.locator('[data-entry="file"]').click();
-      await page.setInputFiles("[data-file]", FIXTURE);
-      await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
-      await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
-      await page.locator('[data-next="2"]:visible').click();
-      await page.locator('[data-next="3"]:visible').click();
-      await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
-      await page.locator("[data-capture]").click();
-      const frame = await page.evaluate(() => {
-        const c = document.querySelector("[data-gen]");
-        const k = Math.min(1, 1200 / Math.max(c.width, c.height));
-        const o = document.createElement("canvas");
-        o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k));
-        o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
-        return { png: o.toDataURL("image/png").split(",")[1], width: o.width, height: o.height };
-      });
-      notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}`);
+      let pieceId = null;
+      let keepBody = null; // the API stand-in's body (SLICE_A_KEEP=api) for the sentinel scan
+      if (KEEP_MODE === "ui") {
+        // /make/ through S03's mount: the import panel and window picker, a render,
+        // a capture, then the visible "Keep this piece" (#52: #232's keep.ts, mounted
+        // by keep-step.ts). Without the mount this fails; it never falls back.
+        const flow = await import("../lib/make-flow.mjs").catch(() => null);
+        assert.ok(flow?.importOwn, "S03's /make/ mount is not on this tree (tests/e2e/lib/make-flow.mjs, #201); SLICE_A_KEEP=api runs the recorded API stand-in");
+        await page.goto(`${origin}/make/`);
+        await flow.importOwn(page, FIXTURE);
+        await page.locator('[data-next="3"]:visible').click();
+        await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
+        await page.locator("[data-capture]").click();
+        const keepBtn = page.locator("[data-keep-own]");
+        await keepBtn.waitFor({ state: "attached", timeout: 10000 }).catch(() => assert.fail("no Keep control on /make/ ([data-keep-own], #52 via #201 + #232)"));
+        await page.locator("[data-keep-own]:not([disabled])").waitFor({ timeout: 20000 });
+        assert.ok(await keepBtn.isVisible(), "Keep is visible");
+        if (p.hasTouch) await keepBtn.scrollIntoViewIfNeeded();
+        const answered = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/v1/pieces", { timeout: 30000 });
+        await keepBtn.click();
+        const kr = await answered;
+        if (kr.status() >= 300) assert.fail(`Keep refused: ${apiLog.filter((l) => l.startsWith("POST /v1/pieces ")).pop() ?? kr.status()}`);
+        await page.waitForURL((u) => u.pathname === "/pieces/view/", { timeout: 30000 });
+        pieceId = new URL(page.url()).searchParams.get("id");
+        assert.ok(pieceId, "the piece page names the kept piece");
+        // The saved piece: the piece page renders it, and the server has it.
+        const print = page.locator(`#ga-piece-print[href="/pieces/proof/?id=${encodeURIComponent(pieceId)}"]`);
+        await print.waitFor({ timeout: 20000 });
+        const banner = await page.locator("#ga-piece-kept").isVisible();
+        const got = await fetch(`${API}/v1/pieces/${encodeURIComponent(pieceId)}`, { headers: { origin: ALLOWED_ORIGIN, cookie: acct.cookie } });
+        assert.equal(got.status, 200, "GET /v1/pieces/:id after Keep");
+        const posts = apiLog.filter((l) => l.startsWith("POST /v1/pieces ")).length;
+        assert.equal(posts, 1, `one Keep request from the page (${apiLog.filter((l) => l.includes("/v1/pieces")).join(", ")})`);
+        notes.push(`make: import panel -> window -> capture -> Keep click (UI) -> /pieces/view/ (kept banner ${banner ? "shown" : "not shown"})`);
+        if (p.viewport.width <= 390) {
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          assert.ok(over <= 1, `piece page overflows by ${over}px at ${p.viewport.width}`);
+        }
+        await print.click();
+        await page.waitForURL((u) => u.pathname === "/pieces/proof/", { timeout: 20000 });
+      } else {
+        // /make/: the synthetic file, its window, a render and a capture.
+        // With S03's shell (#201) on the tree its import panel is used; before it, the old one.
+        const flow = await import("../lib/make-flow.mjs").catch(() => null);
+        await page.goto(`${origin}/make/`);
+        if (flow?.importOwn) {
+          await flow.importOwn(page, FIXTURE);
+        } else {
+          await page.locator('[data-entry="file"]').click();
+          await page.setInputFiles("[data-file]", FIXTURE);
+          await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
+          await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
+          await page.locator('[data-next="2"]:visible').click();
+        }
+        await page.locator('[data-next="3"]:visible').click();
+        await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
+        await page.locator("[data-capture]").click();
+        const frame = await page.evaluate(() => {
+          const c = document.querySelector("[data-gen]");
+          const k = Math.min(1, 1200 / Math.max(c.width, c.height));
+          const o = document.createElement("canvas");
+          o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k));
+          o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
+          return { png: o.toDataURL("image/png").split(",")[1], width: o.width, height: o.height };
+        });
+        notes.push(`make: imported file -> window -> capture ${frame.width}x${frame.height}`);
 
-      // Keep: the real route, from the test (no /make/ Keep control yet, REL-306 #52).
-      const keepBody = {
-        schema_version: 1, engine_version: "1.0.0", style_id: "flow", capture_t_ms: 1000,
-        recipe: { points_q16: recipeQ16(readFileSync(FIXTURE, "utf8")) },
-        provenance: { source_class: "import", signal_kind: "other", duration_band: "15–60 min", coverage_band: "full" },
-        preview: { png_base64: frame.png, width: frame.width, height: frame.height },
-      };
-      const idem = crypto.randomUUID();
-      const keep = async () => {
-        const r = await fetch(`${API}/v1/pieces`, { method: "POST", headers: { origin: ALLOWED_ORIGIN, cookie: acct.cookie, "content-type": "application/json", "idempotency-key": idem }, body: JSON.stringify(keepBody) });
-        return { status: r.status, json: await r.json().catch(() => null) };
-      };
-      const kept = await keep();
-      assert.equal(kept.status, 201, `keep: ${JSON.stringify(kept.json)}`);
-      const pieceId = kept.json.piece.id;
-      const again = await keep();
-      assert.equal(again.status, 200, "Keep replayed with the same Idempotency-Key returns the piece");
-      assert.equal(again.json.piece.id, pieceId);
-      notes.push("keep: POST /v1/pieces 201, replay 200 (API step, REL-306 #52)");
-
+        // Keep: the real route, from the test (the recorded stand-in for the Keep click).
+        keepBody = {
+          schema_version: 1, engine_version: "1.0.0", style_id: "flow", capture_t_ms: 1000,
+          recipe: { points_q16: recipeQ16(readFileSync(FIXTURE, "utf8")) },
+          provenance: { source_class: "import", signal_kind: "other", duration_band: "15–60 min", coverage_band: "full" },
+          preview: { png_base64: frame.png, width: frame.width, height: frame.height },
+        };
+        const idem = crypto.randomUUID();
+        const keep = async () => {
+          const r = await fetch(`${API}/v1/pieces`, { method: "POST", headers: { origin: ALLOWED_ORIGIN, cookie: acct.cookie, "content-type": "application/json", "idempotency-key": idem }, body: JSON.stringify(keepBody) });
+          return { status: r.status, json: await r.json().catch(() => null) };
+        };
+        const kept = await keep();
+        assert.equal(kept.status, 201, `keep: ${JSON.stringify(kept.json)}`);
+          pieceId = kept.json.piece.id;
+        const again = await keep();
+        assert.equal(again.status, 200, "Keep replayed with the same Idempotency-Key returns the piece");
+        assert.equal(again.json.piece.id, pieceId);
+        notes.push("keep: POST /v1/pieces 201, replay 200 (API stand-in, SLICE_A_KEEP=api)");
+        await page.goto(`${origin}/pieces/proof/?id=${encodeURIComponent(pieceId)}`);
+      }
       // /pieces/proof/: option -> placement -> proof (mock master) -> approve.
-      await page.goto(`${origin}/pieces/proof/?id=${encodeURIComponent(pieceId)}`);
       await page.locator('#ga-proof > [data-screen="option"]:not([hidden])').waitFor({ timeout: 20000 });
       await page.locator("#ga-option-next").click();
       await page.locator('#ga-proof > [data-screen="placement"]:not([hidden])').waitFor({ timeout: 10000 });
@@ -293,7 +352,7 @@ for (const [i, p] of PROJECTS.entries()) {
       const hits = scan([
         { name: `buyer-${p.name} offsite`, kind: "http_out", content: JSON.stringify(offsite) },
         { name: `buyer-${p.name} page->API`, kind: "http_out", content: apiBodies.join("\n") },
-        { name: `buyer-${p.name} keep body`, kind: "http_out", content: JSON.stringify({ ...keepBody, preview: undefined }) },
+        ...(keepBody ? [{ name: `buyer-${p.name} keep body`, kind: "http_out", content: JSON.stringify({ ...keepBody, preview: undefined }) }] : []),
       ], { includeReserved: true });
       assert.deepEqual(hits, []);
       assert.deepEqual(errors, [], "no page errors");
@@ -303,7 +362,7 @@ for (const [i, p] of PROJECTS.entries()) {
       throw e;
     } finally {
       await browser.close();
-      record({ spec: SPEC, project: p.name, mode: "mock", status, ms: Date.now() - t0, notes });
+      record({ spec: SPEC, project: p.name, mode: "mock", status, ms: Date.now() - t0, notes: [`keep: ${KEEP_MODE === "ui" ? "visible Keep click" : "API stand-in"}`, ...notes] });
     }
   });
   if (skip) record({ spec: SPEC, project: p.name, mode: "mock", status: "unavailable", ms: 0, notes: [skip] });

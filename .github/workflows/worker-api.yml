@@ -224,10 +224,13 @@ jobs:
         working-directory: workers/api
         run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 17
 
-      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
+      # Keep by the recorded API stand-in: this tree has no /make/ Keep mount
+      # (#52: #241/#232). The visible-click journey runs on #231.
+      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects, Keep by API stand-in)
         working-directory: tests
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
+          SLICE_A_KEEP: api
         run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs
 
       - name: Evidence summary
