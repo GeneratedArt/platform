@@ -6,7 +6,7 @@ import { getFollowCounts } from "../db/follows";
 import { clearSessionCookie } from "../lib/cookies";
 import { getCookie } from "hono/cookie";
 import { SESSION_COOKIE } from "../lib/cookies";
-import { verifySession } from "./jwt";
+import { revokedBeforeKey, SESSION_TTL_SECONDS, verifySessionRotating } from "./jwt";
 
 export { patchMeHandler } from "../users/handlers";
 
@@ -59,7 +59,7 @@ export async function meHandler(
 export async function logoutHandler(c: Context<{ Bindings: Env }>) {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
-    const payload = await verifySession(c.env.JWT_SECRET, token);
+    const payload = await verifySessionRotating(c.env, token);
     if (payload) {
       const ttl = Math.max(60, payload.exp - Math.floor(Date.now() / 1000));
       await c.env.SESSIONS.put(`revoked:${payload.jti}`, "1", {
@@ -69,4 +69,21 @@ export async function logoutHandler(c: Context<{ Bindings: Env }>) {
   }
   clearSessionCookie(c, c.env.COOKIE_DOMAIN);
   return c.json({ ok: true });
+}
+
+/**
+ * POST /v1/auth/logout-all (REL-606 #97)
+ *
+ * Revokes every maker session of the caller, on every device: tokens for
+ * this uid issued at or before now are rejected by resolveLiveSession.
+ * The marker lives as long as the longest possible session.
+ */
+export async function logoutAllHandler(c: Context<{ Bindings: Env; Variables: AuthVariables }>) {
+  const user = c.get("user");
+  const now = Math.floor(Date.now() / 1000);
+  await c.env.SESSIONS.put(revokedBeforeKey(user.uid), String(now), {
+    expirationTtl: SESSION_TTL_SECONDS,
+  });
+  clearSessionCookie(c, c.env.COOKIE_DOMAIN);
+  return c.body(null, 204);
 }
