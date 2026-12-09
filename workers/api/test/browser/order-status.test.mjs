@@ -155,7 +155,7 @@ for (const name of BROWSERS) {
     pay.complete(s.sid(), { paymentStatus: "paid" });
     await p.waitForFunction(() => document.getElementById("ga-ret-heading").textContent.startsWith("Payment received"), null, { timeout: 15000 });
     assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (els) => els.map((e) => e.textContent)), ["View the receipt", "Track this order"]);
-    assert.ok((await p.evaluate(() => window.__said)).includes("Payment received. Your print is ordered."));
+    await p.waitForFunction((t) => window.__said.includes(t), "Payment received. Your print is ordered."); // announce() writes on the next frame
     await ctx.close();
   });
 
@@ -297,7 +297,7 @@ for (const name of BROWSERS) {
     await p.focus("#ga-ord-fix-send");
     await p.keyboard.press("Enter");
     await p.waitForFunction(() => document.getElementById("ga-ord-fix").hidden);
-    assert.ok((await p.evaluate(() => window.__said)).includes("Address saved. We are sending the order again."));
+    await p.waitForFunction((t) => window.__said.includes(t), "Address saved. We are sending the order again."); // announce() writes on the next frame
     assert.notEqual(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
     const att = s.db.raw.prepare("SELECT resolution, resolved_at FROM order_attention WHERE order_id = ?").get(s.orderId);
     assert.equal(att.resolution, "resubmitted");
