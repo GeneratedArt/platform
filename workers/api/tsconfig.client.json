@@ -76,12 +76,9 @@
     "client/connect/candidates.ts",
     "client/connect/panel.ts",
     "client/order-lookup.ts",
-    "client/consumer/passkeys.ts"
+    "client/consumer/passkeys.ts",
     "client/make/state.ts",
     "client/make/captures.ts",
-    "client/make/entry.ts",
-    "client/connect/adapter.ts",
-    "client/connect/mapV1.ts",
-    "client/connect/googleHealth.ts"
+    "client/make/entry.ts"
   ]
 }

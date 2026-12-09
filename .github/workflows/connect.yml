@@ -25,6 +25,9 @@ on:
       - "workers/api/test/browser/connect-harness.ts"
       - "workers/api/test/helpers/connect-browser.mjs"
       - "workers/api/test/e2e/slice-b.e2e.mjs"
+      - "workers/api/test/e2e/make-connect.e2e.mjs"
+      - "workers/api/client/make.ts"
+      - "make/index.html"
       - "workers/api/test/matrix.slice-b.test.mjs"
       - "workers/api/test/live-run-record.test.mjs"
       - "workers/api/scripts/check_live_run_record.mjs"
@@ -95,7 +98,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Build the page bundle, then the site
         run: |
-          (cd workers/api && npm run build:connections)
+          (cd workers/api && npm run build:connections && npm run build:make)
           bundle exec jekyll build
       - name: Connections page e2e
         working-directory: workers/api
@@ -106,6 +109,9 @@ jobs:
       - name: Slice B connect acceptance e2e (REL-608b, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/slice-b.e2e.mjs
+      - name: Connect panel on the real /make/ shell (S03), Google synthetic journey, retry, disconnect/reconnect, 320 px
+        working-directory: workers/api
+        run: node --test test/e2e/make-connect.e2e.mjs
       - name: Slice B matrix completeness and live-run record lint tests
         working-directory: workers/api
         run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs

@@ -28,6 +28,9 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series } from "./make/window-types";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountEntry, type Entry } from "./make/entry";
+import { mountConnectPanel } from "./connect/panel";
+import { ensureGuest } from "./consumer/session";
+import { track } from "./lib/events";
 import { continueBlocker, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 
 const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
@@ -214,14 +217,35 @@ function mountImport() {
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
   });
 }
-function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
+// REL-205 (#72): the connect panel, mounted per docs/contracts/connect-make.md. It owns
+// everything inside [data-connect-host]; the shell's static invite notice stays as the
+// fallback until the panel mounts.
+let connectMounted = false;
+function mountConnect() {
+  if (connectMounted) return;
+  const wear = $<HTMLElement>("#gk-panel-wear", root!), host = $<HTMLElement>("[data-connect-host]", root!);
+  if (!wear || !host) return;
+  connectMounted = true;
+  $$<HTMLElement>("[data-connect-fallback]", wear).forEach((el) => { el.hidden = true; el.removeAttribute("data-panel-heading"); });
+  const pickHost = $<HTMLElement>("[data-connect-picker-host]", root!)!;
+  mountConnectPanel(host, {
+    originId: "make-connect-card",
+    onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine, "connect"),
+    onImportInstead: () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click(),
+    onBackToEntry: () => entry!.focusCard("connect"),
+    onReturnFocus: () => entry!.focusCard("connect"),
+    ensureSession: async () => (await ensureGuest()) !== null,
+    emit: (event, payload) => { try { track(event, payload as never); } catch { /* analytics never blocks */ } },
+  });
+}
+function showPicker(host: HTMLElement, series: Series, sourceLine: string, path: Path = "import") {
   const { candidates, dropped } = segmentWindows(series);
   mountPicker(host, { source_class: series.source_class, source_line: sourceLine, candidates, status: "ok", dropped_runs: dropped }, {
     series,
     onContinue: ({ recipe, summary }) => {
       const ok = recipe.points.length >= 8;
       const words = [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · ");
-      addOwn({ id: "own-import", label: "Your window", when: words ? words.replace(/_/g, " ") : "your file", signals: "read in this browser", example: false, ok, samples: recipe.points, reason: ok ? undefined : "the window has fewer than eight readings." } as Win, "import");
+      addOwn({ id: `own-${path}`, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "your account" : "your file", signals: "read in this browser", example: false, ok, samples: recipe.points, reason: ok ? undefined : "the window has fewer than eight readings." } as Win, path);
       if (ok) { announce(`Your window is chosen. ${COPY.beforeKeep}`); go(2); }
     },
   });
@@ -233,6 +257,7 @@ function wireEntries() {
     onChoose: (path) => {
       dispatch({ type: "path", path });
       if (path === "import") mountImport();
+      if (path === "connect") mountConnect();
       $("[data-nosignal]", root!)!.innerHTML = "";
       renderWindows(); syncStep1();
     },
@@ -242,6 +267,13 @@ function wireEntries() {
     ($('button[data-path="import"]', root!) as HTMLButtonElement).click();
   });
   $$<HTMLButtonElement>("[data-own-data]", root!).forEach((b) => b.addEventListener("click", useOwnData));
+  // A return from the provider (?connect=…) reopens the Connect path; the panel reads the outcome.
+  if (new URLSearchParams(location.search).has("connect")) {
+    dispatch({ type: "path", path: "connect" });
+    entry.set("connect");
+    mountConnect();
+    syncStep1();
+  }
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
