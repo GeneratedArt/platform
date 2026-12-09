@@ -5,6 +5,8 @@
 
 import type { Env } from "../types";
 import { findOrder } from "../db/orders";
+import { notificationStatement } from "../notify/outbox";
+import { dedupeKey } from "../notify/kinds";
 import { FULFILMENT_RANK, isAllowed, transitionStatements, type ActorKind, type OrderStatus } from "./state";
 
 const FROZEN: ReadonlySet<OrderStatus> = new Set(["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"]);
@@ -40,7 +42,17 @@ export async function advanceOrderStatus(
   if (from !== undefined && target !== undefined && target <= from) return "noop";
   if (!isAllowed(o.status, to)) return "noop";
   try {
-    const [u] = await db.batch(transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor, detail, now }));
+    // REL-505 (#84): the notice row commits with the transition.
+    const notices: D1PreparedStatement[] = [];
+    const applied = { sql: `EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ? AND status = ?)`, binds: [orderId, o.version + 1, to] };
+    if (to === "in_production") {
+      const j = await db.prepare(`SELECT MAX(seq) AS s FROM production_jobs WHERE order_id = ?`).bind(orderId).first<{ s: number | null }>();
+      notices.push(notificationStatement(db, { orderId, kind: "order_in_production", dedupeKey: dedupeKey.in_production(orderId, j?.s ?? 1), now }, applied));
+    }
+    if (to === "delivered" && (detail?.basis === "supplier" || detail?.basis === "carrier")) {
+      notices.push(notificationStatement(db, { orderId, kind: "order_delivered", dedupeKey: dedupeKey.delivered(orderId), now }, applied));
+    }
+    const [u] = await db.batch([...transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor, detail, now }), ...notices]);
     return (u.meta.changes ?? 0) === 1 ? "moved" : "noop";
   } catch (e) {
     if (/UNIQUE|illegal_transition/i.test((e as Error).message)) return "noop";

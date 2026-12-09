@@ -23,6 +23,7 @@ import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
 import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
 import { expireAttention } from "./orders/attention";
+import { drainOutbox } from "./notify/outbox";
 import { runLedgerMatch, checkLedgerStale } from "./jobs/ledgerMatch";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
@@ -41,6 +42,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
     // REL-405 (#65): receipts a crash after the paid batch left unsent.
     receipt_drain: withConsumer((env) => drainReceiptMail(env)),
+    // REL-505 (#84): order notices outbox.
+    notify_drain: withConsumer((env) => drainOutbox(env)),
   },
   // REL-407a (#64): the reconciliation sweeper. A check that throws is
   // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.

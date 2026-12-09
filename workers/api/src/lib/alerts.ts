@@ -38,6 +38,8 @@ export const SUMMARIES = {
   ledger_mismatch: "Ledger match found a difference with a provider",
   ledger_match_stale: "No successful ledger match for 26 hours",
   ledger_match_failed: "Ledger match run failed; it resumes on the next tick",
+  // REL-505 (#84)
+  notification_failed: "Order notice failed after 5 attempts",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 

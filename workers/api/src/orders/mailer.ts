@@ -6,6 +6,8 @@
 import type { ShippedMail } from "./notify";
 import type { Env } from "../types";
 import type { CancelledMailParams } from "./templates/order_cancelled";
+import type { NoticeKind } from "../notify/kinds";
+import type { NoticeParams } from "../notify/templates";
 
 export interface ReceiptMail {
   template: "order_receipt";
@@ -38,10 +40,19 @@ export interface CancelledMail {
   params: CancelledMailParams;
 }
 
-export type OrderMail = ReceiptMail | ShippedMail | CancelledMail;
+// REL-505 (#84): notices from the outbox; idempotencyKey is the dedupe key.
+export interface NoticeMail {
+  template: NoticeKind;
+  idempotencyKey: string;
+  to: string;
+  params: NoticeParams;
+}
+
+export type OrderMail = ReceiptMail | ShippedMail | CancelledMail | NoticeMail;
+// `code: "suppressed"` means the recipient is on the #33 suppression list.
 // env is passed so a sender registered at module load can reach the mail
 // adapter (src/mail/orderMail.ts, S06 #189); one-argument senders still fit.
-export type OrderMailer = (m: OrderMail, env?: Env) => Promise<{ ok: boolean; code?: string }>;
+export type OrderMailer = (m: OrderMail, env?: Env) => Promise<{ ok: boolean; code?: string; id?: string }>;
 
 let mailer: OrderMailer | null = null;
 export function registerOrderMailer(m: OrderMailer | null): void {
