@@ -4,9 +4,9 @@
 // (counts and ages, never rows), judges it with a pure function, and steps
 // the rule's alert_state: clear → firing sends one alert; still firing after
 // the rule's reminder interval sends one reminder; firing → clear sends one
-// `resolved`. A rule whose source table does not exist yet (orders, jobs,
-// refunds, disputes: #60, #62, #63 …) reports `unavailable` and keeps its
-// state; it never guesses.
+// `resolved`. Table rules are read by alertCollectors.ts; a rule whose store
+// does not exist yet (S5) or whose table is absent reports `unavailable` and
+// keeps its state; it never guesses.
 //
 // Silencing: list the rule in ALERT_RULES_DISABLED (no evaluation), or put
 // KV `alert:mute:{rule}` in RATE_LIMIT with a TTL (evaluated, not sent).
@@ -17,6 +17,7 @@ import { alert, type SummaryId } from "../lib/alerts";
 export { mockAlerts, alertText } from "../lib/alerts";
 import { logEvent, errorCode } from "../lib/log";
 import { alertStates, beat, counterSince, heartbeats, putAlertState, type AlertStateRow, type CounterKind } from "../db/ops";
+import { tableCollector, type TableSource } from "./alertCollectors";
 
 export type Severity = "page" | "warn"; // page = critical in the issue text
 
@@ -50,8 +51,8 @@ export interface Rule {
   queue: string;
   /** Count rules fire at count >= threshold; age rules at any age > limit. */
   test: { kind: "count"; threshold: number } | { kind: "age"; limitSeconds: (t: Thresholds) => number };
-  /** Where the sample comes from; `pending` names the issue that adds the table. */
-  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { heartbeat: string; enabledBy: keyof Env } | { pending: string };
+  /** Where the sample comes from; `table` is read by alertCollectors.ts; `pending` names the issue that adds the store. */
+  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { heartbeat: string; enabledBy: keyof Env } | { table: TableSource } | { pending: string };
 }
 
 export const HEARTBEAT_LIMITS: Record<string, number> = {
@@ -70,18 +71,18 @@ const Q = (q: string) => `/admin/orders/?queue=${q}`;
 export const RULES: Rule[] = [
   { id: "webhook_signature_failures", code: "W1", severity: "warn", queue: Q("webhooks"), test: { kind: "count", threshold: 3 }, source: { counter: "webhook_sig_fail", windowSeconds: 600 } },
   { id: "webhook_handler_errors", code: "W2", severity: "page", queue: Q("webhooks"), test: { kind: "count", threshold: 1 }, source: { counter: "webhook_handler_error", windowSeconds: 600 } },
-  { id: "sweeper_repaired_paid_claim", code: "W3", severity: "page", queue: Q("webhooks"), test: { kind: "count", threshold: 1 }, source: { pending: "#60" } },
-  { id: "paid_unfulfillable", code: "W4", severity: "page", queue: Q("paid_unfulfillable"), test: { kind: "count", threshold: 1 }, source: { pending: "#60" } },
+  { id: "sweeper_repaired_paid_claim", code: "W3", severity: "page", queue: Q("webhooks"), test: { kind: "count", threshold: 1 }, source: { table: "sweeper_repaired" } },
+  { id: "paid_unfulfillable", code: "W4", severity: "page", queue: Q("paid_unfulfillable"), test: { kind: "count", threshold: 1 }, source: { table: "paid_unfulfillable" } },
   { id: "supplier_callback_errors", code: "W5", severity: "warn", queue: Q("supplier"), test: { kind: "count", threshold: 3 }, source: { counter: "supplier_callback_error", windowSeconds: 1800 } },
-  { id: "paid_without_job", code: "S1", severity: "page", queue: Q("paid_without_job"), test: { kind: "age", limitSeconds: (t) => (t.holdMinutes + 15) * 60 }, source: { pending: "#62" } },
-  { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("submitting"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { pending: "#62" } },
-  { id: "production_overdue", code: "S3", severity: "warn", queue: Q("in_production"), test: { kind: "age", limitSeconds: (t) => t.productionSlaDays * 86400 }, source: { pending: "#62" } },
-  { id: "needs_attention_stale", code: "S4", severity: "warn", queue: Q("needs_attention"), test: { kind: "age", limitSeconds: () => 24 * 3600 }, source: { pending: "#76" } },
+  { id: "paid_without_job", code: "S1", severity: "page", queue: Q("paid_without_job"), test: { kind: "age", limitSeconds: (t) => (t.holdMinutes + 15) * 60 }, source: { table: "paid_without_job" } },
+  { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("submitting"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { table: "jobs_submitting" } },
+  { id: "production_overdue", code: "S3", severity: "warn", queue: Q("in_production"), test: { kind: "age", limitSeconds: (t) => t.productionSlaDays * 86400 }, source: { table: "jobs_in_production" } },
+  { id: "needs_attention_stale", code: "S4", severity: "warn", queue: Q("needs_attention"), test: { kind: "age", limitSeconds: () => 24 * 3600 }, source: { table: "attention_open" } },
   { id: "workflow_errored", code: "S5", severity: "page", queue: Q("workflow_errored"), test: { kind: "count", threshold: 1 }, source: { pending: "#62" } },
   { id: "heartbeat_stale", code: "S6", severity: "page", queue: "/health/ops", test: { kind: "count", threshold: 1 }, source: { heartbeats: true } },
-  { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { pending: "#63" } },
-  { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("refund_pending"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { pending: "#63" } },
-  { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputes"), test: { kind: "count", threshold: 1 }, source: { pending: "#63" } },
+  { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { table: "refunds_failed" } },
+  { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("refund_pending"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { table: "refunds_pending" } },
+  { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputes"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
   // Platform rules registered by other issues.
   { id: "backup_missing", code: "B1", severity: "page", queue: "/health/ops", test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
 ];
@@ -155,6 +156,7 @@ export function collectorFor(rule: Rule): Collector {
       return { ages: [at === undefined ? Number.MAX_SAFE_INTEGER : now - at] };
     };
   }
+  if ("table" in src) return tableCollector(src.table);
   return async () => null;
 }
 
