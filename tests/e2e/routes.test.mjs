@@ -54,7 +54,6 @@ const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) =>
 // that PR; the test fails once the page is built, so the entry is removed when it lands.
 const PENDING_PAGE = new Map([
   // /pieces/ and /pieces/view/ are built here: this branch sits on S05's #182.
-  ["/checkout/", "S05 checkout page (REL-402), GeneratedArt/platform#197"],
 ]);
 
 test("every internal link in built pages and client bundles resolves to a built page", () => {
