@@ -35,7 +35,13 @@ import {
 import { createGoogleHealthAdapter } from "./googleHealth";
 import { createMockAdapter } from "./mockAdapter";
 
-export const LEAVING_SENTENCE = "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.";
+/**
+ * The connect stage statement (REL-202 #37) comes from the page: /make/ renders it from
+ * _data/ga_copy.yml as data-copy-connect on <main data-ga-make>. It is not copied here.
+ */
+export function leavingSentence(doc: Pick<Document, "querySelector"> = document): string {
+  return doc.querySelector("[data-ga-make]")?.getAttribute("data-copy-connect") ?? "";
+}
 
 export const PROVIDER_NAMES: Record<string, string> = {
   google_health: "Fitbit or Pixel Watch (signs in with Google)",
@@ -268,7 +274,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     go.setAttribute("href", `${apiBase()}/v1/connect/${encodeURIComponent(provider!.key)}/start?return=make`);
     const stay = button("Stay here", () => opts.onBackToEntry(), false, "data-leaving-stay");
     screen("leaving", `You are leaving for ${name()}.`, [
-      LEAVING_SENTENCE,
+      ...[leavingSentence()].filter(Boolean),
       el("p", {}, "It will ask to let GeneratedArt read:"),
       scopes,
       "You can stop at any time; nothing is read until you choose a window here.",

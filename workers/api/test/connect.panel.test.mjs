@@ -113,5 +113,8 @@ test("partial grant words follow the state table", () => {
   assert.match(panel.partialWords(["sleep"]), /^Workouts only/);
   assert.match(panel.partialWords(["activity"]), /^Nights only/);
   assert.match(panel.partialWords(["health_metrics"]), /^Sleep stages only/);
-  assert.equal(panel.LEAVING_SENTENCE, "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.");
+  // The sentence is read from the page (data-copy-connect, REL-202 #37), never copied into the bundle.
+  const doc = { querySelector: (s) => (s === "[data-ga-make]" ? { getAttribute: (a) => (a === "data-copy-connect" ? "From the page." : null) } : null) };
+  assert.equal(panel.leavingSentence(doc), "From the page.");
+  assert.equal(panel.leavingSentence({ querySelector: () => null }), "");
 });

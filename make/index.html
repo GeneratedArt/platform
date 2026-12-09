@@ -6,7 +6,7 @@ meta_description: >-
   Bring a moment — a file you export, or try an example — choose a style, watch
   the piece render in your browser, capture the instant you want, and see it
   on jewellery, cloth, a print and an optional edition.
-styles: [/assets/css/ga-make.css, /assets/css/ga-window-picker.css]
+styles: [/assets/css/ga-make.css, /assets/css/ga-window-picker.css, /assets/css/ga-connect.css]
 scripts: [/assets/js/ga-make.js]
 surface: consumer
 ---
@@ -18,7 +18,8 @@ surface: consumer
   one-way number, card checkout, minting) is shown as unavailable, never
   simulated. Step 1 is three ways in with nothing chosen (REL-106 #48): the
   import panel and window picker are S04's modules (REL-208, REL-206), and the
-  Connect panel (REL-205) mounts in #gk-panel-wear when it lands.
+  Connect panel (REL-205) mounts in #gk-panel-wear. The draft (REL-102, S06's
+  make-draft) keeps ?d= and #step-N; the sign-in link returns to them.
 {%- endcomment -%}
 <main class="gk" data-ga-make data-copy-before-keep="{{ site.data.ga_copy.stage.before_keep | escape }}" data-copy-connect="{{ site.data.ga_copy.stage.connect | escape }}" data-copy-at-keep="{{ site.data.ga_copy.stage.at_keep | escape }}" data-copy-at-order="{{ site.data.ga_copy.stage.at_order | escape }}">
   <div class="gk-steps" data-steps>
@@ -69,10 +70,9 @@ surface: consumer
       </button>
     </div>
 
-    <div class="gk-panel" id="gk-panel-wear" data-path-panel="connect" hidden>
-      <h2 class="ga-h3" data-panel-heading tabindex="-1">Connecting is an invite-only preview.</h2>
-      <div class="ga-unavail"><span class="ga-label">Invite-only preview</span>Only invited accounts can connect for now. {{ site.data.ga_copy.stage.connect }} Until then, export one night or one workout from the app as a file and import it; it is read in this browser.</div>
-      <div class="ga-row" style="margin-top:16px"><button type="button" class="ga-btn ga-btn--accent" data-import-instead>Import a file instead</button></div>
+    <div class="gk-panel" data-path-panel="connect" hidden>
+      <div id="gk-panel-wear"><noscript><p>Connecting needs JavaScript.</p></noscript></div>
+      <div data-connect-picker-host></div>
     </div>
 
     <div class="gk-panel" id="gk-panel-import" data-path-panel="import" hidden>
@@ -92,10 +92,13 @@ surface: consumer
       <span class="ga-meta" id="gk-cont1" data-cont1>Choose one of the three ways in first.</span>
     </div>
 
+    <div data-draft-notice></div>
+
     <div class="ga-panel ga-panel-pad gk-before-keep">
       <p class="ga-label">Before you keep anything</p>
       <p>{{ site.data.ga_copy.stage.before_keep }}</p>
     </div>
+    <p class="ga-meta gk-signin-line">Already kept a piece? <a href="/account/?return_to=%2Fmake%2F" data-make-signin>Sign in with your email</a></p>
   </section>
 
   <!-- 02 · Choose a style -->

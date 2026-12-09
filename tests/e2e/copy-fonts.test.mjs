@@ -4,7 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
-import { importOwn } from "./lib/make-flow.mjs";
+import { importOwn, openMake, SYNTHETIC_PROVIDER } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
 const FONTS = [
@@ -53,20 +53,21 @@ test("/verify/ says certificates are not issued yet and offers no lookup", async
   await context.close();
 });
 
-test("/make/ connect panel names no Apple Health or Google Fit, and its sentence about connecting is in .ga-unavail", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 390, height: 844 } });
-  await page.goto(origin() + "/make/");
+test("/make/ connect: no Apple Health or Google Fit; the connect sentence comes from the page, on the card and on the leaving screen", async () => {
+  const { context, page } = await openMake(browser, site, { viewport: { width: 390, height: 844 }, routes: { provider: { ...SYNTHETIC_PROVIDER, invited: true } } });
   await page.click('button[data-path="connect"]');
   const panel = page.locator("#gk-panel-wear");
-  await assert.doesNotReject(panel.waitFor({ state: "visible" }));
+  await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "leaving");
   const text = await panel.textContent();
   assert.doesNotMatch(text, /Apple Health|Google Fit/);
   const connect = await page.evaluate(() => document.querySelector("[data-ga-make]").dataset.copyConnect);
   assert.ok(connect.length > 20);
-  assert.equal(await panel.locator(".ga-unavail", { hasText: connect }).count(), 1);
+  assert.ok(text.includes(connect), "leaving screen carries the page's connect sentence (S04 panel reads data-copy-connect)");
+  assert.ok((await page.locator('button[data-path="connect"]').textContent()).includes(connect));
   assert.doesNotMatch(await page.locator('button[data-path="connect"]').textContent(), /Apple Health|Google Fit/);
   assert.match(await page.locator('button[data-path="connect"]').textContent(), /Invite-only preview/i);
-  assert.equal(await panel.getByRole("button", { name: "Import a file instead" }).count(), 1);
+  // S04's leaving screen offers "Stay here" back to the cards; Import is offered on the screens before it.
+  assert.equal(await panel.getByRole("button", { name: "Stay here" }).count(), 1);
   await context.close();
 });
 

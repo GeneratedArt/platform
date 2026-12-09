@@ -28,7 +28,13 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series } from "./make/window-types";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountEntry, type Entry } from "./make/entry";
-import { continueBlocker, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
+import type { LocalDraft } from "./consumer/draft-store";
+import { ensureGuest } from "./consumer/session";
+import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
+import { hasReturnParam } from "./connect/flow";
+import { signInHref } from "./lib/accountSlot";
 
 const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
 const PX_MM = 3.7795;
@@ -214,18 +220,40 @@ function mountImport() {
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
   });
 }
+/** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
+let ownProvenance: { source_class?: string; duration_band?: string; coverage_band?: string } = {};
+function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
+  const ok = points.length >= 8;
+  return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
+}
 function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
   const { candidates, dropped } = segmentWindows(series);
+  const path: Path = series.source_class === "connect" ? "connect" : "import";
   mountPicker(host, { source_class: series.source_class, source_line: sourceLine, candidates, status: "ok", dropped_runs: dropped }, {
     series,
     onContinue: ({ recipe, summary }) => {
-      const ok = recipe.points.length >= 8;
-      const words = [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · ");
-      addOwn({ id: "own-import", label: "Your window", when: words ? words.replace(/_/g, " ") : "your file", signals: "read in this browser", example: false, ok, samples: recipe.points, reason: ok ? undefined : "the window has fewer than eight readings." } as Win, "import");
-      if (ok) { announce(`Your window is chosen. ${COPY.beforeKeep}`); go(2); }
+      const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
+      ownProvenance = { source_class: summary.source_class, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+      addOwn(w, path);
+      if (w.ok) { announce(`Your window is chosen. ${COPY.beforeKeep}`); go(2); }
     },
   });
   focusHeading($<HTMLElement>("[data-picker-heading]", host));
+}
+
+let connectPanel: ConnectPanel | null = null;
+/** S04's connect panel (REL-205 #72, docs/contracts/connect-make.md), mounted on first choice or on a ?connect= return. */
+function mountConnect() {
+  if (connectPanel) return;
+  const host = $<HTMLElement>("#gk-panel-wear", root!)!, pickHost = $<HTMLElement>("[data-connect-picker-host]", root!)!;
+  connectPanel = mountConnectPanel(host, {
+    originId: "make-connect-card",
+    onSeries: (series, line) => showPicker(pickHost, series, line),
+    onImportInstead: () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click(),
+    onBackToEntry: () => entry?.focusCard("connect"),
+    onReturnFocus: () => entry?.focusCard("connect"),
+    ensureSession: async () => !!(await ensureGuest()),
+  });
 }
 
 function wireEntries() {
@@ -233,15 +261,14 @@ function wireEntries() {
     onChoose: (path) => {
       dispatch({ type: "path", path });
       if (path === "import") mountImport();
+      if (path === "connect") mountConnect();
       $("[data-nosignal]", root!)!.innerHTML = "";
       renderWindows(); syncStep1();
     },
   });
-  $("[data-import-instead]", root!)!.addEventListener("click", () => {
-    entry!.focusCard("import");
-    ($('button[data-path="import"]', root!) as HTMLButtonElement).click();
-  });
   $$<HTMLButtonElement>("[data-own-data]", root!).forEach((b) => b.addEventListener("click", useOwnData));
+  // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
+  $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
@@ -465,7 +492,7 @@ function syncLabels() {
   setText("[data-style-name]", curStyle().name);
 }
 const BASE_TITLE = document.title;
-function go(step: number, opts: { focus?: boolean } = {}) {
+function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   const asked = step;
   let why = "";
   if (step >= 2 && !hasWin()) { step = 1; why = `Step ${asked} opens after you choose a window. ${continueBlocker(M)}`; }
@@ -489,6 +516,47 @@ function go(step: number, opts: { focus?: boolean } = {}) {
   window.scrollTo(0, 0);
   if (opts.focus !== false) focusHeading(h);
   if (why) announce(why, "alert");
+  // A step change is a history entry and a draft save (REL-102 #42), except when it came from
+  // Back/Forward or a restore. A failed save never blocks the flow.
+  if (!opts.history && !restoring) void draft?.onStep(step).catch(() => undefined);
+}
+
+// ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
+let draft: MakeDraft | null = null;
+let restoring = false;
+function draftHooks() {
+  return {
+    snapshot: () => {
+      if (!hasWin() || !M.windowPath) return null;
+      const w = curWin();
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION);
+    },
+    restore: (d: LocalDraft, step: number) => {
+      restoring = true;
+      try {
+        const path = fromDraftPath(d.entry_path);
+        if (path === "example" || d.is_sample) {
+          // An example draft names its style; the example with that moment is the window.
+          const w = EXAMPLE_WINDOWS.find((x) => x.moment === d.style_id) ?? EXAMPLE_WINDOWS[0];
+          dispatch({ type: "window", id: w.id, path: "example" });
+        } else {
+          ownProvenance = { ...d.provenance };
+          const words = [d.provenance.duration_band, d.provenance.coverage_band].filter(Boolean).join(" · ");
+          const w = ownWin(path, d.recipe, words);
+          S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
+          dispatch({ type: "window", id: w.id, path });
+        }
+        dispatch({ type: "style", id: d.style_id });
+        entry?.set(M.path);
+        renderWindows(); syncStep1();
+        // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
+        go(Math.min(step, 3), { history: true });
+        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}.`);
+      } finally { restoring = false; }
+    },
+    goStep: (step: number) => go(step, { history: true }),
+    notice: $<HTMLElement>("[data-draft-notice]", root!)!,
+  };
 }
 
 if (root) {
@@ -505,4 +573,7 @@ if (root) {
     onDisabled: (o) => { const w = winById(o.dataset.win!); if (w) showNoSignal(w); },
   });
   renderWindows(); renderCaptures(); syncStep1();
+  // Back from the provider (?connect=…): the panel reads the outcome itself (never from the query).
+  if (hasReturnParam()) { dispatch({ type: "path", path: "connect" }); (entry as Entry | null)?.set("connect"); mountConnect(); syncStep1(); }
+  void attachMakeDraft(draftHooks()).then((d) => { draft = d; root!.dataset.draftState = d.state; }).catch(() => undefined);
 }
