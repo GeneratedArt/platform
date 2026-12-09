@@ -132,6 +132,15 @@ import {
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
 import { connectRoutes } from "./connect/handlers";
+import { requireMember } from "./consumer/middleware";
+import { requireConsent } from "./consent/gate";
+import {
+  createPieceHandler,
+  listPiecesHandler,
+  getPieceHandler,
+  getPiecePreviewHandler,
+  deletePieceHandler,
+} from "./consumer/pieces/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -146,7 +155,7 @@ app.use("*", async (c, next) => {
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
     // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
-    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Idempotency-Key", "Authorization"] : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -191,6 +200,13 @@ v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdra
 
 // Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
 v1.route("/connect", connectRoutes());
+// Kept pieces (REL-305 #46). Keep needs a member with both consents
+// (contract: docs/contracts/consumer-identity-consent.md section 2).
+v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
+v1.get("/pieces", requireConsumer, listPiecesHandler);
+v1.get("/pieces/:id", requireConsumer, getPieceHandler);
+v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
+v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
