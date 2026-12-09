@@ -39,6 +39,12 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   retention: [...BASE, "dry_run", "counts", "errors"],
   retention_rule_failed: [...BASE, "alert", "rule"],
   reprint_window_unset: [...BASE, "alert"],
+  // Commerce (#55-#68), via src/lib/commerceLog.ts: ids, states, codes.
+  commerce: [...BASE, "event", "order_id", "refund_id", "dispute_id", "job_id", "quote_id", "attempt_id", "event_id", "type",
+    "code", "state", "outcome", "reason", "step", "source", "stage", "due_by", "failure_class", "count", "country",
+    "supplier", "api_version", "checked", "missing", "unavailable", "errors", "stale", "attempt", "status", "ms", "op",
+    "kind", "lease_s", "basis", "until", "attempt_no", "session_ref"],
+  supplier_call: [...BASE, "supplier", "apiVersion", "op", "attempt", "status", "ms", "code"],
   maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
 };
 
