@@ -64,8 +64,8 @@ test("every built page is served with exactly the headers _site/_headers gives i
       // once (/%40handle/), which then serves the page. Pages and scripts that
       // read location.pathname see the encoded form.
       assert.equal(r.status, 307, p);
-      assert.equal(new URL(r.headers.get("location"), base).pathname, p.replace("@", "%40"));
-      r = await get(p.replace("@", "%40"));
+      assert.equal(new URL(r.headers.get("location"), base).pathname, p.replaceAll("@", "%40"));
+      r = await get(p.replaceAll("@", "%40"));
     }
     assert.equal(r.status, 200, p);
     const want = expected(p);
