@@ -20,6 +20,8 @@
     "client/lib/events.ts",
     "client/chrome.ts",
     "client/pieces.ts",
+    "client/make/keep.ts",
+    "client/make/keep-model.ts",
     "client/proof.ts",
     "client/proof/model.ts",
     "client/pieces/model.ts",
@@ -67,6 +69,9 @@
     "client/make/window-recipe.ts",
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
+    "client/make/state.ts",
+    "client/make/captures.ts",
+    "client/make/entry.ts",
     "client/order-lookup.ts",
     "client/consumer/passkeys.ts",
     "client/checkout.ts",
@@ -74,6 +79,10 @@
     "client/order-status.ts",
     "client/connect/adapter.ts",
     "client/connect/mapV1.ts",
-    "client/connect/googleHealth.ts"
+    "client/connect/googleHealth.ts",
+    "client/connect/flow.ts",
+    "client/connect/mockAdapter.ts",
+    "client/connect/candidates.ts",
+    "client/connect/panel.ts"
   ]
 }

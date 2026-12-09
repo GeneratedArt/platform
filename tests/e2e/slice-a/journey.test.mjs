@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { serveSite, mockApi, ROOT } from "../lib/harness.mjs";
+import { importOwn } from "../lib/make-flow.mjs";
 import { PROJECTS, engineUnavailable, launchEngine } from "./projects.mjs";
 import { record, writeCapture } from "./evidence.mjs";
 
@@ -78,14 +79,11 @@ for (const p of PROJECTS) {
     let status = "fail";
     try {
       await page.goto(`${origin}/make/`);
-      await page.locator('[data-entry="file"]').click();
-      await page.setInputFiles("[data-file]", FIXTURE);
-      await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
-      // The imported file becomes the selected window (step 1 lists it with
-      // the examples); no example is selected instead of it.
-      await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
-      assert.equal(await page.locator('[data-win][aria-selected="true"]').count(), 1);
-      await page.locator('[data-next="2"]:visible').click();
+      // Nothing is chosen on load (REL-106 #48); the import path is chosen
+      // explicitly and no example is selected instead of the file's window.
+      assert.equal(await page.locator('button[data-path][aria-pressed="true"]').count(), 0);
+      await importOwn(page, FIXTURE);
+      assert.equal(await page.locator('[data-win][aria-selected="true"]').count(), 0);
       await page.locator('[data-next="3"]:visible').click();
       if (p.hasTouch) assert.ok(await noHorizontalOverflow(page), `${p.name}: step 3 overflows horizontally`);
 
