@@ -24,6 +24,9 @@
   {%- endif %}
   {% include core/head/meta-seo-tags.html %}
   {% include core/head/meta-og-tags.html %}
+  {%- if page.robots %}
+  <meta name="robots" content="{{ page.robots }}" />
+  {%- endif %}
   <link rel="icon" href="{{ site.data.general_settings.favicon | relative_url }}" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   {%- if page.legacy_grid %}

@@ -1,0 +1,5 @@
+# Test-only config for test/passkey.workerd.test.mjs: no bindings, same
+# compatibility settings as workers/api/wrangler.toml.
+name = "ga-passkey-workerd-check"
+compatibility_date = "2026-04-01"
+compatibility_flags = ["nodejs_compat"]
