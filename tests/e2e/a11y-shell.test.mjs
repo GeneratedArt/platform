@@ -82,3 +82,16 @@ for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
     await context.close();
   });
 }
+
+test("/verify/ result and /orders/ status text sit in role=status; /verify/ has no inline handler", async () => {
+  const { context, page } = await openPage(browser, { siteOrigin: origin() });
+  await page.goto(origin() + "/orders/");
+  assert.match(await page.locator('main [role="status"]').first().textContent(), /No orders/);
+  await page.goto(origin() + "/verify/");
+  assert.equal(await page.locator("[onsubmit]").count(), 0);
+  await page.fill("#cert-id", "GA-EXAMPLE-C-0001");
+  await page.click("form[data-verify] button[type=submit]");
+  await page.waitForFunction(() => /No certificates have been issued yet/.test(document.getElementById("ga-status").textContent));
+  assert.equal(await page.locator('[data-verify-out][role="status"]').isVisible(), true);
+  await context.close();
+});
