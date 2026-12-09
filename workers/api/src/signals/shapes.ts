@@ -85,14 +85,31 @@ export class SignalError extends Error {
 }
 
 /** Finite real number — rejects NaN and ±Infinity, which JSON.parse admits. */
-function isNum(v: unknown): v is number {
+export function isNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
-function isUnixSeconds(v: unknown): v is number {
+/** Exclusive upper bound for a Unix-seconds timestamp: 2100-01-01T00:00:00Z. */
+export const MAX_UNIX_SECONDS = 4_102_444_800;
+
+export function isUnixSeconds(v: unknown): v is number {
   // Rejects milliseconds passed by mistake, a common adapter bug that
   // would otherwise silently produce a window ~50,000 years wide.
-  return isNum(v) && v > 0 && v < 4_102_444_800; // < year 2100
+  return isNum(v) && v > 0 && v < MAX_UNIX_SECONDS; // < year 2100
+}
+
+/**
+ * True when a value fails `isUnixSeconds` but would pass once divided by
+ * 1000: the signature of an adapter that forgot to convert from
+ * milliseconds. It gets its own error code so the fix is obvious.
+ */
+export function looksLikeMilliseconds(v: unknown): boolean {
+  return isNum(v) && v >= MAX_UNIX_SECONDS && v / 1000 < MAX_UNIX_SECONDS;
+}
+
+/** The error code for a bad timestamp: `timestamp_in_milliseconds`, else `fallback`. */
+export function timestampErrorCode(v: unknown, fallback: string): string {
+  return looksLikeMilliseconds(v) ? "timestamp_in_milliseconds" : fallback;
 }
 
 function nonEmptyString(v: unknown, max = 120): v is string {
@@ -127,7 +144,7 @@ export function parseSignal(input: unknown): Signal {
       const samples = requireArray(s.samples, "samples");
       const out = samples.map((raw, i) => {
         const r = asObject(raw, "sample", i);
-        if (!isUnixSeconds(r.t)) throw at("sample.t must be unix seconds", "invalid_sample", i);
+        if (!isUnixSeconds(r.t)) throw at("sample.t must be unix seconds", timestampErrorCode(r.t, "invalid_sample"), i);
         if (!isNum(r.v)) throw at("sample.v must be a finite number", "invalid_sample", i);
         return { t: r.t, v: r.v };
       });
@@ -139,8 +156,8 @@ export function parseSignal(input: unknown): Signal {
       const intervals = requireArray(s.intervals, "intervals");
       const out = intervals.map((raw, i) => {
         const r = asObject(raw, "interval", i);
-        if (!isUnixSeconds(r.start)) throw at("interval.start must be unix seconds", "invalid_interval", i);
-        if (!isUnixSeconds(r.end)) throw at("interval.end must be unix seconds", "invalid_interval", i);
+        if (!isUnixSeconds(r.start)) throw at("interval.start must be unix seconds", timestampErrorCode(r.start, "invalid_interval"), i);
+        if (!isUnixSeconds(r.end)) throw at("interval.end must be unix seconds", timestampErrorCode(r.end, "invalid_interval"), i);
         // A zero-length or reversed interval means the adapter mapped the
         // source wrong; silently sorting it would hide that.
         if ((r.end as number) <= (r.start as number)) {
@@ -156,7 +173,7 @@ export function parseSignal(input: unknown): Signal {
       const events = requireArray(s.events, "events");
       const out = events.map((raw, i) => {
         const r = asObject(raw, "event", i);
-        if (!isUnixSeconds(r.t)) throw at("event.t must be unix seconds", "invalid_event", i);
+        if (!isUnixSeconds(r.t)) throw at("event.t must be unix seconds", timestampErrorCode(r.t, "invalid_event"), i);
         const label = nonEmptyString(r.label, 120) ? (r.label as string).trim() : undefined;
         return { t: r.t as number, label };
       });
@@ -167,7 +184,7 @@ export function parseSignal(input: unknown): Signal {
       const points = requireArray(s.points, "points");
       const out = points.map((raw, i) => {
         const r = asObject(raw, "point", i);
-        if (!isUnixSeconds(r.t)) throw at("point.t must be unix seconds", "invalid_point", i);
+        if (!isUnixSeconds(r.t)) throw at("point.t must be unix seconds", timestampErrorCode(r.t, "invalid_point"), i);
         if (!isNum(r.lat) || r.lat < -90 || r.lat > 90) {
           throw at("point.lat out of range", "invalid_point", i);
         }
@@ -215,16 +232,28 @@ function at(message: string, code: string, i: number): SignalError {
   return new SignalError(`${message} (index ${i})`, code);
 }
 
-/** The window a signal covers, and how densely — for signal_imports. */
+/**
+ * The window a signal covers, and how densely.
+ *
+ * `start` and `end` are null when the signal has no intrinsic time (a
+ * categorical distribution) instead of `undefined` read off an empty
+ * array; `sampleCount` is then the number of buckets. Callers that need a
+ * window for such a signal must supply one.
+ */
 export function signalWindow(signal: Signal): {
-  start: number;
-  end: number;
+  start: number | null;
+  end: number | null;
   sampleCount: number;
 } {
+  if (signal.shape === "categorical") {
+    return { start: null, end: null, sampleCount: signal.buckets.length };
+  }
   const ts = timestampsOf(signal);
+  if (ts.length === 0) return { start: null, end: null, sampleCount: 0 };
   let start = ts[0];
   let end = ts[0];
-  for (const t of ts) {
+  for (let i = 1; i < ts.length; i++) {
+    const t = ts[i];
     if (t < start) start = t;
     if (t > end) end = t;
   }

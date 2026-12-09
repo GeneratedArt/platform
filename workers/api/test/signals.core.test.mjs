@@ -178,9 +178,13 @@ test("unknown shapes and missing kinds are rejected", () => {
 
 test("the window spans first to last sample", () => {
   const w = signalWindow(parseSignal(structuredClone(hr)));
-  assert.equal(w.start, T0);
-  assert.equal(w.end, T0 + 180);
-  assert.equal(w.sampleCount, 4);
+  assert.deepEqual(w, { start: T0, end: T0 + 180, sampleCount: 4 });
+  // A distribution has no intrinsic time: null, not undefined.
+  assert.deepEqual(signalWindow(parseSignal(structuredClone(genres))), {
+    start: null,
+    end: null,
+    sampleCount: 3,
+  });
 });
 
 // ---- features ------------------------------------------------------------
