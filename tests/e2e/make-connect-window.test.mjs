@@ -115,7 +115,9 @@ for (const engine of ["chromium", "webkit"]) {
       // Sign-in return: the link carries ?d= and #step-N only; coming back signed in restores it.
       await page.goto(`${siteOrigin}/make/?d=${id}#step-1`);
       await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored");
-      const href = await page.locator("[data-make-signin]").evaluate((a) => { a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return a.getAttribute("href"); });
+      // The page's own click handler fixes the href; the test then follows it itself, so the
+      // link's navigation is cancelled (it would race the page.goto below).
+      const href = await page.locator("[data-make-signin]").evaluate((a) => { a.addEventListener("click", (e) => e.preventDefault(), { once: true }); a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return a.getAttribute("href"); });
       assert.equal(decodeURIComponent(new URL(href, siteOrigin).searchParams.get("return_to")), `/make/?d=${id}#step-1`);
       // The email link opens /account/ and S06 sends the visitor to return_to, in this same browser.
       await page.goto(`${siteOrigin}/account/`);
