@@ -53,8 +53,6 @@ const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) =>
 // Routes a bundle already links to whose page lands with another session's PR. Each entry names
 // that PR; the test fails once the page is built, so the entry is removed when it lands.
 const PENDING_PAGE = new Map([
-  ["/pieces/", "S05 pieces page, GeneratedArt/platform#182"],
-  ["/pieces/view/", "S05 piece detail page, GeneratedArt/platform#182"],
   ["/account/connections/", "S04 connections page (REL-207), GeneratedArt/platform#211"],
 ]);
 

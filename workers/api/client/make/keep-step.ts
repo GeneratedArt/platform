@@ -31,7 +31,8 @@ export interface KeepSource {
 }
 
 export interface KeepStepOptions {
-  signInHref?: string;
+  /** Where "Sign in" goes; a function is read when Keep starts, so it can carry the draft's current URL. */
+  signInHref?: string | (() => string);
   onKept?: (pieceId: string) => void;
   /** Tests only: the Idempotency-Key store handed to keep.ts. */
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
@@ -156,7 +157,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       }, {
         ensureConsent,
         consentControl: () => boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age ?? btn,
-        signInHref: opts.signInHref,
+        signInHref: typeof opts.signInHref === "function" ? opts.signInHref() : opts.signInHref,
         onKept: opts.onKept,
         ...(opts.storage !== undefined ? { storage: opts.storage } : {}),
       });
