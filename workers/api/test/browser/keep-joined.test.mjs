@@ -169,6 +169,8 @@ for (const name of BROWSERS) {
       // the piece page shows the piece; Make a print opens its proof
       await page.waitForSelector('#ga-piece-view[data-view="piece"], #ga-piece-view:not([data-view="loading"])', { timeout: 20000 });
       assert.match(await page.textContent("#ga-piece-heading"), /\S/);
+      assert.equal(await page.isVisible("#ga-piece-kept"), true, "the piece page says Kept once after Keep");
+      await page.waitForFunction(() => window.__said.includes("Kept. Your piece is saved."), null, { timeout: 20000 });
       assert.ok(await noSideScroll(page), "no sideways scroll on the piece page");
       await press(page, "#ga-piece-print");
       await page.waitForURL(/\/pieces\/proof\/\?id=/);
