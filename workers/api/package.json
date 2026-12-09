@@ -43,10 +43,13 @@
     "check:prod-config": "node scripts/check_prod_config.mjs",
     "build:account": "esbuild client/account.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-account.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "test:e2e:account": "npm run build:account && npm run build:order-lookup && node --test test/e2e/*.e2e.mjs",
-    "build:order-lookup": "esbuild client/order-lookup.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-order-lookup.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true"
+    "build:order-lookup": "esbuild client/order-lookup.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-order-lookup.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
+    "test:workerd": "WRANGLER_SEND_METRICS=false node --test test/workerd/*.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "hono": "^4.13.16",
     "siwe": "^2.3.2",
     "viem": "^2.48.8"
