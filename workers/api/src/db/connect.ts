@@ -216,3 +216,48 @@ export async function redeemInvite(db: D1Database, provider: string, codeHash: s
 export async function insertInvite(db: D1Database, id: string, provider: string, codeHash: string, now: number): Promise<void> {
   await db.prepare("INSERT INTO connect_invites (id, provider, code_hash, created_at) VALUES (?, ?, ?, ?)").bind(id, provider, codeHash, now).run();
 }
+
+// ---- consent withdrawal (REL-608b #74) ----
+
+/**
+ * Withdrawing make_artwork ends every connection of the account: granted rows become revoked
+ * (consent_withdrawn), so the mock provider's data calls answer 401 at once; rows still in
+ * started or returned end as error, so no token can be exchanged for them. The server never
+ * holds a provider token, so a real provider's grant ends at its token expiry (one hour) or
+ * when the page next calls DELETE; the panel drops its token on the next 401.
+ */
+export async function endConnectionsForWithdrawal(db: D1Database, accountId: string, at: number): Promise<{ revoked: number; ended: number }> {
+  const [a, b] = await db.batch([
+    db
+      .prepare("UPDATE connect_attempts SET status = 'revoked', revoked_at = ?, revoke_reason = 'consent_withdrawn' WHERE account_id = ? AND status = 'granted'")
+      .bind(at, accountId),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'error', error_code = 'consent_withdrawn' WHERE account_id = ? AND status IN ('started', 'returned')")
+      .bind(accountId),
+  ]);
+  return { revoked: a.meta?.changes ?? 0, ended: b.meta?.changes ?? 0 };
+}
+
+// ---- expiry sweep (REL-608b #74) ----
+
+/** An exchange that has not finished after this long was interrupted (the request died). */
+export const EXCHANGE_STUCK_S = 300;
+
+/**
+ * Ends open attempts that can no longer finish, so no row stays in started, returned or
+ * exchanging past its expiry: a start the visitor never came back from (expired_unused), a
+ * return whose token was never asked for (expired_before_token) and an exchange whose request
+ * died (exchange_interrupted). Each UPDATE only matches rows still in that status.
+ */
+export async function expireOpenAttempts(db: D1Database, now: number, returnedTtlS: number): Promise<{ started: number; returned: number; exchanging: number }> {
+  const [a, b, c] = await db.batch([
+    db.prepare("UPDATE connect_attempts SET status = 'expired', error_code = 'expired_unused' WHERE status = 'started' AND expires_at <= ?").bind(now),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'expired', error_code = 'expired_before_token' WHERE status = 'returned' AND (COALESCE(returned_at, created_at) + ? <= ? OR expires_at <= ?)")
+      .bind(returnedTtlS, now, now),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'error', error_code = 'exchange_interrupted' WHERE status = 'exchanging' AND COALESCE(returned_at, created_at) + ? <= ?")
+      .bind(EXCHANGE_STUCK_S, now),
+  ]);
+  return { started: a.meta?.changes ?? 0, returned: b.meta?.changes ?? 0, exchanging: c.meta?.changes ?? 0 };
+}

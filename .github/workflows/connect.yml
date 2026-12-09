@@ -5,6 +5,8 @@ name: Wearable connection (one-shot)
 # temporary wrangler config and local state; no Cloudflare account is touched.
 # REL-207 (#73): the connections page in real Chromium (keyboard only, 1440 and 320 px)
 # against the built Jekyll page and the Worker bundle in-process; synthetic data only.
+# REL-608b (#74): the Slice B connect specs (slice-b.e2e.mjs) and the matrix and live-run
+# record checks; the unit parts also run in worker-api.yml.
 
 on:
   pull_request:
@@ -21,6 +23,15 @@ on:
       - "workers/api/test/e2e/connections.e2e.mjs"
       - "workers/api/test/e2e/connect-make.e2e.mjs"
       - "workers/api/test/browser/connect-harness.ts"
+      - "workers/api/test/helpers/connect-browser.mjs"
+      - "workers/api/test/e2e/slice-b.e2e.mjs"
+      - "workers/api/test/matrix.slice-b.test.mjs"
+      - "workers/api/test/live-run-record.test.mjs"
+      - "workers/api/scripts/check_live_run_record.mjs"
+      - "workers/api/src/consent/**"
+      - "workers/api/src/cron.ts"
+      - "docs/release/slice-b-*"
+      - "docs/contracts/connect-make.md"
       - "workers/api/client/make/**"
       - "assets/css/ga-connect.css"
       - "account/connections/**"
@@ -92,3 +103,9 @@ jobs:
       - name: Connect panel e2e (REL-205, harness shell, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/connect-make.e2e.mjs
+      - name: Slice B connect acceptance e2e (REL-608b, mock provider)
+        working-directory: workers/api
+        run: node --test test/e2e/slice-b.e2e.mjs
+      - name: Slice B matrix completeness and live-run record lint tests
+        working-directory: workers/api
+        run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
