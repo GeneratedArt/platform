@@ -9,6 +9,7 @@ import { caller } from "./helpers/app.mjs";
 import { makeEnv, seedMember, seedSession, captureLogs } from "./helpers/env.mjs";
 import { commerceDb, seedOrderableProof, loadCommerceWorker, ADDRESSES, WEBHOOK_SECRET, TOKEN_KEY, MASTER_BYTES } from "./fixtures/commerce/builders.mjs";
 import { R2Shim, sha256hex } from "./fixtures/commerce/r2.mjs";
+import { checkCommerce } from "./leak/commerce.mjs";
 
 const W = await loadCommerceWorker();
 const KEY = "test-hooks-key-0123456789abcdef";
@@ -56,6 +57,7 @@ const ROUTES = [
   ["/fault", { point: "supplier_create_timeout" }],
   ["/tick", {}],
 ];
+const capturesOf = (t, key = KEY) => t.call("GET", "/v1/internal/test/captures", { origin: null, headers: key === null ? {} : { "X-Test-Key": key } });
 
 test("404 on every hook route in production, even with TEST_HOOKS=1 and the key; an alert is logged", async () => {
   for (const prod of [{ ENVIRONMENT: "production" }, { SENTRY_ENVIRONMENT: "production" }]) {
@@ -137,6 +139,20 @@ test("payment/complete expired, declined, unpaid and amount_mismatch", async () 
   assert.equal((await t.hook("/payment/complete", { order_id: "ord_missing", outcome: "paid" })).status, 404);
 });
 
+test("tick driver: inline runs the steps even with a Workflow binding; unknown values are refused", async () => {
+  const created = [];
+  const t = await openOrder({ ORDER_WORKFLOW: { create: async (o) => (created.push(o), { id: o?.id ?? "wf" }), get: async () => ({ status: async () => ({ status: "running" }) }) } });
+  await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
+  let r = await t.hook("/tick");
+  assert.equal(r.json.ran.inline_driver, "workflow_binding_present");
+  assert.equal((await t.hook("/tick", { driver: "sideways" })).status, 400);
+  r = await t.hook("/tick", { driver: "inline", advance_s: 46 * 60 });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(Object.values(r.json.ran.inline_driver)[0], { waiting: "supplier", stage: "accepted" });
+  assert.equal(t.status(), "in_production");
+  assert.equal(sup.count("createOrder"), 1);
+});
+
 test("journey: pay, hold, submit, then a supplier script to delivered, all through the hooks", async () => {
   const t = await openOrder();
   await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
@@ -145,7 +161,9 @@ test("journey: pay, hold, submit, then a supplier script to delivered, all throu
   const [job] = Object.values(r.json.ran.inline_driver);
   assert.equal(job.waiting, "hold");
   assert.equal(sup.count("createOrder"), 0);
-  assert.equal(r.json.ran.sweeper, "not_available (#64)");
+  // The "*/5" cron set runs on the injected clock (#198 contract).
+  assert.match(r.json.ran.sweeper.run_id, /^swp_/);
+  for (const k of ["cancel_settle", "failed_jobs", "attention_expiry"]) assert.ok(k in r.json.ran, k);
 
   r = await t.hook("/tick", { advance_s: 46 * 60 });
   assert.deepEqual(Object.values(r.json.ran.inline_driver)[0], { waiting: "supplier", stage: "accepted" });
@@ -185,6 +203,26 @@ test("fault: a kill between the supplier response and the persist ends with exac
 
   assert.equal((await t.hook("/fault", { point: "rm_rf" })).status, 400);
   assert.equal((await t.hook("/fault", { point: "mail_fail" })).json.armed.wired, false);
+});
+
+test("captures (#82 2a-2c): guarded like every hook; after a delivered journey the payment, supplier and mail captures pass the commerce scan", async () => {
+  const t = await openOrder();
+  assert.equal((await capturesOf(t, null)).status, 401);
+  assert.equal((await capturesOf(t, "wrong-key-0123456789abcdefgh")).status, 401);
+  await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
+  await t.hook("/tick", { advance_s: 46 * 60 });
+  const r = await capturesOf(t);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.match(r.json.mail_transport, /^capture \(no mail adapter/);
+  const scan = checkCommerce(r.json, { sitePrefixes: ["https://generatedart.com/"], apiPrefixes: ["https://api.example.test/"] });
+  assert.deepEqual(scan.problems, []);
+  assert.deepEqual(scan.findings, []);
+  assert.deepEqual(scan.counts, { payment_creates: 1, refunds: 0, supplier_orders: 1, supplier_cancels: 0, mail: 1, mail_by_template: { order_receipt: 1 }, attention_items: 0 });
+  assert.equal(r.json.mail[0].template, "order_receipt");
+
+  const off = await openOrder({ TEST_HOOKS: "0" });
+  assert.equal((await capturesOf(off)).status, 404);
 });
 
 test("supplier/script validates events and waits for an order the supplier does not have yet", async () => {

@@ -127,7 +127,7 @@ for (const name of BROWSERS) {
     const q = s.db.raw.prepare("SELECT * FROM quotes WHERE state = 'open'").get();
     const money = (m) => new Intl.NumberFormat("en", { style: "currency", currency: q.currency }).format(m / 100);
     assert.equal(await page.textContent("#ga-co-total"), money(q.total_minor), "the total is the server's");
-    assert.match(await page.textContent("#ga-co-rows"), new RegExp(money(q.item_minor).replace(/[.$]/g, "\\$&")));
+    assert.ok((await page.textContent("#ga-co-rows")).includes(money(q.item_minor)), "the item price is the server's");
     assert.match(await page.textContent("#ga-co-valid"), /^\d\d:\d\d \S+ \(UTC[+−]\d\d:\d\d\)$/);
     assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM consent_events WHERE purpose = 'print_and_send_to_printer'").get().n, 1);
 
