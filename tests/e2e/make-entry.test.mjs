@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { launch, openPage, serveSite, settle, PROD_HOST, ROOT } from "./lib/harness.mjs";
-import { chooseExample, importOwn, syntheticCsv } from "./lib/make-flow.mjs";
+import { chooseExample, importOwn, openMake, syntheticCsv } from "./lib/make-flow.mjs";
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
@@ -14,12 +14,8 @@ after(async () => { await browser?.close(); await site?.close(); });
 const origin = () => `http://${PROD_HOST}:${site.port}`;
 const CSV = () => ({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
 
-async function open(opts = {}, q = "") {
-  const o = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1280, height: 900 }, ...opts });
-  await o.page.goto(origin() + "/make/" + q);
-  await settle(o.page, 200);
-  return o;
-}
+/** The real /make/ through the shared mounted-page entry point (lib/make-flow.mjs). */
+const open = (opts = {}, q = "") => openMake(browser, site, { query: q, ...opts });
 const bandVisible = (page) => page.isVisible("[data-example-band]");
 
 test("fresh /make/: three cards, none pressed, no window chosen, Continue disabled with a visible reason", async () => {
@@ -139,7 +135,7 @@ test("network and build: no token-balance call, no balance element; the only eve
   await context.close();
 });
 
-test("connect card at 320 px with touch, keyboard only: the connect panel (REL-205) settles with focus on its heading; Import a file instead moves to the import card; no horizontal scroll", async () => {
+test("connect card at 320 px with touch, keyboard only: S04's panel opens on its invite-only screen; Import a file instead moves to the import card; no horizontal scroll", async () => {
   const { context, page } = await open({ viewport: { width: 320, height: 640 }, hasTouch: true });
   let reached = false;
   for (let i = 0; i < 60 && !reached; i++) {
@@ -149,15 +145,17 @@ test("connect card at 320 px with touch, keyboard only: the connect panel (REL-2
   assert.ok(reached, "Tab reaches the Connect card");
   assert.match(await page.textContent('button[data-path="connect"]'), /Invite-only preview/i);
   await page.keyboard.press("Enter");
-  // The connect panel is mounted here (docs/contracts/connect-make.md). The mock API lists no
-  // provider, so it settles on "not open yet" with focus on its heading and one action.
-  await page.waitForFunction(() => !["loading", "returning"].includes(document.querySelector("[data-connect-state]")?.dataset.connectState ?? "loading"));
+  await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "invite");
   await page.waitForFunction(() => document.activeElement?.hasAttribute("data-connect-heading"));
-  assert.match(await page.evaluate(() => document.activeElement.textContent), /not open yet/i);
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /invite-only preview/i);
   assert.equal(await page.isDisabled('[data-next="2"]'), true);
   assert.match(await page.textContent("[data-cont1]"), /invite-only preview/);
-  await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Import a file instead");
+  let onImport = false;
+  for (let i = 0; i < 8 && !onImport; i++) {
+    await page.keyboard.press("Tab");
+    onImport = await page.evaluate(() => document.activeElement?.hasAttribute("data-import-instead"));
+  }
+  assert.ok(onImport, "Tab reaches Import a file instead inside the panel");
   await page.keyboard.press("Enter");
   assert.equal(await page.getAttribute('button[data-path="import"]', "aria-pressed"), "true");
   await page.waitForSelector("[data-import-heading]");

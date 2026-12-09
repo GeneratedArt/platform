@@ -56,6 +56,8 @@ export async function newAuthenticator({ rpId = "generatedart.com", origin = "ht
 
   return {
     id,
+    // Public key coordinates (base64url), for leak scans.
+    publicKey: { x: jwk.x, y: jwk.y },
     get counter() {
       return counter;
     },

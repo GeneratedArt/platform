@@ -84,7 +84,7 @@ for (const [name, reply] of [["guest", guest], ["401", unauth]]) {
     await settle(page);
     const a = page.locator("[data-ga-account]");
     assert.equal(await a.textContent(), "Sign in");
-    assert.equal(await a.getAttribute("href"), "/account/?next=%2Fmake%2F");
+    assert.equal(await a.getAttribute("href"), "/account/?return_to=%2Fmake%2F");
     assert.equal(await page.locator("[data-ga-member] a").count(), 0);
     assert.equal(await page.locator("[data-ga-member-drawer] a").count(), 0);
     await context.close();

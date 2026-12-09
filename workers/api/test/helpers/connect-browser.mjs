@@ -25,7 +25,7 @@ const STAGE_CONNECT = existsSync(COPY_FILE)
 const SITE = join(REPO, "_site");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".map": "application/json" };
 /** True when the Jekyll build holds S03's /make/ with the connect mount point. */
-export const siteReady = () => existsSync(join(SITE, "make/index.html")) && readFileSync(join(SITE, "make/index.html"), "utf8").includes("data-connect-host");
+export const siteReady = () => existsSync(join(SITE, "make/index.html")) && readFileSync(join(SITE, "make/index.html"), "utf8").includes("data-connect-picker-host");
 function siteFile(pathname) {
   let f = join(SITE, decodeURIComponent(pathname));
   if (!f.startsWith(SITE)) return null;
@@ -117,7 +117,7 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
     return { ctx, page, seen, redirects };
   }
 
-  // The panel root carries data-connect-state: #gk-panel-wear in the harness, [data-connect-host] on /make/.
+  // The panel root carries data-connect-state: #gk-panel-wear in the harness, its mount in /make/'s connect panel.
   const state = (page) => page.locator("[data-connect-state]").first().getAttribute("data-connect-state");
   const waitState = async (page, s) => {
     try {

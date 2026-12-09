@@ -26,15 +26,30 @@ export type SlotState =
 export const ACCOUNT_PATH = "/account/";
 export const CONNECT_PATH = "/connect/";
 
-/** `?next=` carries the current pathname only: no query, no fragment. */
-export function nextParam(pathname: string): string {
-  const p = (pathname || "/").split(/[?#]/)[0] || "/";
-  return p.startsWith("/") && !p.startsWith("//") ? p : "/";
+/** The parameter /account/ reads after sign-in (S06 contract §3; safeReturnTo in client/account.ts). */
+export const RETURN_PARAM = "return_to";
+const DRAFT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Where sign-in returns to: the current pathname only, with no query and no fragment, so an
+ * order number or any other value never travels. One exception: on /make/ the random draft id
+ * (`?d=`, REL-102 #42) and the step fragment (`#step-N`) are kept, so the guest's draft is
+ * restored after sign-in. Neither carries anything about the person or their data.
+ */
+export function nextParam(href: string): string {
+  const raw = href || "/";
+  const p = raw.split(/[?#]/)[0] || "/";
+  if (!p.startsWith("/") || p.startsWith("//")) return "/";
+  if (p !== "/make/") return p;
+  const q = /\?([^#]*)/.exec(raw)?.[1] ?? "";
+  const d = new URLSearchParams(q).get("d");
+  const step = /#(step-[1-5])$/.exec(raw)?.[1];
+  return p + (d && DRAFT_ID.test(d) ? `?d=${d.toLowerCase()}` : "") + (step ? `#${step}` : "");
 }
 
-export function signInHref(pathname: string): string {
-  const next = nextParam(pathname);
-  return next === "/" || next === ACCOUNT_PATH ? ACCOUNT_PATH : `${ACCOUNT_PATH}?next=${encodeURIComponent(next)}`;
+export function signInHref(href: string): string {
+  const next = nextParam(href);
+  return next === "/" || next === ACCOUNT_PATH ? ACCOUNT_PATH : `${ACCOUNT_PATH}?${RETURN_PARAM}=${encodeURIComponent(next)}`;
 }
 
 export function accountSlotState(
@@ -98,6 +113,9 @@ export function renderSlot(state: SlotState, onSignOut?: () => void): void {
   if (state.kind === "sign-in") {
     const a = link(state.link, "ga-btn ga-btn--ink ga-btn--sm");
     a.setAttribute("data-ga-account", "");
+    // /make/ changes its address as the draft is saved (?d=, #step-N), so the return path is
+    // read again at the moment of the click.
+    a.addEventListener("click", () => { a.href = signInHref(location.pathname + location.search + location.hash); });
     slot.replaceWith(a);
     return;
   }

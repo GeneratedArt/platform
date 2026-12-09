@@ -122,8 +122,8 @@ if (!playwright) {
     assert.equal(g.calls.token.length, 1, "one code exchange");
     assert.ok(g.calls.api.length >= 2 && g.calls.api.every((c) => c.auth === `Bearer ${g.TOKEN}`), "the browser reads Google directly with the one-shot token");
 
-    await page.locator("[data-connect-host] input[type=radio]").first().check();
-    await page.locator("[data-connect-host]").getByRole("button", { name: "Make the artwork" }).click();
+    await page.locator("[data-path-panel=connect] input[type=radio]").first().check();
+    await page.locator("[data-path-panel=connect]").getByRole("button", { name: "Make the artwork" }).click();
     await waitState(page, "done");
     // The shell's own picker (REL-206) receives the series, as it does for an import.
     const shellPicker = page.locator("[data-connect-picker-host]");
@@ -165,8 +165,8 @@ if (!playwright) {
     await page.reload();
     await goViaProvider(page, "granted");
     await waitState(page, "windows");
-    await page.locator("[data-connect-host] input[type=radio]").first().check();
-    await page.locator("[data-connect-host]").getByRole("button", { name: "Make the artwork" }).click();
+    await page.locator("[data-path-panel=connect] input[type=radio]").first().check();
+    await page.locator("[data-path-panel=connect]").getByRole("button", { name: "Make the artwork" }).click();
     await waitState(page, "done");
     await page.locator("[data-connect-picker-host] input[type=radio]").first().check();
     await page.locator("[data-connect-picker-host]").getByRole("button", { name: "Make the artwork" }).click();
@@ -212,8 +212,8 @@ if (!playwright) {
     await enterConnect(page);
     await waitState(page, "consent");
     assert.equal(await overflow(), 0, "consent");
-    await page.locator("[data-connect-host] input[type=checkbox]").check();
-    await page.locator("[data-connect-host]").getByRole("button", { name: "Agree and continue" }).click();
+    await page.locator("[data-path-panel=connect] input[type=checkbox]").check();
+    await page.locator("[data-path-panel=connect]").getByRole("button", { name: "Agree and continue" }).click();
     await waitState(page, "leaving");
     assert.equal(await overflow(), 0, "leaving");
     await page.locator("[data-leaving-continue]").click();
@@ -222,7 +222,7 @@ if (!playwright) {
     await page.waitForURL(`${ORIGIN}/make/`);
     await waitState(page, "windows");
     assert.equal(await overflow(), 0, "windows");
-    for (const b of await page.locator("[data-connect-host] button, [data-connect-host] a.ga-btn").all()) {
+    for (const b of await page.locator("[data-path-panel=connect] button, [data-path-panel=connect] a.ga-btn").all()) {
       if (!(await b.isVisible())) continue;
       const box = await b.boundingBox();
       assert.ok(box.height >= 44, `control at least 44 px high: ${await b.textContent()} (${box.height})`);
