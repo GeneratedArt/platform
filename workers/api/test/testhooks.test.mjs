@@ -203,7 +203,7 @@ test("captures (#82 2a-2c): guarded like every hook; after a delivered journey t
   const scan = checkCommerce(r.json, { sitePrefixes: ["https://generatedart.com/"], apiPrefixes: ["https://api.example.test/"] });
   assert.deepEqual(scan.problems, []);
   assert.deepEqual(scan.findings, []);
-  assert.deepEqual(scan.counts, { payment_creates: 1, supplier_orders: 1, mail: 1 });
+  assert.deepEqual(scan.counts, { payment_creates: 1, refunds: 0, supplier_orders: 1, supplier_cancels: 0, mail: 1, mail_by_template: { order_receipt: 1 }, attention_items: 0 });
   assert.equal(r.json.mail[0].template, "order_receipt");
 
   const off = await openOrder({ TEST_HOOKS: "0" });

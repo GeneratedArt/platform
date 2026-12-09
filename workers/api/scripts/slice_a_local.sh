@@ -5,7 +5,7 @@
 #
 #   bash scripts/slice_a_local.sh STATE_DIR [N_ACCOUNTS]
 #
-# Leaves in STATE_DIR: seed.json, hooks.key (random per run, never a real
+# Leaves in STATE_DIR: seed.json, hooks.key and ops.key (random per run, never a real
 # secret), wrangler-dev.log, wrangler.pid. The journey reads them through
 # SLICE_A_STATE=STATE_DIR. Stop with: kill "$(cat STATE_DIR/wrangler.pid)".
 set -euo pipefail
@@ -25,6 +25,7 @@ if [[ -e .dev.vars && "${FORCE:-0}" != "1" ]]; then
 fi
 FORCE=1 bash ../../scripts/ci_dev_vars.sh .dev.vars >/dev/null
 KEY="$(rnd 24)"
+OPS="$(rnd 24)"
 {
   echo "ENVIRONMENT=dev"
   echo "PAYMENT_PROVIDER=fake"
@@ -38,16 +39,18 @@ KEY="$(rnd 24)"
   echo "SUPPLIER_TOKEN_KEY=$(rnd 24)"
   echo "TEST_HOOKS=1"
   echo "TEST_HOOKS_KEY=$KEY"
+  # Ops queue (#67) for the journey's exception-artifact scan; random per run.
+  echo "OPS_ACTION_TOKEN=$OPS"
 } >> .dev.vars
 printf '%s' "$KEY" > "$STATE/hooks.key"
-chmod 600 "$STATE/hooks.key"
+printf '%s' "$OPS" > "$STATE/ops.key"
+chmod 600 "$STATE/hooks.key" "$STATE/ops.key"
 
-# 2. Local D1: migrations, the staging catalogue, the fixture tables, the seed.
+# 2. Local D1: migrations, the staging catalogue, the seed.
 npx wrangler d1 migrations apply DB --local --persist-to "$PERSIST" >/dev/null
 npx wrangler d1 migrations apply CONSUMER_DB --local --persist-to "$PERSIST" >/dev/null
 node --input-type=module -e 'import { readFileSync, writeFileSync } from "node:fs"; import { buildSql } from "./scripts/catalog_apply.mjs"; const d = JSON.parse(readFileSync("catalog/catalog.staging.json", "utf8")); delete d._comment; writeFileSync(process.argv[1], buildSql(d).join("\n") + "\n");' "$STATE/catalog.sql"
 npx wrangler d1 execute CONSUMER_DB --local --persist-to "$PERSIST" --file "$STATE/catalog.sql" >/dev/null
-npx wrangler d1 execute CONSUMER_DB --local --persist-to "$PERSIST" --file test/fixtures/consumer/proofs_pieces.sql >/dev/null
 node scripts/slice_a_seed.mjs "$STATE" "$N"
 npx wrangler d1 execute CONSUMER_DB --local --persist-to "$PERSIST" --file "$STATE/seed.sql" >/dev/null
 

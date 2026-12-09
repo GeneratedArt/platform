@@ -33,6 +33,8 @@ const ORIGIN = "http://localhost:5000"; // ALLOWED_ORIGINS in scripts/ci_dev_var
 // Past the 45-minute hold (D16), inside the 7-day receipt drain window.
 const HOLD_ADVANCE_S = Number(process.env.SLICE_A_HOLD_ADVANCE_S || 3600);
 const SPEC = "slice-a/commerce (local Worker)";
+const LEASE_S = 120; // SUBMIT_LEASE_S, workers/api/src/suppliers/jobs.ts
+const ATTENTION_S = Number(process.env.SLICE_A_ATTENTION_HOURS || 120) * 3600; // ATTENTION_AUTO_REFUND_HOURS default
 
 async function stackUnavailable() {
   if (!STATE) return "SLICE_A_STATE not set (run workers/api/scripts/slice_a_local.sh)";
@@ -49,6 +51,8 @@ async function stackUnavailable() {
 const why = await stackUnavailable();
 const seed = why ? null : JSON.parse(readFileSync(join(STATE, "seed.json"), "utf8"));
 const KEY = why ? "" : readFileSync(join(STATE, "hooks.key"), "utf8").trim();
+const OPS = why || !existsSync(join(STATE, "ops.key")) ? "" : readFileSync(join(STATE, "ops.key"), "utf8").trim();
+const attentionSeen = [];
 if (why) record({ spec: SPEC, project: "api", mode: "mock", status: "unavailable", ms: 0, notes: [why] });
 
 // No checkout or receipt screen exists on the assembled tree yet: every
@@ -82,6 +86,25 @@ async function orderFor(acct, tag, ship = SHIP) {
   return { quote: q.json.quote, order: o.json.order, checkout: o.json.checkout, key };
 }
 const status = async (acct, id) => (await call("GET", `/v1/orders/${id}`, { cookie: acct.cookie })).json?.order?.status;
+
+async function captures() {
+  const r = await call("GET", "/v1/internal/test/captures", { headers: { "x-test-key": KEY } });
+  assert.equal(r.status, 200, r.text);
+  return r.json;
+}
+const refundsFor = (cap, orderId) => cap.payment.filter((c) => c.op === "createRefund" && c.input?.metadata?.order_id === orderId);
+const mailFor = (cap, template, orderId) => cap.mail.filter((m) => m.template === template && String(m.idempotencyKey).endsWith(`:${orderId}`));
+// The supplier reference is the job id; read it from the order view's job, or
+// from the captured create whose payload carries this order's address.
+const jobRefs = new Map();
+async function jobRef(orderId) {
+  if (jobRefs.has(orderId)) return jobRefs.get(orderId);
+  const r = await call("GET", `/v1/internal/test/captures?order_id=${orderId}`, { headers: { "x-test-key": KEY } });
+  const ref = r.json?.job_ids?.[orderId] ?? null;
+  assert.ok(ref, `job id for ${orderId}`);
+  jobRefs.set(orderId, ref);
+  return ref;
+}
 
 async function tickUntil(acct, id, want, { advance = 0, max = 8 } = {}) {
   const seen = [];
@@ -173,21 +196,119 @@ evidence("partial step: a supplier create timeout fails one submit; the job is n
   assert.equal(t2.status, 200, t2.text);
   notes.push(`retry inside lease: ${JSON.stringify(job(t2))}`);
   assert.notEqual(await status(a, order.id), "in_production");
-  // Recovery needs the 120 s submit lease to pass. It reads the wall clock,
-  // not the tick seam (#62), so the journey cannot advance it.
-  const seen = await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S, max: 2 }).catch((e) => e);
-  if (seen instanceof Error) {
-    notes.push("recovery blocked: submit lease reads the wall clock (#62)");
-    t.todo("recovery after the lease waits on #62 (submit lease on the injected clock)");
-    return "partial";
-  }
+  // Recovery: the submit lease (SUBMIT_LEASE_S = 120 s) reads the tick's
+  // `now` (#198 clock contract). advance_s is relative to the wall clock, not
+  // cumulative, so age it past the lease from the failed attempt.
+  const seen = await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S + LEASE_S + 5, max: 3 });
   notes.push(`recovered: ${seen.join(" -> ")}`);
+  // Exactly once at the supplier: the timed-out attempt never reached
+  // create, the recovery looked the reference up first and created once.
+  const ref = await jobRef(order.id);
+  const calls = (await captures()).supplier.calls.filter((c) => (c.input?.reference ?? c.input?.payload?.reference) === ref);
+  assert.equal(calls.filter((c) => c.op === "createOrder").length, 1, `one create for ${ref}`);
+  assert.ok(calls.findIndex((c) => c.op === "findOrdersByReference") < calls.findIndex((c) => c.op === "createOrder"), "lookup before create");
+  // Further ticks change nothing at the supplier.
+  for (let i = 0; i < 2; i++) await hook("tick", { advance_s: HOLD_ADVANCE_S + LEASE_S + 5 });
+  const after = (await captures()).supplier.calls.filter((c) => c.op === "createOrder" && c.input?.payload?.reference === ref);
+  assert.equal(after.length, 1, "still one create after more ticks");
 });
 
-evidence("leak scan (#82 rows 2a-2c): payment, supplier and mail captures from this run", async (notes) => {
+const cancelReq = (acct, id, key) => call("POST", `/v1/orders/${id}/cancel`, { cookie: acct.cookie, body: { reason_code: "changed_mind" }, headers: { "Idempotency-Key": key } });
+
+evidence("cancel in hold (#66): refunded once; the same key replays, a new key is refused; one cancelled mail", async (notes) => {
+  const a = seed.accounts[3 % seed.accounts.length];
+  const { order } = await orderFor(a, "cxhold");
+  assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
+  const key = idem("cx1");
+  const r1 = await cancelReq(a, order.id, key);
+  assert.equal(r1.status, 200, r1.text);
+  assert.equal(r1.json.outcome, "cancelled");
+  notes.push(`cancel: ${r1.json.outcome}, refund ${r1.json.refund?.state ?? "none"}`);
+  const r2 = await cancelReq(a, order.id, key);
+  assert.equal(r2.status, 200, `replay: ${r2.text}`);
+  const r3 = await cancelReq(a, order.id, idem("cx2"));
+  assert.equal(r3.status, 409, r3.text);
+  assert.equal(r3.json.reason, "already_cancelled_or_refunded");
+  // The 5-minute settle pass and the hold expiry do nothing more.
+  for (let i = 0; i < 2; i++) {
+    const t = await hook("tick", { advance_s: HOLD_ADVANCE_S });
+    assert.equal(t.status, 200, t.text);
+    assert.equal(t.json.ran.cancel_settle?.error, undefined, JSON.stringify(t.json.ran.cancel_settle));
+  }
+  const st = await status(a, order.id);
+  assert.ok(["cancelled", "refund_pending", "refunded"].includes(st), `status ${st}`);
+  const cap = await captures();
+  assert.equal(refundsFor(cap, order.id).length, 1, "one refund create");
+  assert.equal(mailFor(cap, "order_cancelled", order.id).length, 1, "one cancelled mail");
+  assert.equal(cap.supplier.calls.filter((c) => c.op === "createOrder" && c.input?.payload?.reference === (jobRefs.get(order.id) ?? "")).length, 0, "never reached the supplier");
+  notes.push(`status ${st}; refunds 1; order_cancelled mails 1`);
+});
+
+evidence("cancel after submit (#66): the supplier accepts, one cancelOrder, one refund", async (notes) => {
+  const a = seed.accounts[4 % seed.accounts.length];
+  const { order } = await orderFor(a, "cxsub");
+  assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
+  await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S });
+  const key = idem("cx3");
+  const r1 = await cancelReq(a, order.id, key);
+  assert.ok([200, 202].includes(r1.status), r1.text);
+  notes.push(`cancel: ${r1.status} ${r1.json.outcome}`);
+  if (r1.status === 202) {
+    // Pending: the 5-minute cancel_settle pass confirms on the re-fetch.
+    const seen = await tickUntil(a, order.id, "cancelled", { advance: HOLD_ADVANCE_S, max: 3 }).catch(() => null);
+    notes.push(`settled by cron: ${seen ? seen.join(" -> ") : "no"}`);
+  }
+  assert.equal((await cancelReq(a, order.id, key)).status, 200, "replay settles to cancelled");
+  for (let i = 0; i < 2; i++) assert.equal((await hook("tick", { advance_s: HOLD_ADVANCE_S })).status, 200);
+  const cap = await captures();
+  const ref = await jobRef(order.id);
+  assert.equal(refundsFor(cap, order.id).length, 1, "one refund create");
+  assert.equal(cap.supplier.calls.filter((c) => c.op === "createOrder" && c.input?.payload?.reference === ref).length, 1, "one create");
+  assert.ok(cap.supplier.calls.filter((c) => c.op === "cancelOrder").length >= 1, "the supplier was asked to cancel");
+  assert.equal(mailFor(cap, "order_cancelled", order.id).length, 1, "one cancelled mail");
+  notes.push(`status ${await status(a, order.id)}; refunds 1`);
+});
+
+evidence("attention expiry (#67): a supplier hold past the deadline auto-refunds exactly once", async (notes) => {
+  // One paid order per proof: this needs an account no other spec paid with.
+  assert.ok(seed.accounts.length >= 6, "seed 6 accounts (slice_a_local.sh STATE 6)");
+  const a = seed.accounts[5];
+  const { order } = await orderFor(a, "attn");
+  assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
+  await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S });
+  assert.equal((await hook("supplier/script", { order_id: order.id, steps: [{ event: "hold" }] })).status, 200);
+  const held = await tickUntil(a, order.id, "needs_attention", { advance: HOLD_ADVANCE_S, max: 3 });
+  notes.push(`hold: ${held.join(" -> ")}`);
+  // Exception artifact (#82): the ops queue an operator reads, scanned below.
+  const q = await call("GET", "/v1/internal/orders/attention", { headers: { authorization: `Bearer ${OPS}` } });
+  assert.equal(q.status, 200, q.text);
+  assert.ok(q.json.items.some((i) => i.order_id === order.id), "the held order is in the ops queue");
+  attentionSeen.push(...q.json.items);
+  // Inside the deadline nothing is refunded.
+  const early = await hook("tick", { advance_s: HOLD_ADVANCE_S });
+  assert.equal(early.json.ran.attention_expiry?.auto_refunded ?? 0, 0, JSON.stringify(early.json.ran.attention_expiry));
+  assert.equal(refundsFor(await captures(), order.id).length, 0);
+  // Past the deadline (ATTENTION_AUTO_REFUND_HOURS, default 120 h).
+  const late = ATTENTION_S + HOLD_ADVANCE_S;
+  const t1 = await hook("tick", { advance_s: late });
+  assert.equal(t1.status, 200, t1.text);
+  notes.push(`expiry: ${JSON.stringify(t1.json.ran.attention_expiry)}`);
+  for (let i = 0; i < 2; i++) assert.equal((await hook("tick", { advance_s: late })).status, 200);
+  const st = await status(a, order.id);
+  assert.ok(["cancelled", "refund_pending", "refunded"].includes(st), `status ${st}`);
+  const cap = await captures();
+  assert.equal(refundsFor(cap, order.id).length, 1, "one refund create across repeated expiry passes");
+  notes.push(`status ${st}; refunds 1`);
+});
+
+evidence("leak scan (#82 rows 2a-2e): payment, supplier, mail and exception artifacts from this run", async (notes) => {
   const r = await call("GET", "/v1/internal/test/captures", { headers: { "x-test-key": KEY } });
   assert.equal(r.status, 200, r.text);
   notes.push(`mail transport: ${r.json.mail_transport}`);
+  // Exception artifacts: the ops queue seen during the attention spec and
+  // the Worker's own log for the whole run (wrangler dev stdout).
+  const logFile = join(STATE, "wrangler-dev.log");
+  r.json.exceptions = { attention: attentionSeen, log: existsSync(logFile) ? readFileSync(logFile, "utf8") : "" };
   const out = checkCommerce(r.json, { sitePrefixes: ["https://site.test/"], apiPrefixes: [API + "/"] });
   mkdirSync(join(ARTIFACTS, "captures"), { recursive: true });
   // The report names surfaces, fields and sentinel ids, never a value.
@@ -197,6 +318,10 @@ evidence("leak scan (#82 rows 2a-2c): payment, supplier and mail captures from t
   assert.ok(out.counts.payment_creates >= 3, "every order made a checkout session");
   assert.ok(out.counts.supplier_orders >= 1, "the happy path made a supplier order");
   assert.ok(out.counts.mail >= 1, "at least one receipt was sent");
+  assert.ok(out.counts.refunds >= 3, "the cancel and expiry specs refunded");
+  assert.ok((out.counts.mail_by_template.order_cancelled ?? 0) >= 2, "cancelled mail captured");
+  assert.ok(out.counts.attention_items >= 1, "the ops queue was captured");
+  assert.ok(r.json.exceptions.log.length > 0, "the worker log was captured");
   assert.deepEqual(out.problems, []);
   assert.deepEqual(out.report.hits, []);
 });
