@@ -133,6 +133,10 @@ export interface Env {
   // REL-305 (#46): "1" enables POST /v1/pieces; anything else gives 503
   // keep_unavailable while list, read and delete keep working (rollback).
   CONSUMER_KEEP_ENABLED?: string;
+  // REL-307 (#53): "1" selects the deterministic mock master renderer.
+  // Ignored when ENVIRONMENT is "production"; without a renderer, master
+  // requests get 503 renderer_unconfigured.
+  MASTER_RENDER_MOCK?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;

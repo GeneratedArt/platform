@@ -139,6 +139,8 @@ import {
   getPiecePreviewHandler,
   deletePieceHandler,
 } from "./consumer/pieces/handlers";
+import { reapStuck as reapStuckMasters } from "./masters/service";
+import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -199,6 +201,10 @@ v1.get("/pieces", requireConsumer, listPiecesHandler);
 v1.get("/pieces/:id", requireConsumer, getPieceHandler);
 v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
 v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
+// Print masters (REL-307 #53): own-data kept pieces of a member only.
+v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
+v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
+v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
@@ -432,6 +438,14 @@ export default {
           console.error("training_poll_failed", (e as Error).message),
         ),
       );
+      // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
+      if (env.CONSUMER_DB) {
+        ctx.waitUntil(
+          reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)).catch((e) =>
+            console.error("master_reap_failed", (e as Error).message),
+          ),
+        );
+      }
       return;
     }
     ctx.waitUntil(runFrozenAudit(env));
