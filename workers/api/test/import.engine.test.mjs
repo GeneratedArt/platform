@@ -4,9 +4,10 @@ import { test } from "node:test";
 import { bundleClient } from "./helpers/bundle-client.mjs";
 import { hrRuns, T0, toCsv, streamOf, SENTINEL } from "./fixtures/import/generate.mjs";
 
-const { scanFile, readFile, ImportError, precheck, isPhone, limitFor, LIMITS } = await bundleClient({
+const { scanFile, readFile, ImportError, precheck, isPhone, limitFor, LIMITS, maxRowsFor, peakReadBytes, PHONE_READ_BUDGET, errorCopy } = await bundleClient({
   "client/import/engine": ["scanFile", "readFile"],
-  "client/import/limits": ["ImportError", "precheck", "isPhone", "limitFor", "LIMITS"],
+  "client/import/limits": ["ImportError", "precheck", "isPhone", "limitFor", "LIMITS", "maxRowsFor", "peakReadBytes", "PHONE_READ_BUDGET"],
+  "client/make/import-panel": ["errorCopy"],
 });
 const rows = hrRuns([{ start: T0, seconds: 3600, every: 10 }]);
 
@@ -91,4 +92,24 @@ test("errors carry a code and row only: no file name, column name or value", asy
     assert.ok(!s.includes(SENTINEL.column) && !s.includes(String(SENTINEL.value)));
     assert.equal(e.code, "csv_unterminated_quote");
   }
+});
+
+test("phone memory bound (#51): a lower row cap on phones keeps the read pass under the stated budget", async () => {
+  assert.equal(maxRowsFor(true), LIMITS.phone.maxRows);
+  assert.equal(maxRowsFor(false), LIMITS.computer.maxRows);
+  assert.ok(LIMITS.phone.maxRows < LIMITS.computer.maxRows);
+  // Worst case at the phone cap is inside the budget; the computer cap would not be.
+  assert.ok(peakReadBytes(LIMITS.phone.maxRows) <= PHONE_READ_BUDGET, `${peakReadBytes(LIMITS.phone.maxRows)} bytes`);
+  assert.ok(peakReadBytes(LIMITS.computer.maxRows) > PHONE_READ_BUDGET);
+  // The figure follows the engine's doubling: just past a power of two costs the next capacity.
+  assert.ok(peakReadBytes(4097) > peakReadBytes(4096));
+  // The cap is enforced in both passes: a series one row over the phone cap (shrunk here) stops.
+  const small = hrRuns([{ start: T0, seconds: 600, every: 1 }]);
+  await assert.rejects(scanFile(streamOf(toCsv(small)), "csv", { maxRows: 300 }), (e) => e.code === "too_many_rows");
+  await assert.rejects(readFile(streamOf(toCsv(small)), "csv", 1, 0, { maxRows: 300 }), (e) => e.code === "too_many_rows");
+  // The message names the phone cap and points to a computer.
+  const c = errorCopy("too_many_rows", true);
+  assert.match(c.body, /1 million rows on a phone/);
+  assert.ok(c.tries.some((t) => /computer/.test(t)));
+  assert.match(errorCopy("too_many_rows", false).body, /5 million rows/);
 });
