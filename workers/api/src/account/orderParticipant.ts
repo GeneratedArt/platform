@@ -28,6 +28,7 @@ import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
+import { stepMasterCopy } from "../orders/steps";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -124,6 +125,8 @@ export const ordersDeletionParticipant: DeletionParticipant = {
   },
   async immediate(env, { accountId, now }) {
     const db = env.CONSUMER_DB!;
+    // Step 2 runs before the pieces step (3), which deletes masters/draft/.
+    await secureOrderedMasters(env, { accountId });
     for (const o of await ordersOf(env, accountId)) {
       let cur = o;
       let closed = false;
@@ -166,6 +169,39 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     return r !== null;
   },
 };
+
+// ------------------------------------------------------ master safety
+
+// Orders paid but not yet submitted read their print master from
+// masters/draft/{piece}/ until S07's hold ends and stepMasterCopy copies it
+// to masters/ordered/{order}/. Deleting the piece first (account deletion,
+// DELETE /v1/pieces/:id, S04's disconnect with "delete") would leave a paid
+// order with nothing to print. Call this before any piece deletion. It runs
+// S07's own idempotent, hash-checked copy step early. On a missing or
+// mismatched draft, S07's step moves the order to needs_attention and alerts,
+// so the outcome is never a silent loss.
+// Returns the orders that are still not secured (the caller defers those pieces).
+export async function secureOrderedMasters(env: Env, by: { accountId?: string; pieceId?: string }): Promise<{ secured: string[]; unsecured: string[] }> {
+  const db = env.CONSUMER_DB!;
+  const where = by.pieceId ? "o.piece_id = ?" : "o.account_id = ?";
+  const rows = await db
+    .prepare(
+      `SELECT o.id AS order_id, j.id AS job_id
+         FROM orders o
+         JOIN production_jobs j ON j.order_id = o.id
+         LEFT JOIN job_fulfilment f ON f.job_id = j.id
+        WHERE ${where} AND o.status IN ('paid', 'in_hold') AND f.master_copied_at IS NULL`,
+    )
+    .bind(by.pieceId ?? by.accountId)
+    .all<{ order_id: string; job_id: string }>();
+  const secured: string[] = [];
+  const unsecured: string[] = [];
+  for (const r of rows.results ?? []) {
+    const out = (await stepMasterCopy(env, { order_id: r.order_id, job_id: r.job_id })) as { key?: string };
+    (out && typeof out.key === "string" ? secured : unsecured).push(r.order_id);
+  }
+  return { secured, unsecured };
+}
 
 // --------------------------------------------------------------- export
 
