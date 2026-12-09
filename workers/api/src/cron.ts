@@ -13,6 +13,8 @@ import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { reapStuck as reapStuckMasters } from "./masters/service";
 import { errorCode, logEvent } from "./lib/log";
+import { expireOpenAttempts } from "./db/connect";
+import { RETURNED_TTL_S } from "./connect/state";
 
 export type Job = (env: Env) => Promise<unknown>;
 
@@ -25,6 +27,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
+    // REL-608b (#74): no connect attempt stays started, returned or exchanging past its expiry.
+    connect_expire: async (env) => (env.CONSUMER_DB ? expireOpenAttempts(env.CONSUMER_DB, Math.floor(Date.now() / 1000), RETURNED_TTL_S) : undefined),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
