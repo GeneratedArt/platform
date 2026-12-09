@@ -112,6 +112,16 @@ export interface Env {
   // render-model marketplace, even though both call Claude. Production
   // must NEVER set AI_MOCK.
   AI_MOCK?: string;
+  // --- Consumer identity (REL-101 #32) -------------------------------------
+  // EU-jurisdiction consumer database created by REL-002 (#23). Optional so
+  // every consumer route fails closed with 503 `consumer_unconfigured` when
+  // the binding is absent instead of throwing. Nothing in this database is
+  // joined with `DB`.
+  CONSUMER_DB?: D1Database;
+  // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
+  // Default 30 days each when unset or not a positive integer.
+  CONSUMER_SESSION_TTL_GUEST_S?: string;
+  CONSUMER_SESSION_TTL_MEMBER_S?: string;
 }
 
 export interface ProjectMintState {
