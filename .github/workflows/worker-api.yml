@@ -154,6 +154,16 @@ jobs:
       - name: Smoke (npm run smoke)
         run: npm run smoke
 
+      # REL-510a #40: sentinel journeys, then scan the Worker log, D1 dumps and
+      # R2/KV keys. Fails on a leak not in test/leak/known_leaks.json and on a
+      # known entry that no longer leaks.
+      - name: Leak scan (synthetic sentinels)
+        run: |
+          node scripts/leak_journey.mjs "$RUNNER_TEMP/leak"
+          sleep 2
+          bash scripts/leak_capture.sh "$RUNNER_TEMP/leak" "$RUNNER_TEMP/wrangler-dev.log"
+          node scripts/leak_scan.mjs --dir "$RUNNER_TEMP/leak"
+
       - name: wrangler dev log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"

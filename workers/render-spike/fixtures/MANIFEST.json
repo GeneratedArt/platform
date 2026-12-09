@@ -1,0 +1,24 @@
+[
+  {
+    "file": "recipe.synthetic-01.json",
+    "generator": "workers/render-spike/tools/gen_fixtures.mjs",
+    "seed": 1,
+    "sha256": "6bfcfb5d50c1eb83bac7d00191d8739208063781d8fdfdef87bf130d85f4114b",
+    "synthetic": true,
+    "regenerate": "workers/render-spike/tools/gen_fixtures.mjs",
+    "args": [
+      "recipe.synthetic-01.json"
+    ]
+  },
+  {
+    "file": "recipe.synthetic-02.json",
+    "generator": "workers/render-spike/tools/gen_fixtures.mjs",
+    "seed": 2,
+    "sha256": "cb5df3a94caf15e65caae37ecdb5bd2fecc66f91761c61ec39ae806fe848fabd",
+    "synthetic": true,
+    "regenerate": "workers/render-spike/tools/gen_fixtures.mjs",
+    "args": [
+      "recipe.synthetic-02.json"
+    ]
+  }
+]

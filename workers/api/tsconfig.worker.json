@@ -1,0 +1,15 @@
+{
+  "//": "Typecheck for the import Web Worker entry (REL-208): WebWorker lib, no DOM.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true
+  },
+  "files": ["client/import/worker.ts"]
+}
