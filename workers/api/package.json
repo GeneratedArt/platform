@@ -36,13 +36,15 @@
     "build:objects": "esbuild client/objects.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-objects.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "build:site": "esbuild client/site.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-site.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
     "build:makers": "esbuild client/makers.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-makers.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
-    "build:all": "npm run build:client && npm run build:dashboard && npm run build:studio && npm run build:profile && npm run build:project-detail && npm run build:profile-editor && npm run build:mint && npm run build:briefs && npm run build:explore && npm run build:search && npm run build:feed && npm run build:token-detail && npm run build:galleries && npm run build:wallet && npm run build:models && npm run build:datasets && npm run build:chrome && npm run build:landing && npm run build:make && npm run build:moments && npm run build:objects && npm run build:site && npm run build:makers && npm run build:engine-ref",
+    "build:all": "npm run build:client && npm run build:dashboard && npm run build:studio && npm run build:profile && npm run build:project-detail && npm run build:profile-editor && npm run build:mint && npm run build:briefs && npm run build:explore && npm run build:search && npm run build:feed && npm run build:token-detail && npm run build:galleries && npm run build:wallet && npm run build:models && npm run build:datasets && npm run build:chrome && npm run build:landing && npm run build:make && npm run build:moments && npm run build:objects && npm run build:site && npm run build:makers && npm run build:engine-ref && npm run build:account",
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "migrate:prod": "wrangler d1 migrations apply DB --env production --remote",
     "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh",
     "check:prod-config": "node scripts/check_prod_config.mjs",
     "build:engine-ref": "esbuild client/engine-ref.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-engine-ref.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
-    "test:browser": "node --test test/browser/*.test.mjs"
+    "build:account": "esbuild client/account.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-account.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "test:e2e:account": "npm run build:account && node --test test/e2e/account.e2e.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",

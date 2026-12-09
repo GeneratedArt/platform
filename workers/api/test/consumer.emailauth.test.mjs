@@ -106,6 +106,7 @@ test("guest upgrade: same account becomes member, draft kept, cookie rotated, ol
   const me = await call("GET", "/v1/session", { cookie: `__Host-ga_c=${newTok}` });
   assert.equal(me.json.account.kind, "member");
   assert.equal(me.json.has_email, true);
+  assert.equal(me.json.email, "visitor@example.com", "members see their normalised address (S03 header contract)");
   assert.equal(env.CONSUMER_DB.q("SELECT step FROM drafts WHERE account_id = ?", g.json.account.id)[0].step, 4);
   assert.equal(env.CONSUMER_DB.count("email_challenges"), 0, "deleted on success");
 });
