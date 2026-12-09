@@ -40,9 +40,15 @@ async function unpaidOrder() {
   const account = seedMember(db, email);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
-  const proof = seedOrderableProof(db, account);
-  db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
-  db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  // The proof binds the bytes in the bucket at insert time: S05's real proofs
+  // table refuses any update to an approved proof. Builders without the
+  // masterSha option (stand-in tables) get the hash written afterwards.
+  const sha = sha256hex(MASTER_BYTES);
+  const proof = seedOrderableProof(db, account, { masterSha: sha });
+  if (db.raw.prepare("SELECT master_sha256 AS h FROM proofs WHERE id = ?").get(proof.proofId).h !== sha) {
+    db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha, proof.masterId);
+    db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha, proof.proofId);
+  }
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
   if (q.status !== 201) throw new Error(q.text);
   const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `uo-${n}-0123456789abcdef` } });
