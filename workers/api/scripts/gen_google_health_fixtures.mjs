@@ -5,7 +5,8 @@
 // test/connect.google.test.mjs validates every file against it and checks this script
 // reproduces them byte for byte.
 //
-// Usage: node scripts/gen_google_health_fixtures.mjs [--check]
+// Usage: node scripts/gen_google_health_fixtures.mjs [--check | --print <file>]
+// --print writes one fixture to stdout (scripts/check_fixtures.mjs regenerates through it).
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,11 +101,21 @@ const files = {
   "error-429.json": { error: { code: 429, message: "Quota exceeded.", status: "RESOURCE_EXHAUSTED" } },
 };
 
+// Roll-ups: one element per line; everything else indented.
+const render = (name, body) => (name.startsWith("hr-rollup") ? JSON.stringify(body).replace(/\},\{"startTime"/g, '},\n{"startTime"') + "\n" : JSON.stringify(body, null, 2) + "\n");
+
+const printAt = process.argv.indexOf("--print");
+if (printAt > 0) {
+  const name = process.argv[printAt + 1];
+  if (!(name in files)) { console.error(`unknown fixture: ${name}`); process.exit(2); }
+  process.stdout.write(render(name, files[name]));
+  process.exit(0);
+}
+
 const check = process.argv.includes("--check");
 let diff = 0;
 for (const [name, body] of Object.entries(files)) {
-  // Roll-ups: one element per line; everything else indented.
-  const text = name.startsWith("hr-rollup") ? JSON.stringify(body).replace(/\},\{"startTime"/g, '},\n{"startTime"') + "\n" : JSON.stringify(body, null, 2) + "\n";
+  const text = render(name, body);
   const path = join(dir, name);
   if (check) {
     let cur = "";
@@ -113,7 +124,7 @@ for (const [name, body] of Object.entries(files)) {
   } else writeFileSync(path, text);
 }
 if (check) {
-  const extra = readdirSync(dir).filter((f) => f !== "discovery-v4.subset.json" && !(f in files));
+  const extra = readdirSync(dir).filter((f) => f !== "discovery-v4.subset.json" && f !== "MANIFEST.json" && !(f in files));
   if (extra.length) { console.error(`not generated: ${extra.join(", ")}`); diff++; }
   process.exit(diff ? 1 : 0);
 }
