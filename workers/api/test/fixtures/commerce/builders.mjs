@@ -54,7 +54,7 @@ function insertMaster(db, accountId, piece, { variantId, state = "ready", sha = 
   db.raw
     .prepare(`INSERT INTO master_renders (id, piece_id, account_id, variant_id, crop_json, crop_hash, engine_version, width_px, height_px, format, state, r2_key, sha256, bytes, renderer_version, created_at)
               VALUES (?, ?, ?, ?, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', 3600, 4800, 'png', ?, ?, ?, ?, 'synthetic-1', ?)`)
-    .run(master, piece, accountId, variantId, "h".repeat(64), state, `masters/draft/${master}.png`, ready ? sha : null, ready ? 1024 : null, t);
+    .run(master, piece, accountId, variantId, "h".repeat(64), state, `masters/draft/${piece}/${master}.png`, ready ? sha : null, ready ? 1024 : null, t);
   return master;
 }
 function insertProof(db, accountId, piece, master, { variantId, approved, sha = MASTER_SHA, t }) {
@@ -62,7 +62,7 @@ function insertProof(db, accountId, piece, master, { variantId, approved, sha = 
   db.raw
     .prepare(`INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at)
               VALUES (?, ?, ?, ?, 1, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', ?, ?, ?, 'synthetic-1', ?, ?, ?)`)
-    .run(proof, piece, accountId, variantId, id("crop"), master, `masters/draft/${master}.png`, sha, approved ? "proof-ack-v1" : null, approved ? t : null, t);
+    .run(proof, piece, accountId, variantId, id("crop"), master, `masters/draft/${piece}/${master}.png`, sha, approved ? "proof-ack-v1" : null, approved ? t : null, t);
   return proof;
 }
 

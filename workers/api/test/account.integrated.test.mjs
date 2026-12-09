@@ -15,13 +15,14 @@
 import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { randomBytes, randomUUID } from "node:crypto";
-import { consumerCookieFrom } from "./helpers/app.mjs";
+import { consumerCookieFrom, loadModule } from "./helpers/app.mjs";
 import { captureLogs } from "./helpers/env.mjs";
 import { makePng } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
 import { loadCommerceWorker, paidOrder, seedOrder, driveTo } from "./fixtures/commerce/builders.mjs";
 
 const W = await loadCommerceWorker();
+const OP = await loadModule("src/account/orderParticipant.ts", "order-participant-int");
 let sup;
 beforeEach(() => {
   sup = new W.MockSupplier();
@@ -251,4 +252,44 @@ test("order notifications through the registered transport: one receipt and one 
   const [shipped] = outbox(t, "order_shipped");
   assert.equal(shipped.to_address, t.email);
   assert.doesNotMatch(shipped.text, /[?&]t=/, "status link token only in the fragment");
+});
+
+// ------------------------------------------------- #77 × REL-307/REL-503
+
+test("deleting during the hold: the paid order's master is secured to masters/ordered/ before the piece goes; production still runs", async () => {
+  // The master is still only under masters/draft/ (hold not over yet).
+  const t = await paidOrder({ env: ENV, masterAt: "draft" });
+  const fulfil = () => t.db.raw.prepare("SELECT master_copied_at FROM job_fulfilment WHERE job_id = ?").get(t.jobId);
+  assert.equal(fulfil()?.master_copied_at ?? null, null, "precondition: not copied yet");
+  reauth(t);
+  const r = await del(t);
+  assert.equal(r.status, 202, r.text);
+  assert.equal(t.db.raw.prepare("SELECT last_error FROM deletion_requests").get().last_error, null);
+  assert.equal(await t.bucket.head(t.snap.master_key), null, "the draft master went with the piece");
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key), "the ordered copy exists");
+  assert.ok(fulfil().master_copied_at, "S07's step recorded the copy");
+  // The hold ends; the workflow submits from the ordered copy.
+  let polls = 0;
+  const step = {
+    async do(_n, a, b) { return JSON.parse(JSON.stringify((await (typeof a === "function" ? a : b)()) ?? null)); },
+    async sleep(name) { if (name.startsWith("poll-") && ++polls === 1) sup.advance(t.db.raw.prepare("SELECT supplier_order_id s FROM production_jobs WHERE id = ?").get(t.jobId).s, "delivered"); },
+    async sleepUntil() {},
+  };
+  assert.equal(await W.runOrderWorkflow(t.env, { order_id: t.orderId, job_id: t.jobId }, step), "delivered");
+});
+
+test("secureOrderedMasters by piece (the call S04's disconnect-delete and S05's piece delete make first): copies once, defers a missing draft", async () => {
+  const t = await paidOrder({ env: ENV, masterAt: "draft" });
+  const first = await OP.secureOrderedMasters(t.env, { pieceId: t.proof.pieceId });
+  assert.deepEqual(first, { secured: [t.orderId], unsecured: [] });
+  assert.deepEqual(await OP.secureOrderedMasters(t.env, { pieceId: t.proof.pieceId }), { secured: [], unsecured: [] }, "already copied: nothing to do");
+  assert.deepEqual(await OP.secureOrderedMasters(t.env, { pieceId: "pc_unrelated" }), { secured: [], unsecured: [] });
+
+  // The draft is already gone: nothing to copy, so the piece must be deferred.
+  // S07's step holds the job and raises master_unavailable; nothing is lost silently.
+  const u = await paidOrder({ env: ENV, masterAt: "draft", masterInBucket: false });
+  const { result: r, lines } = await captureLogs(() => OP.secureOrderedMasters(u.env, { pieceId: u.proof.pieceId }));
+  assert.deepEqual(r, { secured: [], unsecured: [u.orderId] });
+  assert.equal(u.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(u.jobId).state, "held");
+  assert.ok(lines.some((l) => l.includes("master_unavailable")));
 });
