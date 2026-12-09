@@ -122,3 +122,11 @@ test("an empty capture is reported, so it cannot pass silently", () => {
   assert.equal(r.counts.payment_creates + r.counts.supplier_orders + r.counts.mail, 0);
   assert.equal(r.counts.attention_items, 0);
 });
+
+test("url_names_piece: random token bytes that spell pc_ or kept are not a finding; an id-shaped segment is", async () => {
+  const { urlNamesPiece } = await import("./leak/commerce.mjs");
+  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/AbPc_9xYzKePtQwErTyUiOpAsDfGhJkL"), false);
+  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/pc_0123456789abcdef"), true);
+  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/0f8fad5b-d9cb-469f-a165-70867728950e"), true);
+  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/tok?piece=1"), true);
+});
