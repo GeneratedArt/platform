@@ -44,7 +44,8 @@
       "kind": "first_party",
       "publisher": "Apple",
       "link_checked_on": "2026-12-09",
-      "reachable_from_ci_session": true
+      "reachable_from_ci_session": true,
+      "note": "Read 2026-12-09 in its JSON form. Sleep states: inBed, awake, asleepCore, asleepDeep, asleepREM, asleepUnspecified (\"asleep, but the specific stage isn’t known\"); asleep is listed under Deprecated values. Matches the REL-209b parser mapping (asleep and asleepUnspecified both read as stage unknown)."
     },
     {
       "id": "apple-protecting-privacy",
@@ -53,7 +54,8 @@
       "kind": "first_party",
       "publisher": "Apple",
       "link_checked_on": "2026-12-09",
-      "reachable_from_ci_session": true
+      "reachable_from_ci_session": true,
+      "note": "Read 2026-12-09 in its JSON form (developer.apple.com/tutorials/data/documentation/healthkit/protecting-user-privacy.json; the HTML page is script-rendered). Quoted: \"an app isn’t aware when the user denies permission to read data. From the app’s point of view, no data of that type exists.\" Purpose and sharing (native HealthKit apps): \"your app must not access the HealthKit APIs unless the use is for health or fitness purposes\"; \"You must not disclose any information gained through HealthKit to a third party without express permission from the user. Even with permission, you can only share information to a third party if they also provide a health or fitness service to the user.\" The page does not describe the history-window choice at authorisation."
     },
     {
       "id": "apple-heartbeat-series",
@@ -542,6 +544,11 @@
               "date": "2026-12-09",
               "by": "session 04",
               "change": "developer.apple.com HealthKit pages reachable; support.apple.com export and Shortcuts pages not reachable, so export cells stay C."
+            },
+            {
+              "date": "2026-12-09",
+              "by": "session 04",
+              "change": "Re-read protecting-user-privacy and HKCategoryValueSleepAnalysis through their JSON form; quotes added to the reference notes. No grade changed: the history cell still rests on community reports for the window choice, and the export cells on unread support.apple.com pages."
             }
           ],
           "paths_possible_under_d3": [
