@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   view_support: ["support", "admin"],
   review_support: ["support", "admin"],
   resolve_support: ["admin"],
+  // certificates (REL-508 #86)
+  revoke_certificate: ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof PERMISSIONS;
 

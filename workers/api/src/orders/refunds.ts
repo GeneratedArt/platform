@@ -10,6 +10,7 @@
 // Lives under src/orders/ (the #61 spec says src/payments/refunds.ts): it
 // is order logic over the payment seam, next to claim.ts which calls it.
 
+import { revokeStatement } from "../certificates/issue";
 import type { Env } from "../types";
 import { getPaymentClient } from "../payments";
 import { PaymentError, type ProviderRefund } from "../payments/types";
@@ -253,6 +254,9 @@ export async function settleOrder(env: Env, orderId: string, actor: { kind: Acto
     if (to) stmts = transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor: kind, detail: { refunded_minor: s.refunded_all }, now, set });
     else if (o.refunded_minor !== s.refunded_all) stmts = orderEventStatements(db, { orderId, version: o.version, kind: "refund_state", actor, detail: { refunded_minor: s.refunded_all }, now, set });
     else return o.status;
+    // REL-508 (#86): fully refunded after shipment → the certificate is
+    // revoked in the same batch (no row exists before shipment).
+    if (o.captured_minor > 0 && s.done >= o.captured_minor) stmts = [...stmts, revokeStatement(db, orderId, now, "full_refund")];
     try {
       const [u] = await db.batch(stmts);
       if ((u.meta.changes ?? 0) === 0) continue; // stale version: re-read

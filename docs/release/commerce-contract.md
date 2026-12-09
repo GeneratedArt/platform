@@ -231,6 +231,37 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 
 **Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
 
+### Certificates (#86): `/verify/` and the order page
+
+**`POST /v1/certificates/lookup`**
+- Public, behind `requireAllowedOrigin`. Body: `{id}`. The id is never put in the path or query.
+- Limited to 30 lookups per IP per 10 minutes.
+- Responses:
+  - `200 {status: "valid", certificate_id, title, edition: "1 of 1", product: {name, size_label, paper}, order_month: "YYYY-MM"}`. `title` is `null` when unset: show "Untitled piece".
+  - `200 {status: "revoked", certificate_id}`, with no other field.
+  - `200 {status: "example"}` for ids starting `GA-EXAMPLE-C-`.
+  - `404 {error: "not_found"}` for unknown ids, malformed ids, and while issuing is off. It is the same body every time, apart from the per-request `request_id`.
+  - `429 rate_limited`.
+- Ids look like `GA-C-` plus 17 Crockford base32 characters, the last being a check character. Uppercase the input before you send it.
+
+**`GET /v1/certificates/status`**
+- Returns `{issuing: true|false}`. When it is `false`, show the `notissued` state.
+
+**`GET /v1/orders/:id/certificate`**
+- Read access is the same as `GET /v1/orders/:id` (`requireOrderAccess("404")`): the owner's session, a session holding an unexpired, unrevoked order grant, or the email status-link cookie `__Host-ga_o`. Each is scoped to this one order.
+- Returns `200 {certificate_id, status, public_title, issued_at}`.
+- Returns the same `404 not_found` before the first shipment, for another order, for a revoked or expired link or grant, and with no credentials.
+- Read-only for every reader except the owner. The client shows the title control only to the owner's session.
+
+**`PATCH /v1/orders/:id/certificate`**
+- For the owner's member session only. A grant holder gets 404. The status-link cookie is not a consumer session, so it is refused before the handler runs.
+- Body: `{public_title: string (1–60, no markup or control characters) | null}`.
+- Returns `200 {certificate_id, public_title}`.
+- Errors: `400 invalid_title`, `404 not_found`, `409 revoked`.
+- Show the warning from #86 next to the control: anyone with the id can read the title, so don't include dates or readings.
+
+**Issuing and revoking.** A certificate is issued at the first shipment. It is revoked by a full refund after shipment, or by an audited ops action. Receipts and notices do not mention certificates.
+
 ## For S02: clock and tick seams (#62, #63, #64, #66, #67)
 
 Every time-dependent step takes `now` (Unix seconds) and never reads the wall clock when `now` is given:

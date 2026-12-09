@@ -1,4 +1,6 @@
 export interface Env {
+  // REL-508 (#86): issue certificates at first shipment; lookup is 404 when off.
+  CERTIFICATES_ENABLED?: string;
   // REL-507 (#85) support intake. Owner values from the #56 policy; unset
   // means "not applicable" on the confirmation.
   SUPPORT_INTAKE_ENABLED?: string;

@@ -142,6 +142,8 @@ import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { registerDeletionParticipant } from "./account/deletion";
 import { registerExportSection } from "./account/export";
 import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { registerOrderMailer } from "./orders/mailer";
+import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -166,6 +168,7 @@ import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
 import { requireOrderAccess } from "./orders/access";
+import { lookupHandler as certLookupHandler, statusHandler as certStatusHandler, ownerReadHandler as certOwnerReadHandler, titleHandler as certTitleHandler, adminRevokeHandler as certAdminRevokeHandler } from "./certificates/handlers";
 import { uploadPhotoHandler, createRequestHandler, getRequestHandler } from "./support/handlers";
 import { adminSupportListHandler, adminSupportDetailHandler, adminSupportPhotoHandler, adminSupportStateHandler } from "./admin/support";
 import { receiptHandler } from "./orders/receipt";
@@ -180,6 +183,8 @@ registerOrderGrantIssuer(orderGrantIssuer);
 // REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
 registerDeletionParticipant(ordersDeletionParticipant);
 registerExportSection(ordersExportSection);
+// S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
+registerOrderMailer(orderMailAdapter);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -315,6 +320,15 @@ v1.get("/admin/support", requireOperator("view_support"), adminSupportListHandle
 v1.get("/admin/support/:ref", requireOperator("view_support"), adminSupportDetailHandler);
 v1.get("/admin/support/:ref/photos/:n", requireOperator("view_support"), adminSupportPhotoHandler);
 v1.post("/admin/support/:ref/state", requireAllowedOrigin, requireOperator(), adminSupportStateHandler);
+// REL-508 (#86): certificate registry.
+v1.post("/certificates/lookup", requireAllowedOrigin, certLookupHandler);
+v1.get("/certificates/status", certStatusHandler);
+// Read: owner session, an unexpired order grant, or the status-link cookie
+// (#65), each scoped to this one order (#86 "owner session or order grant").
+// Title writes stay owner-only below.
+v1.get("/orders/:id/certificate", requireOrderAccess("404"), certOwnerReadHandler);
+v1.patch("/orders/:id/certificate", requireAllowedOrigin, requireConsumer, requireMember, certTitleHandler);
+v1.post("/admin/certificates/:order/revoke", requireAllowedOrigin, requireOperator(), certAdminRevokeHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);
