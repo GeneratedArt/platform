@@ -10,6 +10,9 @@ import type { ColumnInfo } from "../import/engine";
 import type { ImportClient, ReadMessage, ScanMessage } from "../import/client";
 import { ImportError, isPhone, limitFor, limitSentence, precheck, kindOf, mbText, type ImportErrorCode, type FileKind } from "../import/limits";
 import { fromColumns } from "./window-segment";
+import { AppleClient, AppleImportError, inflightOnLoad, type AppleCode } from "../import/apple/client";
+import { APPLE_COPY, appleEntryState } from "../import/apple/limits";
+import type { AppleIndex, AppleWindow } from "../import/apple/parse";
 import type { Series } from "./window-types";
 
 export interface ImportPanelOptions {
@@ -20,6 +23,27 @@ export interface ImportPanelOptions {
   onSeries: (series: Series, sourceLine: string) => void;
   /** Error sink (REL-604a / clientErrors): code and row only. */
   reportError?: (code: ImportErrorCode, row?: number) => void;
+  /**
+   * Apple Health export path (REL-209b #75). Default: the panel makes its own AppleClient for
+   * /assets/js/ga-apple-worker.js the first time an archive is chosen; tests pass one in.
+   */
+  apple?: AppleClient;
+  /** sessionStorage in-flight marker as found on load; default: read once at mount. */
+  appleInflight?: string | null;
+}
+
+export const APPLE_WORKER_URL = "/assets/js/ga-apple-worker.js";
+
+/** A window as one line, from its boundaries only: kind, local day and times, length. Never a value. */
+export function appleWindowLabel(w: Pick<AppleWindow, "kind" | "start" | "end" | "offset_start" | "offset_end" | "activity">): string {
+  const local = (t: number, off: number) => new Date((t + off) * 1000);
+  const a = local(w.start, w.offset_start), b = local(w.end, w.offset_end);
+  const day = a.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const hm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const mins = Math.max(0, Math.round((w.end - w.start) / 60));
+  const len = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+  const what = w.kind === "night" ? "Night" : `Workout${w.activity ? ` (${w.activity})` : ""}`;
+  return `${what} · ${day} · ${hm(a)}–${hm(b)} · ${len}`;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] => {
@@ -37,7 +61,7 @@ export function errorCopy(code: ImportErrorCode, phone: boolean, kind?: FileKind
     case "too_large":
       return { title: "This file is larger than the limit.", body: `The limit for this kind of file on this ${phone ? "phone" : "computer"} is ${limit}. The file was refused before any reading started, so nothing was read.`, tries: ["Export a shorter date range, or a single night or workout.", phone ? "Use a computer: the limit there is higher." : "Save the readings you need as CSV, which has the highest limit."] };
     case "too_many_rows":
-      return { title: "This file has too many rows.", body: "We stop at 5 million rows so this tab stays responsive. Nothing was kept.", tries: ["Export a shorter date range."] };
+      return { title: "This file has too many rows.", body: `We stop at ${phone ? "1 million rows on a phone" : "5 million rows"} so this tab stays responsive. Nothing was kept.`, tries: ["Export a shorter date range.", ...(phone ? ["Use a computer: the limit there is higher."] : [])] };
     case "unsupported_type":
       return { title: "We cannot read this kind of file.", body: "Accepted files are .csv, .json, .gpx and .tcx.", tries: ["Export the data again as CSV.", "Choose a different file."] };
     case "health_export_unsupported":
@@ -95,6 +119,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   acc(".csv", "A time column and at least one column of numbers. Quoted fields are fine.");
   acc(".json", "A list of time and value pairs.");
   acc(".tcx .gpx", "Workout files. We read heart rate and time only; route and location are ignored.");
+  acc(".zip", "A Health app export (export.zip). We list its nights and workouts, then read heart rate for the one you choose. Routes, ECGs and everything else in the archive are not read.");
   acc("Size limit", limitSentence(opts.phone));
   acc("Read where", "In this browser, in the background. Never uploaded.");
   const truth = h("p", { class: "gk-import-true" }, "Your data stays in this browser. Nothing derived from it has been sent to us.");
@@ -102,6 +127,10 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
 
   let file: File | null = null;
   let scan: ScanMessage | null = null;
+  let apple: AppleClient | null = opts.apple ?? null;
+  let appleInflight = opts.appleInflight !== undefined ? opts.appleInflight : inflightOnLoad();
+  let appleIndex: { file: File; index: AppleIndex } | null = null;
+  const appleClient = () => (apple ??= new AppleClient(APPLE_WORKER_URL));
   const focusHead = () => head.focus();
 
   function showDefault(message = "") {
@@ -109,7 +138,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     file = null;
     scan = null;
     const zone = h("div", { class: "gk-drop", "data-drop": "" });
-    const input = h("input", { type: "file", id: "gk-import-file", accept: ".csv,.json,.gpx,.tcx,text/csv,application/json", class: "gk-file" });
+    const input = h("input", { type: "file", id: "gk-import-file", accept: ".csv,.json,.gpx,.tcx,.zip,text/csv,application/json,application/zip", class: "gk-file" });
     const label = h("label", { for: "gk-import-file", class: "ga-btn ga-btn--primary gk-file-label" }, opts.phone ? "Choose a file from this phone" : "Choose a file");
     zone.append(h("p", {}, opts.phone ? "" : "Drop a file here, or"), input, label);
     input.addEventListener("change", () => { if (input.files?.[0]) start(input.files[0]); });
@@ -145,7 +174,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     focusHead();
   }
 
-  function showProgress(f: File) {
+  function showProgress(f: File, cancelRead: () => void = () => opts.client.cancel(), unit = "rows read") {
     body.textContent = "";
     alertEl.textContent = "";
     const box = h("div", { class: "gk-import-progress" });
@@ -157,7 +186,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     box.append(bar, pct, rows, h("p", {}, "Reading in the background. You can keep using this page."), cancel, h("p", { class: "gk-import-small" }, "Cancelling discards what has been read. Nothing is kept and nothing is uploaded."));
     body.append(box);
     cancel.addEventListener("click", () => {
-      opts.client.cancel();
+      cancelRead();
       const input = showDefault("Import cancelled. Nothing was read or kept.");
       input.focus();
     });
@@ -166,7 +195,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       const p = total ? Math.min(100, Math.round((bytes / total) * 100)) : 0;
       bar.value = p;
       pct.textContent = `${p}%`;
-      rows.textContent = `${r.toLocaleString("en-GB")} rows read`;
+      rows.textContent = unit ? `${r.toLocaleString("en-GB")} ${unit}` : "";
       const now = Date.now();
       if (now - lastAnnounce > 2000) { lastAnnounce = now; statusEl.textContent = `Reading the file: ${p}%`; }
     };
@@ -175,6 +204,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   async function start(f: File) {
     alertEl.textContent = "";
     file = f;
+    if (kindOf(f.name) === "zip") return appleStart(f);
     try {
       precheck(f.name, f.size, opts.phone); // type and size before any reading
     } catch (e) {
@@ -265,10 +295,114 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     opts.onSeries(series, `${f.name} · read in this browser`);
   }
 
+  // ------------------------------------------------------------ Apple Health export (REL-209b)
+
+  function showAppleError(code: AppleCode) {
+    if (code === "cancelled") { showDefault("Import cancelled. Nothing was read or kept.").focus(); return; }
+    // The Worker failed to start or died: the shared "Reading stopped" copy. Its in-flight marker
+    // stays set, so if the tab itself goes down, the next load offers the low-memory fallback.
+    if (code === "worker_failed") { showError("worker_failed"); return; }
+    const kind = code;
+    const input = showDefault("");
+    opts.reportError?.(kind === "applelarge" ? "too_large" : kind === "nosignal" ? "no_numeric_column" : "not_xml");
+    const c = APPLE_COPY[kind];
+    // The low-memory fallback is phone wording in #203's copy; on a computer the heading says "here".
+    const title = kind === "applelarge" && !opts.phone ? "This export is too large to read here." : c.heading;
+    const text = typeof c.body === "function" ? c.body(opts.phone) : c.body;
+    alertEl.textContent = "";
+    alertEl.setAttribute("data-apple-error", kind);
+    alertEl.append(h("strong", {}, title + " "), document.createTextNode(text));
+    const ul = h("ul", { class: "gk-import-tries", "aria-label": "What to try" });
+    for (const t of c.actions) ul.append(h("li", {}, t));
+    alertEl.append(ul);
+    const again = h("button", { type: "button", class: "ga-btn ga-btn--primary" }, "Choose another file");
+    again.addEventListener("click", () => input.click());
+    alertEl.append(again);
+    focusHead();
+  }
+
+  async function appleStart(f: File) {
+    alertEl.removeAttribute("data-apple-error");
+    appleIndex = null;
+    // Too large for this device, or a parse in this tab died last time (iOS ends a tab short of
+    // memory): the fallback, before any reading. The marker is used once.
+    const state = appleEntryState({ size: f.size, phone: opts.phone, inflight: appleInflight });
+    appleInflight = null;
+    if (state === "applelarge") return showAppleError("applelarge");
+    const client = appleClient();
+    const tick = showProgress(f, () => client.cancel(), "");
+    let index: AppleIndex;
+    try {
+      index = await client.index(f, (p) => tick(p.bytes, p.total, 0));
+    } catch (e) {
+      return showAppleError(e instanceof AppleImportError ? e.code : "unreadable");
+    }
+    if (!index.windows.length) return showAppleError("nosignal");
+    appleIndex = { file: f, index };
+    showAppleWindows();
+  }
+
+  function showAppleWindows(chosen?: string) {
+    if (!appleIndex) return;
+    const { file: f, index } = appleIndex;
+    body.textContent = "";
+    statusEl.textContent = `${index.windows.length} nights and workouts found in the export.`;
+    const form = h("form", { class: "gk-columns", "data-apple-windows": "" });
+    form.append(h("h3", {}, "Which night or workout?"));
+    form.append(h("p", {}, "Only the boundaries are shown here. The heart rate of the one you choose is read next, in this browser."));
+    const fs = h("fieldset", {});
+    fs.append(h("legend", {}, "Nights and workouts"));
+    const list = [...index.windows].sort((a, b) => b.start - a.start);
+    list.forEach((w, i) => {
+      const id = `gk-aw-${i}`;
+      const row = h("div", { class: "gk-col" });
+      const r = h("input", { type: "radio", name: "gk-aw", id, value: w.id });
+      if ((chosen ?? list[0].id) === w.id) r.checked = true;
+      row.append(r, h("label", { for: id }, appleWindowLabel(w)));
+      fs.append(row);
+    });
+    form.append(fs);
+    const use = h("button", { type: "submit", class: "ga-btn ga-btn--primary" }, "Read this one");
+    const other = h("button", { type: "button", class: "ga-btn" }, "Choose a different file");
+    other.addEventListener("click", () => { appleIndex = null; showDefault("").focus(); });
+    form.append(use, other);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = form.querySelector<HTMLInputElement>('input[name="gk-aw"]:checked');
+      const w = v ? index.windows.find((x) => x.id === v.value) : undefined;
+      if (w) void appleRead(f, w);
+    });
+    body.append(form);
+    focusHead();
+  }
+
+  async function appleRead(f: File, w: AppleWindow) {
+    const client = appleClient();
+    const tick = showProgress(f, () => client.cancel(), "");
+    let r;
+    try {
+      r = await client.extract(f, w, (p) => tick(p.bytes, p.total, 0));
+    } catch (e) {
+      const code = e instanceof AppleImportError ? e.code : "unreadable";
+      // Cancelling a window read goes back to the list (the export is already indexed).
+      if (code === "cancelled") { showAppleWindows(w.id); return; }
+      return showAppleError(code);
+    }
+    if (r.n < 8) return showAppleError("nosignal");
+    const series = fromColumns({ ...r, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone });
+    await new Promise((res) => setTimeout(res, 0));
+    body.textContent = "";
+    statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} heart-rate readings for ${appleWindowLabel(w)}.`;
+    const change = h("button", { type: "button", class: "ga-btn", "data-apple-change": "" }, "Choose a different night or workout");
+    change.addEventListener("click", () => showAppleWindows(w.id));
+    body.append(change);
+    opts.onSeries(series, `${f.name} · ${appleWindowLabel(w)} · read in this browser`);
+  }
+
   showDefault("");
   return {
     /** Start an import programmatically (tests, drag-and-drop from elsewhere). */
     importFile: (f: File) => start(f),
-    destroy() { opts.client.cancel(); root.textContent = ""; },
+    destroy() { opts.client.cancel(); apple?.cancel(); root.textContent = ""; },
   };
 }

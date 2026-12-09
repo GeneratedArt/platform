@@ -12,8 +12,11 @@ on:
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
       - "workers/api/test/apple.parse.test.mjs"
+      - "workers/api/test/apple.client.test.mjs"
       - "scripts/fixtures/apple-export-fixture.mjs"
       - "assets/css/ga-window-picker.css"
+      - "workers/api/client/make.ts"
+      - "make/index.html"
       - ".github/workflows/picker-import.yml"
 
 concurrency:
@@ -38,16 +41,26 @@ jobs:
           cache: npm
           cache-dependency-path: workers/api/package-lock.json
       - run: npm ci
-      - name: Install Playwright (Chromium only, not saved to the repo)
+      - name: Install Playwright and axe-core (Chromium only, not saved to the repo)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1.63.0
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
           npx playwright install --with-deps chromium
-      - name: Built worker matches the source
+      - name: Built workers match the source
         run: |
           npm run build:import-worker
-          git diff --exit-code -- ../../assets/js/ga-import-worker.js
+          npm run build:apple-worker
+          git diff --exit-code -- ../../assets/js/ga-import-worker.js ../../assets/js/ga-apple-worker.js
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: .
+      - name: Build /make/ and the site (the mounted-page tests skip until S03's import mount is on the base)
+        run: |
+          npm run build:make
+          (cd ../.. && bundle exec jekyll build)
       - name: Component tests (60 MB synthetic CSV)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
