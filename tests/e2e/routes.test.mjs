@@ -43,7 +43,7 @@ const hrefsIn = (html) => [...html.matchAll(/href="(\/[^"#?]*)/g)].map((m) => m[
 const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) => /^ga-.*\.js$/.test(n))
   .flatMap((n) => {
     const src = readFileSync(join(SITE_DIR, "assets/js", n), "utf8");
-    const hrefs = [...src.matchAll(/href=\\?["'`](\/[a-z][a-z0-9/_-]*\/)(?:[?"'`])/g)].map((m) => m[1]);
+    const hrefs = [...src.matchAll(/href(?:=\\?|:)["'`](\/[a-z][a-z0-9/_-]*\/)(?:[?"'`])/g)].map((m) => m[1]);
     // Query-string routes built in code: "/galleries/show/?slug=", "/p/?id=".
     const routes = [...src.matchAll(/["'`](\/[a-z][a-z0-9/_-]*\/)\?[a-z_]+=/g)].map((m) => m[1]);
     return [...hrefs, ...routes].map((path) => ({ from: n, path }));

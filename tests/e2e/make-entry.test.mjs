@@ -139,7 +139,7 @@ test("network and build: no token-balance call, no balance element; the only eve
   await context.close();
 });
 
-test("connect card at 320 px with touch, keyboard only: invite-only preview, Import a file instead moves to the import card; no horizontal scroll", async () => {
+test("connect card at 320 px with touch, keyboard only: the connect panel (REL-205) settles with focus on its heading; Import a file instead moves to the import card; no horizontal scroll", async () => {
   const { context, page } = await open({ viewport: { width: 320, height: 640 }, hasTouch: true });
   let reached = false;
   for (let i = 0; i < 60 && !reached; i++) {
@@ -149,7 +149,11 @@ test("connect card at 320 px with touch, keyboard only: invite-only preview, Imp
   assert.ok(reached, "Tab reaches the Connect card");
   assert.match(await page.textContent('button[data-path="connect"]'), /Invite-only preview/i);
   await page.keyboard.press("Enter");
-  assert.match(await page.evaluate(() => document.activeElement.textContent), /invite-only preview/i);
+  // The connect panel is mounted here (docs/contracts/connect-make.md). The mock API lists no
+  // provider, so it settles on "not open yet" with focus on its heading and one action.
+  await page.waitForFunction(() => !["loading", "returning"].includes(document.querySelector("[data-connect-state]")?.dataset.connectState ?? "loading"));
+  await page.waitForFunction(() => document.activeElement?.hasAttribute("data-connect-heading"));
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /not open yet/i);
   assert.equal(await page.isDisabled('[data-next="2"]'), true);
   assert.match(await page.textContent("[data-cont1]"), /invite-only preview/);
   await page.keyboard.press("Tab");
