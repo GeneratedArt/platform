@@ -1,0 +1,68 @@
+# Rows of the "What we hold" table on /privacy/ (REL-202, #37).
+# status: live      held today, as described
+#         not_open  the feature that would hold it is not open; the row renders
+#                   "Not open yet" and states what it will hold when it opens
+# deletion: yes | partly | n/a. A later issue flips status instead of rewriting
+# prose; the row text must already be true for the day the flag flips.
+# No row may say "nowhere" or "never" (copy.retired.test.mjs).
+rows:
+  - what: Moments you bring
+    detail: Files, recordings, series and previews from Make a piece, before you keep anything
+    where: this browser only, until you keep a piece
+    deletion_note: closing the tab clears it
+    deletion: yes
+    status: live
+  - what: Kept pieces
+    detail: The recipe of a piece you keep — up to 600 unitless points that redraw it; no times, units or device name
+    where: our database
+    deletion_note: deletable at any time
+    deletion: yes
+    status: not_open
+  - what: Wearable connections
+    detail: Read access to one window you choose; no token and none of the data is stored
+    where: read by your browser from the provider
+    deletion_note: disconnect at any time
+    deletion: yes
+    status: not_open
+  - what: Orders and addresses
+    detail: Your name, delivery address and email, the image file and print size; payment is handled by the payment provider
+    where: our database · the print partner · the payment provider
+    deletion_note: retention set before launch
+    deletion: partly
+    status: not_open
+  - what: Your account
+    detail: Wallet address, handle, and the profile fields you fill in (name, bio, avatar, cover, links)
+    where: our database
+    deletion_note: deletable on request
+    deletion: yes
+    status: live
+  - what: Your session
+    detail: A signed sign-in cookie
+    where: your browser · a session store
+    deletion_note: ends when you sign out
+    deletion: yes
+    status: live
+  - what: What you publish as a maker
+    detail: Projects and their code, captures, galleries, briefs, follows
+    where: our database and storage · public pages
+    deletion_note: deletable on request · minted tokens stay
+    deletion: partly
+    status: live
+  - what: Datasets you upload
+    detail: Images and video for training, with their captions and your rights declaration
+    where: private storage
+    deletion_note: deletable from the dataset page
+    deletion: yes
+    status: live
+  - what: Render tokens
+    detail: Balance, ledger and the on-chain transaction of each purchase
+    where: our database · purchases also on-chain
+    deletion_note: ledger kept for accounting · chain is permanent
+    deletion: partly
+    status: live
+  - what: Request logs
+    detail: IP address, path and time of each API request, for security and rate limits
+    where: operational logs
+    deletion_note: kept briefly, then rotated
+    deletion: yes
+    status: live

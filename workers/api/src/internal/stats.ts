@@ -11,6 +11,7 @@ import { logError } from "../lib/log";
 import { captureException } from "../lib/sentry";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { resolveLiveSession } from "../auth/jwt";
+import { scrubUrls } from "../lib/scrub";
 
 // Opportunistic session resolution: returns the JWT payload if a
 // valid, non-revoked session cookie is present, else null. Used by
@@ -116,9 +117,12 @@ export async function clientErrorHandler(
     return c.json({ error: "bad_json", request_id: requestId }, 400);
   }
   const b = (body ?? {}) as Record<string, unknown>;
-  const message = typeof b.message === "string" ? b.message.slice(0, 500) : "(no message)";
-  const stack = typeof b.stack === "string" ? b.stack.slice(0, 4000) : null;
-  const page = typeof b.page === "string" ? b.page.slice(0, 200) : null;
+  // REL-607a: no query string, fragment or id-like path segment from the
+  // browser reaches the log line or the error tracker, even if the client
+  // skipped its own scrub.
+  const message = typeof b.message === "string" ? scrubUrls(b.message.slice(0, 500)) : "(no message)";
+  const stack = typeof b.stack === "string" ? scrubUrls(b.stack.slice(0, 4000)) : null;
+  const page = typeof b.page === "string" ? scrubUrls(b.page.slice(0, 200)) : null;
   const ua = c.req.header("user-agent")?.slice(0, 200) ?? null;
   // /v1/internal/client-error is intentionally public so error
   // reporting still works for logged-out crashes. When a valid
@@ -164,4 +168,66 @@ export async function clientErrorHandler(
     }
   }
   return c.json({ ok: true, request_id: requestId });
+}
+
+// ── POST /v1/internal/csp-report (REL-607a) ─────────────────────────────
+// Public, per-IP limited like client-error. Accepts the legacy
+// `application/csp-report` body and the Reporting API
+// `application/reports+json` array. Logs only the directive, the origin of
+// the blocked resource (or its keyword: inline, eval) and the path of the
+// document: never a query string, fragment, the raw report or a user id.
+const CSP_REPORT_MAX_BYTES = 4 * 1024;
+const CSP_REPORT_LIMIT_PER_MIN = 30;
+
+function blockedOrigin(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw) return null;
+  if (/^[a-z-]+$/i.test(raw)) return raw.toLowerCase(); // inline, eval, data, blob, self
+  try { return new URL(raw).origin; } catch { return null; }
+}
+function documentPath(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try { return scrubUrls(new URL(raw).pathname); } catch { return null; }
+}
+
+export async function cspReportHandler(
+  c: Context<{ Bindings: Env; Variables: AuthVariables }>,
+) {
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const rlKey = `csp:${Math.floor(Date.now() / 60_000)}:${ip}`;
+  try {
+    const cur = await c.env.RATE_LIMIT.get(rlKey);
+    const n = cur ? parseInt(cur, 10) : 0;
+    if (n >= CSP_REPORT_LIMIT_PER_MIN) return c.json({ error: "rate_limited" }, 429);
+    await c.env.RATE_LIMIT.put(rlKey, String(n + 1), { expirationTtl: 90 });
+  } catch {
+    // KV outage: fail open, the body is small and the log line bounded
+  }
+  const len = parseInt(c.req.header("content-length") ?? "0", 10);
+  if (Number.isFinite(len) && len > CSP_REPORT_MAX_BYTES) return c.json({ error: "payload_too_large" }, 413);
+  const text = await c.req.text();
+  if (text.length > CSP_REPORT_MAX_BYTES) return c.json({ error: "payload_too_large" }, 413);
+  let body: unknown = null;
+  try { body = JSON.parse(text); } catch { return c.body(null, 204); }
+  const items: Record<string, unknown>[] = [];
+  if (Array.isArray(body)) {
+    for (const r of body.slice(0, 5)) {
+      const rb = (r && typeof r === "object" ? (r as Record<string, unknown>).body : null) as Record<string, unknown> | null;
+      if (rb) items.push({ directive: rb.effectiveDirective ?? rb.violatedDirective, blocked: rb.blockedURL, doc: rb.documentURL });
+    }
+  } else if (body && typeof body === "object") {
+    const r = (body as Record<string, unknown>)["csp-report"] as Record<string, unknown> | undefined;
+    if (r) items.push({ directive: r["effective-directive"] ?? r["violated-directive"], blocked: r["blocked-uri"], doc: r["document-uri"] });
+  }
+  for (const it of items) {
+    console.warn(JSON.stringify({
+      ts: new Date().toISOString(),
+      level: "warn",
+      msg: "csp_violation",
+      request_id: c.get("requestId"),
+      violated_directive: typeof it.directive === "string" ? it.directive.slice(0, 64) : null,
+      blocked_origin: blockedOrigin(it.blocked),
+      document_path: documentPath(it.doc),
+    }));
+  }
+  return c.body(null, 204);
 }
