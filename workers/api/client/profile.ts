@@ -1,3 +1,4 @@
+import { projectUrl } from "./lib/links";
 interface PublicUser {
   id: number;
   handle: string;
@@ -75,7 +76,7 @@ function projectCard(p: ProjectSummary): string {
     ? `<img src="${escapeHtml(p.cover_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
     : `<span class="ga-profile-card-cover-empty">${escapeHtml(p.engine)}</span>`;
   return `
-    <a class="ga-profile-card" href="/p/${p.id}/">
+    <a class="ga-profile-card" href="${projectUrl(p.id)}">
       <div class="ga-profile-card-cover">${cover}</div>
       <div class="ga-profile-card-body">
         <h3>${escapeHtml(p.title)}</h3>
@@ -213,8 +214,60 @@ function attachFollowToggle(cfg: ProfileConfig, handle: string) {
   });
 }
 
+/**
+ * /u/?handle=… (REL-601, #95): the layout carries no author front matter,
+ * so the header is filled from the API, and an unknown handle shows a
+ * not-found state with a way back to search.
+ */
+function genericHandle(): string {
+  const h = new URLSearchParams(location.search).get("handle") || "";
+  return /^[a-z0-9_.-]{1,64}$/i.test(h) ? h.toLowerCase() : "";
+}
+
+function fillHeader(root: HTMLElement, u: PublicUser): void {
+  setText(root, ".ga-profile-handle", "@" + u.handle);
+  setText(root, ".ga-profile-name", u.display_name || "@" + u.handle);
+  const meta = root.querySelector<HTMLElement>(".ga-profile-meta");
+  if (u.bio && meta && !meta.querySelector(".ga-profile-bio")) {
+    const p = document.createElement("p");
+    p.className = "ga-profile-bio";
+    p.textContent = u.bio;
+    meta.querySelector(".ga-profile-name")?.after(p);
+  }
+  const fallback = root.querySelector<HTMLElement>(".ga-profile-avatar-fallback");
+  if (fallback) fallback.textContent = u.handle.slice(0, 2).toUpperCase();
+  if (u.avatar_url && /^https?:\/\//.test(u.avatar_url) && fallback) {
+    const img = document.createElement("img");
+    img.src = u.avatar_url; img.alt = u.display_name || u.handle;
+    fallback.replaceWith(img);
+  }
+  document.title = `${u.display_name || "@" + u.handle} — GeneratedArt`;
+}
+
+function notFound(root: HTMLElement, handle: string): void {
+  root.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "ga-notice";
+  box.setAttribute("role", "status");
+  box.innerHTML = '<span class="ga-label">No such profile</span><p></p><p><a href="/search/">Search artists and pieces</a></p>';
+  box.querySelector("p")!.textContent = handle ? `No one on GeneratedArt has the handle @${handle}.` : "This address does not name a profile.";
+  root.append(box);
+  document.title = "Profile not found — GeneratedArt";
+}
+
 const GAProfile = {
   async mount(cfg: ProfileConfig) {
+    if (cfg.rootEl.dataset.generic) {
+      const h = genericHandle();
+      if (!h) return notFound(cfg.rootEl, "");
+      const r = await fetchJson<ProfileResponse>(`${cfg.apiBase}/v1/users/${encodeURIComponent(h)}`);
+      if (isErr(r)) {
+        if (r.__status === 404) return notFound(cfg.rootEl, h);
+      } else {
+        fillHeader(cfg.rootEl, r.user);
+      }
+      cfg.rootEl.dataset.handle = h;
+    }
     const handle = (cfg.rootEl.dataset.handle || "").toLowerCase();
     if (!handle) return;
     await Promise.all([

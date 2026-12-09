@@ -34,14 +34,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-briefs.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GABriefs) return setTimeout(tryMount, 50);
-    window.GABriefs.mountNew({ apiBase: apiBase, rootEl: document.getElementById("ga-briefs-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GABriefs" data-ga-mount-fn="mountNew" data-ga-mount-target="ga-briefs-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

@@ -115,6 +115,12 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium webkit
 
+      # The matrix completeness test bundles src/orders/state.ts with esbuild
+      # once REL-400 (#58) is on the tree.
+      - name: Install API test dependencies
+        working-directory: workers/api
+        run: npm ci
+
       - name: Matrix completeness
         run: node --test workers/api/test/matrix.complete.test.mjs
 
