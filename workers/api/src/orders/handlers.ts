@@ -383,8 +383,12 @@ export type DisplayState = "paid" | "pending" | "declined" | "expired" | "abando
 export async function getOrderHandler(c: Ctx) {
   const env = c.env;
   const db = env.CONSUMER_DB!;
-  let order = await ownedOrder(c);
+  // Access is checked by requireOrderAccess (#65): owner, order grant or
+  // status-link cookie. Only the owner may resume payment.
+  const access = (c as unknown as { get(k: "orderAccess"): { orderId: string; via: string } }).get("orderAccess");
+  let order = await findOrder(db, access.orderId);
   if (!order) return c.json(NOT_FOUND, 404, NO_STORE);
+  const isOwner = access.via === "owner";
   const snap = (await findSnapshot(db, order.id))!;
   const attempt = await currentAttempt(db, order.id);
   const now = nowS();
@@ -415,7 +419,7 @@ export async function getOrderHandler(c: Ctx) {
     else if (session?.lastPaymentError) display = "declined";
     else display = "abandoned";
   }
-  const payable = order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
+  const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
   if (display === "expired" && !payable) display = null;
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
   return c.json(

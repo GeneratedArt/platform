@@ -179,6 +179,14 @@ export interface Env {
   SUPPLIER_POLL_HOURS?: string;
   DELIVERY_GRACE_DAYS?: string;
   SUPPLIER_COST_ALERT_BP?: string;
+  // --- Receipt and status links (REL-405 #65) -------------------------------
+  // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
+  // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
+  // prints "seller details pending". The spec's SITE_BASE is SITE_ORIGIN.
+  ORDER_LINK_TTL_DAYS?: string;
+  SELLER_LEGAL_NAME?: string;
+  SELLER_ADDRESS?: string;
+  SELLER_TAX_ID?: string;
 }
 
 
