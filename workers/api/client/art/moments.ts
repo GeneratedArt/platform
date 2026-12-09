@@ -200,7 +200,9 @@
     mounts.set(cv, m); return m;
   }
   function pause(cv, on) { const m = mounts.get(cv); if (!m) return; if (on) { m.pausedAt = m.t || 0; m.paused = true; } else { m.paused = false; m.scrub = null; m.t0 = performance.now() - (m.t || 0) * 1000; } }
-  function scrub(cv, t) { const m = mounts.get(cv); if (!m) return; m.paused = true; m.scrub = t; }
+  // Reduced motion (REL-602): there is no animation loop, so scrubbing draws
+  // the single frame for time t at once; capture then records that t.
+  function scrub(cv, t) { const m = mounts.get(cv); if (!m) return; m.paused = true; m.scrub = t; if (MOTION === "still" || m.opts.still) { const { c, w, h } = ctx(cv); R[m.id](c, w, h, Math.max(0, t), false); m.t = t; } }
   function elapsed(cv) { const m = mounts.get(cv); return m ? (m.t || 0) : 0; }
   function capture(cv) { const m = mounts.get(cv); const t = m ? (m.t || 0) : 0; const seed = (SIG[m ? m.id : "marathon"].seed ^ Math.round(t * 1000)) >>> 0; return { dataURL: cv.toDataURL("image/png"), t, seed: hex(seed) }; }
   function still(id, w, h) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; R[id](cv.getContext("2d"), w, h, 0, true); return cv; }
