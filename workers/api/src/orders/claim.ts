@@ -18,11 +18,12 @@ import { findOrder, findSnapshot, newId, type CheckoutAttemptRow, type OrderRow,
 import { orderEventStatements, transitionStatements } from "./state";
 import { executeRefund } from "./refunds";
 import type { ShipTo } from "../quotes/address";
+import { commerceAlert } from "../lib/commerceLog";
 
 export type ClaimOutcome = "claimed" | "duplicate" | "not_paid" | "unfulfillable" | "surplus_refunded" | "ignored_unknown_session";
 export type ClaimSource = "webhook" | "return_refresh" | "resume" | "sweeper";
 
-const alert = (event: string, f: Record<string, string | number | null>) => console.error(JSON.stringify({ event: `alert_${event}`, ...f }));
+const alert = commerceAlert;
 
 // Sample pieces and masters that are not ready (or whose bytes changed)
 // cannot be claimed, checked inside the same UPDATE.

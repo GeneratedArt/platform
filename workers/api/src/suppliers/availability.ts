@@ -6,6 +6,7 @@
 
 import { regionsToCheck, staleChecks, upsertSkuCheck } from "../db/suppliers";
 import { SupplierError, type SupplierClient } from "./types";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
 export const STALE_AFTER_S = 48 * 3600;
 
@@ -48,7 +49,7 @@ export async function refreshSupplierAvailability(
     }
   }
   summary.stale = (await staleChecks(db, client.name, now - STALE_AFTER_S)).map((s) => ({ sku: s.sku, region: s.region }));
-  console.log(JSON.stringify({ msg: "supplier_availability", supplier: client.name, api_version: client.apiVersion, checked: summary.checked, missing: summary.missing, unavailable: summary.unavailable, errors: summary.errors.length, stale: summary.stale.length }));
-  if (summary.stale.length) console.warn(JSON.stringify({ msg: "alert", kind: "supplier_check_stale", supplier: client.name, count: summary.stale.length }));
+  commerceLog("supplier_availability", { supplier: client.name, api_version: client.apiVersion, checked: summary.checked, missing: summary.missing, unavailable: summary.unavailable, errors: summary.errors.length, stale: summary.stale.length }, "info");
+  if (summary.stale.length) commerceAlert("supplier_check_stale", { supplier: client.name, count: summary.stale.length });
   return summary;
 }

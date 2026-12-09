@@ -10,6 +10,7 @@ import type { Env } from "../types";
 import { checkRateLimit } from "../lib/rateLimit";
 import { TOKEN_RE, tokenHash } from "./tokens";
 import { objectSha256, refreshJob, SubmitError } from "./jobs";
+import { commerceAlert } from "../lib/commerceLog";
 
 const NOT_FOUND = { error: "not_found" } as const;
 const TERMINAL = new Set(["delivered", "cancelled", "failed"]);
@@ -33,7 +34,7 @@ export async function supplierAssetHandler(c: Ctx) {
   const obj = await env.CONSUMER_BUCKET.get(row.master_key);
   if (!obj) return c.json(NOT_FOUND, 404);
   if (objectSha256(obj as never) !== row.master_sha256) {
-    console.error(JSON.stringify({ event: "alert_master_hash_mismatch", job_id: row.job_id }));
+    commerceAlert("master_hash_mismatch", { job_id: row.job_id });
     return c.json(NOT_FOUND, 404);
   }
   const ext = row.master_key.endsWith(".jpeg") || row.master_key.endsWith(".jpg") ? "jpg" : "png";

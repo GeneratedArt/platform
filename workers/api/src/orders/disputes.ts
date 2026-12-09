@@ -20,8 +20,9 @@ import type { Env } from "../types";
 import { CLOSED_DISPUTE, type ProviderDispute } from "../payments/types";
 import type { OrderRow } from "../db/orders";
 import { isAllowed, orderEventStatements, transitionStatements, type OrderStatus } from "./state";
+import { commerceAlert } from "../lib/commerceLog";
 
-const alert = (event: string, f: Record<string, string | number | null>) => console.error(JSON.stringify({ event: `alert_${event}`, ...f }));
+const alert = commerceAlert;
 const nowS = () => Math.floor(Date.now() / 1000);
 
 // Back to these after a won dispute; anything earlier needs an operator.

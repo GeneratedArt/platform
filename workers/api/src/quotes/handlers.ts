@@ -24,6 +24,7 @@ import {
   insertQuote,
   type QuoteRow,
 } from "../db/quotes";
+import { commerceLog } from "../lib/commerceLog";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 
@@ -149,7 +150,7 @@ export async function createQuoteHandler(c: Ctx) {
   const variant = catalog.variants.find((v) => v.id === proof.proof.variant_id)!;
 
   const asked = await askSupplier(env, region.region.supplier_sku, ship, variant.currency);
-  if (asked.code) console.warn(JSON.stringify({ event: "quote_supplier_error", code: asked.code, country: ship.country }));
+  if (asked.code) commerceLog("quote_supplier_error", { code: asked.code, country: ship.country });
   const priced = priceQuote(catalog, proof.proof.variant_id, ship.country, asked.outcome);
   if (!priced.ok) {
     const status = priced.error === "unshippable_country" ? 422 : 409;

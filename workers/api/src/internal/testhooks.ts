@@ -26,6 +26,7 @@ import { armFault, disarmAllFaults, FAULT_POINTS, WIRED_FAULT_POINTS } from "../
 import { tick as driverTick } from "../orders/driver.inline";
 import { drainReceiptMail } from "../orders/receipt";
 import type { SupplierStage } from "../suppliers/types";
+import { commerceAlert } from "../lib/commerceLog";
 
 export const MIN_KEY_LENGTH = 24;
 type Dispatch = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
@@ -270,7 +271,7 @@ export function testHooks(dispatch: Dispatch) {
   const r = new Hono<{ Bindings: Env }>();
   r.use("*", async (c, next) => {
     if (!hooksEnabled(c.env)) {
-      if (isProduction(c.env) && c.env.TEST_HOOKS) console.error(JSON.stringify({ event: "alert_test_hooks_in_production" }));
+      if (isProduction(c.env) && c.env.TEST_HOOKS) commerceAlert("test_hooks_in_production");
       return notFound(c);
     }
     const key = c.req.header("x-test-key") ?? "";

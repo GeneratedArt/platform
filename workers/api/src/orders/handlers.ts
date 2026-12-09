@@ -48,9 +48,7 @@ export function payableSeconds(env: Env): number {
   return (Number.isInteger(n) && n >= 1 && n <= 168 ? n : 24) * 3600;
 }
 
-function log(event: string, fields: Record<string, string | number | null>) {
-  console.warn(JSON.stringify({ event, ...fields }));
-}
+const log = commerceLog;
 
 async function currentAttempt(db: D1Database, orderId: string): Promise<CheckoutAttemptRow | null> {
   return db.prepare(`SELECT * FROM checkout_attempts WHERE order_id = ? ORDER BY attempt_no DESC LIMIT 1`).bind(orderId).first<CheckoutAttemptRow>();
@@ -465,6 +463,7 @@ export async function getOrderHandler(c: Ctx) {
 import type { MiddlewareHandler } from "hono";
 import { hasOpenDispute } from "./disputes";
 import { requireConsumer } from "../consumer/middleware";
+import { commerceLog } from "../lib/commerceLog";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {
   const res = await requireConsumer(c, next);
   if (res instanceof Response && res.status === 401) {

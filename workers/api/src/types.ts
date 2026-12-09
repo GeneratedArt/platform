@@ -152,9 +152,8 @@ export interface Env {
   SUPPLIER_API_BASE?: string;
   SUPPLIER_API_VERSION?: string;
   SUPPLIER_API_KEY?: string;
-  // "dev" | "staging" | "production" (REL-002 #23). Mock refusals also
-  // treat SENTRY_ENVIRONMENT = "production" as production.
-  ENVIRONMENT?: string;
+  // ENVIRONMENT (declared above): mock refusals also treat
+  // SENTRY_ENVIRONMENT = "production" as production.
   // --- Quotes and checkout (REL-402 #57) ------------------------------------
   // CHECKOUT_ENABLED must be exactly "1" to issue quotes (else 503
   // checkout_closed). TERMS_VERSION is the published terms version a quote
@@ -179,12 +178,11 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_WEBHOOK_SECRET_PREV?: string;
   // --- Supplier jobs (REL-502b #62) -----------------------------------------
-  // CONSUMER_BUCKET: private EU bucket holding masters/ordered/{order}/.
+  // CONSUMER_BUCKET (declared above) holds masters/ordered/{order}/.
   // SUPPLIER_TOKEN_KEY: secret, 32+ characters, derives the per-job asset and
   // callback tokens. PUBLIC_API_BASE builds those URLs. SUPPLIER_SUBMIT_ENABLED
   // is the kill switch ("0" stops every create). FAULT_INJECT is ignored in
   // production (src/lib/faults.ts).
-  CONSUMER_BUCKET?: R2Bucket;
   SUPPLIER_TOKEN_KEY?: string;
   PUBLIC_API_BASE?: string;
   SUPPLIER_SUBMIT_ENABLED?: string;

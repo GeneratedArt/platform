@@ -16,6 +16,7 @@ import { startOrderWorkflow, WorkflowStartError } from "./start";
 import { sendReceiptMail } from "./receipt";
 import { applyRefundEvent, refundsEnabled } from "./refunds";
 import { applyDisputeEvent } from "./disputes";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
 // Starts fulfilment for the order's queued job after the claim commits.
 // Never fails the webhook: a start that fails is logged, and the sweeper
@@ -27,7 +28,7 @@ async function startFulfilment(env: Env, db: D1Database, orderId: string): Promi
     await startOrderWorkflow(env, j.id);
   } catch (e) {
     const code = e instanceof WorkflowStartError ? e.code : "start_failed";
-    console.error(JSON.stringify({ event: "alert_workflow_start_failed", order_id: orderId, code }));
+    commerceAlert("workflow_start_failed", { order_id: orderId, code });
   }
 }
 
@@ -36,7 +37,7 @@ async function startReceipt(env: Env, orderId: string): Promise<void> {
   try {
     await sendReceiptMail(env, orderId);
   } catch {
-    console.error(JSON.stringify({ event: "receipt_mail_failed", order_id: orderId, code: "storage" }));
+    commerceLog("receipt_mail_failed", { order_id: orderId, code: "storage" }, "error");
   }
 }
 
@@ -85,7 +86,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
   const now = Math.floor(Date.now() / 1000);
   const v = await verifySignature(raw, c.req.header("stripe-signature"), secrets, now);
   if (!v.ok) {
-    console.warn(JSON.stringify({ event: "webhook_signature_rejected", reason: v.reason }));
+    commerceLog("webhook_signature_rejected", { reason: v.reason }, "warn");
     return c.json({ error: "invalid_signature" }, 400);
   }
   let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown; payment_intent?: unknown } } };
@@ -99,7 +100,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
   const objectId = typeof event.data?.object?.id === "string" ? event.data.object.id : null;
   if (!eventId || !type) return c.json({ error: "invalid_signature" }, 400);
   if ((event.livemode === true) !== isProduction(env)) {
-    console.error(JSON.stringify({ event: "alert_webhook_mode_mismatch", event_id: eventId, type }));
+    commerceAlert("webhook_mode_mismatch", { event_id: eventId, type });
     return c.json({ error: "mode_mismatch" }, 400);
   }
 
@@ -129,12 +130,12 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
         orderId = att?.order_id ?? null;
       }
     } else if (type === "checkout.session.async_payment_failed") {
-      console.error(JSON.stringify({ event: "alert_async_payment_failed", event_id: eventId }));
+      commerceAlert("async_payment_failed", { event_id: eventId });
     } else if ((REFUND_TYPES.has(type) || type === CHARGE_REFUNDED || DISPUTE_TYPES.has(type)) && objectId) {
       if (!refundsEnabled(env)) {
         // Stored and alerted; replayed once the flag returns.
         outcome = "deferred";
-        console.error(JSON.stringify({ event: "alert_webhook_deferred", event_id: eventId, type }));
+        commerceAlert("webhook_deferred", { event_id: eventId, type });
       } else {
         // `claimed` here means: re-fetched and applied to the ledger.
         const client = getPaymentClient(env);
@@ -158,7 +159,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       }
     } else if (type.startsWith("charge.dispute.") || type.startsWith("refund.") || type.startsWith("charge.refund")) {
       outcome = "deferred";
-      console.error(JSON.stringify({ event: "alert_webhook_deferred", event_id: eventId, type }));
+      commerceAlert("webhook_deferred", { event_id: eventId, type });
     }
 
     await db
@@ -173,7 +174,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
     return c.json({ received: true });
   } catch (e) {
     const code = e instanceof PaymentError ? `payment_${e.code}` : "storage";
-    console.error(JSON.stringify({ event: "webhook_processing_failed", event_id: eventId, type, code }));
+    commerceLog("webhook_processing_failed", { event_id: eventId, type, code }, "error");
     return c.json({ error: "storage_error" }, 500);
   }
 }

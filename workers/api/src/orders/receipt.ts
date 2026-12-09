@@ -10,6 +10,7 @@ import { mintStatusLink, siteOrigin } from "./links";
 import { orderMailer, type ReceiptMailParams } from "./mailer";
 import { money, orderReceipt } from "./templates/order_receipt";
 import type { OrderAccessVariables } from "./access";
+import { commerceLog } from "../lib/commerceLog";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 export const PRINTER_RECEIVES = ["image file", "print size", "name", "delivery address"] as const;
@@ -151,7 +152,7 @@ export async function sendReceiptMail(env: Env, orderId: string, now = Math.floo
     return "sent";
   }
   await db.prepare(`UPDATE order_mail SET state = 'failed', last_error_code = ? WHERE order_id = ? AND kind = 'receipt' AND state <> 'sent'`).bind(code, orderId).run();
-  console.error(JSON.stringify({ event: "receipt_mail_failed", order_id: orderId, code }));
+  commerceLog("receipt_mail_failed", { order_id: orderId, code }, "error");
   return "failed";
 }
 

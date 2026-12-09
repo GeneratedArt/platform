@@ -15,6 +15,7 @@ import { getPaymentClient } from "../payments";
 import { PaymentError, type ProviderRefund } from "../payments/types";
 import { findOrder, newId, type RefundRow, type OrderRow } from "../db/orders";
 import { orderEventStatements, transitionStatements, type ActorKind, type OrderStatus } from "./state";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
 export type RefundReason = RefundRow["reason"];
 export type RefundErrorCode = "dispute_open" | "refund_exceeds_captured" | "nothing_captured" | "order_not_found" | "invalid_amount";
@@ -27,8 +28,8 @@ export class RefundError extends Error {
 }
 
 const DAY = 86400;
-const log = (event: string, f: Record<string, string | number | null>) => console.warn(JSON.stringify({ event, ...f }));
-const alert = (event: string, f: Record<string, string | number | null>) => console.error(JSON.stringify({ event: `alert_${event}`, ...f }));
+const log = commerceLog;
+const alert = commerceAlert;
 const nowS = () => Math.floor(Date.now() / 1000);
 
 export const refundsEnabled = (env: Env) => env.REFUNDS_ENABLED !== "0";

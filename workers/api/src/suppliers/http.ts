@@ -4,6 +4,7 @@
 // postal code or a body.
 
 import { SupplierError } from "./types";
+import { logEvent } from "../lib/log";
 
 export interface HttpDeps {
   fetch: typeof fetch;
@@ -45,7 +46,7 @@ export async function supplierFetch(
   { timeoutMs = SUPPLIER_TIMEOUT_MS }: { timeoutMs?: number } = {},
 ): Promise<unknown> {
   const now = deps.now ?? Date.now;
-  const log = deps.log ?? ((l) => console.log(JSON.stringify(l)));
+  const log = deps.log ?? ((l) => { const { msg, ...rest } = l as Record<string, unknown>; logEvent(String(msg), rest); });
   const started = now();
   let lastErr: SupplierError | null = null;
   for (let attempt = 1; attempt <= 2; attempt++) {

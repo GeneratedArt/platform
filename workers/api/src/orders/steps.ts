@@ -10,6 +10,7 @@ import { advanceOrderStatus } from "./status";
 import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
 export interface WorkflowParams {
   order_id: string;
@@ -18,8 +19,8 @@ export interface WorkflowParams {
 
 export type StepEnd = { end: true; reason: string };
 const end = (reason: string): StepEnd => ({ end: true, reason });
-const log = (step: string, f: Record<string, string | number | null>) => console.warn(JSON.stringify({ event: "order_step", step, ...f }));
-const alert = (event: string, f: Record<string, string | number | null>) => console.error(JSON.stringify({ event: `alert_${event}`, ...f }));
+const log = (step: string, f: Record<string, string | number | null>) => commerceLog("order_step", { step, ...f });
+const alert = commerceAlert;
 
 export function holdSeconds(env: Env): number {
   const n = Number(env.ORDER_HOLD_MINUTES);

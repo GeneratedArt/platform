@@ -23,6 +23,7 @@ import { jobTokens } from "./tokens";
 import { faultPoint } from "../lib/faults";
 import { findSnapshot, newId, type ProductionJobRow } from "../db/orders";
 import type { ShipTo } from "../quotes/address";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
 export const STAGE_RANK: Record<SupplierStage, number> = { none: 0, accepted: 10, in_production: 20, shipped: 30, delivered: 40 };
 const JOB_STATE_FOR_STAGE: Partial<Record<SupplierStage, ProductionJobRow["state"]>> = {
@@ -63,8 +64,8 @@ export interface SupplierJobRow {
   failure_code: string | null;
 }
 
-const log = (event: string, f: Record<string, string | number | null>) => console.warn(JSON.stringify({ event, ...f }));
-const alert = (event: string, f: Record<string, string | number | null>) => console.error(JSON.stringify({ event: `alert_${event}`, ...f }));
+const log = commerceLog;
+const alert = commerceAlert;
 const nowS = () => Math.floor(Date.now() / 1000);
 
 async function readJob(db: D1Database, jobId: string) {

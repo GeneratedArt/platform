@@ -225,7 +225,7 @@ test("a failed check keeps the last row and a 48 h old row is reported stale", a
   assert.equal(result.stale.length, 3);
   assert.equal(db.count("supplier_sku_checks"), 3);
   assert.deepEqual(db.q("SELECT DISTINCT checked_at, sku_exists FROM supplier_sku_checks"), [{ checked_at: 1_000_000, sku_exists: 1 }]);
-  assert.ok(lines.some((l) => l.includes('"kind":"supplier_check_stale"')));
+  assert.ok(lines.some((l) => l.includes('"event":"alert_supplier_check_stale"')));
 });
 
 // ── version record ────────────────────────────────────────────────────────
