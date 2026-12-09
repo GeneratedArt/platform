@@ -55,6 +55,7 @@ const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) =>
 const PENDING_PAGE = new Map([
   ["/pieces/", "S05 pieces page, GeneratedArt/platform#182"],
   ["/pieces/view/", "S05 piece detail page, GeneratedArt/platform#182"],
+  ["/account/connections/", "S04 connections page (REL-207), GeneratedArt/platform#211"],
 ]);
 
 test("every internal link in built pages and client bundles resolves to a built page", () => {
