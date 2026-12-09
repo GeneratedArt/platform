@@ -3,7 +3,7 @@
  *
  * One <main> and one h1 per state; focus moves to the h1 on every state
  * change; results go to role=status, errors to role=alert. Never loads the
- * wallet bundle (the pages set `consumer_page: true`). Every call goes to
+ * wallet bundle (the pages set `surface: consumer`, the REL-607a #39 key). Every call goes to
  * the consumer API with credentials; no id, email or token is written to
  * the URL. Board B1: account (default, empty), privacy (default,
  * withdrawn, deleteconfirm, liveorder), code, otherdevice; B2: receipt.
