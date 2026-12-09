@@ -20,7 +20,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { PROJECTS } from "./projects.mjs";
 import { record, ARTIFACTS } from "./evidence.mjs";
 
 const ROOT = resolve(new URL("../../..", import.meta.url).pathname);
@@ -55,11 +54,8 @@ const OPS = why || !existsSync(join(STATE, "ops.key")) ? "" : readFileSync(join(
 const attentionSeen = [];
 if (why) record({ spec: SPEC, project: "api", mode: "mock", status: "unavailable", ms: 0, notes: [why] });
 
-// No checkout or receipt screen exists on the assembled tree yet: every
-// browser project is recorded, not silently dropped.
-for (const p of PROJECTS) {
-  record({ spec: `${SPEC} · browser`, project: p.name, mode: "mock", status: "unavailable", ms: 0, notes: ["no checkout/receipt screen on the tree yet (S05); API journey only"] });
-}
+// The browser side of this journey runs through the real #197 pages in
+// buyer.test.mjs (all six projects).
 
 async function call(method, path, { cookie, body, headers = {} } = {}) {
   const h = { origin: ORIGIN, ...headers };
