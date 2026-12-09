@@ -142,6 +142,7 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -155,7 +156,8 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ["Content-Type"],
+    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -222,6 +224,9 @@ v1.post("/consents", requireAllowedOrigin, requireConsumer, createConsentHandler
 v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
+
+// Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
+v1.route("/connect", connectRoutes());
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
