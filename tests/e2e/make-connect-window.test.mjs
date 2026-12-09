@@ -11,7 +11,9 @@ import { serveSite } from "./lib/harness.mjs";
 import { engineUnavailable, launchEngine } from "./slice-a/projects.mjs";
 import { connectRoutes, importOwn, makeRoutes, openMake, syntheticCsv, syntheticNight } from "./lib/make-flow.mjs";
 
-const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce", host: "localhost" };
+// Chromium maps the production-like host (CSP enforced as served); WebKit has no resolver rule,
+// so it uses localhost, as the Slice A specs do.
+let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" };
 const draftId = (page) => new URL(page.url()).searchParams.get("d");
 const stepShown = (page) => page.evaluate(() => Number(document.querySelector("[data-step]:not([hidden])")?.dataset.step));
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -45,7 +47,10 @@ for (const engine of ["chromium", "webkit"]) {
   const skip = engineUnavailable(engine);
   describe(`${engine} · 320 px · keyboard`, { skip: skip ?? false }, () => {
     let browser, site;
-    before(async () => { site = await serveSite(); browser = await launchEngine(engine); });
+    before(async () => {
+      site = await serveSite(); browser = await launchEngine(engine);
+      PHONE = { ...PHONE, host: engine === "chromium" ? undefined : "localhost" };
+    });
     after(async () => { await browser?.close(); await site?.close(); });
 
     test("one window: chosen at the provider, not asked again; step 2 with focus on its heading; Back shows the choice with ways to change it", async () => {

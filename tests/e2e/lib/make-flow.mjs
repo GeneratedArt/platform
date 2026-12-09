@@ -84,8 +84,12 @@ export async function openMake(browser, site, { routes = {}, query = "", viewpor
 }
 
 // ── Synthetic mock provider for the connect path (S04's mockAdapter contract) ───────────────
-/** The mock provider's base as the token answer names it; off-site, so mockApi answers it. */
-export const MOCK_PROVIDER_BASE = "https://provider.test/mock";
+/**
+ * The mock provider's base as the token answer names it: the API's own mock path, the one
+ * host the consumer CSP's connect-src allows besides the real providers. mockApi answers it.
+ */
+export const MOCK_PROVIDER_BASE = "https://api.generatedart.com/v1/connect/mock/provider";
+const MOCK_PROVIDER_PATH = new URL(MOCK_PROVIDER_BASE).pathname;
 export const MOCK_PROVIDER = { key: "mock", configured: true, access: "open", invited: true, scopes: [{ key: "heart_rate", label: "Heart rate (synthetic)" }, { key: "sleep", label: "Sleep (synthetic)" }], connection: { state: "none" } };
 
 /**
@@ -108,8 +112,8 @@ export function syntheticNight({ id, hours = 6, stepS = 60, endAgoS = 6 * 3600, 
 export function connectRoutes(nights, extra = {}) {
   const r = {
     "POST /v1/connect/mock/token": { status: 200, json: { access_token: "tok-synthetic", api_base: MOCK_PROVIDER_BASE, scopes_granted: ["heart_rate", "sleep", "activity"] } },
-    "GET /mock/windows": { status: 200, json: { windows: nights.map((n) => n.window) } },
+    [`GET ${MOCK_PROVIDER_PATH}/windows`]: { status: 200, json: { windows: nights.map((n) => n.window) } },
   };
-  for (const n of nights) r[`GET /mock/windows/${n.window.id}`] = { status: 200, json: n };
+  for (const n of nights) r[`GET ${MOCK_PROVIDER_PATH}/windows/${n.window.id}`] = { status: 200, json: n };
   return makeRoutes({ guest: true, provider: MOCK_PROVIDER, ...r, ...extra });
 }
