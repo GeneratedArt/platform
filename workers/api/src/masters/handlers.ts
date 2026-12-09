@@ -13,17 +13,15 @@ import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { nowSeconds } from "../consumer/session";
 import { PieceNotFound, SampleNotOrderable } from "../consumer/pieces/guard";
-import { registerPieceDeleteHook } from "../consumer/pieces/delete";
 import { MasterError, ownedMaster, processQueue, rendererFor, requestMaster, type MasterRow } from "./service";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const MAX_BODY = 2048;
 
-// Piece deletion removes the rows; the objects go with masters/draft/{piece}/.
-registerPieceDeleteHook(async (env, pieceId) => {
-  await env.CONSUMER_DB!.prepare("DELETE FROM master_renders WHERE piece_id = ?").bind(pieceId).run();
-});
+// Piece deletion: rows go by ON DELETE CASCADE from `pieces` (together with
+// proofs that reference them, in the same statement); draft objects go with
+// the masters/draft/{piece}/ prefix that deletePiece already removes.
 
 const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
 export function publicMaster(m: MasterRow) {
