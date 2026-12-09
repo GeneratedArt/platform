@@ -453,10 +453,16 @@ function tickGen() {
   if (!gen.paused && document.activeElement !== scrub) scrub.value = String(Math.min(gen.period, t % (gen.period + 0.0001)));
   $("[data-scrub-label]", root!)!.textContent = fmt(Number(scrub.value)) + " / " + fmt(gen.period);
   const cap = $<HTMLButtonElement>("[data-capture]", root!)!;
-  cap.disabled = !r; cap.classList.toggle("ga-btn--accent", r);
+  // Assign only when the value changes. Rewriting the label every tick
+  // replaces the text node and WebKit can drop a click that lands then.
+  if (cap.disabled === r) cap.disabled = !r;
+  cap.classList.toggle("ga-btn--accent", r);
   if (r && !gen.announcedReady && S.step === 3) { gen.announcedReady = true; if (!still) announce("First pass complete. You can capture now."); }
-  cap.textContent = r ? "Capture this instant" : "Capture · after the first pass";
-  $("[data-cap-note]", root!)!.textContent = r ? (still ? "Move the slider to any point, then capture. Several captures allowed." : "Several captures allowed. Each is its own piece.") : "Still rendering — " + fmt(Math.max(0, gen.period - (performance.now() - gen.shownAt) / 1000)) + " until the first full pass. You can pause and scrub now; capturing waits so no piece is a half-drawn one.";
+  const capLabel = r ? "Capture this instant" : "Capture · after the first pass";
+  if (cap.textContent !== capLabel) cap.textContent = capLabel;
+  const note = r ? (still ? "Move the slider to any point, then capture. Several captures allowed." : "Several captures allowed. Each is its own piece.") : "Still rendering — " + fmt(Math.max(0, gen.period - (performance.now() - gen.shownAt) / 1000)) + " until the first full pass. You can pause and scrub now; capturing waits so no piece is a half-drawn one.";
+  const noteEl = $("[data-cap-note]", root!)!;
+  if (noteEl.textContent !== note) noteEl.textContent = note;
 }
 function wireGen() {
   const pause = $<HTMLButtonElement>("[data-pause]", root!)!, scrub = $<HTMLInputElement>("[data-scrub]", root!)!;
