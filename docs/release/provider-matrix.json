@@ -118,7 +118,7 @@
       "publisher": "Google",
       "link_checked_on": "2026-12-09",
       "reachable_from_ci_session": true,
-      "note": "Fetched 2026-12-09: revision 20261207; scope list, dataPoints list/reconcile/rollUp/dailyRollUp, pageSize default 1440 and maximum 10000 (25 for exercise and sleep), rollUp range 14 days for heart-rate, 90 for others, classic sleep stages AWAKE/RESTLESS/ASLEEP, daily-respiratory-rate collection."
+      "note": "Fetched 2026-12-09: revision 20261207; scope list, dataPoints list/reconcile/rollUp/dailyRollUp, pageSize default 1440 and maximum 10000 (25 for exercise and sleep), rollUp range 14 days for heart-rate, 90 for others, classic sleep stages AWAKE/RESTLESS/ASLEEP, daily-respiratory-rate collection. Re-check: node scripts/check_google_discovery.mjs --fetch (REL-201 drift check); passed on 2026-12-09 at revision 20261207."
     },
     {
       "id": "google-health-docs",
