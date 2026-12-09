@@ -214,6 +214,9 @@ export { SupplierError } from ${src("suppliers/types")};
 export { fakePayments, resetFakePayments } from ${src("payments/index")};
 export { FakePayments } from ${src("payments/fake")};
 export { PaymentError } from ${src("payments/types")};
+export { submitJob, refreshJob, SubmitError, STAGE_RANK } from ${src("suppliers/jobs")};
+export { jobTokens, deriveToken, tokenHash } from ${src("suppliers/tokens")};
+export { buildOrderPayload, PAYLOAD_KEYS } from ${src("suppliers/payload")};
 `,
   );
   await build({
@@ -269,4 +272,54 @@ export function giveConsent(db, accountId, type = "given") {
   const e = id("cev");
   db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', ?)").run(e, p, type, t);
   return e;
+}
+
+
+// ── paid order with job 1 queued (REL-502b #62 onwards) ─────────────────────
+import { createHmac } from "node:crypto";
+import { R2Shim, sha256hex } from "./r2.mjs";
+import { makeEnv, seedMember, seedSession } from "../../helpers/env.mjs";
+import { caller } from "../../helpers/app.mjs";
+
+export const WEBHOOK_SECRET = "whsec_test_fixture_0123456789";
+export const TOKEN_KEY = "supplier-token-key-0123456789abcdef0123456789";
+export const MASTER_BYTES = new TextEncoder().encode("\x89PNG synthetic master bytes for tests");
+
+export function signWebhook(raw, secret = WEBHOOK_SECRET, t = Math.floor(Date.now() / 1000)) {
+  return `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${raw}`).digest("hex")}`;
+}
+
+let flowN = 0;
+// Runs the real flow: quote -> order -> fake payment -> signed webhook.
+// Puts the ordered master in the R2 shim unless `masterInBucket: false`.
+export async function paidOrder({ env: over = {}, masterInBucket = true, ship = ADDRESSES.DE } = {}) {
+  const W = await loadCommerceWorker();
+  const db = commerceDb();
+  const bucket = new R2Shim();
+  const env = makeEnv({
+    CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
+    TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: "https://generatedart.com", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    SUPPLIER_TOKEN_KEY: TOKEN_KEY, PUBLIC_API_BASE: "https://api.example.test", ...over,
+  });
+  const email = `p${++flowN}@example.test`;
+  const account = seedMember(db, email);
+  const s = seedSession(db, account);
+  const call = caller(W.default, env);
+  const proof = seedOrderableProof(db, account);
+  db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
+  db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
+  if (q.status !== 201) throw new Error(q.text);
+  const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `pf-${flowN}-0123456789abcdef` } });
+  if (o.status !== 201) throw new Error(o.text);
+  const orderId = o.json.order.id;
+  const sid = db.raw.prepare("SELECT session_id FROM checkout_attempts WHERE order_id = ?").get(orderId).session_id;
+  W.fakePayments().complete(sid);
+  const evt = JSON.stringify({ id: `evt_pf_${flowN}`, type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
+  const w = await call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } });
+  if (w.status !== 200) throw new Error(w.text);
+  const job = db.raw.prepare("SELECT * FROM production_jobs WHERE order_id = ?").get(orderId);
+  const snap = db.raw.prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(orderId);
+  if (masterInBucket) await bucket.put(snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, jobId: job.id, snap, proof };
 }

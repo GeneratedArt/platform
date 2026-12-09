@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// REL-403 (#59) CI guard: no fake or mock provider, and no test key name,
-// under [env.production] in wrangler.toml. Exits 1 on a violation.
+// REL-403 (#59) / REL-502b (#62) CI guard: no fake or mock provider, no
+// FAULT_INJECT and no secret under [env.production] in wrangler.toml.
+// Exits 1 on a violation.
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +23,8 @@ export function violations(toml) {
   const v = [];
   if (/PAYMENT_PROVIDER\s*=\s*"fake"/.test(prod)) v.push('PAYMENT_PROVIDER = "fake" under env.production');
   if (/SUPPLIER\s*=\s*"mock"/.test(prod)) v.push('SUPPLIER = "mock" under env.production');
+  if (/FAULT_INJECT/.test(prod)) v.push("FAULT_INJECT under env.production");
+  if (/SUPPLIER_TOKEN_KEY|SUPPLIER_API_KEY/.test(prod)) v.push("a supplier secret in wrangler.toml (use wrangler secret put)");
   if (/STRIPE_SECRET_KEY|sk_(test|live)_/.test(prod)) v.push("a payment secret in wrangler.toml (use wrangler secret put)");
   return v;
 }

@@ -99,6 +99,8 @@ test("CI guard: fake/mock or a key under env.production fails; other envs pass",
   assert.equal(violations(`[env.production.vars]\nPAYMENT_PROVIDER = "fake"\n`).length, 1);
   assert.equal(violations(`[env.production.vars]\nSUPPLIER = "mock"\n`).length, 1);
   assert.equal(violations(`[env.production.vars]\nSTRIPE_SECRET_KEY = "sk_live_1"\n`).length, 1);
+  assert.equal(violations(`[env.production.vars]\nFAULT_INJECT = "x"\n`).length, 1);
+  assert.deepEqual(violations(`[env.staging.vars]\nFAULT_INJECT = "x"\n`), []);
   const { readFileSync } = await import("node:fs");
   assert.deepEqual(violations(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8")), []);
 });
