@@ -46,16 +46,16 @@ expect_ok() {
   if sql "$stmt" >/dev/null; then echo "PASS  $label"; else echo "FAIL  $label"; fail=1; fi
 }
 
-expect_ok   "seed account" "INSERT INTO accounts VALUES ('a1','member',1,1); INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i1','a1','email','visitor@example.com',1); INSERT INTO sessions VALUES ('h1','a1',1,1,9999999999,NULL);"
+expect_ok   "seed account" "INSERT INTO accounts (id,kind,created_at,updated_at) VALUES ('a1','member',1,1); INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i1','a1','email','visitor@example.com',1); INSERT INTO sessions (id_hash,account_id,created_at,last_seen_at,expires_at,revoked_at) VALUES ('h1','a1',1,1,9999999999,NULL);"
 expect_fail "identities (type, subject) unique" "INSERT INTO identities (id,account_id,type,subject,created_at) VALUES ('i2','a1','email','visitor@example.com',1);" "UNIQUE"
-expect_fail "accounts.kind CHECK" "INSERT INTO accounts VALUES ('a2','admin',1,1);" "CHECK"
+expect_fail "accounts.kind CHECK" "INSERT INTO accounts (id,kind,created_at,updated_at) VALUES ('a2','admin',1,1);" "CHECK"
 expect_ok   "delete account" "DELETE FROM accounts WHERE id='a1';"
 left="$(sql "SELECT (SELECT COUNT(*) FROM identities) + (SELECT COUNT(*) FROM sessions) AS n;")"
 if grep -q '"n": 0' <<<"$left"; then echo "PASS  cascade removes identities and sessions"; else echo "FAIL  cascade"; echo "$left"; fail=1; fi
 
 # REL-203 (#70): one open connect attempt per account and provider; no token column.
 if [ -f migrations-consumer/0007_connect.sql ]; then
-  expect_ok   "seed connect attempt" "INSERT INTO accounts VALUES ('c1','guest',1,1); INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x1','c1','s','mock','h1','started','make','[]','e',1,601);"
+  expect_ok   "seed connect attempt" "INSERT INTO accounts (id,kind,created_at,updated_at) VALUES ('c1','guest',1,1); INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x1','c1','s','mock','h1','started','make','[]','e',1,601);"
   expect_fail "second open attempt for one provider" "INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x2','c1','s','mock','h2','returned','make','[]','e',1,601);" "UNIQUE"
   expect_fail "connect_attempts.status CHECK" "INSERT INTO connect_attempts (id,account_id,session_id_hash,provider,state_hash,status,return_to,scopes_requested,consent_event_id,created_at,expires_at) VALUES ('x3','c1','s','mock','h3','stored','make','[]','e',1,601);" "CHECK"
   cols="$(sql "SELECT group_concat(name) AS c FROM pragma_table_info('connect_attempts');")"

@@ -1,3 +1,5 @@
+-- Not a fixture: a hand-written schema stub for tests (no data about any person), so it lives
+-- outside fixtures/ and the REL-003 fixture guard. Moved from test/fixtures/masters/.
 -- Cut-down stand-in for S07's `variants` (REL-401 #114, migration 0030):
 -- only the columns the REL-307 read seam selects, plus the staging variant.
 CREATE TABLE IF NOT EXISTS variants (

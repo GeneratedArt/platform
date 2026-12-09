@@ -56,6 +56,8 @@
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
     "client/connections.ts",
-    "client/connect/flow.ts"
+    "client/connect/flow.ts",
+    "client/order-lookup.ts",
+    "client/consumer/passkeys.ts"
   ]
 }
