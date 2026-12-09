@@ -274,7 +274,6 @@ export { mockDatapoints } from ${src("analytics/sinks")};
 export { mockAlerts } from ${src("lib/alerts")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
-export { JOBS, runScheduled } from ${src("cron")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
