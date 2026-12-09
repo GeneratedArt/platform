@@ -32,15 +32,15 @@ import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
 import { mountEntry, type Entry } from "./make/entry";
-import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
-import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
-import type { LocalDraft } from "./consumer/draft-store";
+import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
+import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
 import { signInHref } from "./lib/accountSlot";
-// REHEARSAL (#247 only; S03 owns make.ts): the two calls S05 hands off on #201/#241.
-import { renderKeepCapture } from "./make/keep-capture";
+// REHEARSAL (#247 only; S03 owns make.ts): the owner-binding call S05 hands off on #241.
 import { bindKeepKeys } from "./consumer/keep-scope";
 import { getSession } from "./consumer/api";
 
@@ -117,6 +117,19 @@ const COPY = {
 const still = prefersStill();
 /** Engine label stored with each capture; bumps when the painters change. */
 const ENGINE_VERSION = "make-preview-1";
+/**
+ * An own-data capture is the engine v1 image of (recipe, style, capture time) at 600×800 (REL-304
+ * #35; patch from S05's e0e2c3d on #247): the image Keep sends is the one the master reproduces,
+ * and a draft can rebuild the same capture after a reload. The live preview in steps 2 and 3 is
+ * still the shell's renderer (#35's open row). Null when the style or recipe is not engine v1's.
+ */
+const V1_SIZE = { width: 600, height: 800 };
+function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
+  if (recipe.length < 2 || !isStyleId(style)) return null;
+  const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
+  renderV1(cv.getContext("2d")!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
+  return cv.toDataURL("image/png");
+}
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
 function dispatch(a: Action) { M = reduce(M, a); }
 /**
@@ -549,12 +562,14 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    const w = curWin();
+    const w = curWin(), style = curStyle().id;
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    // REHEARSAL: an own capture is the engine v1 image Keep sends (#35; S05 keep-capture.ts); examples are unchanged.
-    const v1 = own ? renderKeepCapture({ recipe: own.recipe, style: curStyle().id, tMs: t * 1000 }) : null;
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: v1?.engine_version ?? ENGINE_VERSION, tSeconds: v1 ? v1.t_ms / 1000 : t, src: v1?.src ?? src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
+    let engineVersion = ENGINE_VERSION;
+    const v1 = own ? ownCaptureImage(own.recipe, style, Math.max(0, Math.round(t * 1000))) : null;
+    if (v1) { src = v1; engineVersion = ENGINE_V1; }
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
     renderCaptures();
+    saveInPlace();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
   });
@@ -567,7 +582,7 @@ function renderCaptures() {
       <div class="ga-mono" style="font-size:11px"><div>preview ${esc(c.preview)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(fmt(c.t_ms / 1000))}${c.is_example ? " · example · not real data" : ""}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
       <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}" data-focus-key="use:${i}" aria-pressed="${S.useCap === i}" aria-label="${S.useCap === i ? "Using" : "Use"} capture ${i + 1}">${S.useCap === i ? "using" : "use"}</button>
     </div>`).join(""); }, $<HTMLButtonElement>("[data-capture]", root!));
-  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
+  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); saveInPlace(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
   setText("[data-cap-count]", String(S.captures.length));
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
@@ -730,18 +745,51 @@ let restoring = false;
  */
 let saveChain: Promise<void> = Promise.resolve();
 function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
+/** The capture in use changed: save the draft at the current step (same address, no new history entry). */
+function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }
+
+/** Optional draft fields S06's store accepts today (#243: capture_id; signal_kind once approved). */
+function draftAccepts(extra: Partial<LocalDraft> & Record<string, unknown>): boolean {
+  try {
+    validateDraft({ draft_id: "probe", schema_version: 2, entry_path: "import", is_sample: false, style_id: "flow", step: 3, recipe: [0, 1], provenance: {}, capture_time: 0, engine_version: ENGINE_V1, updated_at: 0, expires_at: 0, ...extra } as unknown as LocalDraft);
+    return true;
+  } catch { return false; }
+}
+const DRAFT_FIELDS: DraftFields = {
+  captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
+  signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
+};
 async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
     await d.onStep(step);
   } catch { /* a failed save never blocks the flow */ }
 }
+/**
+ * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,
+ * style and capture time by engine v1, so Keep after a reload or the sign-in return replays the
+ * same Idempotency-Key instead of keeping a second piece. Nothing is rebuilt for a draft without
+ * a capture_id (schema 1, or a capture taken before the window changed).
+ */
+function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: Win) {
+  if (!d.capture_id || d.capture_time === null || d.engine_version !== ENGINE_V1) return;
+  const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
+  if (!src) return;
+  const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  dispatch({ type: "capture", capture: newCapture({
+    path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
+    preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
+    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    capture_id: d.capture_id,
+  }) });
+}
 function draftHooks() {
   return {
-    snapshot: () => {
+    // The store validates every record at runtime (validateDraft); the shell's shape is checked there.
+    snapshot: (): DraftSnapshot | null => {
       if (!hasWin() || !M.windowPath) return null;
       const w = curWin();
-      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION);
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
     },
     restore: (d: LocalDraft, step: number) => {
       restoring = true;
@@ -757,13 +805,16 @@ function draftHooks() {
           const w = ownWin(path, d.recipe, words);
           S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
           dispatch({ type: "window", id: w.id, path });
+          dispatch({ type: "style", id: d.style_id });
+          restoreCapture(d, path, w);
         }
         dispatch({ type: "style", id: d.style_id });
         entry?.set(M.path);
         renderWindows(); syncStep1();
         // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
         go(Math.min(step, 3), { history: true });
-        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}.`);
+        renderCaptures();
+        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}${S.captures.length ? ", with the capture you were using" : ""}.`);
       } finally { restoring = false; }
     },
     goStep: (step: number) => go(step, { history: true }),

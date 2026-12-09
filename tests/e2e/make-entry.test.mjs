@@ -114,6 +114,26 @@ test("Choose another file: after an import, step 1 offers a fresh file input wit
   await context.close();
 });
 
+test("an own capture is the engine v1 image (600×800, what Keep sends and the master renders); an example capture is not", async () => {
+  const { context, page } = await open({ reducedMotion: "reduce" });
+  await importOwn(page, CSV());
+  await page.click('[data-next="3"]');
+  await page.click("[data-capture]");
+  await page.waitForSelector(".gk-cap img");
+  const size = await page.$eval(".gk-cap img", async (img) => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; });
+  assert.deepEqual(size, [600, 800]);
+  await context.close();
+  const ex = await open({ reducedMotion: "reduce" });
+  await chooseExample(ex.page);
+  await ex.page.click('[data-next="2"]');
+  await ex.page.click('[data-next="3"]');
+  await ex.page.click("[data-capture]");
+  await ex.page.waitForSelector(".gk-cap img");
+  const exSize = await ex.page.$eval(".gk-cap img", async (img) => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; });
+  assert.notDeepEqual(exSize, [600, 800], "examples keep the shell's preview image");
+  await ex.context.close();
+});
+
 for (const reducedMotion of ["no-preference", "reduce"]) {
   test(`capture is enabled within 1 s of step 3 (${reducedMotion}); a capture taken at once is a finished frame`, async () => {
     const { context, page } = await open({ reducedMotion });
