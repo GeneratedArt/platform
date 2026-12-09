@@ -127,6 +127,7 @@ import { reportIssueHandler, listIssuesHandler } from "./orders/issues";
 import { requireOperator } from "./admin/access";
 import { adminMeHandler, adminRolesHandler } from "./admin/handlers";
 import { adminQueueHandler, adminOrderHandler, adminActionHandler, adminAuditHandler } from "./admin/orders";
+import { reconciliationListHandler, reconciliationResolveHandler, reconciliationRunHandler } from "./admin/reconciliation";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -191,6 +192,9 @@ v1.get("/admin/orders", requireOperator("view_queue"), adminQueueHandler);
 v1.get("/admin/orders/:id", requireOperator("view_order"), adminOrderHandler);
 v1.post("/admin/orders/:id/actions", requireAllowedOrigin, requireOperator(), adminActionHandler);
 v1.get("/admin/audit", requireOperator("view_audit"), adminAuditHandler);
+v1.get("/admin/reconciliation", requireOperator("view_reconciliation"), reconciliationListHandler); // #79
+v1.post("/admin/reconciliation/run", requireAllowedOrigin, requireOperator(), reconciliationRunHandler);
+v1.post("/admin/reconciliation/:id/resolve", requireAllowedOrigin, requireOperator(), reconciliationResolveHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);

@@ -18,6 +18,7 @@ import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
 import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
 import { expireAttention } from "./orders/attention";
+import { runLedgerMatch, checkLedgerStale } from "./jobs/ledgerMatch";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
 // the supplier is not configured, so preview and maker-only deploys are quiet.
@@ -40,6 +41,9 @@ export const JOBS: Record<string, Record<string, Job>> = {
     cancel_settle: withConsumer((env) => settleOpenCancellations(env)), // #66
     failed_jobs: withConsumer((env) => sweepFailedJobs(env)), // #66
     attention_expiry: withConsumer((env) => expireAttention(env)), // #67
+    // REL-407b (#79): resume a partial ledger run; page once a day when stale.
+    ledger_resume: withConsumer((env) => runLedgerMatch(env)),
+    ledger_stale: withConsumer((env) => checkLedgerStale(env)),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
@@ -50,6 +54,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
+    ledger_match: withConsumer((env) => runLedgerMatch(env, { start: true })), // #79
   },
 };
 

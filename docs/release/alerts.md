@@ -10,6 +10,7 @@ Status: code in place. The destination and the drill are **not verified**. Both 
 | sweeper keys (`sweeper_*`, `paid_without_job`, `refund_stuck`, ...) | reconciliation sweeper (`src/orders/sweeper.ts`, #64); runbook `runbooks/sweeper.md` | warn / page | `check`, `order_id`, `job_id`, `refund_id`, `count` |
 | `order_needs_attention:{order}`, `attention_deadline_blocked:{order}` | exception recovery (`src/orders/attention.ts`, #67); runbook `runbooks/order-exceptions.md` | warn | `order_id`, `job_id`, `check` (reason) |
 | `order_issue_reported:{order}` | customer 'Report a problem' (`src/orders/issues.ts`, #68); never carries the description | warn | `order_id`, `check` (issue type) |
+| `ledger_mismatch:{kind}`, `ledger_match_stale`, `ledger_match_failed` | daily ledger match (`src/jobs/ledgerMatch.ts`, #79); runbook `runbooks/reconciliation.md` | page (critical kinds, stale) / warn | `check` (kind or phase), `order_id`, `job_id`, `count`, `error_code` |
 
 `alert()` (`src/lib/alerts.ts`) sends a fixed summary and only the fields allow-listed in `LOG_FIELDS.alert_fields`. It never sends error text, emails, addresses or request input. Each key is muted for 5 minutes in `RATE_LIMIT` KV under `alert:mute:{sha256(key)[0:16]}`.
 

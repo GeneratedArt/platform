@@ -59,8 +59,27 @@ export async function adminQueueHandler(c: AdminCtx) {
   const cur = parseCursor(c.req.query("cursor"));
   if (!(QUEUES as readonly string[]).includes(queue) || !Number.isInteger(limit) || limit < 1 || limit > 50 || cur === "bad") return c.json({ error: "invalid_query" }, 400, NO_STORE);
   if (queue === "reconciliation") {
-    // REL-407b (#79) ledger_mismatches; empty until that table exists.
-    return c.json({ items: [], next_cursor: null }, 200, NO_STORE);
+    // REL-407b (#79): orders with an open ledger mismatch.
+    const rows = await db
+      .prepare(
+        `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json, MAX(m.severity = 'critical') AS crit
+           FROM ledger_mismatches m JOIN orders o ON o.id = m.order_id JOIN order_snapshots s ON s.order_id = o.id
+          WHERE m.state = 'open' GROUP BY o.id ORDER BY o.created_at DESC LIMIT ?`,
+      )
+      .bind(limit)
+      .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; crit: number }>();
+    const now = nowS();
+    return c.json(
+      {
+        items: (rows.results ?? []).map((r) => {
+          const ship = JSON.parse(r.ship_to_json) as ShipTo;
+          return { id: r.id, order_ref: r.public_number, status: r.status, queue, age_minutes: Math.floor((now - r.created_at) / 60), country: ship.country, recipient_masked: mask(ship.name), flags: [r.crit ? "ledger_critical" : "ledger_warn"] };
+        }),
+        next_cursor: null,
+      },
+      200,
+      NO_STORE,
+    );
   }
   const now = nowS();
   const where = QUEUE_SQL[queue];
