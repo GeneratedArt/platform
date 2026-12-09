@@ -1,0 +1,37 @@
+---
+layout: ga
+title: Terms of sale — GeneratedArt
+meta_title: Terms of sale — GeneratedArt
+meta_description: The terms for buying a print of your own piece from GeneratedArt. Draft, not yet in force.
+policy_kind: sale_terms
+---
+{%- assign cm = site.data.commerce -%}
+<main class="ga-wrap ga-main" data-policy="sale_terms">
+  <p class="ga-eyebrow">Buying a print</p>
+  <h1 class="ga-h1">Terms of sale</h1>
+  {% include ga/policy-draft.html %}
+  <section aria-labelledby="t-who"><h2 class="ga-h4" id="t-who">Who sells to you</h2>
+    <p>{% if cm.seller.legal_name %}{{ cm.seller.legal_name }}, {{ cm.seller.contact_email }}{% else %}The seller's legal name, address and contact are set before launch.{% endif %} Payment is taken by our payment provider on its own hosted page; the print is made and shipped by our print partner (both named here at launch).</p>
+  </section>
+  <section aria-labelledby="t-what"><h2 class="ga-h4" id="t-what">What you buy</h2>
+    <p>One unframed giclée print of a piece you made and kept, 30 × 40 cm (12 × 16 in where the print partner works in inches), made to order from the proof you approved. Each print is made for you and is not held in stock.</p>
+  </section>
+  <section aria-labelledby="t-price"><h2 class="ga-h4" id="t-price">Price and tax</h2>
+    <p>The price and the shipping charge come from our catalogue and are fixed in the quote you see before paying, in {{ cm.currency.code }}. The quote shows one final total. Any tax we are registered to collect is inside that total; where we are not registered, none is added. Customs duties are described on the <a href="/shipping/">shipping page</a>.</p>
+  </section>
+  <section aria-labelledby="t-contract"><h2 class="ga-h4" id="t-contract">When the contract forms</h2>
+    <p>The contract forms when our payment provider confirms your payment and we confirm the order on your receipt. If we cannot fulfil a paid order, we refund it in full.</p>
+  </section>
+  <section aria-labelledby="t-cancel"><h2 class="ga-h4" id="t-cancel">Cancelling</h2>
+    <p>After paying you can cancel free of charge for {% if cm.hold_minutes.value %}{{ cm.hold_minutes.value }} minutes{% else %}a short hold window ({{ cm.hold_minutes.range }} minutes, set before launch){% endif %}, before the print goes to production. After that the print is being made; see <a href="/returns/">returns and damage</a>.</p>
+  </section>
+  <section aria-labelledby="t-time"><h2 class="ga-h4" id="t-time">Production and delivery</h2>
+    <p>The quote states a delivery window for your address. It is an estimate from our print partner and the carrier, not a guarantee.</p>
+  </section>
+  <section aria-labelledby="t-age"><h2 class="ga-h4" id="t-age">Age</h2>
+    <p>You must be 18 or older to buy.</p>
+  </section>
+  <section aria-labelledby="t-law"><h2 class="ga-h4" id="t-law">Governing law</h2>
+    <p>{% if cm.governing_law.value %}{{ cm.governing_law.value }}{% else %}Set before launch.{% endif %} Nothing here limits rights you have as a consumer where you live.</p>
+  </section>
+</main>

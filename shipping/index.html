@@ -1,0 +1,31 @@
+---
+layout: ga
+title: Shipping and duties — GeneratedArt
+meta_title: Shipping and duties — GeneratedArt
+meta_description: Where prints ship, how they travel, and customs duties. Draft, not yet in force.
+policy_kind: shipping
+---
+{%- assign cm = site.data.commerce -%}
+<main class="ga-wrap ga-main" data-policy="shipping">
+  <p class="ga-eyebrow">Buying a print</p>
+  <h1 class="ga-h1">Shipping and duties</h1>
+  {% include ga/policy-draft.html %}
+  <section aria-labelledby="s-where"><h2 class="ga-h4" id="s-where">Where we ship</h2>
+    <ul data-countries>
+      {%- for c in cm.shippable_countries.list %}
+      <li data-country="{{ c.code }}">{{ c.name }}</li>
+      {%- endfor %}
+    </ul>
+    <p>We cannot take an order to any other country. The address is checked before you pay.</p>
+  </section>
+  <section aria-labelledby="s-how"><h2 class="ga-h4" id="s-how">How it travels</h2>
+    <p>Every order ships with tracking; the order page links to the carrier. Prints ship rolled in a tube. There is no pickup location — GeneratedArt has no physical venue.</p>
+  </section>
+  <section aria-labelledby="s-duties"><h2 class="ga-h4" id="s-duties">Customs duties and import taxes</h2>
+    <ul>
+      {%- for c in cm.shippable_countries.list %}
+      <li>{{ c.name }}: {{ cm.duties_notes[c.duties_note_key] }}</li>
+      {%- endfor %}
+    </ul>
+  </section>
+</main>
