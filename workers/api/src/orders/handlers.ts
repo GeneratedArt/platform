@@ -438,7 +438,8 @@ export async function getOrderHandler(c: Ctx) {
   const attention = await attentionView(env, order.id); // #67
   // #68: timeline, shipments, delivery; the latest address revision (#67)
   // in full for the owner, city and country for any other reader.
-  const tl = await loadTimeline(env, order, { under_review: underReview, refunds, delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
+  const issues = await issueSummary(env, order);
+  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds, delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
   const rev = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ ship_to_json: string }>();
   const cur = rev ? (JSON.parse(rev.ship_to_json) as ShipTo) : ship;
   const destination = isOwner
@@ -461,7 +462,7 @@ export async function getOrderHandler(c: Ctx) {
         can_resume: payable,
         refunds,
         under_review: underReview,
-        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address" },
+        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address", can_report: issues.can_report },
         attention,
         cancellation: cx.cancellation,
         timeline: tl.timeline,
@@ -484,6 +485,7 @@ import { hasOpenDispute } from "./disputes";
 import { cancelView } from "./cancel";
 import { attentionView } from "./attention";
 import { loadTimeline } from "./timeline";
+import { issueSummary } from "./issues";
 import { requireConsumer } from "../consumer/middleware";
 import { commerceLog } from "../lib/commerceLog";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {

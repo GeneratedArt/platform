@@ -32,6 +32,8 @@ export const SUMMARIES = {
   // REL-506a (#67); runbook docs/release/runbooks/order-exceptions.md.
   order_needs_attention: "Order needs an action",
   attention_deadline_blocked: "Attention deadline passed but the supplier refused the cancel",
+  // REL-504 (#68): a customer reported a problem; never carries the text.
+  order_issue_reported: "Customer reported a problem with an order",
 } as const;
 export type SummaryId = keyof typeof SUMMARIES;
 
