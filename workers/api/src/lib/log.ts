@@ -22,9 +22,13 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   uptime: [...BASE, "checked", "failed", "results"],
   uptime_skip: [...BASE, "reason"],
   uptime_muted: [...BASE, "url"],
-  analytics_event: [...BASE, "event", "surface", "props"],
-  alert: [...BASE, "alert", "severity", "count"],
-  cron: [...BASE, "job", "ok", "count", "ms"],
+  analytics_event: [...BASE, "event", "props"],
+  analytics_rejected: [...BASE, "reason"],
+  alert: [...BASE, "alert", "severity", "result", "sink"],
+  alert_unrouted: [...BASE, "alert", "severity", "reason", "error_code"],
+  // What an alert may carry to the webhook (not a log line of its own).
+  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code"],
+  cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.

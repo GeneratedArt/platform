@@ -127,7 +127,8 @@ test("runScan: missing, empty and leaking captures fail; a clean directory passe
   const empty = runScan({ dir, knownFile: known });
   assert.equal(empty.ok, false);
   assert.ok(empty.missing.some((m) => m.includes("client_error")));
-  writeFileSync(join(dir, "worker.log"), `${access}\n${clientErr}\n`);
+  const analytics = '{"ts":"2026-12-09T10:00:02Z","level":"info","event":"entry_path_chosen","props":["import"],"msg":"analytics_event"}';
+  writeFileSync(join(dir, "worker.log"), `${access}\n${clientErr}\n${analytics}\n`);
   assert.equal(runScan({ dir, knownFile: known }).ok, true);
   writeFileSync(join(dir, "kv_keys.txt"), `session:${DEVICE_LABEL}\n`);
   const leak = runScan({ dir, knownFile: known });

@@ -1,11 +1,12 @@
 // Per-minute uptime probe. Hits /health, /v1/me (expect 401), and
-// an optional public project URL; pages Slack on failure with a
-// per-URL 5-min mute via KV. No-op when UPTIME_PUBLIC_BASE is unset.
+// UPTIME_PROJECT_PROBE_URL when set (a site page: /make/); each failing URL
+// raises alert() (lib/alerts.ts: webhook, 5-min mute, loud when unrouted).
+// No-op when UPTIME_PUBLIC_BASE is unset.
 
 import { logEvent } from "./log";
+import { alert } from "./alerts";
 import type { Env } from "../types";
 
-const MUTE_SECONDS = 5 * 60;
 const PROBE_TIMEOUT_MS = 8000;
 
 interface ProbeResult {
@@ -46,18 +47,14 @@ export async function runUptimeProbe(env: Env): Promise<ProbeResult[]> {
   const failures = results.filter((r) => !r.ok);
   if (failures.length === 0) return results;
 
-  // Per-URL mute. Slack is the single channel the task brief asks
-  // for, and the mute is implemented in KV (RATE_LIMIT shares its
-  // namespace with the Slack mute since both are short-TTL keys).
+  // One alert per failing URL; alert() owns the 5-minute mute.
   for (const f of failures) {
-    const muteKey = `uptime:mute:${await shortHash(f.url)}`;
-    const muted = await env.RATE_LIMIT.get(muteKey);
-    if (muted) {
-      logEvent("uptime_muted", { url: f.url });
-      continue;
-    }
-    await env.RATE_LIMIT.put(muteKey, "1", { expirationTtl: MUTE_SECONDS });
-    await postSlack(env, f);
+    await alert(env, {
+      key: `uptime:${new URL(f.url).host}${new URL(f.url).pathname}`.toLowerCase().slice(0, 80),
+      severity: "page",
+      summary: "uptime_failed",
+      fields: { url: f.url, expect: String(f.expect), got: f.status === null ? "no-response" : String(f.status), ms: f.ms },
+    });
   }
   return results;
 }
@@ -91,33 +88,4 @@ async function probeOne(
   } finally {
     clearTimeout(timer);
   }
-}
-
-async function postSlack(env: Env, f: ProbeResult): Promise<void> {
-  if (!env.SLACK_WEBHOOK_URL) return;
-  const text =
-    `:rotating_light: *generatedart-api uptime alert*\n` +
-    `URL: \`${f.url}\`\n` +
-    `Expected: \`${f.expect}\`  ·  Got: \`${f.status ?? "no-response"}\`\n` +
-    `Latency: ${f.ms}ms` +
-    (f.error ? `\nError: \`${f.error}\`` : "") +
-    `\nMuted for ${MUTE_SECONDS / 60} minutes.`;
-  try {
-    await fetch(env.SLACK_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-  } catch (err) {
-    console.warn(`slack_post_failed: ${(err as Error).message}`);
-  }
-}
-
-async function shortHash(s: string): Promise<string> {
-  const data = new TextEncoder().encode(s);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  const bytes = new Uint8Array(digest);
-  let hex = "";
-  for (let i = 0; i < 8; i++) hex += bytes[i].toString(16).padStart(2, "0");
-  return hex;
 }
