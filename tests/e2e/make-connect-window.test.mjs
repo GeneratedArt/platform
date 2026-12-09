@@ -175,6 +175,22 @@ for (const engine of ["chromium", "webkit"]) {
       await context.close();
     });
 
+    test("consent withdrawn while at the provider: the exchange is refused (consent_required); the panel asks again, nothing is read or chosen", async () => {
+      const night = syntheticNight({ id: "night-withdrawn" });
+      const routes = connectRoutes([night], {
+        "POST /v1/connect/mock/token": { status: 403, json: { error: "consent_required" } },
+        "GET /v1/consents/texts": { status: 200, json: { policy_version: "synthetic-1", age_statement: { text: "I am 18 or older.", text_hash: "h-age" }, texts: [{ purpose: "make_artwork", title: "Make artwork from my data (synthetic)", body: "Synthetic consent text.", text_hash: "h-make" }] } },
+      });
+      const { context, page, log } = await openMake(browser, site, { ...PHONE, routes, query: "?connect=granted" });
+      await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "consent");
+      assert.match(await page.textContent("#gk-panel-wear"), /consent was withdrawn, so nothing was read/);
+      assert.equal(log.filter((r) => r.path.includes("/mock/provider/windows")).length, 0, "no provider data is read");
+      assert.equal(await page.locator('[data-next="2"]').isDisabled(), true);
+      assert.equal(await page.locator("[data-own-chosen]").isVisible(), false);
+      assert.ok(await noHScroll(page));
+      await context.close();
+    });
+
     test("coverage and a UTC offset change: the panel says so; the chosen window keeps its coverage band and elapsed duration", async () => {
       // 6 h with five 10-minute gaps (below the split threshold): 86 % coverage, one window.
       const gaps = Array.from({ length: 5 }, (_, i) => ({ at: (i + 1) * 3000, len: 600 }));
