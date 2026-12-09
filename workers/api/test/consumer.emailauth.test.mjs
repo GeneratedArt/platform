@@ -238,7 +238,8 @@ test("errors: missing key 503 auth_unconfigured (nothing written or sent); flag 
   const env = authEnv();
   const call = caller(worker, env);
   const mem = seedSession(env.CONSUMER_DB, seedMember(env.CONSUMER_DB, "m@example.com"));
-  assert.equal((await start(call, "m@example.com", { cookie: mem.cookie })).status, 409);
+  assert.equal((await start(call, "other@example.com", { cookie: mem.cookie })).status, 409, "a member cannot start for another address");
+  assert.equal((await start(call, "m@example.com", { cookie: mem.cookie })).status, 202, "re-verification of the member's own address (REL-309)");
   assert.equal((await start(call, "not-an-email")).json.error, "invalid_email");
   assert.equal((await call("POST", "/v1/auth/email/start", { body: { email: "a@example.com", turnstile_token: "mock-pass", name: "x" } })).json.error, "unknown_field");
   assert.equal((await start(call, "a@example.com", { token: "bad" })).status, 403);

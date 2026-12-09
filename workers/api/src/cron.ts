@@ -8,6 +8,8 @@ import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { runFrozenAudit } from "./jobs/frozenAudit";
 import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
+import { runRetention } from "./jobs/retention";
+import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { errorCode, logEvent } from "./lib/log";
 
@@ -18,11 +20,15 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-310 (#94): queued exports, stalled builds, expiry purge.
+    consumer_exports: runExportJobs,
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
+    consumer_retention: runRetention,
   },
 };
 

@@ -174,6 +174,27 @@ export interface Env {
   // Secret: at least 32 random bytes (any encoding, >= 32 characters).
   // Missing or short: start and verify fail closed with 503.
   EMAIL_CODE_KEY?: string;
+  /** REL-105 (#78): "1" opens POST /v1/orders/lookup{,/verify}; unset → 404. */
+  ORDER_LOOKUP_ENABLED?: string;
+  /** REL-309 (#77): "1" opens DELETE /v1/account; unset → 404. */
+  ACCOUNT_DELETE_ENABLED?: string;
+  /** REL-104 (#88): "1" opens the passkey routes; unset → 404. */
+  PASSKEYS_ENABLED?: string;
+  /** Relying-party id, e.g. "generatedart.com" (owner decision; changing it invalidates every passkey). */
+  WEBAUTHN_RP_ID?: string;
+  /** Comma-separated site origins allowed in clientDataJSON. */
+  WEBAUTHN_ORIGINS?: string;
+  /** REL-309: "1" lets the daily job run; RETENTION_DRY_RUN=1 counts only. */
+  RETENTION_ENABLED?: string;
+  RETENTION_DRY_RUN?: string;
+  /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
+  REPRINT_WINDOW_DAYS?: string;
+  /** REL-310 (#94): "1" turns the export routes on; otherwise 404. */
+  EXPORT_ENABLED?: string;
+  /** REL-310: days an export stays downloadable (owner decision, default 7). */
+  EXPORT_TTL_DAYS?: string;
+  // CONSUMER_BUCKET (declared above by REL-002 #23): the REL-309 deletion
+  // ledger copy goes there.
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
   // --- Wearable connection, one-shot (REL-203 #70) ---------------------------
