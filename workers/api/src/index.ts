@@ -1,3 +1,4 @@
+import { healthBody } from "./lib/health";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -119,6 +120,8 @@ import {
   getTrainingJobHandler,
 } from "./datasets/handlers";
 import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
+import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -138,15 +141,20 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
-app.get("/health", (c) =>
-  c.json({ ok: true, service: "generatedart-api", ts: Date.now() }),
-);
+// REL-002 (#23): `env` and binding presence only; never an id or a name.
+app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 v1.post("/auth/siwe/nonce", nonceHandler);
 v1.post("/auth/siwe/verify", verifyHandler);
 v1.post("/auth/logout", logoutHandler);
 v1.get("/me", requireAuth, meHandler);
+
+// Consumer identity (REL-101 #32). Separate cookie (`__Host-ga_c`),
+// separate database (CONSUMER_DB); maker routes above and below keep
+// `requireAuth` and never accept a consumer session.
+v1.get("/session", requireConsumer, getSessionHandler);
+v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);

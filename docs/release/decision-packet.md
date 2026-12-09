@@ -1,0 +1,69 @@
+# Decision packet · REL-004b (#26) · release gate G1
+
+**For:** the owner. **Prepared:** 2026-12-09, session 07. **Status:** nothing signed.
+This packet lists what must be chosen, the recommended default, and which tickets change
+if the choice differs. It is not the record: signatures go into `docs/release/decisions.json`
+(append-only, schema and check script per #26), signed by the owner. Account creation
+(payment and supplier sandboxes) is also the owner's. Claim ids (SUP-, PAY-, PRV-, CF-,
+LEG-) refer to [`claims-register.json`](claims-register.json); none is re-graded yet.
+
+## 1 · Needed first (they unblock staging work)
+
+| # | Choose | Default | Why now | Blocks if unsigned | Claims |
+|---|---|---|---|---|---|
+| E1 | Legal entity and payment-account country | — (no default) | The sandbox account needs it; treat the country as fixed (PAY-12) | #59, #60, #61, #66, #69 | PAY-11, PAY-12 |
+| E2 | Launch currency (ISO 4217) | — | Every catalogue amount and quote is in it | #36 production rows, #57 | — |
+| E3 | Shippable countries (ISO alpha-2) and regions | — | Catalogue `shippable_countries`, quote validation | #36, #56, #57 | SUP-4, PAY-6 |
+| D6 | First SKU | Unframed giclée 30 × 40 cm (12 × 16 in) | Master size, proof aspect, catalogue row | #36, #53, #54, #83 | SUP-4, SUP-5 |
+| D7 | Supplier | Prodigi, provisional; runner-up Gelato; tracked shipping only | Rule cannot be evaluated until docs are read (SUP-1) | #55, #62 | SUP-1…10 |
+| D8 | Payment surface | Hosted checkout page, cards and wallets, tax-inclusive, address taken before the quote, conversion off | Shapes #57–#60 | #59, #60 | PAY-3…7 |
+| D16 | Hold before production | One value in 30–60 min | Cancel window, delivery window, first workflow step | #63, #66, #57 | SUP-8 |
+| S1 | Approve vendor doc hosts for the session environment | Allow (hosts listed per claim in `hosts_to_allow`) | Only way to re-grade SUP/PAY rows | #25 → #55, #62 | all |
+| S2 | Open payment sandbox (one per environment) and supplier sandbox | Open | Probes and sandbox suites | #25, #55, #59, #69 | PAY-9, SUP-6 |
+
+## 2 · Data stance (counsel reviews after signing, #27)
+
+| # | Default | If changed, rework in | Claims |
+|---|---|---|---|
+| D1 First provider | Google Health API, 3 read-only scopes, invite-only until verified | #31, #71, #37, #44 | PRV-1…3, LEG-11 |
+| D2 Apple Health | Local import of the user's own export | #75 → P0, #92 | PRV-8 |
+| D3 Raw data travel | Never reaches our server; one-shot grant | #70, #71, #37, #44, #40 | LEG-11 |
+| D4 What is stored | Recipe (≤600 unitless points), HMAC number at Keep | #45, #46, #52, #40 | LEG-4 |
+| D5 Identity | Guest → email code → optional passkey; maker `users` untouched | #32, #88 | — |
+| D9 Order engine | D1 state machine, one Workflow per order, 5-min sweeper, daily ledger | #58, #60, #63, #64 | PAY-1 |
+| D10 Print master | Deferred to the REL-005 spike (#29) | #53, #35 | CF-2 |
+| D11 Storage | New EU consumer D1 + private R2 | #23 (must precede creation) | — |
+| D12 Retention | Draft 30 d; logs 7 d; backups 30 d; reprint window in days | #77, #80, #44, #37 | LEG-6, SUP-8 |
+| D13 Delete during an order | Before production cancel + refund; in production finish then delete | #66, #77, #47, #52 | SUP-8 |
+| D14 Location | No route geometry | #71, #34 | — |
+| D15 Voice | Hidden | #48 | — |
+
+## 3 · No engineering default (must be filled, or deferred with the gate that needs it)
+
+| Item | Needed by | Affects |
+|---|---|---|
+| Tax registrations and duties stance | Live sales (not staging) | #56, #57, #27 (PAY-6) |
+| Refund and damage policy | G2 | #56, #61, #85 |
+| Reprint window offered to customers (supplier says 14 or 30 days) | G2 | #56, #67, #77 (SUP-8) |
+| 18+ wording (final text via counsel) | G2 | #44 (LEG-5) |
+| Sending domain and support mailbox | Before receipt mail | #33, #65, #85 |
+| Statement descriptor | Live activation | #59 |
+| Customer email/phone passed to supplier? (default: no) | #62 | #62 (LEG-14) |
+| Operations and support role holders | #76 | #76 |
+| Beta mail provider acceptable? | #33 | #33 (CF-1) |
+| Release choice: import + invite-only connect, or wait for verification | Public release | #87 (PRV-3) |
+| Budget and timing for Google verification and assessment | #31 | #31, #87 |
+| Consent to one live staff run | G3b | #74 |
+| Staging hostnames | #23 | #23 |
+
+## 4 · Physical sample (G8, #83)
+
+Real purchase; owner-initiated only. Engineering prepares the checklist in
+[`sample-checklist.md`](sample-checklist.md) once a synthetic master exists (#53).
+
+## How to sign
+
+Add one row per decision to `docs/release/decisions.json` with `status` `signed`, `changed`
+or `deferred`, `signed_by`, `signed_on`, `affects` (issue numbers) and `supersedes` when
+replacing an earlier row. A changed row must list affected issues; engineering then files
+board and spec amendments against them.

@@ -19,8 +19,11 @@
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8787";
-const ORIGIN = "http://localhost:5000";
-const DOMAIN = "localhost:5000";
+// ORIGIN and DOMAIN must be a site origin the target API allows (REL-002 #23):
+//   BASE=https://api.staging.generatedart.com ORIGIN=https://staging.generatedart.com \
+//   DOMAIN=staging.generatedart.com npm run smoke
+const ORIGIN = process.env.ORIGIN || "http://localhost:5000";
+const DOMAIN = process.env.DOMAIN || "localhost:5000";
 
 let cookie = "";
 const results = [];
