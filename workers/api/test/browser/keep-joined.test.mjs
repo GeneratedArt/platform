@@ -216,10 +216,9 @@ for (const name of BROWSERS) {
   });
 
   // #243 §2: the key is named by the capture's capture_id, and LocalDraft v2 carries that id so
-  // restore() brings back the capture in use after a reload. Until S03's restore(capture_id) is on
-  // #201 the reload drops the capture and this reports as TODO (it still runs). A recapture is a
-  // new capture by contract, so it is not a stand-in here.
-  test(`${name} 320: the answer is lost, then a reload: the draft restores the capture; Keep replays the same key, one piece`, { todo: "S03 #201: draftSnapshot/restore carry capture_id (#243 §2)" }, async (t) => {
+  // S03's restore() (#201 @ 18f0741) brings back the capture in use after a reload, redrawn by
+  // engine v1. A recapture is a new capture by contract, so it is not a stand-in here.
+  test(`${name} 320: the answer is lost, then a reload: the draft restores the capture; Keep replays the same key, one piece`, async (t) => {
     if (!built) return t.skip("no _site: run bundle exec jekyll build");
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await member({ consent: true });
