@@ -155,6 +155,20 @@ export interface Env {
   EMAIL_CODE_KEY?: string;
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
+  // --- Wearable connection, one-shot (REL-203 #70) ---------------------------
+  // Secret: 32 random bytes, one per environment. Seals __Host-ga_cx and keys the
+  // invite-code HMAC and the mock signatures. Missing or short: 503 connect_unconfigured.
+  CONNECT_STATE_KEY?: string;
+  // OPT-IN ONLY, local and CI: exactly "1" lists the built-in mock provider. Refused in
+  // production by check_prod_config and by a 503 connect_misconfigured on every route.
+  CONNECT_MOCK?: string;
+  // Site origin the callback returns to (/make/ or /account/connections/); also in ALLOWED_ORIGINS.
+  CONNECT_RETURN_ORIGIN?: string;
+  // API origin used to build the exact redirect_uri: {base}/v1/connect/{provider}/callback.
+  CONNECT_CALLBACK_BASE?: string;
+  // Google Health OAuth client (REL-204 #71 / REL-212 #31). Unset: google answers 503 connect_unconfigured.
+  GOOGLE_HEALTH_CLIENT_ID?: string;
+  GOOGLE_HEALTH_CLIENT_SECRET?: string;
   // dev | staging | production (declared by REL-002 #23). Mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   ENVIRONMENT?: string;
