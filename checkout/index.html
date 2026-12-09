@@ -1,0 +1,176 @@
+---
+layout: ga
+title: Delivery and price — GeneratedArt
+permalink: /checkout/
+robots: noindex, nofollow
+styles: [/assets/css/ga-checkout.css]
+scripts: [/assets/js/ga-checkout.js]
+---
+{%- comment -%}
+  REL-402 (#57) and REL-403 (#59), client side (Session 05): design B4 screens
+  4 `details`, 5 `quote` and 6 `handoff`. The approved proof id travels in
+  the query string (?proof=). Every amount on this page comes from
+  POST /v1/quotes; nothing is priced here. Server: Session 07.
+{%- endcomment -%}
+<main id="ga-checkout" class="ga-wrap ga-main ga-checkout" data-screen="loading">
+  <ol class="ga-checkout-steps" aria-label="Steps">
+    <li><a data-step-link href="/pieces/">01 · Print</a></li>
+    <li><a data-step-link href="/pieces/">02 · Placement</a></li>
+    <li><a data-step-link href="/pieces/">03 · Proof</a></li>
+    <li data-step="details">04 · Delivery</li>
+    <li data-step="quote">05 · Summary</li>
+    <li data-step="handoff">06 · Payment</li>
+  </ol>
+
+  <div data-screen="loading"><p>Loading…</p></div>
+
+  <!-- one-sentence blocks: each has a heading, a reason and one next action -->
+  <section data-screen="signin" aria-labelledby="ga-co-signin-h" hidden>
+    <h1 id="ga-co-signin-h" class="ga-h1" tabindex="-1">Sign in to order a print.</h1>
+    <p class="ga-co-msg" data-msg></p>
+    <p><a class="ga-btn ga-btn--ink" data-signin href="/account/">Sign in with your email</a></p>
+  </section>
+  <section data-screen="email" aria-labelledby="ga-co-email-h" hidden>
+    <h1 id="ga-co-email-h" class="ga-h1" tabindex="-1">Confirm your email address first.</h1>
+    <p class="ga-co-msg" data-msg>The receipt and every order update go to your email address, so it has to be confirmed before you order.</p>
+    <p><a class="ga-btn ga-btn--ink" data-signin href="/account/">Confirm my email</a></p>
+  </section>
+  <section data-screen="sample" aria-labelledby="ga-co-sample-h" hidden>
+    <h1 id="ga-co-sample-h" class="ga-h1" tabindex="-1">Examples cannot be printed.</h1>
+    <p>Examples can be viewed and kept, but not printed. Make a piece from your own data to order a print.</p>
+    <p><a class="ga-btn ga-btn--ink" href="/make/">Make a piece</a></p>
+  </section>
+  <section data-screen="notfound" aria-labelledby="ga-co-nf-h" hidden>
+    <h1 id="ga-co-nf-h" class="ga-h1" tabindex="-1">We could not find this proof.</h1>
+    <p>Open the piece you want to print from your pieces and approve its proof.</p>
+    <p><a class="ga-btn ga-btn--ink" href="/pieces/">Your pieces</a></p>
+  </section>
+  <section data-screen="proof" aria-labelledby="ga-co-proof-h" hidden>
+    <h1 id="ga-co-proof-h" class="ga-h1" tabindex="-1">The proof needs you first.</h1>
+    <p class="ga-co-msg" data-msg></p>
+    <p><a class="ga-btn ga-btn--ink" data-back-proof href="/pieces/">Back to the proof</a></p>
+  </section>
+  <section data-screen="closed" aria-labelledby="ga-co-closed-h" hidden>
+    <h1 id="ga-co-closed-h" class="ga-h1" tabindex="-1">Ordering is not open yet.</h1>
+    <div class="ga-notice"><span class="ga-label">Not open yet</span><p>Your piece and its approved proof are saved. When ordering opens, you continue from here.</p></div>
+    <p><a class="ga-btn" href="/pieces/">Your pieces</a></p>
+  </section>
+  <section data-screen="failed" aria-labelledby="ga-co-failed-h" hidden>
+    <h1 id="ga-co-failed-h" class="ga-h1" tabindex="-1">That did not work.</h1>
+    <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p data-msg></p></div>
+    <p><button type="button" class="ga-btn ga-btn--ink" data-retry>Try again</button></p>
+  </section>
+
+  <!-- 04 · details -->
+  <section data-screen="details" aria-labelledby="ga-co-details-h" hidden>
+    <h1 id="ga-co-details-h" class="ga-h1" tabindex="-1">Where should the print go?</h1>
+    <p class="ga-lede">We need a contact and a full delivery address before we can show a price with shipping and tax. Nothing is charged on this page.</p>
+    <div class="ga-co-layout">
+      <form id="ga-co-form" novalidate>
+        <div id="ga-co-summary" class="ga-notice ga-notice--err" tabindex="-1" hidden>
+          <span class="ga-label">Check these</span>
+          <p id="ga-co-summary-lead">There is a problem with the address:</p>
+          <ul id="ga-co-summary-list"></ul>
+        </div>
+        <div id="ga-co-problem" class="ga-notice ga-notice--warn" tabindex="-1" hidden><span class="ga-label">Cannot price</span><p data-msg></p></div>
+
+        <div class="ga-field">
+          <span class="ga-label" id="ga-co-email-label">Email</span>
+          <p id="ga-co-email" class="ga-co-readonly" aria-labelledby="ga-co-email-label"></p>
+          <p class="ga-co-help">Your confirmed account email. The receipt and order updates go here; it is not sent to the print partner.</p>
+        </div>
+        <div id="ga-co-fields"></div>
+
+        <fieldset id="ga-co-consent" class="ga-co-consent" hidden>
+          <legend>Print and send to the print partner</legend>
+          <p id="ga-co-consent-body"></p>
+          <label class="ga-co-check"><input type="checkbox" id="ga-co-consent-box" aria-describedby="ga-co-consent-body"> <span>I agree</span></label>
+          <p class="ga-co-help"><a href="/privacy/">How we handle this</a>. You can withdraw under Account, Privacy.</p>
+        </fieldset>
+
+        <p class="ga-co-help">The print partner receives the image file, the print size, your name and delivery address. Nothing else. Your card details go only to our payment provider, on its own page.</p>
+        <div class="ga-co-actions">
+          <button type="submit" class="ga-btn ga-btn--ink" id="ga-co-price">See the full price</button>
+        </div>
+      </form>
+      <aside class="ga-co-side" aria-labelledby="ga-co-side-h">
+        <h2 id="ga-co-side-h" class="ga-h3">Your order so far</h2>
+        <dl class="ga-co-dl" id="ga-co-sofar"><dt>Proof</dt><dd>Approved</dd><dt>Price</dt><dd>Shown after you give the address</dd></dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 05 · quote -->
+  <section data-screen="quote" aria-labelledby="ga-co-quote-h" hidden>
+    <h1 id="ga-co-quote-h" class="ga-h1" tabindex="-1">Check the order before you pay.</h1>
+    <div id="ga-co-expired" class="ga-notice ga-notice--warn" tabindex="-1" hidden><span class="ga-label">Expired</span><p data-msg>This price has expired</p><p>The amounts below are the old ones, kept for comparison.</p></div>
+    <div id="ga-co-renewed" class="ga-notice ga-notice--ok" tabindex="-1" hidden><span class="ga-label">Renewed</span><p>New price made</p></div>
+    <div class="ga-co-layout">
+      <div>
+        <table class="ga-table ga-co-price">
+          <caption class="ga-label">Price · from our server</caption>
+          <tbody id="ga-co-rows"></tbody>
+          <tfoot><tr><th scope="row">Total</th><td id="ga-co-total"></td></tr></tfoot>
+        </table>
+        <p class="ga-co-help">Print, tracked shipping and tax. There is nothing to add later.</p>
+        <dl class="ga-co-dl">
+          <dt>Delivery</dt><dd id="ga-co-delivery"></dd>
+          <dt>Valid until</dt><dd id="ga-co-valid"></dd>
+          <dt>Deliver to</dt><dd id="ga-co-to"></dd>
+        </dl>
+        <p><button type="button" class="ga-btn" id="ga-co-change">Change the address</button></p>
+        <p>Production starts 30 to 60 minutes after payment. Until then you can cancel from the order page and get a full refund.</p>
+        <ul class="ga-co-links">
+          <li><a href="/terms/">Sale terms</a></li>
+          <li><a href="/returns/">Returns</a></li>
+          <li><a href="/shipping/">Shipping and duties</a></li>
+        </ul>
+      </div>
+      <aside class="ga-co-side">
+        <p class="ga-label">Total</p>
+        <p class="ga-co-big" id="ga-co-total-side"></p>
+        <div class="ga-co-actions">
+          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-renew" hidden>Get a new price</button>
+          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-continue" aria-describedby="ga-co-continue-reason">Continue to payment</button>
+          <p id="ga-co-continue-reason" class="ga-co-help" role="status"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 06 · handoff -->
+  <section data-screen="handoff" aria-labelledby="ga-co-handoff-h" hidden>
+    <h1 id="ga-co-handoff-h" class="ga-h1" tabindex="-1">You are leaving for our payment provider's secure page.</h1>
+    <div id="ga-co-handoff-note" class="ga-notice ga-notice--warn" tabindex="-1" hidden><span class="ga-label">Note</span><p data-msg></p></div>
+    <div class="ga-co-layout">
+      <div>
+        <p class="ga-co-big" id="ga-co-amount"></p>
+        <div class="ga-co-cells">
+          <div><h2 class="ga-h3">On the payment page</h2><p>You enter your card or wallet. We never see the card number.</p></div>
+          <div><h2 class="ga-h3">When you come back</h2><p>This site reads the result from our server and shows it, paid or not.</p></div>
+        </div>
+        <h2 class="ga-h3">Good to know</h2>
+        <ul>
+          <li>Paying twice is not possible. One order and one payment page are made, even if you press the button twice or open this page in two tabs.</li>
+          <li>The payment provider does not get the artwork. It receives the amount, the name of the item, and the contact and delivery details it needs to take the payment.</li>
+          <li>If you leave the payment page, your order stays saved and unpaid.</li>
+          <li>The price is fixed until the time shown.</li>
+        </ul>
+        <label class="ga-co-check" id="ga-co-dup" hidden><input type="checkbox" id="ga-co-dup-box"> <span>Yes, I want a second print of this proof.</span></label>
+        <div class="ga-co-actions">
+          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-go">Go to payment</button>
+          <button type="button" class="ga-btn" id="ga-co-stay">Stay here</button>
+        </div>
+      </div>
+      <aside class="ga-co-side">
+        <dl class="ga-co-dl">
+          <dt>Amount</dt><dd id="ga-co-h-amount"></dd>
+          <dt>Order number</dt><dd id="ga-co-h-number">Made when you press “Go to payment”</dd>
+          <dt>Paid to</dt><dd>GeneratedArt, through our payment provider (named here at launch)</dd>
+          <dt>Price valid</dt><dd id="ga-co-h-valid"></dd>
+          <dt>You return to</dt><dd>This site, on a page that shows the result</dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+</main>

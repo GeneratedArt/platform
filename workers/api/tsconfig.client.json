@@ -63,6 +63,8 @@
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
     "client/order-lookup.ts",
-    "client/consumer/passkeys.ts"
+    "client/consumer/passkeys.ts",
+    "client/checkout.ts",
+    "client/checkout/model.ts"
   ]
 }
