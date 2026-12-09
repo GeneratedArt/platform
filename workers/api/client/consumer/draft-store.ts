@@ -10,9 +10,20 @@ export const STORE = "draft";
 export const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_RECIPE_POINTS = 600;
 
+// schema_version 2 (REL-306 #52): adds the optional `capture_id` of the
+// capture chosen for Keep, so a reload or the sign-in round trip restores
+// the same capture and the Keep request replays its Idempotency-Key (see
+// keep-scope.ts) instead of keeping a second piece. Version 1 records are
+// still read as they are and become version 2 on their next save; the
+// IndexedDB store itself is unchanged (DB_VERSION 1).
+export const SCHEMA_VERSION = 2;
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 export interface LocalDraft {
   draft_id: string;
-  schema_version: 1;
+  schema_version: 1 | 2;
+  /** Random UUIDv4 minted with the capture; never derived from data. */
+  capture_id?: string;
   entry_path: "connect" | "import" | "sample";
   is_sample: boolean;
   style_id: string;
@@ -27,13 +38,15 @@ export interface LocalDraft {
 
 const ALLOWED_KEYS = new Set([
   "draft_id", "schema_version", "entry_path", "is_sample", "style_id", "step", "recipe",
-  "provenance", "capture_time", "engine_version", "updated_at", "expires_at",
+  "provenance", "capture_time", "engine_version", "updated_at", "expires_at", "capture_id",
 ]);
 
 // Refuses anything that is not a draft record, so a raw series or a label
 // can never be persisted by mistake.
 export function validateDraft(d: LocalDraft): void {
   for (const k of Object.keys(d)) if (!ALLOWED_KEYS.has(k)) throw new Error(`draft_unknown_field:${k}`);
+  if (d.schema_version !== 1 && d.schema_version !== 2) throw new Error("draft_schema_version");
+  if (d.capture_id !== undefined && (d.schema_version !== 2 || typeof d.capture_id !== "string" || !UUID_V4.test(d.capture_id))) throw new Error("draft_capture_id");
   if (!Array.isArray(d.recipe) || d.recipe.length > MAX_RECIPE_POINTS) throw new Error("draft_recipe_too_long");
   for (const v of d.recipe) if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1) throw new Error("draft_recipe_not_normalised");
   for (const k of Object.keys(d.provenance ?? {})) {
@@ -67,7 +80,8 @@ function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, fn: (s: IDBObjectStore
 }
 
 export async function saveDraft(d: Omit<LocalDraft, "updated_at" | "expires_at" | "schema_version">, now = Date.now()): Promise<LocalDraft> {
-  const rec: LocalDraft = { ...d, schema_version: 1, updated_at: now, expires_at: now + DRAFT_TTL_MS };
+  const rec: LocalDraft = { ...d, schema_version: SCHEMA_VERSION, updated_at: now, expires_at: now + DRAFT_TTL_MS };
+  if (rec.capture_id === undefined) delete rec.capture_id;
   validateDraft(rec);
   const db = await open();
   try {
