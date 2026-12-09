@@ -1,7 +1,7 @@
 # GeneratedArt — Platform Monorepo
 
 ## Overview
-GeneratedArt is a community-run generative art platform and NFT marketplace focused on code-based generative art (p5.js / three.js / WebGL / GLSL). It aims to be a spiritual successor to platforms like fxhash and Art Blocks, incorporating a physical-digital bridge through the Geneva gallery. The project prioritizes a streamlined architecture: Cloudflare Pages serves the Jekyll static site, and a Cloudflare Worker handles all dynamic services.
+GeneratedArt is a community-run generative art platform and NFT marketplace focused on code-based generative art (p5.js / three.js / WebGL / GLSL). It aims to be a spiritual successor to platforms like fxhash and Art Blocks, incorporating a physical-digital bridge through the Geneva gallery. The project prioritizes a streamlined architecture: an assets-only Cloudflare Worker serves the Jekyll static site, and a Cloudflare Worker handles all dynamic services.
 
 ## User Preferences
 Not specified in the original document.
@@ -10,7 +10,7 @@ Not specified in the original document.
 
 ### Core Design Principles
 The architecture is deliberately minimal, focusing on:
-- **One static-site deployment target**: Cloudflare Pages.
+- **One static-site deployment target**: the assets-only Worker `generatedart` (Workers Builds).
 - **One dynamic service**: A single Cloudflare Worker.
 - **No client-side JavaScript frameworks**: Vanilla TS is used.
 - **Fail-closed approach**: Critical configurations cause explicit errors if unconfigured in production.
@@ -36,11 +36,11 @@ The architecture is deliberately minimal, focusing on:
 - **Frozen Artifact & Provenance Pipeline**: Ensures every mintable project resolves to an immutable, content-addressed bundle. Includes a bundler, dual IPFS pinning (web3.storage and Pinata), a `frozen_versions` table, API endpoints for freezing and activating versions, a mint guard requiring an active frozen version, and a nightly cron for pin health checks.
 - **Activity Feed & Notifications (Task #17)**: Append-only `events` table (migration `0013_events.sql`) with composite index `(recipient_id, created_at DESC, id DESC)` for sub-50ms feed reads at 100k rows. `recordEvent()` helper in `workers/api/src/db/events.ts` is called best-effort (try/catch wrapped) from commit, freeze, mint, follow, and brief-post handlers — feed write failures never abort the primary action. Endpoints: `GET /v1/feed` (followed-graph public events with empty-state suggestions from explore trending), `GET /v1/notifications` (rows where `recipient_id = viewer`, includes unread count for the bell badge), `POST /v1/notifications/read` (per-id or `{all:true}`). 50-row page cap, keyset cursor `<created_at>:<id>`. `/feed/index.html` Jekyll page with infinite scroll. Global bell drawer mounted into the header (`_includes/ga/nav.html`) by `assets/js/ga-feed.js` and styled by `assets/css/ga-bell.css`; both are loaded by the `ga` layout so the bell appears site-wide for signed-in viewers.
 - **UI/UX**: Minimalist brand-focused design with custom CSS enforcing specific UI rules (e.g., no box shadows, hairline borders, accent color for primary CTAs).
-- **CI/CD**: Cloudflare Pages auto-builds the Jekyll static site on every push to `main`. Worker deployment is manual. Foundry contracts are built/tested locally.
+- **CI/CD**: Workers Builds builds the Jekyll static site (`scripts/cf-build.sh`) and deploys it on every push to `main`. Worker deployment is manual. Foundry contracts are built/tested locally.
 
 ## External Dependencies
 - **GitHub**: Source code management, project templating, and direct interaction via GitHub API.
-- **Cloudflare Pages**: Static-site hosting.
+- **Cloudflare Workers static assets**: Static-site hosting (see docs/release/runbook.md).
 - **Cloudflare Workers**: Primary dynamic service platform.
 - **Cloudflare D1**: SQLite-compatible serverless database.
 - **Cloudflare KV**: Key-value store.
