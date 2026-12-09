@@ -315,6 +315,8 @@ export interface Env {
   // "team.cloudflareaccess.com") and CF_ACCESS_AUD (the application's
   // audience tag). No secret.
   ADMIN_WORKBENCH_ENABLED?: string;
+  // REL-407b (#79): "1" runs the daily ledger match (read-only).
+  LEDGER_MATCH_ENABLED?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------

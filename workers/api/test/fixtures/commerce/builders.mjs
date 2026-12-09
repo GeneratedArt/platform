@@ -235,6 +235,7 @@ export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
 export { mockDatapoints } from ${src("analytics/sinks")};
 export { resetAccessKeyCache } from ${src("admin/access")};
+export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
