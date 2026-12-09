@@ -1,0 +1,20 @@
+# REL-005 (#29) render spike — STAGING ONLY. There is deliberately no
+# production environment: `wrangler deploy` without --env staging fails.
+# Deleted, with the spike/ prefix, when D10 is signed.
+name = "ga-render-spike"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[env.staging]
+name = "ga-render-spike-staging"
+# names follow docs/release/environments.md (REL-002 #23, PR #119): the EU
+# private bucket CONSUMER_BUCKET, reserved prefix spike/. Ids are filled in
+# when OPS creates the staging resources.
+routes = []
+vars = { SPIKE_ORIGIN = "https://render-spike.staging.generatedart.com", CONSUMER_BUCKET_NAME = "REPLACE_WITH_EU_STAGING_CONSUMER_BUCKET", R2_ACCOUNT_ID = "REPLACE" }
+browser = { binding = "BROWSER" }
+r2_buckets = [{ binding = "CONSUMER_BUCKET", bucket_name = "REPLACE_WITH_EU_STAGING_CONSUMER_BUCKET", jurisdiction = "eu" }]
+kv_namespaces = [{ binding = "SPIKE_KV", id = "REPLACE" }]
+# secrets (wrangler secret put --env staging): SPIKE_KEY, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
