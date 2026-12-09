@@ -191,7 +191,7 @@ async function apiFetch<T>(apiBase: string, path: string, init?: RequestInit): P
 // ---------------------------------------------------------------------------
 
 async function bootFeedPage(root: HTMLElement) {
-  const apiBase = root.dataset.apiBase || "/api";
+  const apiBase = root.dataset.apiBase || (window as Window & { GA_API_BASE?: string }).GA_API_BASE || "/api";
   const me = await readMe(apiBase);
   if (!me?.user) {
     const tpl = document.getElementById("ga-feed-signin-tpl") as HTMLTemplateElement | null;

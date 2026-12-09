@@ -30,6 +30,7 @@
     "bundles_gzip": {
       "/assets/js/ga-auth.js": 49592,
       "/assets/js/ga-briefs.js": 3519,
+      "/assets/js/ga-connect.js": 609,
       "/assets/js/ga-dashboard.js": 3249,
       "/assets/js/ga-datasets.js": 4130,
       "/assets/js/ga-explore.js": 1893,
@@ -37,6 +38,7 @@
       "/assets/js/ga-makers.js": 3530,
       "/assets/js/ga-mint.js": 107903,
       "/assets/js/ga-models.js": 3978,
+      "/assets/js/ga-mount.js": 1089,
       "/assets/js/ga-profile-editor.js": 1539,
       "/assets/js/ga-profile.js": 1450,
       "/assets/js/ga-project-detail.js": 4019,
