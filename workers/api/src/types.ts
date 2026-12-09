@@ -3,6 +3,13 @@ export interface Env {
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
   CAPTURES?: R2Bucket;
+  // REL-002 (#23): private EU-jurisdiction consumer bucket (recipes,
+  // previews, print masters). Optional so routes fail closed when unbound.
+  // The consumer database binding (CONSUMER_DB) is declared by REL-101 (#32).
+  CONSUMER_BUCKET?: R2Bucket;
+  // "dev" | "staging" | "production", from wrangler.toml vars. Reported by
+  // GET /health; never used to relax a production guard.
+  ENVIRONMENT?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).

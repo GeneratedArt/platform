@@ -62,6 +62,21 @@ jobs:
       - name: Build Worker (production config)
         run: npx wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/worker-build"
 
+      # REL-002 (#23): the staging environment builds and binds everything the
+      # release needs. No credentials: --dry-run only reads wrangler.toml.
+      - name: Build Worker (staging config)
+        run: |
+          npx wrangler deploy --env staging --dry-run --outdir "$RUNNER_TEMP/worker-build-staging" 2>&1 | tee "$RUNNER_TEMP/staging-bindings.txt"
+          for b in DB CONSUMER_DB SESSIONS RATE_LIMIT CAPTURES CONSUMER_BUCKET; do
+            grep -q "env\.$b " "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::staging binding $b missing"; exit 1; }
+          done
+          grep -q "generatedart-consumer-staging (eu)" "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::CONSUMER_BUCKET is not EU"; exit 1; }
+
+      # REL-002 (#23): the production ledger reconciliation reaches parity on a
+      # disposable synthetic copy (also covered by npm test; this prints the plan).
+      - name: Ledger reconciliation rehearsal (synthetic)
+        run: npm run ledger:rehearse
+
       # Guards the specific regression above: these two files are imported
       # as text by the freeze bundler and must be present in a clean
       # checkout, not just on a developer's disk.
