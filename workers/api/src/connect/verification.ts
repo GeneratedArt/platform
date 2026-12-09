@@ -15,7 +15,11 @@ export type RenewalState = "none" | "ok" | "due" | "expired";
 /** State of an assessment that is valid through `validUntil` (YYYY-MM-DD, inclusive). */
 export function renewalState(validUntil: string | undefined, nowMs: number): { state: RenewalState; daysLeft: number | null } {
   if (!validUntil || !DATE.test(validUntil)) return { state: "none", daysLeft: null };
-  const end = Date.parse(`${validUntil}T00:00:00Z`) + DAY_MS;
+  const start = Date.parse(`${validUntil}T00:00:00Z`);
+  // An impossible date (2027-13-45, or 2027-02-30 which Date.parse rolls over) counts as no date:
+  // with the mode open that pages, instead of a NaN that would read as "ok".
+  if (Number.isNaN(start) || new Date(start).toISOString().slice(0, 10) !== validUntil) return { state: "none", daysLeft: null };
+  const end = start + DAY_MS;
   const daysLeft = Math.ceil((end - nowMs) / DAY_MS);
   if (daysLeft <= 0) return { state: "expired", daysLeft: 0 };
   return { state: daysLeft <= RENEWAL_WARN_DAYS ? "due" : "ok", daysLeft };
