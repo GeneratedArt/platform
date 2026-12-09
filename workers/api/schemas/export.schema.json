@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generatedart.com/schemas/export.schema.json",
+  "title": "GeneratedArt member data export (REL-310 #94)",
+  "description": "Manifest returned by GET /v1/account/exports/:id/manifest. Versioned by schema_version; a change that removes or renames a field bumps it. Intended home: docs/release/export.schema.json once S02 (owner of docs/release/) agrees.",
+  "type": "object",
+  "required": ["schema", "schema_version", "export_id", "generated_at", "account", "identities", "passkeys", "consents", "pieces", "proofs", "orders", "section_status", "files", "not_included"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "generatedart-export" },
+    "schema_version": { "const": 1 },
+    "export_id": { "type": "string", "pattern": "^exp_[A-Za-z0-9_-]{8,}$" },
+    "generated_at": { "type": "integer" },
+    "account": {
+      "type": "object",
+      "required": ["id", "kind", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["member"] },
+        "created_at": { "type": "integer" }
+      }
+    },
+    "identities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "value", "created_at"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "enum": ["email", "wallet"] },
+          "value": { "type": "string" },
+          "verified_at": { "type": ["integer", "null"] },
+          "created_at": { "type": "integer" }
+        }
+      }
+    },
+    "passkeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "created_at"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": ["string", "null"] },
+          "device_type": { "type": ["string", "null"] },
+          "backed_up": { "type": ["boolean", "null"] },
+          "created_at": { "type": "integer" },
+          "last_used_at": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "consents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["purpose", "event_type", "policy_version", "text_hash", "created_at"],
+        "additionalProperties": false,
+        "properties": {
+          "purpose": { "enum": ["make_artwork", "keep_recipe", "print_and_send_to_printer"] },
+          "event_type": { "enum": ["given", "withdrawn"] },
+          "policy_version": { "type": "string" },
+          "text_hash": { "type": "string" },
+          "locale": { "type": "string" },
+          "created_at": { "type": "integer" }
+        }
+      }
+    },
+    "pieces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "style_id", "engine_version", "captured_at", "recipe"],
+        "properties": {
+          "id": { "type": "string" },
+          "style_id": { "type": "string" },
+          "engine_version": { "type": "string" },
+          "captured_at": { "type": "integer" },
+          "kept_number": { "type": ["integer", "null"] },
+          "provenance_bands": { "type": "array" },
+          "recipe": {
+            "type": "object",
+            "required": ["schema_version", "points_q16"],
+            "properties": {
+              "schema_version": { "type": "integer" },
+              "points_q16": { "type": "array", "items": { "type": "integer" } }
+            }
+          },
+          "file_n": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "proofs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "piece_id", "master_sha256", "renderer_version"],
+        "properties": {
+          "id": { "type": "string" },
+          "piece_id": { "type": "string" },
+          "crop": { "type": ["object", "null"] },
+          "master_sha256": { "type": "string" },
+          "renderer_version": { "type": "string" },
+          "file_n": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref", "snapshot", "events"],
+        "properties": {
+          "ref": { "type": "string" },
+          "snapshot": { "type": "object" },
+          "events": { "type": "array" },
+          "refunds": { "type": "array" },
+          "tracking": { "type": ["object", "null"] },
+          "address": { "type": ["object", "null"] }
+        }
+      }
+    },
+    "section_status": {
+      "type": "object",
+      "required": ["pieces", "proofs", "orders"],
+      "additionalProperties": false,
+      "properties": {
+        "pieces": { "enum": ["included", "unavailable"] },
+        "proofs": { "enum": ["included", "unavailable"] },
+        "orders": { "enum": ["included", "unavailable"] }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "kind", "content_type", "bytes"],
+        "additionalProperties": false,
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "kind": { "enum": ["preview", "proof_image", "master", "other"] },
+          "content_type": { "type": "string" },
+          "bytes": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "not_included": { "type": "array", "items": { "type": "string" } }
+  }
+}
