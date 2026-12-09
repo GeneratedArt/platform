@@ -27,6 +27,11 @@ export interface CaptureRecord {
   preview: string;
   /** In memory only: the visible text description (style and palette words only). */
   desc: string;
+  /**
+   * In memory only, own data only: the 0..1 recipe and D4 bands of the window this capture was
+   * drawn from, so Keep sends this capture's window even after the window is changed.
+   */
+  own?: { recipe: number[]; bands: { signal_kind?: string; duration_band?: string; coverage_band?: string } };
 }
 
 export const DOWNLOAD_NAME = "generatedart-piece.png";
@@ -46,7 +51,8 @@ function randomId(): string {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-export function newCapture(p: { path: Path; style: string; engineVersion: string; tSeconds: number; src: string; preview: string; desc: string }): CaptureRecord {
+export function newCapture(p: { path: Path; style: string; engineVersion: string; tSeconds: number; src: string; preview: string; desc: string; own?: CaptureRecord["own"] }): CaptureRecord {
+  const example = p.path === "example";
   return {
     capture_id: randomId(),
     source_class: sourceClassFor(p.path),
@@ -57,6 +63,7 @@ export function newCapture(p: { path: Path; style: string; engineVersion: string
     src: p.src,
     preview: p.preview,
     desc: p.desc,
+    ...(!example && p.own ? { own: { recipe: [...p.own.recipe], bands: { ...p.own.bands } } } : {}),
   };
 }
 

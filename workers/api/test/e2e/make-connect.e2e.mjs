@@ -168,9 +168,10 @@ if (!playwright) {
     await page.locator("[data-path-panel=connect] input[type=radio]").first().check();
     await page.locator("[data-path-panel=connect]").getByRole("button", { name: "Make the artwork" }).click();
     await waitState(page, "done");
-    await page.locator("[data-connect-picker-host] input[type=radio]").first().check();
-    await page.locator("[data-connect-picker-host]").getByRole("button", { name: "Make the artwork" }).click();
+    // S03 #201 (afb8389): a read with one readable window is the choice, so the shell goes on to step 2
+    // without a second picker and step 1 shows the window as the visitor's own ([data-own-chosen]).
     await page.locator('[data-step="2"]').waitFor({ state: "visible" });
+    assert.match(await page.locator("[data-own-chosen]").textContent(), /from your account, read in this browser/);
     assert.equal(rows(env).length, 2, "a new attempt for the reconnect");
     await ctx.close();
   });
