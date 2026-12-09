@@ -119,7 +119,7 @@ test("proof gates: missing, other account, unapproved, sample, not kept", async 
     [theirs.proofId, 404, "proof_not_found"],
     [seedProof(t.db, t.account, { approved: false }).proofId, 409, "proof_not_approved"],
     [seedProof(t.db, t.account, { sample: true }).proofId, 409, "sample_not_printable"],
-    [seedProof(t.db, t.account, { status: "draft" }).proofId, 404, "proof_not_found"],
+    [seedProof(t.db, t.account, { status: "saving" }).proofId, 404, "proof_not_found"],
   ];
   for (const [pid, status, error] of cases) {
     const r = await post(t, { proof_id: pid, ship_to: ADDRESSES.DE });

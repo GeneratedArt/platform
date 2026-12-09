@@ -104,6 +104,12 @@ SENTRY_DSN=""
 SENTRY_DSN_PUBLIC=""
 SLACK_WEBHOOK_URL=""
 
+# --- REL-303 (#45) kept number ----------------------------------------------
+# HMAC key for the number shown on a kept piece; at least 32 characters.
+# Keep fails closed (503 derivation_unconfigured) without it.
+#   openssl rand -hex 32
+SIGNAL_SALT="replace-me-with-openssl-rand-hex-32"
+
 # --- Wearable connection, one-shot (REL-203 #70) --------------------------
 # Local and CI only. CONNECT_MOCK="1" lists the built-in mock provider; it is
 # refused in production (check_prod_config, and 503 connect_misconfigured).
