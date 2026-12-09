@@ -203,6 +203,10 @@ export interface Env {
   ACCOUNT_DELETE_ENABLED?: string;
   /** REL-104 (#88): "1" opens the passkey routes; unset → 404. */
   PASSKEYS_ENABLED?: string;
+  /** REL-108 (#91): "1" opens the wallet link routes; unset → 404 (owner decides the purpose first). */
+  WALLET_LINK_ENABLED?: string;
+  /** REL-108: chain id the link message must name; default 1. */
+  WALLET_LINK_CHAIN_ID?: string;
   /** Relying-party id, e.g. "generatedart.com" (owner decision; changing it invalidates every passkey). */
   WEBAUTHN_RP_ID?: string;
   /** Comma-separated site origins allowed in clientDataJSON. */
