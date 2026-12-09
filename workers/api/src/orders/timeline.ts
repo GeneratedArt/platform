@@ -142,7 +142,7 @@ const DAY = 86_400;
 export async function loadTimeline(
   env: Env,
   o: OrderRow,
-  extra: { under_review: boolean; refunds: { state: "pending" | "done" | "failed"; created_at: number }[]; delivery_days: { min: number | null; max: number | null } },
+  extra: { issues_open?: number | null; under_review: boolean; refunds: { state: "pending" | "done" | "failed"; created_at: number }[]; delivery_days: { min: number | null; max: number | null } },
 ): Promise<{ timeline: TimelineEntry[]; shipments: ShipmentView[]; delivery: DeliveryView }> {
   const db = env.CONSUMER_DB!;
   const [f, prod, ships, att, cx] = await Promise.all([
@@ -188,7 +188,7 @@ export async function loadTimeline(
     delivered_at: f?.delivered_at ?? null,
     delivered_basis: f?.delivered_basis ?? null,
     attention: att ? { reason: att.reason, at: att.opened_at } : null,
-    issues_open: null,
+    issues_open: extra.issues_open != null ? { at: extra.issues_open } : null,
     under_review: extra.under_review,
     cancellation: cx ? { state: cx.state, at: cx.at } : null,
     refund: lastRefund ? { state: lastRefund.state, at: lastRefund.created_at } : null,

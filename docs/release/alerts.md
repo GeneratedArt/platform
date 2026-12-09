@@ -7,6 +7,9 @@ Status: code in place. The destination and the drill are **not verified**. Both 
 |---|---|---|---|
 | `uptime:{host}{path}` | per-minute probe (`src/lib/uptime.ts`) on `/health`, `/v1/me` (expects 401), `UPTIME_PROJECT_PROBE_URL` (`https://generatedart.com/make/`) | page | `url`, `expect`, `got`, `ms` |
 | `cron:{job}` | any scheduled job that throws (`src/cron.ts`): `uptime_probe`, `training_dispatch`, `training_poll`, `frozen_audit`, `prune_views`, `prune_metrics` | page | `job`, `error_code` |
+| sweeper keys (`sweeper_*`, `paid_without_job`, `refund_stuck`, ...) | reconciliation sweeper (`src/orders/sweeper.ts`, #64); runbook `runbooks/sweeper.md` | warn / page | `check`, `order_id`, `job_id`, `refund_id`, `count` |
+| `order_needs_attention:{order}`, `attention_deadline_blocked:{order}` | exception recovery (`src/orders/attention.ts`, #67); runbook `runbooks/order-exceptions.md` | warn | `order_id`, `job_id`, `check` (reason) |
+| `order_issue_reported:{order}` | customer 'Report a problem' (`src/orders/issues.ts`, #68); never carries the description | warn | `order_id`, `check` (issue type) |
 
 `alert()` (`src/lib/alerts.ts`) sends a fixed summary and only the fields allow-listed in `LOG_FIELDS.alert_fields`. It never sends error text, emails, addresses or request input. Each key is muted for 5 minutes in `RATE_LIMIT` KV under `alert:mute:{sha256(key)[0:16]}`.
 
