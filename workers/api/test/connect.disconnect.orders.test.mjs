@@ -48,7 +48,8 @@ function asConnectPieces(t) {
     `INSERT INTO piece_inputs (piece_id, source_class, signal_kind, duration_band, coverage_band, point_count, kept_number, number_version, salt_version, recipe_key, ciphertext_sha256, key_version, created_at)
      VALUES (?, 'connect', 'heart_rate', '7–8 h', 'most', 120, 'abc123', 1, 1, ?, ?, 1, ?)`,
   );
-  input.run(t.proof.pieceId, `recipes/${t.proof.pieceId}.bin`, "0".repeat(64), at);
+  // The commerce fixture already gave the ordered piece an inputs row: mark it as a connect piece.
+  raw(t).prepare("UPDATE piece_inputs SET source_class = 'connect', created_at = ? WHERE piece_id = ?").run(at, t.proof.pieceId);
   // A second connect piece with no order: it is simply deleted.
   const plain = "pc_plain_" + randomBytes(6).toString("hex");
   raw(t)
