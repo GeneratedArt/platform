@@ -25,6 +25,9 @@ footer:
       - { label: Objects, url: /objects/ }
       - { label: Verify a certificate, url: /verify/ }
       - { label: Your data, url: /privacy/ }
+      - { label: Terms of sale, url: /terms/ }
+      - { label: Returns and damage, url: /returns/ }
+      - { label: Shipping and duties, url: /shipping/ }
   - title: Collect
     links:
       - { label: Explore, url: /explore/ }

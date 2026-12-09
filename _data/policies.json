@@ -1,0 +1,26 @@
+{
+  "_comment": "REL-408 (#56). Append-only policy versions; a text edit needs a new version. status: draft | approved (approved only with counsel sign-off, REL-004c #27). Orders record terms_version and terms_text_sha256 (REL-400 #58).",
+  "versions": [
+    {
+      "kind": "sale_terms",
+      "version": "0.1.0-draft",
+      "status": "draft",
+      "effective_at": null,
+      "text_sha256": "e4cb7fc662c0d1ae875ebfedb919a0c606cea430c858fdfa09702f27a90d666d"
+    },
+    {
+      "kind": "returns",
+      "version": "0.1.0-draft",
+      "status": "draft",
+      "effective_at": null,
+      "text_sha256": "9e40a652c81690afb539a5d37a9c350d4ed5427263f699a5836dfeeaede34fbd"
+    },
+    {
+      "kind": "shipping",
+      "version": "0.1.0-draft",
+      "status": "draft",
+      "effective_at": null,
+      "text_sha256": "a37f01f3710f64c9d4bff248e17935b39366056a43c1bb75e6f6158790f1907b"
+    }
+  ]
+}

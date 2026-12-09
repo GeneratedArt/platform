@@ -1,0 +1,25 @@
+---
+layout: ga
+title: Returns and damage — GeneratedArt
+meta_title: Returns and damage — GeneratedArt
+meta_description: Cancelling, damaged or faulty prints and refunds. Draft, not yet in force.
+policy_kind: returns
+---
+{%- assign cm = site.data.commerce -%}
+<main class="ga-wrap ga-main" data-policy="returns">
+  <p class="ga-eyebrow">Buying a print</p>
+  <h1 class="ga-h1">Returns and damage</h1>
+  {% include ga/policy-draft.html %}
+  <section aria-labelledby="r-before"><h2 class="ga-h4" id="r-before">Before production</h2>
+    <p>While your order is in the hold window shown on the order page, you can cancel it and get a full refund.</p>
+  </section>
+  <section aria-labelledby="r-during"><h2 class="ga-h4" id="r-during">Once production has started</h2>
+    <p>The print is made for you, so once production has started the order can no longer be cancelled. Whether a change-of-mind return applies to made-to-order prints is being confirmed before launch; this page will say so.</p>
+  </section>
+  <section aria-labelledby="r-damage"><h2 class="ga-h4" id="r-damage">Damaged or faulty prints</h2>
+    <p>If your print arrives damaged or faulty, report it from the order page with photos within {% if cm.damage_claim_window_days.value %}{{ cm.damage_claim_window_days.value }} days{% else %}a window set before launch{% endif %} of delivery. We will reprint it or refund it.</p>
+  </section>
+  <section aria-labelledby="r-refund"><h2 class="ga-h4" id="r-refund">Refunds</h2>
+    <p>Refunds go back to the payment method you used. The order page shows when a refund is pending, complete or failed.</p>
+  </section>
+</main>

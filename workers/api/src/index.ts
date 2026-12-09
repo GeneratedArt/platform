@@ -119,7 +119,15 @@ import {
   getTrainingJobHandler,
 } from "./datasets/handlers";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
+import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
+import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
+import { requireOrderAccess } from "./orders/access";
+import { receiptHandler } from "./orders/receipt";
+import { paymentsWebhookHandler } from "./orders/webhook";
+import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
+import { catalogHandler } from "./catalog/handlers";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -155,6 +163,23 @@ v1.get("/me", requireAuth, meHandler);
 // `requireAuth` and never accept a consumer session.
 v1.get("/session", requireConsumer, getSessionHandler);
 v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandler);
+// REL-402 (#57): single-use quotes over an approved proof.
+v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
+v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+// REL-403 (#59): orders and hosted checkout.
+v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+// REL-405 (#65): status links, receipt; order reads accept the owner, an
+// order grant or the one-order `__Host-ga_o` cookie.
+v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
+v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
+v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
+// REL-404 (#60): payment webhook; signature only, no cookie or Origin.
+v1.post("/webhooks/payments", paymentsWebhookHandler);
+// REL-502b (#62): supplier-facing token routes; no cookie, no Origin.
+v1.on(["GET", "HEAD"], "/supplier/assets/:token", supplierAssetHandler);
+v1.post("/webhooks/supplier/:token", supplierCallbackHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
@@ -266,6 +291,8 @@ v1.post("/notifications/read", requireAuth, markNotificationsReadHandler);
 v1.get("/tokens/account", requireAuth, tokenAccountHandler);
 v1.get("/tokens/ledger", requireAuth, tokenLedgerHandler);
 v1.get("/tokens/packs", listPacksHandler);
+// Server catalogue (REL-401 #36): public, no cookie read, the one price source.
+v1.get("/catalog", catalogHandler);
 v1.post("/tokens/purchase/confirm", requireAuth, confirmPurchaseHandler);
 
 v1.get("/models", listModelsHandler);

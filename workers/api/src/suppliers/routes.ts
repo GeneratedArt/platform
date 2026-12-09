@@ -1,0 +1,75 @@
+// Supplier-facing routes (REL-502b #62). Callers are the supplier's servers:
+// no cookie, no Origin check, the per-job token in the path is the only
+// authentication. The route template is logged, never the path.
+//
+// GET|HEAD /v1/supplier/assets/:token     the ordered master, streamed
+// POST     /v1/webhooks/supplier/:token   any body; read, discarded, re-fetch
+
+import type { Context } from "hono";
+import type { Env } from "../types";
+import { checkRateLimit } from "../lib/rateLimit";
+import { TOKEN_RE, tokenHash } from "./tokens";
+import { objectSha256, refreshJob, SubmitError } from "./jobs";
+
+const NOT_FOUND = { error: "not_found" } as const;
+const TERMINAL = new Set(["delivered", "cancelled", "failed"]);
+export const CALLBACK_MAX = 64 * 1024;
+
+type Ctx = Context<{ Bindings: Env }>;
+
+export async function supplierAssetHandler(c: Ctx) {
+  const env = c.env;
+  const token = c.req.param("token") ?? "";
+  if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return c.json({ error: "storage_unconfigured" }, 503);
+  if (!TOKEN_RE.test(token)) return c.json(NOT_FOUND, 404);
+  const h = await tokenHash(token);
+  const rl = await checkRateLimit(env.RATE_LIMIT, { key: `sasset:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60 });
+  if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
+  const row = await env.CONSUMER_DB
+    .prepare(`SELECT sj.job_id, sj.master_key, sj.master_sha256, pj.state FROM supplier_jobs sj JOIN production_jobs pj ON pj.id = sj.job_id WHERE sj.asset_token_hash = ?`)
+    .bind(h)
+    .first<{ job_id: string; master_key: string; master_sha256: string; state: string }>();
+  if (!row || TERMINAL.has(row.state) || !row.master_key.startsWith("masters/ordered/")) return c.json(NOT_FOUND, 404);
+  const obj = await env.CONSUMER_BUCKET.get(row.master_key);
+  if (!obj) return c.json(NOT_FOUND, 404);
+  if (objectSha256(obj as never) !== row.master_sha256) {
+    console.error(JSON.stringify({ event: "alert_master_hash_mismatch", job_id: row.job_id }));
+    return c.json(NOT_FOUND, 404);
+  }
+  const ext = row.master_key.endsWith(".jpeg") || row.master_key.endsWith(".jpg") ? "jpg" : "png";
+  const headers = new Headers({
+    "Content-Type": obj.httpMetadata?.contentType ?? (ext === "png" ? "image/png" : "image/jpeg"),
+    "Content-Length": String(obj.size),
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Disposition": `attachment; filename=print-file.${ext}`,
+  });
+  if (c.req.method === "HEAD") return new Response(null, { status: 200, headers });
+  return new Response(obj.body, { status: 200, headers });
+}
+
+export async function supplierCallbackHandler(c: Ctx) {
+  const env = c.env;
+  const token = c.req.param("token") ?? "";
+  if (!env.CONSUMER_DB) return c.json({ error: "storage_unconfigured" }, 503);
+  if (Number(c.req.header("content-length") ?? "0") > CALLBACK_MAX) return c.json({ error: "payload_too_large" }, 413);
+  // Read and discard: the body is never parsed for state, logged or stored.
+  const body = await c.req.arrayBuffer();
+  if (body.byteLength > CALLBACK_MAX) return c.json({ error: "payload_too_large" }, 413);
+  if (!TOKEN_RE.test(token)) return c.json(NOT_FOUND, 404);
+  const h = await tokenHash(token);
+  const rl = await checkRateLimit(env.RATE_LIMIT, { key: `scb:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60 });
+  if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
+  const row = await env.CONSUMER_DB.prepare(`SELECT job_id FROM supplier_jobs WHERE callback_token_hash = ?`).bind(h).first<{ job_id: string }>();
+  if (!row) return c.json(NOT_FOUND, 404);
+  // At most one re-fetch per job per 30 s; polling covers the rest.
+  const throttle = await checkRateLimit(env.RATE_LIMIT, { key: `scb_job:${row.job_id}`, limit: 1, windowSeconds: 30 });
+  if (!throttle.ok) return c.json({ ok: true });
+  try {
+    await refreshJob(env, row.job_id, "callback");
+  } catch (e) {
+    if (e instanceof SubmitError) return c.json({ error: "supplier_unavailable" }, 502);
+    throw e;
+  }
+  return c.json({ ok: true });
+}
