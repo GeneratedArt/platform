@@ -32,6 +32,11 @@ on:
       - "workers/api/src/cron.ts"
       - "docs/release/slice-b-*"
       - "docs/contracts/connect-make.md"
+      - "docs/release/provider-verification.json"
+      - "scripts/check_provider_verification.mjs"
+      - "scripts/lib/provider-verification.mjs"
+      - "workers/api/test/provider-verification.test.mjs"
+      - "workers/api/wrangler.toml"
       - "workers/api/client/make/**"
       - "assets/css/ga-connect.css"
       - "account/connections/**"
@@ -72,6 +77,10 @@ jobs:
             if (vars.CONNECT_MOCK !== undefined) { console.error("CONNECT_MOCK is set in [env.production.vars]"); process.exit(1); }
             console.log("ok: CONNECT_MOCK absent from production vars");
           '
+      - name: Production stays invite-only without a provider verification record (REL-213)
+        run: |
+          node ../../scripts/check_provider_verification.mjs
+          node --test test/provider-verification.test.mjs
 
   connections-page:
     name: connections page and connect panel · Playwright

@@ -1,0 +1,18 @@
+{
+  "$comment": "REL-213 (#87). Filled by the OWNER from the provider's written approval and the assessor's letter, never by inference. While approved_at is null, CI refuses CONNECT_GOOGLE_HEALTH_MODE = \"open\" in production. Checked by scripts/check_provider_verification.mjs.",
+  "providers": {
+    "google_health": {
+      "status": "not_submitted",
+      "blocked_by": "REL-212 (#31): verification record and submission prerequisites",
+      "approved_at": null,
+      "assessment_valid_until": null,
+      "assessor": null,
+      "case_reference": null,
+      "scopes": [
+        "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+        "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
+        "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly"
+      ]
+    }
+  }
+}

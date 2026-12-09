@@ -11,6 +11,7 @@ import { pruneOldMetrics } from "./lib/metrics";
 import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
+import { checkProviderRenewal } from "./connect/verification";
 import { reapStuck as reapStuckMasters } from "./masters/service";
 import { errorCode, logEvent } from "./lib/log";
 import { expireOpenAttempts } from "./db/connect";
@@ -36,6 +37,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     prune_metrics: (env) => pruneOldMetrics(env.DB),
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
     consumer_retention: runRetention,
+    // REL-213 (#87): renewal 60 days ahead, expiry, and an open mode with no record.
+    provider_renewal: (env) => checkProviderRenewal(env),
   },
 };
 
