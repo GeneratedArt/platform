@@ -31,6 +31,7 @@ import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
+import { keepSignalKind } from "./make/keep-model";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
@@ -250,10 +251,21 @@ function ownWin(path: Path, points: number[], words: string): Win & { reason?: s
 /** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
 let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
 
+/**
+ * The window's kind as Keep and the draft name it: S05's canonical mapping (keep-model
+ * keepSignalKind, pinned to the server's KEEP_SIGNAL_KINDS). An imported column outside the closed
+ * list is `other`, the server's own rule; a connected source names its kind, and one outside the
+ * list is undefined here, so Keep is refused with a reason instead of sent with a guess. A missing
+ * kind stays missing: nothing is filled in.
+ */
+function canonicalKind(path: Path, kind: string | null | undefined): string | undefined {
+  if (!kind) return undefined;
+  try { return keepSignalKind(path === "connect" ? "connect" : "import", kind); } catch { return undefined; }
+}
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  ownProvenance = { source_class: summary.source_class, signal_kind: canonicalKind(path, summary.kind), duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }

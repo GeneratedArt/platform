@@ -60,12 +60,14 @@ export function makeRoutes({ member = false, guest = false, consentGiven = true,
   };
 }
 
-/** Open the real /make/ page. `site` is serveSite()'s server; returns openPage()'s handles. */
+/** Open the real /make/ page. `site` is serveSite()'s server; returns openPage()'s handles and the live routes. */
 export async function openMake(browser, site, { routes = {}, query = "", viewport = { width: 1280, height: 900 }, host, ...opts } = {}) {
   const { openPage, mockApi, settle, PROD_HOST } = await import("./harness.mjs");
   // host: "localhost" for engines launched without a resolver rule for the production-like name (WebKit).
   const siteOrigin = `http://${host ?? PROD_HOST}:${site.port}`;
-  const o = await openPage(browser, { siteOrigin, api: mockApi(makeRoutes(routes)), viewport, ...opts });
+  // The routes object is returned: a test may change an answer mid-flow (mockApi looks it up per request).
+  const live = makeRoutes(routes);
+  const o = await openPage(browser, { siteOrigin, api: mockApi(live), viewport, ...opts });
   // The harness serves plain http on a non-localhost name, which is not a secure context, so
   // crypto.randomUUID (used by S06's draft ids) is missing. Production is HTTPS, where it exists.
   // Supply it from getRandomValues, which is available everywhere, so the page runs as it does live.
@@ -80,7 +82,7 @@ export async function openMake(browser, site, { routes = {}, query = "", viewpor
   });
   await o.page.goto(`${siteOrigin}/make/${query}`);
   await settle(o.page, 200);
-  return { ...o, siteOrigin };
+  return { ...o, siteOrigin, routes: live };
 }
 
 // ── Synthetic mock provider for the connect path (S04's mockAdapter contract) ───────────────

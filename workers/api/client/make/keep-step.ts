@@ -18,7 +18,8 @@
  */
 import { mountKeep, type KeepView } from "./keep";
 import { keepable, EXAMPLE_GUARD, type CaptureRecord } from "./captures";
-import { api } from "../consumer/api";
+import { api, getSession } from "../consumer/api";
+import { bindKeepKeys } from "../consumer/keep-scope";
 
 export interface KeepSource {
   /** The capture in use, or undefined before the first capture. */
@@ -53,10 +54,20 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
 }
 
 /** Why Keep is not available for this capture, or null when it is. */
-export function keepBlocker(c: CaptureRecord | undefined, recipe: number[] | null): string | null {
+/**
+ * The D4 bands Keep sends must be the ones measured for this capture's window. A band that was
+ * not kept (a draft saved before signal_kind could be stored, #243) is never filled in with a
+ * guess such as "unknown" or "other": Keep waits until the window is chosen again.
+ */
+export const BANDS_MISSING = "Choose your window again to keep this piece: what kind of signal it is was not saved with your draft.";
+type Bands = ReturnType<KeepSource["provenance"]>;
+export const bandsComplete = (p: Bands) => !!(p.signal_kind && p.duration_band && p.coverage_band);
+
+export function keepBlocker(c: CaptureRecord | undefined, recipe: number[] | null, bands?: Bands): string | null {
   if (!c) return NO_CAPTURE;
   if (!keepable(c)) return EXAMPLE_GUARD;
   if (!recipe || recipe.length < 2) return NO_CAPTURE;
+  if (bands && !bandsComplete(bands)) return BANDS_MISSING;
   return null;
 }
 
@@ -120,7 +131,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   const ticked = () => [...boxes.values()].every((b) => b.checked) && (boxes.size === 0 || !!age?.checked);
 
   function sync() {
-    const blocker = keepBlocker(src.capture(), src.recipe());
+    const blocker = keepBlocker(src.capture(), src.recipe(), src.provenance());
     const unticked = boxes.size > 0 && !ticked();
     btn.disabled = !!blocker || busy || unticked;
     why.textContent = blocker ?? (unticked && !busy ? TICK_FIRST : "");
@@ -144,20 +155,22 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   btn.addEventListener("click", async () => {
     const c = src.capture();
     const recipe = src.recipe();
-    if (keepBlocker(c, recipe) || busy) return;
+    const p = src.provenance();
+    if (keepBlocker(c, recipe, p) || busy) return;
     busy = true; sync();
     try {
       keep?.destroy();
-      const p = src.provenance();
       keep = mountKeep(view, {
         capture: { capture_id: c!.capture_id, source_class: c!.source_class, is_example: c!.is_example, style: c!.style, engine_version: c!.engine_version, t_ms: c!.t_ms, src: c!.src },
         recipe: recipe!,
-        provenance: { signal_kind: p.signal_kind ?? "unknown", duration_band: p.duration_band ?? "unknown", coverage_band: p.coverage_band ?? "unknown" },
+        provenance: { signal_kind: p.signal_kind!, duration_band: p.duration_band!, coverage_band: p.coverage_band! },
         draftId: src.draftId?.() ?? null,
       }, {
         ensureConsent,
         consentControl: () => boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age ?? btn,
-        signInHref: typeof opts.signInHref === "function" ? opts.signInHref() : opts.signInHref,
+        signInHref: opts.signInHref,
+        // #243 §2: a key minted for another member, or before a sign-out, is forgotten first.
+        bindKeys: async () => { await bindKeepKeys(await getSession().catch(() => null)); },
         onKept: opts.onKept,
         ...(opts.storage !== undefined ? { storage: opts.storage } : {}),
       });
