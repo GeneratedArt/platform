@@ -4,18 +4,19 @@ title: Verify a certificate — GeneratedArt
 meta_title: Verify a certificate — GeneratedArt
 meta_description: How a GeneratedArt certificate links an object to its number, the model version that rendered it and its token — and how anyone can check one.
 styles: [/assets/css/ga-objects.css]
+scripts: [/assets/js/ga-verify.js]
 ---
 <main class="ga-wrap ga-main">
   <p class="ga-eyebrow"><a href="/objects/">Objects</a> / Certificate</p>
   <h1 class="ga-h1">Certificate</h1>
   <p class="ga-lede">Links the object in your hand to its number, the model version that rendered it, and the token. Anyone with the certificate ID can verify it without an account.</p>
 
-  <form class="ga-row ga-row--tight" style="max-width:640px;margin-bottom:12px" data-verify onsubmit="event.preventDefault(); var o=document.querySelector('[data-verify-out]'); o.hidden=false;">
+  <form class="ga-row ga-row--tight" style="max-width:640px;margin-bottom:12px" data-verify>
     <label class="ga-sr" for="cert-id">Certificate ID</label>
     <input class="ga-input" id="cert-id" name="id" placeholder="GA-CERT-…" autocomplete="off" style="flex:1;min-width:220px" required />
     <button class="ga-btn ga-btn--ink" type="submit">Verify</button>
   </form>
-  <div class="ga-notice ga-notice--warn" data-verify-out hidden style="margin-bottom:32px"><span class="ga-label">No certificate found</span><p>No certificates have been issued yet — ordering opens at launch, and the registry goes live with the first object. Nothing about the ID you typed was sent anywhere.</p></div>
+  <div class="ga-notice ga-notice--warn" data-verify-out role="status" hidden style="margin-bottom:32px"><span class="ga-label">No certificate found</span><p>No certificates have been issued yet — ordering opens at launch, and the registry goes live with the first object. Nothing about the ID you typed was sent anywhere.</p></div>
 
   <div class="ga-example" data-label="Example certificate · not a real object" style="max-width:840px">
     <div class="go-cert">
