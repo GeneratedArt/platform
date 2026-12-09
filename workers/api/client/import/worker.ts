@@ -13,11 +13,11 @@
  * or a cell value.
  */
 import { readFile, scanFile, type ScanResult } from "./engine";
-import { ImportError, precheck, type FileKind } from "./limits";
+import { ImportError, maxRowsFor, precheck, type FileKind } from "./limits";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-let last: { file: File; kind: FileKind; scan: ScanResult } | null = null;
+let last: { file: File; kind: FileKind; scan: ScanResult; phone: boolean } | null = null;
 
 function post(msg: unknown, transfer: Transferable[] = []) {
   self.postMessage(msg, transfer);
@@ -35,14 +35,16 @@ self.onmessage = async (ev: MessageEvent) => {
   try {
     if (m.type === "scan") {
       const kind = precheck(m.file.name, m.file.size, !!m.phone);
-      const scan = await scanFile(m.file.stream(), kind, { onProgress });
-      last = { file: m.file, kind, scan };
+      const phone = !!m.phone;
+      const scan = await scanFile(m.file.stream(), kind, { onProgress, maxRows: maxRowsFor(phone) });
+      last = { file: m.file, kind, scan, phone };
       post({ type: "columns", kind, rows: scan.rows, columns: scan.columns, suggestedValue: scan.suggestedValue, suggestedTime: scan.suggestedTime });
     } else if (m.type === "read") {
       // A structured-cloned File is a new object each time, so match on size and kind.
       if (!last || last.file.size !== m.file.size) throw new ImportError("worker_failed");
       const r = await readFile(last.file.stream(), last.kind, m.valueColumn ?? last.scan.suggestedValue ?? 0, m.timeColumn ?? null, {
         onProgress,
+        maxRows: maxRowsFor(last.phone),
         separator: last.scan.separator,
         hasHeader: last.scan.hasHeader,
       });

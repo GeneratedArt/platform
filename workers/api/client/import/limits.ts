@@ -9,10 +9,33 @@
 const MB = 1024 * 1024;
 
 export const LIMITS = {
-  computer: { stream: 60 * MB, json: 25 * MB },
-  phone: { stream: 20 * MB, json: 8 * MB },
+  computer: { stream: 60 * MB, json: 25 * MB, maxRows: 5_000_000 },
+  // Phones (iOS Safari kills a tab well before a desktop would): fewer rows as well as fewer
+  // bytes, so the read's typed arrays stay under PHONE_READ_BUDGET whatever the file holds.
+  phone: { stream: 20 * MB, json: 8 * MB, maxRows: 1_000_000 },
+  /** The computer cap; kept for callers that do not know the device. */
   maxRows: 5_000_000,
 } as const;
+
+export const maxRowsFor = (phone: boolean) => (phone ? LIMITS.phone.maxRows : LIMITS.computer.maxRows);
+
+/** First capacity of the engine's growable arrays; each growth doubles it. */
+export const GROW_START = 4096;
+
+/**
+ * Worst-case bytes the read pass holds at once for `rows` rows: three Float64 columns (time,
+ * value, offset) at their final capacity, while the last one to grow still holds its old
+ * half, or while done() copies all three to exact length. Transfer to the page moves the
+ * buffers without a copy.
+ */
+export function peakReadBytes(rows: number): number {
+  let cap = GROW_START;
+  while (cap < rows) cap *= 2;
+  return 8 * Math.max(3.5 * cap, 3 * cap + 3 * rows);
+}
+
+/** The phone's stated budget for the read pass (a proposal, confirmed by the G4 device runs). */
+export const PHONE_READ_BUDGET = 64 * MB;
 
 export type FileKind = "csv" | "json" | "gpx" | "tcx";
 export const ACCEPTED_EXTENSIONS = [".csv", ".json", ".gpx", ".tcx"] as const;
