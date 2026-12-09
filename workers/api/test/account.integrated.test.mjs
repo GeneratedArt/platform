@@ -19,7 +19,7 @@ import { consumerCookieFrom, loadModule } from "./helpers/app.mjs";
 import { captureLogs } from "./helpers/env.mjs";
 import { makePng } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
-import { loadCommerceWorker, paidOrder, seedOrder, driveTo } from "./fixtures/commerce/builders.mjs";
+import { loadCommerceWorker, paidOrder, seedOrder, seedProof, driveTo } from "./fixtures/commerce/builders.mjs";
 
 const W = await loadCommerceWorker();
 const OP = await loadModule("src/account/orderParticipant.ts", "order-participant-int");
@@ -81,6 +81,11 @@ async function memberWithEverything() {
   await driveTo(t.db, delivered.orderId ?? delivered, "delivered");
   t.deliveredId = delivered.orderId ?? delivered;
   t.keptId = keptId;
+  t.draftProof = seedProof(t.db, t.account, { approved: false });
+  // The approved proof's draft master is still stored until its piece goes
+  // (the builder stores only the ordered copy).
+  const mk = t.db.raw.prepare("SELECT master_key k FROM proofs WHERE id = ?").get(t.proof.proofId).k;
+  if (!(await t.bucket.head(mk))) await t.bucket.put(mk, new Uint8Array([137, 80, 78, 71]), { httpMetadata: { contentType: "image/png" } });
   // #182's builders give their stand-in pieces a piece_inputs row whose
   // recipe object is never stored. The export refuses a missing recipe
   // (recipe_missing, fail closed), so only the piece kept through the real
@@ -99,12 +104,23 @@ test("export with both sections registered: the kept piece with its recipe and b
   await W.JOBS["* * * * *"].consumer_exports(t.env);
   const man = await t.call("GET", `/v1/account/exports/${r.json.id}/manifest`, { cookie: t.cookie, origin: null });
   assert.equal(man.status, 200, man.text);
-  assert.deepEqual(man.json.section_status, { pieces: "included", proofs: "unavailable", orders: "included" });
+  assert.deepEqual(man.json.section_status, { pieces: "included", proofs: "included", orders: "included" });
   const kept = man.json.pieces.find((p) => p.id === t.keptId);
   assert.ok(kept, "the kept piece is exported");
   assert.deepEqual(kept.recipe.points_q16, q16(syntheticRecipe(7)), "decrypted recipe equals what was kept");
   assert.match(kept.kept_number, /^[0-9a-f]+$/);
   assert.deepEqual(man.json.orders.map((o) => o.status).sort(), ["delivered", "paid"]);
+  // Proofs (REL-308 #54): the ordered proof (approved, bound to the master
+  // bytes, image offered) and an unapproved draft (no hash, no file).
+  const ordered = man.json.proofs.find((p) => p.id === t.proof.proofId);
+  assert.ok(ordered, "the approved proof is exported");
+  assert.equal(ordered.approved, true);
+  assert.equal(ordered.master_sha256, t.db.raw.prepare("SELECT master_sha256 h FROM proofs WHERE id = ?").get(t.proof.proofId).h);
+  assert.equal(typeof ordered.file_n, "number", "the approved proof's image is offered");
+  assert.equal(man.json.files.find((f) => f.n === ordered.file_n).kind, "proof_image");
+  const draft = man.json.proofs.find((p) => p.id === t.draftProof.proofId);
+  assert.deepEqual([draft.approved, draft.master_sha256, draft.file_n], [false, null, null]);
+  assert.ok(man.json.proofs.every((p) => !("master_id" in p) && !("master_key" in p)), "no master id or key");
   assert.doesNotMatch(man.text, /masters\/|previews\/|recipes\/|exports\//, "no object key reaches the member");
 });
 
@@ -130,6 +146,7 @@ test("delete with both participants: pieces go, the paid order is held for cance
 
   // Pieces participant: the kept piece (and the ordered piece) gone, rows and objects.
   assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE account_id = ?", t.account), 0);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM proofs WHERE account_id = ?", t.account), 0, "proofs go with their pieces");
   const left = [...t.bucket.objects.keys()];
   assert.deepEqual(left.filter((k) => /^(recipes|previews|masters\/draft)\//.test(k) || (k.includes(t.keptId) && !k.startsWith("ops/deletion-ledger/"))), [], "no recipe, preview or draft master object left");
   assert.equal(n(t, "SELECT COUNT(*) n FROM deletion_ledger WHERE subject_kind = 'piece' AND subject_id = ?", t.keptId), 1);
