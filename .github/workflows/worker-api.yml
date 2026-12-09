@@ -235,7 +235,7 @@ jobs:
         run: |
           set -o pipefail
           node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs | tee "$RUNNER_TEMP/slice-a-1.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/slice-a-1.tap" || { echo "::error::a Slice A project was skipped"; grep '# SKIP' "$RUNNER_TEMP/slice-a-1.tap"; exit 1; }
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/slice-a-1.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/slice-a-1.tap" || { echo "::error::a Slice A project was skipped"; grep '# SKIP' "$RUNNER_TEMP/slice-a-1.tap"; exit 1; }
 
       - name: Evidence summary
         if: always()
