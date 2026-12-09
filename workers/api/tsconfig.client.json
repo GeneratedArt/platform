@@ -73,6 +73,7 @@
     "client/connect/mapV1.ts",
     "client/connect/googleHealth.ts",
     "client/checkout.ts",
-    "client/checkout/model.ts"
+    "client/checkout/model.ts",
+    "client/order-status.ts"
   ]
 }

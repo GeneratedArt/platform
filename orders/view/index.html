@@ -1,0 +1,88 @@
+---
+layout: ga
+title: Your order — GeneratedArt
+permalink: /orders/view/
+robots: noindex, nofollow
+styles: [/assets/css/ga-checkout.css]
+scripts: [/assets/js/ga-order-status.js]
+---
+{%- comment -%}
+  REL-405 (#65) receipt and REL-504 (#68) order page, client side (Session 05):
+  design B4 screen 8 `receipt` and B5 screen 3 `order`. A status link
+  (#t=…) is removed from the address bar before any request and exchanged
+  once by POST for a one-order session; the token is never put in a URL.
+  The order is addressed as ?o=<id>; the id is not a credential.
+{%- endcomment -%}
+<main id="ga-order" class="ga-wrap ga-main ga-checkout" data-view="loading">
+  <p class="ga-eyebrow"><a href="/orders/">Orders</a> / Order</p>
+  <h1 id="ga-ord-h" class="ga-h1" tabindex="-1">Your order</h1>
+  <p data-view-only="loading">Reading the order from our server…</p>
+
+  <div id="ga-ord-band" class="ga-ord-band" hidden>
+    <p>Opened with the link from your email. This session shows this one order only.</p>
+    <button type="button" class="ga-btn" id="ga-ord-end">End this session</button>
+  </div>
+
+  <div data-view-only="order" hidden>
+    <div class="ga-ord-status">
+      <span class="ga-ord-pill" id="ga-ord-pill"></span>
+      <span id="ga-ord-number"></span>
+      <span class="ga-co-help" id="ga-ord-checked"></span>
+    </div>
+    <div id="ga-ord-notice" class="ga-notice" tabindex="-1">
+      <span class="ga-label" id="ga-ord-tone"></span>
+      <p id="ga-ord-notice-h" class="ga-co-strong"></p>
+      <p id="ga-ord-notice-b"></p>
+    </div>
+    <p class="ga-co-actions">
+      <button type="button" class="ga-btn" id="ga-ord-refresh">Refresh status</button>
+      <a class="ga-btn" id="ga-ord-pay" hidden href="#">Resume payment</a>
+    </p>
+    <p id="ga-ord-live" class="ga-co-help" role="status"></p>
+
+    <div class="ga-co-layout">
+      <section aria-labelledby="ga-ord-tl-h">
+        <h2 id="ga-ord-tl-h" class="ga-h3">Status</h2>
+        <ol class="ga-ord-timeline" id="ga-ord-timeline"></ol>
+        <p id="ga-ord-tl-note" class="ga-co-help"></p>
+        <div id="ga-ord-ship"></div>
+      </section>
+      <aside class="ga-co-side" aria-labelledby="ga-ord-panel-h">
+        <h2 id="ga-ord-panel-h" class="ga-h3">Order</h2>
+        <dl class="ga-co-dl" id="ga-ord-panel"></dl>
+        <h3 class="ga-label">What our print partner has</h3>
+        <p class="ga-co-help">The image file, the print size, your name and delivery address. Nothing else.</p>
+      </aside>
+    </div>
+
+    <section id="ga-ord-receipt" aria-labelledby="ga-ord-rc-h" hidden>
+      <h2 id="ga-ord-rc-h" class="ga-h3">Receipt</h2>
+      <dl class="ga-co-dl" id="ga-ord-rc-head"></dl>
+      <table class="ga-table ga-co-price">
+        <caption class="ga-label">Amounts · from the order record</caption>
+        <tbody id="ga-ord-rc-rows"></tbody>
+        <tfoot><tr><th scope="row">Total paid</th><td id="ga-ord-rc-total"></td></tr></tfoot>
+      </table>
+      <dl class="ga-co-dl" id="ga-ord-rc-to"></dl>
+      <p class="ga-co-help">The print partner receives the image file, the print size, your name and delivery address. Nothing else.</p>
+      <p class="ga-co-help">Our print partner (named here at launch) prints and ships the order. It does not receive your email address, the data the piece was made from, or the recipe that redraws it.</p>
+      <p class="ga-co-actions">
+        <button type="button" class="ga-btn" id="ga-ord-rc-text">Download the receipt (text)</button>
+        <button type="button" class="ga-btn" id="ga-ord-print">Print this page</button>
+      </p>
+    </section>
+  </div>
+
+  <div data-view-only="notfound" hidden>
+    <p id="ga-ord-nf">We could not open this order here. Sign in with the email you ordered with, or look the order up with its number.</p>
+    <p class="ga-co-actions"><a class="ga-btn ga-btn--ink" href="/account/">Sign in</a><a class="ga-btn" href="/orders/lookup/">Look up an order</a></p>
+  </div>
+  <div data-view-only="ended" hidden>
+    <p>The session for this order has ended on this device. The link in your email still works.</p>
+    <p class="ga-co-actions"><a class="ga-btn" href="/">Home</a></p>
+  </div>
+  <div data-view-only="failed" hidden>
+    <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p id="ga-ord-error"></p></div>
+    <p class="ga-co-actions"><button type="button" class="ga-btn ga-btn--ink" id="ga-ord-retry">Try again</button></p>
+  </div>
+</main>
