@@ -100,11 +100,32 @@ export interface Player {
 }
 
 export function createPlayer(canvas: HTMLCanvasElement | OffscreenCanvas, input: Omit<RenderInput, "captureT">, opts: { maxFrame?: number; raf?: (cb: (now: number) => void) => number; caf?: (h: number) => void } = {}): Player {
-  const c = canvas.getContext("2d") as Ctx | null;
-  if (!c) throw new Error("2d context unavailable");
+  const out = canvas.getContext("2d") as Ctx | null;
+  if (!out) throw new Error("2d context unavailable");
+  // The scene is drawn into a detached canvas of the same size and each new frame is copied to
+  // the visible one. WebKit rasterises strokes differently on a canvas that is on screen, so
+  // drawing there directly made the live preview drift from render() (REL-005 #29 probe: flow
+  // from frame 2, light from frame 30; a detached canvas matched render() exactly). The copy is
+  // pixel for pixel: same size, identity transform, "copy" compositing, an opaque scene.
+  const back = typeof document !== "undefined" && typeof HTMLCanvasElement !== "undefined" && canvas instanceof HTMLCanvasElement
+    ? document.createElement("canvas") : null;
+  const fit = () => { if (back && (back.width !== canvas.width || back.height !== canvas.height)) { back.width = canvas.width; back.height = canvas.height; } };
+  fit();
+  const c = back ? (back.getContext("2d") as Ctx | null) ?? out : out;
+  const show = () => {
+    if (!back || c === out) return;
+    out.save();
+    out.setTransform(1, 0, 0, 1, 0, 0);
+    out.globalCompositeOperation = "copy";
+    out.globalAlpha = 1;
+    out.imageSmoothingEnabled = false;
+    out.drawImage(back, 0, 0);
+    out.restore();
+  };
   const size = (): RenderSize => ({ width: canvas.width, height: canvas.height });
   let scene = createScene({ ...input, captureT: 0 });
   advance(c, scene, 0, size());
+  show();
   const raf = opts.raf ?? ((cb) => requestAnimationFrame(cb));
   const caf = opts.caf ?? ((h) => cancelAnimationFrame(h));
   const maxFrame = opts.maxFrame ?? Infinity;
@@ -114,7 +135,7 @@ export function createPlayer(canvas: HTMLCanvasElement | OffscreenCanvas, input:
     if (last >= 0 && playing) acc += Math.min(250, now - last);
     last = now;
     const due = Math.min(maxFrame, scene.frame + Math.floor(acc / (1000 / FPS)));
-    if (due > scene.frame) { acc -= (due - scene.frame) * (1000 / FPS); advance(c, scene, due, size()); }
+    if (due > scene.frame) { acc -= (due - scene.frame) * (1000 / FPS); fit(); advance(c, scene, due, size()); show(); }
     if (scene.frame >= maxFrame) acc = 0;
     handle = raf(tick);
   };
@@ -127,7 +148,7 @@ export function createPlayer(canvas: HTMLCanvasElement | OffscreenCanvas, input:
     seek(captureT: number) {
       const f = frameIndex(captureT);
       if (f < scene.frame) { scene = createScene({ ...input, captureT: 0 }); c.setTransform(1, 0, 0, 1, 0, 0); }
-      advance(c, scene, f, size()); acc = 0;
+      fit(); advance(c, scene, f, size()); show(); acc = 0;
     },
     stop() { stopped = true; caf(handle); },
     record(sourceClass) {
