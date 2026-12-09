@@ -54,7 +54,7 @@ function codeKeyOk(env: Env): boolean {
   return typeof env.EMAIL_CODE_KEY === "string" && env.EMAIL_CODE_KEY.length >= 32;
 }
 
-async function hmacHex(key: string, data: string): Promise<string> {
+export async function hmacHex(key: string, data: string): Promise<string> {
   const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, enc.encode(data));
   let hex = "";
@@ -62,7 +62,7 @@ async function hmacHex(key: string, data: string): Promise<string> {
   return hex;
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
+export function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);

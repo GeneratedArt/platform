@@ -174,6 +174,8 @@ export interface Env {
   // Secret: at least 32 random bytes (any encoding, >= 32 characters).
   // Missing or short: start and verify fail closed with 503.
   EMAIL_CODE_KEY?: string;
+  /** REL-105 (#78): "1" opens POST /v1/orders/lookup{,/verify}; unset → 404. */
+  ORDER_LOOKUP_ENABLED?: string;
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
