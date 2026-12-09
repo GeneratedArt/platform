@@ -221,7 +221,7 @@ export async function stepNotifyShipped(env: Env, p: WorkflowParams, sendMail: S
     idempotencyKey: `shipped:${p.order_id}:${sh.supplier_shipment_id}`,
     to: snap.contact_email ?? "",
     params: { order_number: o.public_number, carrier: sh.carrier, tracking_url: sh.tracking_url, status_url: statusUrl(p.order_id) },
-  });
+  }, env);
   if (!r.ok) return "deferred";
   await db.prepare(`UPDATE job_fulfilment SET shipped_notified_at = COALESCE(shipped_notified_at, ?), updated_at = ? WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), p.job_id).run();
   return "sent";
