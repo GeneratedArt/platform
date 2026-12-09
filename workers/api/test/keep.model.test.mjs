@@ -48,7 +48,7 @@ test("failures: every state says nothing was lost; retry only where a retry can 
   assert.deepEqual([...M.STEP_LABELS], ["Consent recorded", "Recipe encrypted", "Number issued", "Preview stored"]);
 });
 
-test("the key: one per piece identity, reused until forgotten; a broken store still yields a key", () => {
+test("the key: one per capture_id (#243 §2), reused until forgotten; a broken store still yields a key", () => {
   const m = new Map(), store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
   let n = 0;
   const fresh = () => `0b7c3f2e-6a1d-4c8e-9f00-12345678900${n++}`;
@@ -59,19 +59,6 @@ test("the key: one per piece identity, reused until forgotten; a broken store st
   assert.notEqual(M.keyFor(store, "c1", fresh), a);
   const broken = { getItem() { throw new Error("x"); }, setItem() {}, removeItem() {} };
   assert.match(M.keyFor(broken, "c1", fresh), /^0b7c3f2e/);
-});
-
-test("the identity is the recipe, style and engine, not the capture id: a recapture after a reload replays", () => {
-  const r = Array.from({ length: 40 }, (_, i) => (Math.sin(i / 5) + 1) / 2);
-  const cap = (id, style = "flow", engine_version = "1.0.0") => ({ capture_id: id, style, engine_version });
-  const a = M.keepIdentity({ recipe: r, capture: cap("c1") });
-  assert.equal(M.keepIdentity({ recipe: r, capture: cap("c2") }), a, "a new capture of the same window and style");
-  assert.equal(M.keepIdentity({ recipe: r.map((v) => v + 1e-7 > 1 ? v : v + 1e-7), capture: cap("c1") }), a, "equal after Q16 rounding");
-  assert.notEqual(M.keepIdentity({ recipe: r, capture: cap("c1", "geo") }), a);
-  assert.notEqual(M.keepIdentity({ recipe: r, capture: cap("c1", "flow", "2.0.0") }), a);
-  assert.notEqual(M.keepIdentity({ recipe: r.slice(1), capture: cap("c1") }), a);
-  assert.match(a, /^r[0-9a-f]{8}\.40$/);
-  assert.doesNotMatch(a, /c1/);
 });
 
 test("signal kind: the server's closed list; an imported column of another kind is `other`; connect names its own", async () => {

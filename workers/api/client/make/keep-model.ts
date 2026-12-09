@@ -119,25 +119,6 @@ export function keepFailure(status: number, code: string, retryAfter: number | n
 // ── the Idempotency-Key: one per capture, kept in this tab until the piece is kept
 const KEY_PREFIX = "ga.keep.";
 
-/**
- * The identity a pending Keep is stored under: the recipe (as sent, Q16),
- * style and engine version, not the capture id. A capture lives in memory
- * only, so after a reload the visitor captures again and gets a new id; if
- * the first answer was lost after the server kept the piece, the same
- * window and style must replay the same Idempotency-Key (the server matches
- * a replay by the recipe's number) instead of keeping a second piece. The
- * key is forgotten once Keep succeeds, so a later, deliberate Keep is new.
- * Not secret and never sent: a 32-bit FNV-1a digest, used as a storage name.
- */
-export function keepIdentity(input: Pick<KeepInput, "recipe"> & { capture: Pick<KeepCapture, "style" | "engine_version"> }): string {
-  let h = 0x811c9dc5;
-  const mix = (n: number) => { h ^= n & 0xff; h = Math.imul(h, 0x01000193); h ^= (n >>> 8) & 0xff; h = Math.imul(h, 0x01000193); };
-  let q: number[];
-  try { q = toQ16(input.recipe); } catch { q = []; }
-  for (const v of q) mix(v);
-  for (const ch of `|${input.capture.style}|${input.capture.engine_version}`) mix(ch.charCodeAt(0));
-  return "r" + (h >>> 0).toString(16).padStart(8, "0") + "." + q.length;
-}
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
