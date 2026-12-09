@@ -17,10 +17,21 @@ let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMoti
 const draftId = (page) => new URL(page.url()).searchParams.get("d");
 const stepShown = (page) => page.evaluate(() => Number(document.querySelector("[data-step]:not([hidden])")?.dataset.step));
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+/** The local draft record; settles (null) on any IndexedDB error so a test fails rather than hangs. */
 const storedDraft = (page, id) => page.evaluate((id) => new Promise((res) => {
+  if (!id) return res(null);
   const r = indexedDB.open("ga-make");
-  r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").get(id); g.onsuccess = () => res(g.result); };
+  r.onerror = () => res(null);
+  r.onsuccess = () => {
+    try {
+      const g = r.result.transaction("draft").objectStore("draft").get(id);
+      g.onsuccess = () => res(g.result ?? null);
+      g.onerror = () => res(null);
+    } catch { res(null); }
+  };
 }), id);
+/** Step 2 is shown and its draft save has landed (?d= and #step-2 in the address). */
+const atSavedStep2 = (page) => page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2" && location.hash === "#step-2" && /[?&]d=/.test(location.search));
 
 /** Tab (forward) until the active element matches `selector`; fails after `max` presses. */
 async function tabTo(page, selector, max = 120) {
@@ -57,7 +68,7 @@ for (const engine of ["chromium", "webkit"]) {
       const night = syntheticNight({ id: "night-one" });
       const { context, page } = await openMake(browser, site, { ...PHONE, routes: connectRoutes([night]), query: "?connect=granted" });
       await chooseAtProvider(page, "night-one");
-      await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
+      await atSavedStep2(page);
       assert.equal(await page.locator("[data-connect-picker-host] [data-picker-heading]").count(), 0, "no second picker");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "gk-h2", "focus on the step 2 heading");
       assert.ok(draftId(page), "the draft is saved");
@@ -173,14 +184,14 @@ for (const engine of ["chromium", "webkit"]) {
       await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "windows");
       assert.equal(await page.locator("[data-timezone-notice]").count(), 1);
       await chooseAtProvider(page, "night-tz");
-      await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
+      await atSavedStep2(page);
       const d = await storedDraft(page, draftId(page));
       assert.equal(d.provenance.coverage_band, "most", "five 10-minute gaps in 6 h");
       assert.equal(d.provenance.duration_band, (await (async () => {
         // The same elapsed length without an offset change gives the same band.
         const p2 = await openMake(browser, site, { ...PHONE, routes: connectRoutes([plain]), query: "?connect=granted" });
         await chooseAtProvider(p2.page, "night-plain");
-        await p2.page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
+        await atSavedStep2(p2.page);
         const d2 = await storedDraft(p2.page, draftId(p2.page));
         await p2.context.close();
         return d2.provenance.duration_band;
