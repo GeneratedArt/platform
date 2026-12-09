@@ -266,6 +266,8 @@ export function durationWords(seconds: number): string {
 
 /** Coverage in words, keyed to the REL-301 v1 bands. */
 export function coverageWords(coverage: number, gapSeconds: number, gapCount = 0): string {
+  // A connect window that is listed but not read yet (REL-205 #72).
+  if (!Number.isFinite(coverage)) return "Coverage is known once the window is read";
   const band = coverageBand(Math.round(coverage * 10000));
   const gaps = gapCount === 0 ? "" : gapCount === 1 ? "one gap" : gapCount === 2 ? "two gaps" : `${gapCount} gaps`;
   switch (band) {

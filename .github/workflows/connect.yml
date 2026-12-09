@@ -3,6 +3,10 @@ name: Wearable connection (one-shot)
 # REL-203 (#70): unit tests run in worker-api.yml (npm test). This job adds the real-D1
 # migration check and the wrangler dev smoke with the built-in mock provider. Both use a
 # temporary wrangler config and local state; no Cloudflare account is touched.
+# REL-207 (#73): the connections page in real Chromium (keyboard only, 1440 and 320 px)
+# against the built Jekyll page and the Worker bundle in-process; synthetic data only.
+# REL-608b (#74): the Slice B connect specs (slice-b.e2e.mjs) and the matrix and live-run
+# record checks; the unit parts also run in worker-api.yml.
 
 on:
   pull_request:
@@ -13,6 +17,32 @@ on:
       - "workers/api/scripts/connect_dev_smoke.sh"
       - "workers/api/scripts/smoke_connect.mjs"
       - "workers/api/scripts/consumer_migrations_check.sh"
+      - "workers/api/client/connections.ts"
+      - "workers/api/client/connect/**"
+      - "workers/api/test/connect.*.test.mjs"
+      - "workers/api/test/e2e/connections.e2e.mjs"
+      - "workers/api/test/e2e/connect-make.e2e.mjs"
+      - "workers/api/test/browser/connect-harness.ts"
+      - "workers/api/test/helpers/connect-browser.mjs"
+      - "workers/api/test/e2e/slice-b.e2e.mjs"
+      - "workers/api/test/e2e/connect-modes.e2e.mjs"
+      - "workers/api/test/helpers/google-standins.mjs"
+      - "privacy/health-data/**"
+      - "workers/api/test/matrix.slice-b.test.mjs"
+      - "workers/api/test/live-run-record.test.mjs"
+      - "workers/api/scripts/check_live_run_record.mjs"
+      - "workers/api/src/consent/**"
+      - "workers/api/src/cron.ts"
+      - "docs/release/slice-b-*"
+      - "docs/contracts/connect-make.md"
+      - "docs/release/provider-verification.json"
+      - "scripts/check_provider_verification.mjs"
+      - "scripts/lib/provider-verification.mjs"
+      - "workers/api/test/provider-verification.test.mjs"
+      - "workers/api/wrangler.toml"
+      - "workers/api/client/make/**"
+      - "assets/css/ga-connect.css"
+      - "account/connections/**"
       - ".github/workflows/connect.yml"
 
 concurrency:
@@ -50,3 +80,49 @@ jobs:
             if (vars.CONNECT_MOCK !== undefined) { console.error("CONNECT_MOCK is set in [env.production.vars]"); process.exit(1); }
             console.log("ok: CONNECT_MOCK absent from production vars");
           '
+      - name: Production stays invite-only without a provider verification record (REL-213)
+        run: |
+          node ../../scripts/check_provider_verification.mjs
+          node --test test/provider-verification.test.mjs
+
+  connections-page:
+    name: connections page and connect panel · Playwright
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Install
+        working-directory: workers/api
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Build the page bundle, then the site
+        run: |
+          (cd workers/api && npm run build:connections)
+          bundle exec jekyll build
+      - name: Connections page e2e
+        working-directory: workers/api
+        run: node --test test/e2e/connections.e2e.mjs
+      - name: Connect panel e2e (REL-205, harness shell, mock provider)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-make.e2e.mjs
+      - name: Slice B connect acceptance e2e (REL-608b, mock provider)
+        working-directory: workers/api
+        run: node --test test/e2e/slice-b.e2e.mjs
+      - name: Open mode against rollback e2e (REL-213, Google stand-ins)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-modes.e2e.mjs
+      - name: Provider verification guard on the built site (REL-213)
+        run: node scripts/check_provider_verification.mjs --site _site
+      - name: Slice B matrix completeness and live-run record lint tests
+        working-directory: workers/api
+        run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
