@@ -22,6 +22,7 @@ import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { deletePiece, deleteAllPiecesForAccount } from "./delete";
+import { secureOrderedMasters } from "../../account/orderParticipant";
 import { registerMergeRule } from "../merge";
 import { emit } from "../../analytics/emit";
 import { registerWithdrawEffect } from "../../consent/service";
@@ -215,6 +216,13 @@ export async function deletePieceHandler(c: Ctx) {
   if (!c.env.CONSUMER_BUCKET) return err(c, 503, "storage_unconfigured");
   const p = await ownedAnyStatus(c.env.CONSUMER_DB!, id, consumer.accountId);
   if (!p) return notFound(c);
+  // REL-309 (#77, S06 #218): a paid order still in its hold prints from this
+  // piece's draft master. Copy it to masters/ordered/{order}/ first (S07's
+  // idempotent, hash-checked step). If it cannot be secured, keep the piece:
+  // S07's step has held the job and raised master_unavailable, and a later
+  // retry deletes it once the copy exists.
+  const { unsecured } = await secureOrderedMasters(c.env, { pieceId: id });
+  if (unsecured.length) return err(c, 409, "deferred_live_order");
   await deletePiece(c.env, id);
   emit(c.env, "piece_deleted");
   return c.body(null, 204);

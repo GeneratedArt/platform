@@ -6,11 +6,11 @@
  * recipe fetched for the match check stays in memory. Piece ids, kept
  * numbers, recipes and descriptions are never logged or sent anywhere else.
  */
-import { consumerFetch, consumerJson, errorView, type ErrorView } from "./lib/consumerApi";
+import { ApiError, consumerFetch, consumerJson, errorView, type ErrorView } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import { matchPreview, supportsEngine } from "./art/preview-match";
 import {
-  deleteConsequences, describe, NO_DATES_SENTENCE, proofHref, provenanceRows, viewHref, type PieceDetail, type PieceSummary,
+  DELETE_DEFERRED, deleteConsequences, describe, NO_DATES_SENTENCE, proofHref, provenanceRows, viewHref, type PieceDetail, type PieceSummary,
 } from "./pieces/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -175,9 +175,10 @@ function wireDelete(id: string) {
       sessionStorage.setItem(DELETED, "1");
       location.assign("/pieces/");
     } catch (e) {
-      const v = errorView(e, `/pieces/view/?id=${id}`);
-      status.textContent = v.message;
-      announce(v.message, "alert");
+      const deferred = e instanceof ApiError && e.status === 409 && e.code === "deferred_live_order";
+      const message = deferred ? DELETE_DEFERRED : errorView(e, `/pieces/view/?id=${id}`).message;
+      status.textContent = message;
+      announce(message, "alert");
       confirm.disabled = false; cancel.disabled = false;
     }
   };

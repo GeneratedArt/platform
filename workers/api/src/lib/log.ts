@@ -27,19 +27,9 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   alert: [...BASE, "alert", "severity", "result", "sink"],
   alert_unrouted: [...BASE, "alert", "severity", "reason", "error_code"],
   // What an alert may carry to the webhook (not a log line of its own).
-  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code", "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s", "check", "order_id", "job_id", "refund_id"],
+  alert_fields: [...BASE, "job", "url", "expect", "got", "ms", "route", "status", "count", "error_code", "check", "order_id", "job_id", "refund_id", "rule", "code", "queue", "oldest_age_s", "due_in_h", "firing_for_s"],
   alert_eval: [...BASE, "ok", "reason", "rule", "error_code", "ms", "fired", "reminded", "resolved", "firing", "unavailable", "disabled"],
   cron: [...BASE, "cron", "job", "ok", "ms", "error_code"],
-  // Consumer mail (REL-110 #33): never the address, subject or body.
-  mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
-  // REL-203 (#70): one line per connect step; no token, code or scope value beyond the granted list.
-  connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
-  // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
-  export_failed: [...BASE, "error_code"],
-  deletion_incomplete: [...BASE, "alert", "participants"],
-  retention: [...BASE, "dry_run", "counts", "errors"],
-  retention_rule_failed: [...BASE, "alert", "rule"],
-  reprint_window_unset: [...BASE, "alert"],
   backup: [...BASE, "ok", "reason", "bytes", "tables", "ms", "error_code"],
   // Commerce (#55-#68), via src/lib/commerceLog.ts: ids, states, codes.
   commerce: [...BASE, "event", "order_id", "refund_id", "dispute_id", "job_id", "quote_id", "attempt_id", "event_id", "type",
@@ -48,6 +38,18 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
     "kind", "lease_s", "basis", "until", "attempt_no", "session_ref"],
   supplier_call: [...BASE, "supplier", "apiVersion", "op", "attempt", "status", "ms", "code"],
   maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
+  // Consumer mail (REL-110 #33): never the address, subject or body.
+  mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
+  // One-shot wearable connection (REL-203 #70): never a code, state, verifier, token or provider text.
+  connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
+  // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
+  export_failed: [...BASE, "error_code"],
+  deletion_incomplete: [...BASE, "alert", "participants"],
+  retention: [...BASE, "dry_run", "counts", "errors"],
+  retention_rule_failed: [...BASE, "alert", "rule"],
+  reprint_window_unset: [...BASE, "alert"],
+  // REL-309 (#77): a paid order before production waits for REL-406 cancel.
+  deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.

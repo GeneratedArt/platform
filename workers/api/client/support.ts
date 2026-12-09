@@ -239,11 +239,13 @@ async function main(root: HTMLElement) {
       const err = e instanceof ApiError ? e : new ApiError("http", 0, "error");
       // a refusal starts a new report next time; a dropped reply replays the same key
       if (err.kind === "http") store.del(KEY);
-      const f = supportFailure(err.kind === "http" ? err.status : 0, err.code, typeof err.detail?.field === "string" ? err.detail.field : undefined);
+      const f = supportFailure(err.kind === "http" ? err.status : 0, err.code, typeof err.detail?.field === "string" ? err.detail.field : undefined, orderBound);
       if (f.reupload) for (const p of photos) p.photoId = null;
       $("ga-sp-problem-msg")!.textContent = f.message;
       $("ga-sp-problem")!.hidden = false;
       if (f.field) { const el = $(`ga-sp-${f.field}-error`)!; el.textContent = f.message; el.hidden = false; }
+      // re-enable first: a disabled button cannot take focus, and focus would fall to the page
+      busy = false; send.disabled = false;
       send.focus();
     } finally { busy = false; send.disabled = false; }
   });

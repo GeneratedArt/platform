@@ -76,7 +76,7 @@ export const bytesText = (n: number) => (n >= 1024 * 1024 ? `${(n / (1024 * 1024
 export const FIELD_OF: Record<string, SupportField> = { category: "reason", description: "description", contact_email: "email", photo_ids: "photos", photo: "photos" };
 
 /** A refusal in words: one sentence, one next step. `reupload` means the photos must be sent again. */
-export function supportFailure(status: number, code: string, field?: string): { message: string; field?: SupportField; retry: boolean; reupload?: boolean } {
+export function supportFailure(status: number, code: string, field?: string, orderBound = true): { message: string; field?: SupportField; retry: boolean; reupload?: boolean } {
   if (code === "too_large") return { message: "A photo is too large to send. Remove it, or take it again at a lower size.", field: "photos", retry: false };
   if (code === "unsupported_type") return { message: "A photo could not be read by our server. Remove it and add a JPEG instead.", field: "photos", retry: false };
   if (code === "photo_not_yours") return { message: "Your photos need to be sent again from this browser. Press send again; nothing you typed is lost.", retry: true, reupload: true };
@@ -87,6 +87,9 @@ export function supportFailure(status: number, code: string, field?: string): { 
     return { message: f === "photos" ? "Remove a photo: a report can carry up to 4." : f === "email" ? "Check the email address." : "We could not read the report. Check it and send it again.", field: f, retry: false };
   }
   if (status === 401 || code === "unauthenticated") return { message: "Sign in with the email you ordered with to report a problem with this order, then send it again.", retry: false };
+  // #215 answers one 404 for everything while intake is switched off; without an order that is the only reading
+  if (status === 404 && !orderBound) return { message: "Questions cannot be sent from this page right now. Nothing was sent. Try again later.", retry: false };
+  if (code === "turnstile_unconfigured") return { message: "Questions cannot be sent from this page right now. Nothing was sent. Try again later.", retry: false };
   if (status === 404) return { message: "We could not open this order here. Sign in with the email you ordered with, or send a question without the order.", retry: false };
   if (status === 429 || code === "rate_limited") return { message: "You have sent several reports today. Try again tomorrow, or reply to our email.", retry: false };
   if (status === 0) return { message: "You are offline. Nothing was sent. Try again when you are back online.", retry: true };

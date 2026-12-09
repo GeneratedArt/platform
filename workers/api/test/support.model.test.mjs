@@ -48,6 +48,8 @@ test("redraw size: long side at most 2400, aspect kept, never upscaled", () => {
 test("#215 refusals in words, each with a next step; offline keeps the report", () => {
   for (const [st, code, re] of [[409, "photo_not_yours", /sent again/], [409, "order_not_paid", /not been paid/], [403, "turnstile_failed", /by a person/], [401, "unauthenticated", /Sign in with the email you ordered with/], [413, "too_large", /too large/], [415, "unsupported_type", /add a JPEG/], [404, "not_found", /Sign in with the email/], [429, "rate_limited", /several reports today/], [0, "offline", /Nothing was sent/], [500, "error", /Nothing was lost/]]) assert.match(M.supportFailure(st, code).message, re, code);
   assert.equal(M.supportFailure(413, "too_large").field, "photos");
+  assert.match(M.supportFailure(404, "not_found", undefined, false).message, /cannot be sent from this page right now/, "intake off: no order wording for a question");
+  assert.match(M.supportFailure(503, "turnstile_unconfigured", undefined, false).message, /Nothing was sent/);
   assert.equal(M.supportFailure(409, "photo_not_yours").reupload, true);
   assert.deepEqual([M.supportFailure(400, "invalid_input", "photo_ids").field, M.supportFailure(400, "invalid_input", "contact_email").field, M.supportFailure(400, "invalid_input", "category").field], ["photos", "email", "reason"]);
   assert.equal(M.UPLOAD_BYTES_MAX, 8 * 1024 * 1024);

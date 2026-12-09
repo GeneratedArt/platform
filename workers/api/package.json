@@ -67,6 +67,7 @@
     "backup:rehearse": "bash scripts/backup_rehearsal_local.sh",
     "storage:check": "node scripts/check_storage_rules.mjs",
     "build:order-lookup": "esbuild client/order-lookup.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-order-lookup.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
+    "leak:passkey": "node scripts/passkey_leak_check.mjs",
     "test:workerd": "WRANGLER_SEND_METRICS=false node --test test/workerd/*.test.mjs"
   },
   "dependencies": {

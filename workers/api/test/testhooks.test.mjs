@@ -36,6 +36,7 @@ async function openOrder(over = {}) {
   const account = seedMember(db, `h${++n}@example.test`);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
+  // the real proofs trigger forbids an UPDATE after approval: the sha is seeded at insert
   const proof = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
   assert.equal(q.status, 201, q.text);

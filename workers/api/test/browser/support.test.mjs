@@ -1,12 +1,10 @@
-// REL-507 (#85) /support/ client (Session 05). The session, order and
-// status-link reads are the REAL worker in-process. POST /v1/support/uploads
-// and /v1/support/requests are a synthetic fixture of S07's #215 contract
-// (docs/release/commerce-contract.md "Support intake (#85)"), strict where
-// the server is: exact field set, categories, key pattern, X-Order-Ref, 8 MB,
-// magic bytes, photos only with an order, contact email and Turnstile only
-// without one, a replay returns the same body. It also checks what the
-// server relies on from the client: each upload is a JPEG with no EXIF/APP1
-// segment and a long side ≤ 2400 px.
+// REL-507 (#85) /support/ client (Session 05) against S07's REAL #215
+// routes: the session, order, status-link and support reads and writes all go
+// to the worker in-process (fake payments, mock supplier, in-memory D1/R2,
+// TURNSTILE_MOCK). The proxy records the exact upload bytes the browser sent
+// (so "no EXIF, ≤ 2400 px" is checked on the client's output, not on the
+// server's own clean-up) and can put one service error in front of the real
+// server: 503, offline, 429, photo_not_yours.
 // Run with `npm run test:browser:purchase` (ENGINE_BROWSERS=chromium,webkit).
 import assert from "node:assert/strict";
 import { test, after, beforeEach } from "node:test";
@@ -51,59 +49,24 @@ function jpegFacts(buf) {
   return { jpeg: true, app1, w, h };
 }
 
-const CATEGORIES = ["damaged", "wrong_item", "not_arrived", "quality", "return", "order_question", "privacy", "other"];
-const FIELDS = new Set(["category", "order_ref", "description", "contact_email", "photo_ids", "idempotency_key", "turnstile_token"]);
+/** What the browser sent, plus one-shot faults placed in front of the real server. */
 function fixture() {
-  const uploads = new Map(), requests = new Map(), seen = [], sent = [];
-  let n = 0;
+  const seen = [], sent = [], faults = [];
   return {
-    uploads, requests, seen, sent,
-    handle(method, path, headers, raw) {
-      if (method === "POST" && path === "/v1/support/uploads") {
-        const order = headers["x-order-ref"] ?? null;
-        const f = jpegFacts(raw);
-        seen.push({ bytes: raw.length, order, type: headers["content-type"], ...f });
-        if (!order) return [404, { error: "not_found" }];
-        if (!raw.length) return [400, { error: "fixture_saw_empty_body" }]; // engine did not expose the request body
-        if (raw.length > 8 * 1024 * 1024) return [413, { error: "too_large" }];
-        if (!["image/jpeg", "image/png"].includes(headers["content-type"]) || !f.jpeg) return [415, { error: "unsupported_type" }];
-        const id = `sph_${uploads.size + 1}`;
-        uploads.set(id, { order, ...f });
-        return [201, { photo_id: id }];
-      }
-      if (method === "POST" && path === "/v1/support/requests") {
-        const b = JSON.parse(raw.toString("utf8"));
-        sent.push(b);
-        const bad = (field) => [400, { error: "invalid_input", field }];
-        for (const k of Object.keys(b)) if (!FIELDS.has(k)) return bad(k);
-        if (!CATEGORIES.includes(b.category)) return bad("category");
-        const d = typeof b.description === "string" ? b.description.trim() : "";
-        if (d.length < 1 || d.length > 2000) return bad("description");
-        if (typeof b.idempotency_key !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(b.idempotency_key)) return bad("idempotency_key");
-        if (requests.has(b.idempotency_key)) return [201, requests.get(b.idempotency_key).out];
-        if (b.order_ref) {
-          if (b.contact_email !== undefined || b.turnstile_token !== undefined) return bad(b.contact_email !== undefined ? "contact_email" : "turnstile_token");
-          const ids = b.photo_ids ?? [];
-          if (!Array.isArray(ids) || ids.length > 4) return bad("photo_ids");
-          if (ids.some((id) => uploads.get(id)?.order !== b.order_ref)) return [409, { error: "photo_not_yours" }];
-        } else {
-          if (b.photo_ids !== undefined) return bad("photo_ids");
-          if (typeof b.contact_email !== "string" || !/@/.test(b.contact_email)) return bad("contact_email");
-          if (b.turnstile_token !== "mock-pass") return [403, { error: "turnstile_failed" }];
-        }
-        n++;
-        const out = {
-          request_ref: `SR-${String(n).padStart(10, "0")}`, policy: "not_applicable",
-          next_steps: b.order_ref ? ["we_review", "resolution_by_reprint_or_refund_if_eligible", "reply_by_email"] : ["reply_by_email"],
-          reply_within_days: null,
-        };
-        requests.set(b.idempotency_key, { body: b, out });
-        return [201, out];
-      }
-      return null;
+    seen, sent, faults,
+    /** fail the next call to `path` with [status, body], or "offline" to drop it */
+    once(path, out) { faults.push({ path, out }); },
+    before(method, path, headers, raw) {
+      if (method === "POST" && path === "/v1/support/uploads") seen.push({ bytes: raw.length, order: headers["x-order-ref"] ?? null, type: headers["content-type"], ...jpegFacts(raw) });
+      if (method === "POST" && path === "/v1/support/requests") sent.push(JSON.parse(raw.toString("utf8")));
+      const i = faults.findIndex((f) => f.path === path);
+      return i < 0 ? null : faults.splice(i, 1)[0].out;
     },
   };
 }
+const requests = (s) => s.db.raw.prepare("SELECT * FROM support_requests ORDER BY created_at").all();
+const photos = (s) => s.db.raw.prepare("SELECT * FROM support_photos ORDER BY created_at").all();
+const SUPPORT_ENV = { SITE_ORIGIN: ORIGIN, SUPPORT_INTAKE_ENABLED: "1", TURNSTILE_MOCK: "1" };
 
 async function open(browser, s, path, { owner = true, cookie: given = null, viewport = { width: 1280, height: 900 }, hasTouch = false, fx = fixture() } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch });
@@ -125,11 +88,14 @@ async function open(browser, s, path, { owner = true, cookie: given = null, view
     const u = new URL(req.url());
     const raw = req.postDataBuffer() ?? Buffer.alloc(0);
     calls.push({ method: req.method(), path: u.pathname, url: req.url(), bytes: raw.length });
-    const f = fx.handle(req.method(), u.pathname, req.headers(), raw);
+    const f = fx.before(req.method(), u.pathname, req.headers(), raw);
+    if (f === "offline") return r.abort("internetdisconnected");
     if (f) return r.fulfill({ status: f[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(f[1]) });
-    if (!s) return r.fulfill({ status: 401, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ error: "unauthorized" }) });
     const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
-    const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: { Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}) } }), s.env, wctx);
+    const h = req.headers();
+    const fwd = { Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}) };
+    for (const k of ["content-type", "x-order-ref"]) if (h[k]) fwd[k] = h[k];
+    const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: fwd, body: ["GET", "HEAD"].includes(req.method()) ? undefined : raw }), s.env, wctx);
     await wctx.flush();
     r.fulfill({ status: res.status, headers: { ...Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie")), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
   });
@@ -162,7 +128,7 @@ async function photoBytes(page, w, h, type = "image/jpeg") {
 for (const name of BROWSERS) {
   test(`${name}: order report by keyboard: errors summarised; photos redrawn (≤2400 px, JPEG, no EXIF); one request for a double press; sent survives reload`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
-    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const s = await paidOrder({ env: SUPPORT_ENV });
     const { page: p, ctx, calls, fx } = await open(l.browser, s, `/support/?o=${s.orderId}`);
     await p.waitForSelector('[data-view="form"]');
     assert.equal(await active(p), "ga-sp-h");
@@ -207,57 +173,61 @@ for (const name of BROWSERS) {
     if (AXE) assert.deepEqual(await axe(p), [], "axe on the form with errors and a photo");
 
     // #215 409 photo_not_yours (e.g. the photo was uploaded from another session): the page says so, keeps the text and re-uploads on the next press
-    const handle = fx.handle; let refuse = true;
-    let refusedKey = null;
-    fx.handle = (m, path, h, raw) => (refuse && path === "/v1/support/requests" ? (refuse = false, refusedKey = JSON.parse(raw.toString("utf8")).idempotency_key, [409, { error: "photo_not_yours" }]) : handle(m, path, h, raw));
+    fx.once("/v1/support/requests", [409, { error: "photo_not_yours" }]);
     await p.click("#ga-sp-send");
     await p.waitForSelector("#ga-sp-problem:not([hidden])");
-    assert.ok(fx.seen.every((u) => u.bytes > 0), `upload bodies reached the fixture: ${JSON.stringify(fx.seen.map((u) => u.bytes))}`);
+    const refusedKey = fx.sent[0].idempotency_key;
+    assert.ok(fx.seen.every((u) => u.bytes > 0), `upload bodies reached the server: ${JSON.stringify(fx.seen.map((u) => u.bytes))}`);
     assert.match(await p.textContent("#ga-sp-problem-msg"), /photos need to be sent again/);
     assert.equal(await p.inputValue("#ga-sp-description"), "The corner is bent.");
-    assert.equal(fx.uploads.size, 1);
+    assert.equal(photos(s).length, 1, "the first upload reached the real server");
 
     await p.evaluate(() => { const b = document.getElementById("ga-sp-send"); b.click(); b.click(); });
     await p.waitForSelector('[data-view="sent"]');
-    assert.equal(fx.requests.size, 1, "one request for a double press");
-    assert.equal(fx.uploads.size, 2, "the photo was sent again after photo_not_yours");
+    assert.equal(requests(s).length, 1, "one support request row for a double press");
+    assert.equal(fx.seen.length, 2, "the photo was sent again after photo_not_yours");
     for (const up of fx.seen) {
       assert.equal(up.jpeg, true); assert.equal(up.app1, false, "no EXIF/APP1 leaves the browser");
       assert.deepEqual([up.w, up.h], [2400, 1600], "long side redrawn to 2400 px");
       assert.equal(up.order, s.orderId, "X-Order-Ref names the order");
       assert.equal(up.type, "image/jpeg");
     }
-    const [req] = [...fx.requests.values()];
-    assert.deepEqual(Object.keys(req.body).sort(), ["category", "description", "idempotency_key", "order_ref", "photo_ids"], "exactly the #215 fields: no email or Turnstile with an order");
-    assert.equal(req.body.category, "damaged");
-    assert.equal(req.body.order_ref, s.orderId);
-    assert.deepEqual(req.body.photo_ids, ["sph_2"]);
+    const body = fx.sent.at(-1);
+    assert.deepEqual(Object.keys(body).sort(), ["category", "description", "idempotency_key", "order_ref", "photo_ids"], "exactly the #215 fields: no email or Turnstile with an order");
+    const [row] = requests(s);
+    assert.equal(row.category, "damaged"); assert.equal(row.order_id, s.orderId); assert.equal(row.description, "The corner is bent.");
+    assert.equal(row.contact_email, null);
+    const linked = photos(s).filter((x) => x.request_id === row.id);
+    assert.equal(linked.length, 1, "the re-uploaded photo is attached to the request");
+    assert.deepEqual(body.photo_ids, [linked[0].id]);
+    assert.equal(linked[0].content_type, "image/jpeg");
     assert.match(refusedKey, /^[A-Za-z0-9_-]{16,80}$/);
-    assert.notEqual(refusedKey, req.body.idempotency_key, "a refused send starts a new key");
+    assert.notEqual(refusedKey, body.idempotency_key, "a refused send starts a new key");
     assert.ok(!calls.some((c) => c.url.includes("corner") || c.url.includes("bent")), "no text or file name in a URL");
-    assert.equal(await p.textContent("#ga-sp-sent-h"), "Report SR-0000000001 · received");
+    assert.equal(await p.textContent("#ga-sp-sent-h"), `Report ${row.ref} · received`);
+    assert.match(row.ref, /^SR-[0-9A-Z]{10}$/);
     assert.equal(await active(p), "ga-sp-sent");
+    await p.waitForFunction((ref) => window.__said.includes(`Report ${ref} received.`), row.ref);
     assert.match(await p.textContent("#ga-sp-sent-summary"), /ReasonIt arrived damagedPhotos1/);
-    // next_steps codes in the page's words; reply_within_days is null, so no number is shown
-    assert.deepEqual(await p.$$eval("#ga-sp-sent-next li", (l) => l.map((x) => x.textContent)), [
-      "We read your report and look at any photos.", "If the returns policy covers it, we offer a reprint or a refund.", "We reply by email."]);
+    // the real server's next_steps codes in the page's words; reply_within_days is null (#56 unset), so no number
+    const shown = await p.$$eval("#ga-sp-sent-next li", (l) => l.map((x) => x.textContent));
+    assert.ok(shown.length >= 1 && shown.includes("We read your report and look at any photos."), JSON.stringify(shown));
     assert.ok(!/\d+ (working )?days?/.test(await p.textContent("main")), "no reply time promised while #56 is unset");
 
     await p.reload();
     await p.waitForSelector('[data-view="sent"]');
-    assert.equal(await p.textContent("#ga-sp-sent-h"), "Report SR-0000000001 · received", "a reload shows the same receipt, sends nothing");
-    assert.equal(await p.$$eval("#ga-sp-sent-next li", (l) => l.length), 3);
-    assert.equal(fx.requests.size, 1);
+    assert.equal(await p.textContent("#ga-sp-sent-h"), `Report ${row.ref} · received`, "a reload shows the same receipt, sends nothing");
+    assert.equal(await p.$$eval("#ga-sp-sent-next li", (l) => l.length), shown.length);
+    assert.equal(requests(s).length, 1);
     await ctx.close();
   });
 
   test(`${name}: general question without a session: email and Turnstile; 320 px; a refused send keeps the text and says why`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: SUPPORT_ENV });
     const fx = fixture();
-    const handle = fx.handle;
-    let refuse = true;
-    fx.handle = (m, path, h, raw) => (refuse && path === "/v1/support/requests" ? (refuse = false, [429, { error: "rate_limited" }]) : handle(m, path, h, raw));
-    const { page: p, ctx } = await open(l.browser, null, "/support/?o=ord_" + "0".repeat(32), { viewport: { width: 320, height: 640 }, hasTouch: true, fx });
+    fx.once("/v1/support/requests", [429, { error: "rate_limited" }]);
+    const { page: p, ctx } = await open(l.browser, s, "/support/?o=ord_" + "0".repeat(32), { owner: false, viewport: { width: 320, height: 640 }, hasTouch: true, fx });
     await p.waitForSelector('[data-view="form"]');
     assert.equal(await p.textContent("#ga-sp-h"), "Ask us a question");
     assert.match(await p.textContent("#ga-sp-noorder"), /could not open that order here/);
@@ -278,10 +248,12 @@ for (const name of BROWSERS) {
     assert.equal(await p.inputValue("#ga-sp-description"), "Do you ship to Norway?", "nothing typed is lost");
     await p.click("#ga-sp-send");
     await p.waitForSelector('[data-view="sent"]');
-    const [req] = [...fx.requests.values()];
-    assert.deepEqual({ ...req.body, idempotency_key: "k" }, { category: "other", description: "Do you ship to Norway?", idempotency_key: "k", contact_email: "asker@example.test", turnstile_token: "mock-pass" });
-    assert.match(req.body.idempotency_key, /^[A-Za-z0-9_-]{16,80}$/);
-    assert.equal(await p.textContent("#ga-sp-sent-h"), "Question SR-0000000001 · received");
+    const body = fx.sent.at(-1);
+    assert.deepEqual({ ...body, idempotency_key: "k" }, { category: "other", description: "Do you ship to Norway?", idempotency_key: "k", contact_email: "asker@example.test", turnstile_token: "mock-pass" });
+    assert.match(body.idempotency_key, /^[A-Za-z0-9_-]{16,80}$/);
+    const [row] = requests(s);
+    assert.deepEqual([row.category, row.order_id, row.contact_email], ["other", null, "asker@example.test"], "the real server accepted the mock Turnstile token");
+    assert.equal(await p.textContent("#ga-sp-sent-h"), `Question ${row.ref} · received`);
     assert.equal(await p.isVisible("#ga-sp-keep"), false, "no packaging line for a question");
     assert.match(await p.textContent("#ga-sp-sent-summary"), /We reply toasker@example\.test/);
     assert.ok(await noSideScroll(p), "320 px sent");
@@ -290,7 +262,7 @@ for (const name of BROWSERS) {
 
   test(`${name}: a status-link reader can see the order but not report it: the page says to sign in and offers a question; no order fields are sent`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
-    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const s = await paidOrder({ env: SUPPORT_ENV });
     const link = await W.mintStatusLink(s.env, s.orderId);
     const ex = await W.default.fetch(new Request(`${API}/v1/orders/link/exchange`, { method: "POST", headers: { Origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ token: new URL(link).hash.slice(3) }) }), s.env, makeCtx());
     assert.equal(ex.status, 200);
@@ -307,10 +279,64 @@ for (const name of BROWSERS) {
     await p.fill("#ga-sp-email", "reader@example.test");
     await p.focus("#ga-sp-send"); await p.keyboard.press("Enter");
     await p.waitForSelector('[data-view="sent"]');
-    const [req] = [...fx.requests.values()];
-    assert.equal(req.body.order_ref, undefined, "a link reader's question is not bound to the order");
-    assert.equal(req.body.photo_ids, undefined);
-    assert.equal(fx.uploads.size, 0);
+    const [row] = requests(s);
+    assert.equal(row.order_id, null, "a link reader's question is not bound to the order");
+    assert.equal(fx.sent.at(-1).photo_ids, undefined);
+    assert.equal(fx.seen.length, 0);
     await ctx.close();
+  });
+  test(`${name}: service errors at 390 px: a 503 on upload and a dropped request keep everything and say so in the alert region; the next press sends once; intake off reads as closed, not as a missing order`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: SUPPORT_ENV });
+    const fx = fixture();
+    const { page: p, ctx } = await open(l.browser, s, `/support/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true, fx });
+    await p.waitForSelector('[data-view="form"]');
+    await p.check("#ga-sp-reason-not_received");
+    await p.fill("#ga-sp-description", "Nothing has come yet.");
+    await p.setInputFiles("#ga-sp-photos", [{ name: "door.jpg", mimeType: "image/jpeg", buffer: await photoBytes(p, 1200, 900) }]);
+    await p.waitForFunction(() => document.querySelectorAll("#ga-sp-photo-list li").length === 1);
+
+    fx.once("/v1/support/uploads", [503, { error: "unavailable" }]);
+    await p.click("#ga-sp-send");
+    await p.waitForSelector("#ga-sp-problem:not([hidden])");
+    assert.equal(await p.getAttribute("#ga-sp-problem", "role"), "alert", "the refusal is in an alert region");
+    assert.match(await p.textContent("#ga-sp-problem-msg"), /Nothing was lost; try again/);
+    assert.equal(await active(p), "ga-sp-send", "focus returns to the send button");
+    assert.equal(await p.isDisabled("#ga-sp-send"), false);
+    assert.equal(requests(s).length, 0);
+
+    fx.once("/v1/support/requests", "offline");
+    await p.click("#ga-sp-send");
+    for (let i = 0; i < 100 && fx.sent.length === 0; i++) await p.waitForTimeout(50);
+    assert.equal(fx.sent.length, 1, "the request was attempted");
+    await p.waitForSelector("#ga-sp-problem:not([hidden])");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-sp-send");
+    assert.match(await p.textContent("#ga-sp-problem-msg"), /offline|Nothing was (sent|lost)/i);
+    assert.equal(photos(s).length, 1, "the photo reached the server once");
+    assert.equal(requests(s).length, 0);
+    assert.equal(await p.inputValue("#ga-sp-description"), "Nothing has come yet.");
+    const droppedKey = fx.sent.at(-1).idempotency_key;
+
+    await p.click("#ga-sp-send");
+    await p.waitForSelector('[data-view="sent"]');
+    assert.equal(requests(s).length, 1);
+    assert.equal(photos(s).length, 1, "a dropped request does not upload the photo again");
+    assert.equal(fx.sent.at(-1).idempotency_key, droppedKey, "a dropped request replays the same key");
+    assert.equal(requests(s)[0].category, "not_arrived");
+    await p.waitForFunction(() => window.__said.some((x) => /^Report SR-[0-9A-Z]{10} received\.$/.test(x)), null, { timeout: 5000 });
+    assert.ok(await noSideScroll(p), "390 px");
+    await ctx.close();
+
+    // intake switched off (SUPPORT_INTAKE_ENABLED unset): every route is 404; a question says the form is closed
+    const off = await paidOrder({ env: { SITE_ORIGIN: ORIGIN, TURNSTILE_MOCK: "1" } });
+    const o = await open(l.browser, off, "/support/", { owner: false, viewport: { width: 390, height: 844 } });
+    await o.page.waitForSelector('[data-view="form"]');
+    await o.page.fill("#ga-sp-description", "Hello?");
+    await o.page.fill("#ga-sp-email", "a@example.test");
+    await o.page.click("#ga-sp-send");
+    await o.page.waitForSelector("#ga-sp-problem:not([hidden])");
+    assert.match(await o.page.textContent("#ga-sp-problem-msg"), /cannot be sent from this page right now\. Nothing was sent/);
+    assert.ok(!/order/i.test(await o.page.textContent("#ga-sp-problem-msg")));
+    await o.ctx.close();
   });
 }
