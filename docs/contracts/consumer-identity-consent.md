@@ -160,6 +160,19 @@ registerDeletionParticipant({
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
 
+**Orders participant (registered, `src/account/orderParticipant.ts`).** S06 reads S07's order tables and changes status only through `transitionStatements`.
+
+- **Preview:**
+  - `awaiting_payment`, or `paid`/`in_hold` with the job still `queued`/`held` → `cancel_and_refund`.
+  - A terminal order (`delivered`, `cancelled`, `refunded`) → `already_terminal`, with `kept_until` = terminal date + `REPRINT_WINDOW_DAYS`, or `null` while that is unset.
+  - Anything else → `finish_then_delete`.
+- **Immediate:**
+  - An unpaid order has its open session expired and read back. If the session reads back complete it is claimed, not cancelled. Otherwise the order goes `awaiting_payment → cancelled` (actor `customer`, `reason: account_deleted`).
+  - A paid order before production logs a `deletion_order_cancel_pending` alert and is kept until REL-406 (#66) `requestCancel` exists.
+  - `order_grants` held by the account are deleted.
+- **keepsAccount / blocksGuestPurge:** true while any order references the account. `orders.account_id` is a NOT NULL foreign key.
+- **Not done yet:** the deferred contact erasure. It needs mutable contact columns and a nullable account link on S07's side (#77 note 3).
+
 ## Data export (REL-310 #94)
 
 Off unless `EXPORT_ENABLED=1` (every route 404). Consumer cookie, member only.
@@ -184,7 +197,7 @@ registerExportSection({
 });
 ```
 
-Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
+The orders section is registered by S06 from S07's tables (`src/account/orderParticipant.ts`). Each order row holds `ref`, status and dates, a `snapshot` of what was bought (no object keys, supplier cost or payment ids), `events` (kind, from/to status, time), `refunds`, the latest `tracking` and the delivery `address`. Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
 
 **Storage.** `exports/{account_id}/{export_id}/manifest.json` in `CONSUMER_BUCKET`, sealed with AES-256-GCM in the REL-305 envelope layout under the `PIECE_KEY_V*` ring, AAD `ga-export-v1|{export_id}`. No key → the build fails with `key_unconfigured`. Files expire after `EXPORT_TTL_DAYS` (default 7, owner decision); the minute cron purges them and fails builds stalled > 15 min. Account deletion (step 4) removes rows and objects.
 

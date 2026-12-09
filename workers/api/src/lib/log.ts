@@ -38,6 +38,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   retention: [...BASE, "dry_run", "counts", "errors"],
   retention_rule_failed: [...BASE, "alert", "rule"],
   reprint_window_unset: [...BASE, "alert"],
+  // REL-309 (#77): a paid order before production waits for REL-406 cancel.
+  deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
   // Commerce (#55-#68), via src/lib/commerceLog.ts: ids, states, codes.
   commerce: [...BASE, "event", "order_id", "refund_id", "dispute_id", "job_id", "quote_id", "attempt_id", "event_id", "type",
     "code", "state", "outcome", "reason", "step", "source", "stage", "due_by", "failure_class", "count", "country",

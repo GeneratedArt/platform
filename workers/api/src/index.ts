@@ -135,6 +135,9 @@ import { exportGate, requestExportHandler, listExportsHandler, exportManifestHan
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
 import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
+import { registerDeletionParticipant } from "./account/deletion";
+import { registerExportSection } from "./account/export";
+import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -158,6 +161,9 @@ import { catalogHandler } from "./catalog/handlers";
 // REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
 registerOrderDirectory(orderDirectory);
 registerOrderGrantIssuer(orderGrantIssuer);
+// REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
+registerDeletionParticipant(ordersDeletionParticipant);
+registerExportSection(ordersExportSection);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
