@@ -146,6 +146,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     setTimeout(() => { if (!destroyed) status.textContent = text; }, 30);
   }
 
+  /** Where every connection and its end is listed (REL-207 #73, /account/connections/). */
+  const connectionsLink = () => el("p", { class: "ga-small" }, el("a", { href: "/account/connections/", "data-connect-connections": "" }, "Your connections"));
   const button = (label: string, onClick: () => void, primary = false, attr = "") => {
     const b = el("button", { type: "button", class: `ga-btn${primary ? " ga-btn--ink" : ""}`, ...(attr ? { [attr]: "" } : {}) }, label);
     b.addEventListener("click", onClick);
@@ -413,7 +415,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     const words = r.provider_revoked
       ? `${name()} is disconnected. Nothing was read or kept.`
       : `The connection has ended here. ${name()} may still list GeneratedArt; you can remove it in its own settings.`;
-    screen("disconnected", "Disconnected.", [words], [], words);
+    screen("disconnected", "Disconnected.", [words, connectionsLink()], [], words);
     opts.onBackToEntry();
   }
 
@@ -429,7 +431,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       const spent = token;
       dropToken();
       void endAfterImport(provider!.key, spent);
-      screen("done", `${title} is read.`, [`${r.heart_rate.samples.length} readings, kept in this browser only. The connection has ended.`], []);
+      screen("done", `${title} is read.`, [`${r.heart_rate.samples.length} readings, kept in this browser only. The connection has ended.`, connectionsLink()], []);
       opts.onSeries(series, `${title} · ${name()} · read in this browser`);
     } catch (e) {
       if (destroyed) return;
