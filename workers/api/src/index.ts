@@ -133,6 +133,8 @@ import {
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
 import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
+import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
+import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -152,6 +154,10 @@ import { testHooks } from "./internal/testhooks";
 import { paymentsWebhookHandler } from "./orders/webhook";
 import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
 import { catalogHandler } from "./catalog/handlers";
+
+// REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
+registerOrderDirectory(orderDirectory);
+registerOrderGrantIssuer(orderGrantIssuer);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
