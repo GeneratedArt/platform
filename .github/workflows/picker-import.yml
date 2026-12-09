@@ -1,7 +1,7 @@
 name: Window picker and import
 
 # REL-206 (#50) / REL-208 (#51): component tests in Chromium for the window picker and the
-# in-browser file import. Inputs are synthetic and generated at test time. Unit tests for the
+# in-browser file import, and REL-209b (#75) the Apple export Worker. Inputs are synthetic and generated at test time. Unit tests for the
 # same modules run in worker-api.yml (npm test).
 
 on:
@@ -11,6 +11,8 @@ on:
       - "workers/api/client/make/import-panel.ts"
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
+      - "workers/api/test/apple.parse.test.mjs"
+      - "scripts/fixtures/apple-export-fixture.mjs"
       - "assets/css/ga-window-picker.css"
       - ".github/workflows/picker-import.yml"
 
@@ -49,4 +51,6 @@ jobs:
       - name: Component tests (60 MB synthetic CSV)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          # REL-209b (#75): the Apple export Worker on a 1.5 GB synthetic export.xml.
+          APPLE_XML_MB: "1536"
         run: npm run test:browser
