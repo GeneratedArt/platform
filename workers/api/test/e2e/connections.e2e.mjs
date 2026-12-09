@@ -99,6 +99,12 @@ if (!chromium) {
       }
       if (url.origin === API) {
         const headers = new Headers(await req.allHeaders());
+        // Playwright WebKit hands intercepted requests over before it attaches cookies (Chromium attaches them,
+        // and its job checks real cookie sending). In WebKit only, add the context's cookies for this URL.
+        if (process.env.GA_BROWSER === "webkit" && !headers.has("cookie")) {
+          const jar = await ctx.cookies(req.url());
+          if (jar.length) headers.set("cookie", jar.map((c) => `${c.name}=${c.value}`).join("; "));
+        }
         headers.set("cf-connecting-ip", "203.0.113.9");
         const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
         const request = new Request(req.url(), { method: req.method(), headers, body });

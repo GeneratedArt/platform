@@ -90,6 +90,12 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
       }
       if (url.origin === API) {
         const headers = new Headers(await req.allHeaders());
+        // Playwright WebKit hands intercepted requests over before it attaches cookies (Chromium attaches them,
+        // and its job checks real cookie sending). In WebKit only, add the context's cookies for this URL.
+        if (process.env.GA_BROWSER === "webkit" && !headers.has("cookie")) {
+          const jar = await ctx.cookies(req.url());
+          if (jar.length) headers.set("cookie", jar.map((c) => `${c.name}=${c.value}`).join("; "));
+        }
         const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
         const target = connectHandler && url.pathname.startsWith("/v1/connect") ? connectHandler : worker;
         const res = await target.fetch(new Request(req.url(), { method: req.method(), headers, body, redirect: "manual" }), env, wctx);
