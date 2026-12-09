@@ -8,15 +8,17 @@ meta_description: >-
   on jewellery, cloth, a print and an optional edition.
 styles: [/assets/css/ga-make.css]
 scripts: [/assets/js/ga-make.js]
+surface: consumer
 ---
 {%- comment -%}
-  The five-step journey from a moment to an object. Everything runs in this
-  tab: files and recordings are read locally and never uploaded. What the
+  The five-step journey from a moment to an object. Before Keep everything
+  runs in this browser; the data-handling sentences are the stage statements
+  in _data/ga_copy.yml, exposed to ga-make.js as data-copy-* (REL-202). What the
   platform cannot do yet (wearable account connections, the server-side
   one-way number, card checkout, minting) is shown as unavailable, never
   simulated.
 {%- endcomment -%}
-<main class="gk" data-ga-make>
+<main class="gk" data-ga-make data-copy-before-keep="{{ site.data.ga_copy.stage.before_keep | escape }}" data-copy-connect="{{ site.data.ga_copy.stage.connect | escape }}" data-copy-at-keep="{{ site.data.ga_copy.stage.at_keep | escape }}" data-copy-at-order="{{ site.data.ga_copy.stage.at_order | escape }}">
   <div class="gk-steps" data-steps>
     <div class="ga-wrap gk-steps-in">
       <nav class="gk-stepnav" aria-label="Steps">
@@ -26,17 +28,17 @@ scripts: [/assets/js/ga-make.js]
         <button type="button" data-go="4"><b>04</b> · See it on things</button>
         <button type="button" data-go="5"><b>05</b> · Choose &amp; pay</button>
       </nav>
-      <span class="ga-meta gk-balance" data-balance>render tokens · sign in to see yours</span>
+      <span class="ga-meta gk-balance" data-balance>Sign in to see your render-token balance</span>
     </div>
   </div>
 
-  <noscript><div class="ga-wrap ga-main"><div class="ga-notice ga-notice--warn"><span class="ga-label">JavaScript is off</span><p>Making a piece runs entirely in your browser, so it needs JavaScript. Nothing you bring is uploaded.</p></div></div></noscript>
+  <noscript><div class="ga-wrap ga-main"><div class="ga-notice ga-notice--warn"><span class="ga-label">JavaScript is off</span><p>Making a piece runs in your browser, so it needs JavaScript. {{ site.data.ga_copy.stage.before_keep }}</p></div></div></noscript>
 
   <!-- 01 · Bring the moment -->
   <section class="ga-wrap ga-main" data-step="1" aria-labelledby="gk-h1">
     <p class="ga-eyebrow"><b>01</b> · Bring the moment</p>
     <h1 class="ga-h1" id="gk-h1" tabindex="-1" data-step-title="Bring the moment">Bring the moment.</h1>
-    <p class="ga-lede" style="margin-bottom:32px">Files and recordings are read on your own device and never uploaded. Nothing you bring is sent to us at any step of this page.</p>
+    <p class="ga-lede" style="margin-bottom:32px">Files and recordings are read in this browser. {{ site.data.ga_copy.stage.before_keep }}</p>
 
     <div class="ga-cells gk-entries" role="tablist" aria-label="How to bring it">
       <button type="button" role="tab" class="gk-entry" id="gk-tab-file" aria-controls="gk-panel-file" data-entry="file" aria-selected="true">
@@ -63,7 +65,7 @@ scripts: [/assets/js/ga-make.js]
       <label class="ga-drop" data-drop tabindex="0" role="button" aria-describedby="gk-drop-help">
         <input type="file" accept=".csv,.gpx,.json,.tcx,text/csv,application/json,application/gpx+xml" hidden data-file />
         <span class="gk-drop-title">Drop the export here, or choose a file</span>
-        <span class="ga-meta" id="gk-drop-help">.csv · .gpx · .json · .tcx · parsed in this tab; the file never leaves it</span>
+        <span class="ga-meta" id="gk-drop-help">.csv · .gpx · .json · .tcx · read in this browser. A Health app export is not supported yet.</span>
       </label>
       <div data-file-result></div>
     </div>
@@ -90,13 +92,11 @@ scripts: [/assets/js/ga-make.js]
 
     <div class="gk-panel" id="gk-panel-wear" role="tabpanel" aria-labelledby="gk-tab-wear" data-panel="wear" hidden>
       <div class="ga-row ga-row--tight" style="margin-bottom:14px">
-        <button type="button" class="ga-chip ga-chip--lg" disabled>Apple Health</button>
-        <button type="button" class="ga-chip ga-chip--lg" disabled>Google Fit</button>
         <button type="button" class="ga-chip ga-chip--lg" disabled>Oura</button>
         <button type="button" class="ga-chip ga-chip--lg" disabled>Whoop</button>
         <button type="button" class="ga-chip ga-chip--lg" disabled>Garmin</button>
       </div>
-      <div class="ga-unavail"><span class="ga-label">Account connections are not open yet</span>When they open, each will ask for read access to one window only, and can be disconnected at any time. Today, export the window from the app as a file and import it — it is read the same way, in this tab.</div>
+      <div class="ga-unavail"><span class="ga-label">Not open yet</span>{{ site.data.ga_copy.stage.connect }} A connection can be removed at any time. Today, export the window from the app as a file and import it; it is read in this browser.</div>
     </div>
 
     <h2 class="ga-h3" id="gk-windows-h" style="margin-top:40px">Choose the window.</h2>
@@ -105,7 +105,7 @@ scripts: [/assets/js/ga-make.js]
     <div data-nosignal></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="2">Continue with <span data-win-label>the race</span></button>
-      <span class="ga-meta">Your own windows are read in this tab only. The examples are synthesized for this page.</span>
+      <span class="ga-meta">Your own windows are read in this browser. The examples are synthesized for this page.</span>
     </div>
   </section>
 
@@ -168,7 +168,7 @@ scripts: [/assets/js/ga-make.js]
     <p class="ga-eyebrow"><b>04</b> · See it on things</p>
     <h1 class="ga-h1" id="gk-h4" tabindex="-1" data-step-title="One capture, on everything it can become">One capture, on everything it can become.</h1>
     <p class="gk-desc" id="gk-use-desc" data-use-desc></p>
-    <p class="ga-lede">All at true scale, all from <span class="ga-mono" data-use-seed>…</span>. Nothing here is pre-made — pick the forms you want to see more of.</p>
+    <p class="ga-lede">Each drawn at its real size, all from <span class="ga-mono" data-use-seed>…</span>. Nothing here is pre-made — pick the forms you want to see more of.</p>
     <div class="ga-cells ga-cells--300" data-forms></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="5">Choose and pay · <span data-sel-count>3 forms</span></button>
@@ -201,6 +201,7 @@ scripts: [/assets/js/ga-make.js]
         <div class="ga-panel-pad">
           <button type="button" class="ga-btn ga-btn--block" disabled aria-disabled="true">Checkout opens at launch</button>
           <div class="ga-meta" style="margin-top:8px">Print price from our catalogue, as charged. Shipping and the final total are set at the quote, for your address. Other forms are previews and cannot be ordered.</div>
+          <div class="ga-unavail" style="margin-top:10px"><span class="ga-label">Not open yet</span>{{ site.data.ga_copy.stage.at_order }}</div>
           <button type="button" class="ga-btn ga-btn--block" style="margin-top:14px" data-download>Download your capture (PNG)</button>
         </div>
       </aside>

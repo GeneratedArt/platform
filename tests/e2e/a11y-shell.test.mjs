@@ -72,7 +72,7 @@ for (const width of [390, 320]) {
 
 for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
   test(`axe: no color-contrast violation on ${path}`, { timeout: 60_000 }, async () => {
-    const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
     await page.goto(origin() + path);
     await settle(page);
     await page.addScriptTag({ content: axeSource });
@@ -83,15 +83,13 @@ for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
   });
 }
 
-test("/verify/ result and /orders/ status text sit in role=status; /verify/ has no inline handler", async () => {
+test("/verify/ and /orders/ status text sit in role=status; /verify/ has no form and no inline handler", async () => {
   const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/orders/");
   assert.match(await page.locator('main [role="status"]').first().textContent(), /No orders/);
   await page.goto(origin() + "/verify/");
   assert.equal(await page.locator("[onsubmit]").count(), 0);
-  await page.fill("#cert-id", "GA-EXAMPLE-C-0001");
-  await page.click("form[data-verify] button[type=submit]");
-  await page.waitForFunction(() => /No certificates have been issued yet/.test(document.getElementById("ga-status").textContent));
-  assert.equal(await page.locator('[data-verify-out][role="status"]').isVisible(), true);
+  assert.equal(await page.locator("main form").count(), 0);
+  assert.match(await page.locator('main [role="status"]').first().textContent(), /Certificates are not issued yet/);
   await context.close();
 });

@@ -26,6 +26,9 @@ export const SUMMARIES = {
   refund_stuck: "Refund still pending",
   refund_failed: "Refund failed at the payment provider",
   sweeper_failed: "Sweeper check failed",
+  rule_firing: "Ops rule firing",
+  rule_reminder: "Ops rule still firing",
+  rule_resolved: "Ops rule resolved",
   // REL-506a (#67); runbook docs/release/runbooks/order-exceptions.md.
   order_needs_attention: "Order needs an action",
   attention_deadline_blocked: "Attention deadline passed but the supplier refused the cancel",
@@ -45,6 +48,8 @@ export interface AlertInput {
   severity: "page" | "warn";
   summary: SummaryId;
   fields?: Record<string, unknown>;
+  /** false: the caller dedupes (alert_state, REL-604b #81); skip the per-key KV mute. */
+  autoMute?: boolean;
 }
 export type AlertResult = "sent" | "muted" | "unrouted";
 
@@ -67,8 +72,9 @@ export function alertText(a: { key: string; severity: string; summary: SummaryId
     `${a.severity === "page" ? ":rotating_light:" : ":warning:"} *generatedart ${env.ENVIRONMENT ?? "api"}: ${SUMMARIES[a.summary]}*`,
     `Key: \`${a.key}\``,
     ...Object.entries(a.fields).map(([k, v]) => `${k}: \`${typeof v === "string" ? v : JSON.stringify(v)}\``),
-    `Muted for ${ALERT_MUTE_SECONDS / 60} minutes.`,
   ];
+  if (a.summary.startsWith("rule_")) lines.push(`Runbook: docs/release/alert-runbook.md#${String(a.fields.rule ?? "")}`);
+  else lines.push(`Muted for ${ALERT_MUTE_SECONDS / 60} minutes.`);
   return lines.join("\n");
 }
 
@@ -77,15 +83,17 @@ export async function alert(env: Env, input: AlertInput, deps: AlertDeps = {}): 
   const summary: SummaryId = input.summary in SUMMARIES ? input.summary : "cron_failed";
   const { request_id: _r, msg: _m, ts: _t, level: _l, dropped_fields: _d, ...fields } = allowFields("alert_fields", { ...(input.fields ?? {}) });
 
-  try {
-    const mk = await muteKey(key);
-    if (await env.RATE_LIMIT.get(mk)) {
-      logEvent("alert", { alert: key, severity: input.severity, result: "muted" });
-      return "muted";
+  if (input.autoMute !== false) {
+    try {
+      const mk = await muteKey(key);
+      if (await env.RATE_LIMIT.get(mk)) {
+        logEvent("alert", { alert: key, severity: input.severity, result: "muted" });
+        return "muted";
+      }
+      await env.RATE_LIMIT.put(mk, "1", { expirationTtl: ALERT_MUTE_SECONDS });
+    } catch {
+      // KV outage: send rather than stay quiet.
     }
-    await env.RATE_LIMIT.put(mk, "1", { expirationTtl: ALERT_MUTE_SECONDS });
-  } catch {
-    // KV outage: send rather than stay quiet.
   }
 
   if (env.ALERT_MOCK === "1") {

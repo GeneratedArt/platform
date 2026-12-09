@@ -1,0 +1,653 @@
+{
+  "dataPoints": [
+    {
+      "name": "users/me/dataTypes/sleep/dataPoints/synthetic-sleep-4",
+      "sleep": {
+        "interval": {
+          "startTime": "2027-03-27T22:00:00Z",
+          "endTime": "2027-03-28T05:30:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "7200s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 27
+            },
+            "time": {
+              "hours": 23,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 28
+            },
+            "time": {
+              "hours": 7,
+              "minutes": 30,
+              "seconds": 0
+            }
+          }
+        },
+        "type": "STAGES",
+        "stages": [
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-27T22:00:00Z",
+            "endTime": "2027-03-27T22:27:55Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-27T22:27:55Z",
+            "endTime": "2027-03-27T22:58:20Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-27T22:58:20Z",
+            "endTime": "2027-03-27T23:16:06Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-27T23:16:06Z",
+            "endTime": "2027-03-27T23:52:59Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-27T23:52:59Z",
+            "endTime": "2027-03-28T00:40:23Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-28T00:40:23Z",
+            "endTime": "2027-03-28T01:04:49Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-28T01:04:49Z",
+            "endTime": "2027-03-28T01:45:11Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-28T01:45:11Z",
+            "endTime": "2027-03-28T02:01:41Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-28T02:01:41Z",
+            "endTime": "2027-03-28T02:28:42Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-28T02:28:42Z",
+            "endTime": "2027-03-28T02:41:25Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-28T02:41:25Z",
+            "endTime": "2027-03-28T03:01:37Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-28T03:01:37Z",
+            "endTime": "2027-03-28T03:27:18Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-28T03:27:18Z",
+            "endTime": "2027-03-28T04:03:18Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-28T04:03:18Z",
+            "endTime": "2027-03-28T04:23:41Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-28T04:23:41Z",
+            "endTime": "2027-03-28T04:35:42Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-28T04:35:42Z",
+            "endTime": "2027-03-28T04:55:03Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-28T04:55:03Z",
+            "endTime": "2027-03-28T05:28:33Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-28T05:28:33Z",
+            "endTime": "2027-03-28T05:30:00Z",
+            "startUtcOffset": "7200s",
+            "endUtcOffset": "7200s"
+          }
+        ],
+        "metadata": {
+          "stagesStatus": "SUCCEEDED",
+          "processed": true,
+          "mainSleep": true,
+          "nap": false,
+          "manuallyEdited": false
+        }
+      }
+    },
+    {
+      "name": "users/me/dataTypes/sleep/dataPoints/synthetic-sleep-3",
+      "sleep": {
+        "interval": {
+          "startTime": "2027-03-22T22:00:00Z",
+          "endTime": "2027-03-23T04:00:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "3600s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 22
+            },
+            "time": {
+              "hours": 23,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 23
+            },
+            "time": {
+              "hours": 5,
+              "minutes": 0,
+              "seconds": 0
+            }
+          }
+        },
+        "type": "STAGES",
+        "stages": [
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-22T22:00:00Z",
+            "endTime": "2027-03-22T22:32:39Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-22T22:32:39Z",
+            "endTime": "2027-03-22T22:45:28Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-22T22:45:28Z",
+            "endTime": "2027-03-22T22:56:56Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-22T22:56:56Z",
+            "endTime": "2027-03-22T23:10:34Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-22T23:10:34Z",
+            "endTime": "2027-03-22T23:42:53Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-22T23:42:53Z",
+            "endTime": "2027-03-23T00:19:06Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-23T00:19:06Z",
+            "endTime": "2027-03-23T00:40:45Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-23T00:40:45Z",
+            "endTime": "2027-03-23T01:13:10Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-23T01:13:10Z",
+            "endTime": "2027-03-23T01:46:15Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-23T01:46:15Z",
+            "endTime": "2027-03-23T02:01:09Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-23T02:01:09Z",
+            "endTime": "2027-03-23T02:28:31Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-23T02:28:31Z",
+            "endTime": "2027-03-23T02:52:04Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-23T02:52:04Z",
+            "endTime": "2027-03-23T03:31:54Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-23T03:31:54Z",
+            "endTime": "2027-03-23T03:45:28Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-23T03:45:28Z",
+            "endTime": "2027-03-23T03:57:04Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-23T03:57:04Z",
+            "endTime": "2027-03-23T04:00:00Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          }
+        ],
+        "metadata": {
+          "stagesStatus": "REJECTED_COVERAGE",
+          "processed": true,
+          "mainSleep": true,
+          "nap": false,
+          "manuallyEdited": false
+        }
+      }
+    },
+    {
+      "name": "users/me/dataTypes/sleep/dataPoints/synthetic-sleep-2",
+      "sleep": {
+        "interval": {
+          "startTime": "2027-03-21T22:00:00Z",
+          "endTime": "2027-03-22T05:00:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "3600s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 21
+            },
+            "time": {
+              "hours": 23,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 22
+            },
+            "time": {
+              "hours": 6,
+              "minutes": 0,
+              "seconds": 0
+            }
+          }
+        },
+        "type": "CLASSIC",
+        "stages": [
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-21T22:00:00Z",
+            "endTime": "2027-03-21T22:21:31Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T22:21:31Z",
+            "endTime": "2027-03-21T22:54:43Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-21T22:54:43Z",
+            "endTime": "2027-03-21T23:10:49Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "RESTLESS",
+            "startTime": "2027-03-21T23:10:49Z",
+            "endTime": "2027-03-21T23:48:39Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T23:48:39Z",
+            "endTime": "2027-03-22T00:20:50Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-22T00:20:50Z",
+            "endTime": "2027-03-22T00:32:03Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "RESTLESS",
+            "startTime": "2027-03-22T00:32:03Z",
+            "endTime": "2027-03-22T00:55:06Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "RESTLESS",
+            "startTime": "2027-03-22T00:55:06Z",
+            "endTime": "2027-03-22T01:35:05Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-22T01:35:05Z",
+            "endTime": "2027-03-22T02:06:20Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-22T02:06:20Z",
+            "endTime": "2027-03-22T02:56:13Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-22T02:56:13Z",
+            "endTime": "2027-03-22T03:18:24Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "RESTLESS",
+            "startTime": "2027-03-22T03:18:24Z",
+            "endTime": "2027-03-22T03:43:54Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-22T03:43:54Z",
+            "endTime": "2027-03-22T04:03:18Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-22T04:03:18Z",
+            "endTime": "2027-03-22T04:29:17Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-22T04:29:17Z",
+            "endTime": "2027-03-22T04:50:10Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "ASLEEP",
+            "startTime": "2027-03-22T04:50:10Z",
+            "endTime": "2027-03-22T05:00:00Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          }
+        ],
+        "metadata": {
+          "stagesStatus": "SUCCEEDED",
+          "processed": true,
+          "mainSleep": true,
+          "nap": false,
+          "manuallyEdited": false
+        }
+      }
+    },
+    {
+      "name": "users/me/dataTypes/sleep/dataPoints/synthetic-sleep-1",
+      "sleep": {
+        "interval": {
+          "startTime": "2027-03-20T22:00:00Z",
+          "endTime": "2027-03-21T06:00:00Z",
+          "startUtcOffset": "3600s",
+          "endUtcOffset": "3600s",
+          "civilStartTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 20
+            },
+            "time": {
+              "hours": 23,
+              "minutes": 0,
+              "seconds": 0
+            }
+          },
+          "civilEndTime": {
+            "date": {
+              "year": 2027,
+              "month": 3,
+              "day": 21
+            },
+            "time": {
+              "hours": 7,
+              "minutes": 0,
+              "seconds": 0
+            }
+          }
+        },
+        "type": "STAGES",
+        "stages": [
+          {
+            "type": "REM",
+            "startTime": "2027-03-20T22:00:00Z",
+            "endTime": "2027-03-20T22:30:27Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-20T22:30:27Z",
+            "endTime": "2027-03-20T23:04:46Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-20T23:04:46Z",
+            "endTime": "2027-03-20T23:48:47Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-20T23:48:47Z",
+            "endTime": "2027-03-21T00:01:59Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-21T00:01:59Z",
+            "endTime": "2027-03-21T00:36:17Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T00:36:17Z",
+            "endTime": "2027-03-21T01:05:29Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-21T01:05:29Z",
+            "endTime": "2027-03-21T01:32:16Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-21T01:32:16Z",
+            "endTime": "2027-03-21T02:09:31Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-21T02:09:31Z",
+            "endTime": "2027-03-21T02:26:39Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "DEEP",
+            "startTime": "2027-03-21T02:26:39Z",
+            "endTime": "2027-03-21T02:52:29Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-21T02:52:29Z",
+            "endTime": "2027-03-21T03:25:47Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-21T03:25:47Z",
+            "endTime": "2027-03-21T03:59:39Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T03:59:39Z",
+            "endTime": "2027-03-21T04:26:23Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T04:26:23Z",
+            "endTime": "2027-03-21T05:08:35Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "REM",
+            "startTime": "2027-03-21T05:08:35Z",
+            "endTime": "2027-03-21T05:31:17Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "LIGHT",
+            "startTime": "2027-03-21T05:31:17Z",
+            "endTime": "2027-03-21T05:51:21Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          },
+          {
+            "type": "AWAKE",
+            "startTime": "2027-03-21T05:51:21Z",
+            "endTime": "2027-03-21T06:00:00Z",
+            "startUtcOffset": "3600s",
+            "endUtcOffset": "3600s"
+          }
+        ],
+        "metadata": {
+          "stagesStatus": "SUCCEEDED",
+          "processed": true,
+          "mainSleep": true,
+          "nap": false,
+          "manuallyEdited": false
+        }
+      }
+    }
+  ]
+}
