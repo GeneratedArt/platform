@@ -137,6 +137,9 @@ export interface Env {
   // Ignored when ENVIRONMENT is "production"; without a renderer, master
   // requests get 503 renderer_unconfigured.
   MASTER_RENDER_MOCK?: string;
+  // REL-308 (#54): "1" opens proof creation and approval; anything else is
+  // 503 proofs_closed (rollback switch). Reads keep working.
+  PROOFS_ENABLED?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
