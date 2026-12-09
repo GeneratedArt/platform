@@ -24,6 +24,13 @@
     "client/objects.ts",
     "client/art/ridges.ts",
     "client/site.ts",
-    "client/makers.ts"
+    "client/makers.ts",
+    "client/engine/v1/prng.ts",
+    "client/engine/v1/recipe.ts",
+    "client/engine/v1/painters.ts",
+    "client/engine/v1/index.ts",
+    "client/engine/compare.ts",
+    "client/engine-ref.ts",
+    "client/engine/examples.ts"
   ]
 }

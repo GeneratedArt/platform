@@ -1,0 +1,8 @@
+{
+  "//": "REL-304 (#35) thresholds; final values from the REL-005 (#29) local comparison (docs/release/spikes/REL-005-render.md). Compared on images box-downscaled to compare_w x compare_h.",
+  "compare_w": 300,
+  "compare_h": 400,
+  "channel": 16,
+  "same_max": 0.02,
+  "different_min": 0.2
+}
