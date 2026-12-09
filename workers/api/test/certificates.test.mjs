@@ -197,3 +197,21 @@ test("ops revoke: admin only, audited with the order as target (no certificate i
   assert.equal(rows.filter((x) => x.outcome === "applied").length, 1);
   assert.ok(!JSON.stringify(rows).includes(id));
 });
+
+test("account deletion (#77) clears the owner's public titles in the grants batch; the certificate stays valid and verifiable", async () => {
+  const t = await shipped({ ...ENV, ACCOUNT_DELETE_ENABLED: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.test" });
+  const set = await t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, body: { public_title: "Summer field" } });
+  assert.equal(set.status, 200, set.text);
+  const other = await shipped();
+  await other.call("PATCH", `/v1/orders/${other.orderId}/certificate`, { cookie: other.cookie, body: { public_title: "Another title" } });
+  t.db.raw.prepare("UPDATE sessions SET reauth_at = ? WHERE account_id = ?").run(Math.floor(Date.now() / 1000), t.account);
+  const del = await quiet(() => t.call("DELETE", "/v1/account", { cookie: t.cookie, body: { confirm: "DELETE", idempotency_key: "kdel0123456789abcdef" } }));
+  assert.ok([200, 202].includes(del.status), del.text);
+  const [c] = certs(t);
+  assert.equal(c.public_title, null);
+  assert.equal(c.status, "valid");
+  const r = await lookup(t, c.id);
+  assert.equal(r.json.status, "valid");
+  assert.equal(r.json.title, null);
+  assert.equal(certs(other)[0].public_title, "Another title", "another owner's title is untouched");
+});

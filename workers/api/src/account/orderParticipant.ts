@@ -157,14 +157,10 @@ export const ordersDeletionParticipant: DeletionParticipant = {
         logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id }, "error");
       }
     }
-    // Grants this account holds over orders (status link, lookup) go now.
-    // REL-508 (#86): titles the member gave their certificates go back to
-    // NULL. The certificates themselves stay valid, and the public lookup still
-    // validates them (status, product, edition, month), with no title.
-    await db.batch([
-      db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId),
-      clearTitlesStatement(db, accountId),
-    ]);
+    // Grants this account holds over orders (status link, lookup) go now,
+    // with the public certificate titles the owner typed (REL-508 #86). The
+    // certificates themselves stay: they verify a sold print, not a person.
+    await db.batch([db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
     return { deleted: [] };
   },
   async keepsAccount(env, accountId) {
