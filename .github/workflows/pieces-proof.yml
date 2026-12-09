@@ -19,6 +19,9 @@ on:
       - "workers/api/test/browser/harness.mjs"
       - "workers/api/test/browser/pieces.test.mjs"
       - "workers/api/test/browser/proof.test.mjs"
+      - "workers/api/test/browser/keep.test.mjs"
+      - "workers/api/client/make/keep.ts"
+      - "workers/api/client/make/keep-model.ts"
       - "pieces/**"
       - "assets/css/ga-pieces.css"
       - "assets/css/ga-proof.css"
@@ -72,5 +75,5 @@ jobs:
           ENGINE_BROWSERS: chromium,webkit
         run: |
           set -o pipefail
-          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs | tee "$RUNNER_TEMP/out.tap"
+          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/out.tap" || { echo "::error::a browser test was skipped (WebKit or Chromium did not launch)"; grep '# SKIP' "$RUNNER_TEMP/out.tap"; exit 1; }

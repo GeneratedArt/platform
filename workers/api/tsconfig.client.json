@@ -20,6 +20,8 @@
     "client/lib/events.ts",
     "client/chrome.ts",
     "client/pieces.ts",
+    "client/make/keep.ts",
+    "client/make/keep-model.ts",
     "client/proof.ts",
     "client/proof/model.ts",
     "client/pieces/model.ts",
