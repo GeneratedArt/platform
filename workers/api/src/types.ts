@@ -3,6 +3,21 @@ export interface Env {
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
   CAPTURES?: R2Bucket;
+  // REL-002 (#23): private EU-jurisdiction consumer bucket (recipes,
+  // previews, print masters). Optional so routes fail closed when unbound.
+  // The consumer database binding (CONSUMER_DB) is declared by REL-101 (#32).
+  CONSUMER_BUCKET?: R2Bucket;
+  // "dev" | "staging" | "production", from wrangler.toml vars. Reported by
+  // GET /health; never used to relax a production guard.
+  ENVIRONMENT?: string;
+  // "1" in tests and CI only: an unlisted log field or message type throws (REL-510 #40).
+  LOG_STRICT?: string;
+  // REL-604a (#41): product events and alerts. The *_MOCK flags are for CI and
+  // local only; check_prod_config.mjs (#112) rejects any *_MOCK in production.
+  ANALYTICS?: AnalyticsEngineDataset;
+  ANALYTICS_MOCK?: string;
+  ALERT_MOCK?: string;
+  ALERT_WEBHOOK_URL?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
@@ -19,6 +34,12 @@ export interface Env {
   // Defaults to w3s.link when unset.
   IPFS_GATEWAY?: string;
   JWT_SECRET: string;
+  /** Previous signing secret, accepted for verification only during a
+   *  rotation window (REL-606 #97). Unset outside a rotation. */
+  JWT_SECRET_PREVIOUS?: string;
+  /** Maker Origin check (REL-606 #97): unset or "enforce" blocks with 403
+   *  bad_origin; "report" only logs (rollback switch). */
+  MAKER_ORIGIN_CHECK?: string;
   COOKIE_DOMAIN: string;
   ALLOWED_ORIGINS: string;
   GITHUB_PAT: string;

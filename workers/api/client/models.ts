@@ -389,7 +389,8 @@ class DetailPage {
     if (job.output_kind === "code" && job.output_text) {
       el.innerHTML = `${seedLine}<pre class="ga-render-code">${escapeHtml(job.output_text)}</pre>`;
     } else if (job.output_kind === "image" && job.output_key) {
-      const src = `${this.cfg.apiBase}/v1/captures/${job.output_key}`;
+      // Owner-checked route (REL-610, #99); renders are not public captures.
+      const src = `${this.cfg.apiBase}/v1/jobs/${encodeURIComponent(String(job.id))}/output`;
       el.innerHTML = `${seedLine}<img class="ga-render-image" src="${src}" alt="Render result" />`;
     } else {
       el.innerHTML = `${seedLine}<p class="small text-muted">Render succeeded with no returned output.</p>`;

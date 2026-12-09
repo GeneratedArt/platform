@@ -19,8 +19,11 @@
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8787";
-const ORIGIN = "http://localhost:5000";
-const DOMAIN = "localhost:5000";
+// ORIGIN and DOMAIN must be a site origin the target API allows (REL-002 #23):
+//   BASE=https://api.staging.generatedart.com ORIGIN=https://staging.generatedart.com \
+//   DOMAIN=staging.generatedart.com npm run smoke
+const ORIGIN = process.env.ORIGIN || "http://localhost:5000";
+const DOMAIN = process.env.DOMAIN || "localhost:5000";
 
 let cookie = "";
 const results = [];
@@ -269,6 +272,15 @@ let projectId = null;
   record(
     "POST /v1/tokens/purchase/confirm without treasury configured → 503",
     r.status === 503,
+    JSON.stringify(r.data),
+  );
+}
+{
+  // REL-610 (#99): render outputs are read through an owner-checked route.
+  const r = await api("GET", "/v1/jobs/999999999/output");
+  record(
+    "GET /v1/jobs/:id/output for a job that is not yours → 404",
+    r.status === 404,
     JSON.stringify(r.data),
   );
 }

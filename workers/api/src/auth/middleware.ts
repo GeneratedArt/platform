@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { SESSION_COOKIE } from "../lib/cookies";
-import { verifySession } from "./jwt";
+import { resolveLiveSession } from "./jwt";
 import type { Env, JwtPayload } from "../types";
 
 // Set by `requireConsumer` (src/consumer/middleware.ts) from the
@@ -29,15 +29,11 @@ export const requireAuth: MiddlewareHandler<{
   if (!token) {
     return c.json({ error: "unauthenticated" }, 401);
   }
-  const payload = await verifySession(c.env.JWT_SECRET, token);
-  if (!payload) {
-    return c.json({ error: "invalid_session" }, 401);
+  const live = await resolveLiveSession(c.env, token);
+  if (!live.ok) {
+    return c.json({ error: live.error }, 401);
   }
-  const revoked = await c.env.SESSIONS.get(`revoked:${payload.jti}`);
-  if (revoked) {
-    return c.json({ error: "session_revoked" }, 401);
-  }
-  c.set("user", payload);
+  c.set("user", live.payload);
   await next();
 };
 

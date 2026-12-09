@@ -20,7 +20,7 @@ import { recordEvent } from "../db/events";
 import { checkRateLimit } from "../lib/rateLimit";
 import { commitAuthorProfile, GitHubError } from "../lib/github";
 import { SESSION_COOKIE } from "../lib/cookies";
-import { verifySession } from "../auth/jwt";
+import { resolveLiveSession } from "../auth/jwt";
 
 // Handle is the URL slug — keep it conservative so it fits everywhere
 // (DNS-y URLs, file names like `_authors/{handle}.md`, GitHub commit
@@ -110,11 +110,8 @@ export async function maybeAuthUser(
 ) {
   const token = getCookie(c, SESSION_COOKIE);
   if (!token) return null;
-  const payload = await verifySession(c.env.JWT_SECRET, token);
-  if (!payload) return null;
-  const revoked = await c.env.SESSIONS.get(`revoked:${payload.jti}`);
-  if (revoked) return null;
-  return payload;
+  const live = await resolveLiveSession(c.env, token);
+  return live.ok ? live.payload : null;
 }
 
 /**
