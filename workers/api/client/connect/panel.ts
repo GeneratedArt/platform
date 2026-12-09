@@ -329,7 +329,9 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     adapter = opts.adapterFor
       ? opts.adapterFor(provider!.key, providerApi)
       : provider!.key === "mock"
-        ? createMockAdapter({ apiBase: providerApi, data: opts.mockData, granted: o.scopes_granted })
+        // The mock provider exists only under CONNECT_MOCK=1 (never in production); its data
+        // scenario may come from the page (tests and local runs on the real /make/ shell).
+        ? createMockAdapter({ apiBase: providerApi, data: opts.mockData ?? (globalThis as { GA_MOCK_DATA?: string }).GA_MOCK_DATA, granted: o.scopes_granted })
         : createGoogleHealthAdapter({ apiBase: providerApi, now: () => now() * 1000 });
     disarm = armPagehideRevoke(provider!.key, () => token);
   }

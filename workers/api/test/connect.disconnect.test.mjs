@@ -12,7 +12,7 @@ import { makePng } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
 
 const worker = await loadWorker();
-const { connectApp, mockProvider } = await loadModule("test/helpers/connect-app.ts", "connect-app-disconnect");
+const { connectApp, mockProvider, registerOrderHold } = await loadModule("test/helpers/connect-app.ts", "connect-app-disconnect");
 
 const API = "https://api.generatedart.com";
 const SENTINEL = "SENTINEL-TOKEN-7f3a9c";
@@ -157,6 +157,29 @@ test("revoke with token + keep: one provider revoke, later data call 401, row re
   assert.equal(conn.delete_pieces_on_disconnect, false);
   assert.deepEqual({ ...conn.connection, disconnected_at: typeof conn.connection.disconnected_at },
     { state: "disconnected", attempt_id: tok.attempt_id, revoke_reason: "user_disconnect", disconnected_at: "number", pieces_choice: "keep" });
+});
+
+test("paid-order hold (D12/D13 left to commerce): Delete keeps a piece an order still needs and reports it as deferred_live_order", async () => {
+  const env = dEnv();
+  const m = countingMock();
+  const { call, connect } = apps(env, [m.provider]);
+  const v = await visitor(env, call);
+  await mockGrant(connect, v);
+  const paid = await keepPiece(call, v.cookie, "connect", 1);
+  const plain = await keepPiece(call, v.cookie, "connect", 2);
+  // A synthetic stand-in for REL-400's rule: this piece has a paid, unshipped order.
+  const unregister = registerOrderHold(async (_env, pieceId) => pieceId === paid);
+  try {
+    const r = await disconnect(connect, v.cookie, "mock", { reason: "user_disconnect", pieces: "delete" });
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.json.pieces, { deleted: 1, deferred_live_order: 1, kept: 0, failed: 0 });
+    assert.equal((await call("GET", `/v1/pieces/${paid}`, { cookie: v.cookie, origin: null })).status, 200, "the held piece is still there");
+    assert.ok(env.CONSUMER_BUCKET.keys().some((k) => k.includes(paid)), "its objects are kept");
+    assert.equal((await call("GET", `/v1/pieces/${plain}`, { cookie: v.cookie, origin: null })).status, 404);
+  } finally { unregister(); }
+  // With no hold registered (today's default), the same request deletes everything it covers.
+  const again = await disconnect(connect, v.cookie, "mock", { reason: "user_disconnect", pieces: "delete" });
+  assert.equal(again.json.already_disconnected, true);
 });
 
 test("delete without a token: both connect pieces gone (404, no R2 objects), import piece stays, provider_action manual", async () => {
