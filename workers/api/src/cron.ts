@@ -19,6 +19,10 @@ import { drainReceiptMail } from "./orders/receipt";
 import { purgeQuotes } from "./db/quotes";
 import { getSupplierClient } from "./suppliers";
 import { refreshSupplierAvailability } from "./suppliers/availability";
+import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
+import { settleOpenCancellations } from "./orders/cancel";
+import { sweepFailedJobs } from "./orders/failsafe";
+import { expireAttention } from "./orders/attention";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
 // the supplier is not configured, so preview and maker-only deploys are quiet.
@@ -37,6 +41,14 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-405 (#65): receipts a crash after the paid batch left unsent.
     receipt_drain: withConsumer((env) => drainReceiptMail(env)),
   },
+  // REL-407a (#64): the reconciliation sweeper. A check that throws is
+  // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.
+  "*/5 * * * *": {
+    sweeper: withConsumer((env) => runSweeper(env)),
+    cancel_settle: withConsumer((env) => settleOpenCancellations(env)), // #66
+    failed_jobs: withConsumer((env) => sweepFailedJobs(env)), // #66
+    attention_expiry: withConsumer((env) => expireAttention(env)), // #67
+  },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
@@ -51,6 +63,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     supplier_availability: withConsumer(async (env, db) => (env.SUPPLIER ? refreshSupplierAvailability(db, getSupplierClient(env)) : "skipped")),
     // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
+    sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
   },
 };
 

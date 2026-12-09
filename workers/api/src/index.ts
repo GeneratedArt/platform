@@ -152,6 +152,9 @@ import {
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+import { cancelOrderHandler } from "./orders/cancel";
+import { fixAddressHandler } from "./orders/address";
+import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -267,6 +270,10 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
+v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
+v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
+v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);

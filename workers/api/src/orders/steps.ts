@@ -11,6 +11,15 @@ import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { settleCancellation } from "./cancel";
+import { onJobFailed } from "./failsafe";
+import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
+
+// An open cancellation (#66) for this order, if any.
+async function openCancellationId(env: Env, orderId: string): Promise<string | null> {
+  const r = await env.CONSUMER_DB!.prepare(`SELECT id FROM order_cancellations WHERE order_id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(orderId).first<{ id: string }>();
+  return r?.id ?? null;
+}
 
 export interface WorkflowParams {
   order_id: string;
@@ -89,6 +98,7 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
     if (o.status === "in_hold") stmts.push(...transitionStatements(db, { orderId: o.id, from: "in_hold", to: "needs_attention", version: o.version, actor: { kind: "workflow", ref: p.job_id }, detail: { code, failure_class: "asset" }, now }));
     await db.batch(stmts);
     alert("master_unavailable", { order_id: p.order_id, job_id: p.job_id, code });
+    await openAttention(env, p.order_id, p.job_id, "master_unavailable", code); // #67: deadline, then refund
     return end("master_unavailable");
   };
   if (!bucket || !dest.startsWith(`masters/ordered/${p.order_id}/`) || !snap.master_key) return fail("master_unavailable");
@@ -130,10 +140,17 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
   }
   if (r.state === "submitted") {
     await advanceOrderStatus(env, p.order_id, "in_production", { kind: "workflow", ref: p.job_id }, { job_id: p.job_id });
+    // A cancel that arrived while the create was in flight (#66): now that
+    // the supplier order is known, ask the supplier to cancel it.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
   if (r.state === "cancelled") return end("job_cancelled");
   await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "supplier", ref: p.job_id }, { failure_class: r.failure_class ?? "other" });
+  const cls = r.failure_class ?? "other";
+  const reason: AttentionReason = cls === "address" || cls === "asset" ? cls : "other";
+  await openAttention(env, p.order_id, p.job_id, reason, `rejected_${cls}`); // #67
   return end(`job_${r.state}`);
 }
 
@@ -143,10 +160,17 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
   const r = await refreshJob(env, p.job_id, source);
   const actor = { kind: "supplier" as const, ref: p.job_id };
   if (r.supplier_cancelled) {
-    await advanceOrderStatus(env, p.order_id, "cancelled", actor, { code: "supplier_cancelled" });
+    // Our cancellation confirmed (refund after the observed cancel), or a
+    // supplier-side cancel we did not ask for: job failed, fail-safe refund.
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
+    else await onJobFailed(env, p.job_id, "supplier_cancelled");
     return end("supplier_cancelled");
   }
-  if (r.has_issue) await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+  if (r.has_issue) {
+    await advanceOrderStatus(env, p.order_id, "needs_attention", actor, { code: "supplier_issue" });
+    await openAttention(env, p.order_id, p.job_id, "supplier_hold", "supplier_issue"); // #67; a second call changes nothing
+  } else await clearSupplierHold(env, p.order_id);
   if (r.stage === "in_production") await advanceOrderStatus(env, p.order_id, "in_production", actor);
   if (r.stage === "shipped" || r.stage === "delivered") {
     await advanceOrderStatus(env, p.order_id, "in_production", actor);
