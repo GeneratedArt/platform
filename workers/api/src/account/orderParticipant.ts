@@ -16,9 +16,10 @@
 //   - order grants held by the deleted account are removed;
 //   - the export lists every order with its snapshot, events, refunds,
 //     tracking and the delivery address.
+//   - a paid order whose job is still queued or held is cancelled and
+//     refunded through S07's requestCancel (REL-406 #66); a refusal keeps the
+//     order and raises an alert.
 // Not yet possible (see #77 comments):
-//   - cancelling a paid order whose job is still queued needs REL-406 (#66)
-//     requestCancel; until it lands the order is kept and an alert is raised;
 //   - the deferred erasure of the delivery contact needs mutable contact
 //     columns and a nullable account link (#77 note 3); the snapshot holds
 //     them under an immutability trigger today.
@@ -29,6 +30,7 @@ import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
+import { requestCancel } from "../orders/cancel";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -150,10 +152,21 @@ export const ordersDeletionParticipant: DeletionParticipant = {
           }),
         );
       } else if (cancellable(cur)) {
-        // Also an unpaid order whose session completed without a claim.
-        // REL-406 (#66) requestCancel is not on main yet: keep the order and
-        // ask an operator to cancel it before the hold ends.
-        logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id }, "error");
+        // Paid but not yet in production (also an unpaid order whose session
+        // completed and was claimed above): S07's REL-406 (#66) requestCancel
+        // locks the job, cancels and refunds. A rerun of this step finds the
+        // order no longer cancellable, or requestCancel finds its open
+        // cancellation by order, so it never starts a second one.
+        const out = await requestCancel(env, cur.id, "system", `deletion:${cur.id}`, "account_deleted", now);
+        if (out.outcome === "cancelled" || out.outcome === "cancel_pending") {
+          // cancel_pending: the supplier create is in flight; S07's cron settles it.
+          logEvent("deletion_order_cancel", { order_id: cur.id, outcome: out.outcome }, "info");
+        } else {
+          // Refused (the job moved on meanwhile, a dispute) or no job to
+          // cancel: keep the order and ask an operator, as before.
+          const reason = out.outcome === "refused" ? out.reason : out.outcome;
+          logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id, reason }, "error");
+        }
       }
     }
     // Grants this account holds over orders (status link, lookup) go now.
