@@ -206,7 +206,9 @@ export async function createOrderHandler(c: Ctx) {
     crop_json: o.crop_json,
     master_id: o.master.id,
     master_key: o.master.key,
-    ordered_master_key: null, // copied to the ordered/ prefix by the claim (#60)
+    // Key the ordered copy will live under; the copy itself is made by the
+    // workflow before submission (#62/#63), which checks the hash.
+    ordered_master_key: `masters/ordered/${orderId}/print.${o.master.format}`,
     master_sha256: o.master.sha256,
     master_width_px: o.master.width_px,
     master_height_px: o.master.height_px,

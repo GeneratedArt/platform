@@ -1,0 +1,107 @@
+// POST /v1/webhooks/payments (REL-404 #60). No cookie, no Origin check: the
+// provider signature over the raw body is the only authentication.
+// Answers 200 only after the D1 writes commit; 500 makes the provider retry.
+// The raw body, the signature header, emails and addresses are never logged
+// or stored: webhook_events keeps ids, type, outcome and times only.
+
+import type { Context } from "hono";
+import type { Env } from "../types";
+import { isProduction } from "../suppliers";
+import { getPaymentClient } from "../payments";
+import { PaymentError } from "../payments/types";
+import { verifySignature } from "../payments/webhook";
+import { recordWebhookStatement } from "../db/orders";
+import { fulfilCheckout, type ClaimOutcome } from "./claim";
+
+export const MAX_BODY = 256 * 1024;
+const PROVIDER = "stripe";
+
+const CLAIM_TYPES = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded"]);
+const DEFERRED_PREFIXES = ["charge.refund", "refund.", "charge.dispute."]; // REL-410 #61
+
+type Outcome = "claimed" | "duplicate" | "ignored" | "unfulfillable" | "deferred" | "error";
+
+function storedOutcome(o: ClaimOutcome): Outcome {
+  switch (o) {
+    case "claimed": return "claimed";
+    case "duplicate": return "duplicate";
+    case "unfulfillable":
+    case "surplus_refunded": return "unfulfillable";
+    case "not_paid": return "deferred";
+    default: return "ignored";
+  }
+}
+
+export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
+  const env = c.env;
+  const secrets = [env.STRIPE_WEBHOOK_SECRET, env.STRIPE_WEBHOOK_SECRET_PREV].filter((s): s is string => !!s);
+  if (secrets.length === 0 || !env.CONSUMER_DB) return c.json({ error: "webhook_unconfigured" }, 503);
+  const db = env.CONSUMER_DB;
+
+  const declared = Number(c.req.header("content-length") ?? "0");
+  if (declared > MAX_BODY) return c.json({ error: "too_large" }, 413);
+  const raw = await c.req.text();
+  if (new TextEncoder().encode(raw).length > MAX_BODY) return c.json({ error: "too_large" }, 413);
+
+  const now = Math.floor(Date.now() / 1000);
+  const v = await verifySignature(raw, c.req.header("stripe-signature"), secrets, now);
+  if (!v.ok) {
+    console.warn(JSON.stringify({ event: "webhook_signature_rejected", reason: v.reason }));
+    return c.json({ error: "invalid_signature" }, 400);
+  }
+  let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown } } };
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return c.json({ error: "invalid_signature" }, 400);
+  }
+  const eventId = typeof event.id === "string" ? event.id : null;
+  const type = typeof event.type === "string" ? event.type : null;
+  const objectId = typeof event.data?.object?.id === "string" ? event.data.object.id : null;
+  if (!eventId || !type) return c.json({ error: "invalid_signature" }, 400);
+  if ((event.livemode === true) !== isProduction(env)) {
+    console.error(JSON.stringify({ event: "alert_webhook_mode_mismatch", event_id: eventId, type }));
+    return c.json({ error: "mode_mismatch" }, 400);
+  }
+
+  try {
+    const [ins] = await db.batch([recordWebhookStatement(db, { provider: PROVIDER, eventId, type, objectId, now })]);
+    if (ins.meta.changes === 0) {
+      const prior = await db.prepare(`SELECT processed_at FROM webhook_events WHERE provider = ? AND event_id = ?`).bind(PROVIDER, eventId).first<{ processed_at: number | null }>();
+      if (prior?.processed_at) return c.json({ received: true });
+      // An earlier delivery failed mid-way: process again (every step is idempotent).
+    }
+
+    let outcome: Outcome = "ignored";
+    let orderId: string | null = null;
+    if (CLAIM_TYPES.has(type) && objectId) {
+      const session = await getPaymentClient(env).retrieveSession(objectId);
+      const r = await fulfilCheckout(env, db, session, "webhook");
+      outcome = storedOutcome(r.outcome);
+      orderId = r.orderId;
+    } else if (type === "checkout.session.expired" && objectId) {
+      // Confirm by re-fetch; mark only the attempt, never the order status.
+      const session = await getPaymentClient(env).retrieveSession(objectId);
+      if (session.status === "expired") {
+        const att = await db.prepare(`SELECT order_id FROM checkout_attempts WHERE session_id = ?`).bind(objectId).first<{ order_id: string }>();
+        await db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE session_id = ? AND status IN ('creating', 'open')`).bind(now, objectId).run();
+        orderId = att?.order_id ?? null;
+      }
+    } else if (type === "checkout.session.async_payment_failed") {
+      console.error(JSON.stringify({ event: "alert_async_payment_failed", event_id: eventId }));
+    } else if (DEFERRED_PREFIXES.some((p) => type.startsWith(p))) {
+      outcome = "deferred";
+      console.error(JSON.stringify({ event: "alert_webhook_deferred", event_id: eventId, type }));
+    }
+
+    await db
+      .prepare(`UPDATE webhook_events SET processed_at = ?, outcome = ?, order_id = COALESCE(order_id, ?) WHERE provider = ? AND event_id = ?`)
+      .bind(Math.floor(Date.now() / 1000), outcome, orderId, PROVIDER, eventId)
+      .run();
+    return c.json({ received: true });
+  } catch (e) {
+    const code = e instanceof PaymentError ? `payment_${e.code}` : "storage";
+    console.error(JSON.stringify({ event: "webhook_processing_failed", event_id: eventId, type, code }));
+    return c.json({ error: "storage_error" }, 500);
+  }
+}

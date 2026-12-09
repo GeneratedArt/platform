@@ -9,7 +9,9 @@ export type SupplierErrorCode =
   | "rate_limited"
   | "unavailable"
   | "bad_response"
-  | "timeout";
+  | "timeout"
+  | "already_exists"
+  | "rejected";
 
 export class SupplierError extends Error {
   readonly code: SupplierErrorCode;
@@ -55,10 +57,59 @@ export interface QuoteRequest {
   currency: string;
 }
 
+// ── orders (REL-502b #62) ───────────────────────────────────────────────────
+// Closed allow-list: built only by src/suppliers/payload.ts. Never an email,
+// phone, order number, piece/account id, kept or preview number, metadata.
+export interface SupplierOrderPayload {
+  reference: string; // = production job id = idempotency key
+  sku: string;
+  copies: 1;
+  sizing: "fillPrintArea";
+  asset_url: string;
+  callback_url: string;
+  shipping_method: string;
+  recipient: {
+    name: string;
+    line1: string;
+    line2: string;
+    city: string;
+    region: string;
+    postal_code: string;
+    country: string;
+  };
+}
+
+export type SupplierStage = "none" | "accepted" | "in_production" | "shipped" | "delivered";
+
+export interface SupplierShipment {
+  id: string;
+  carrier: string | null;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  shipped_at: number | null;
+  delivered_at: number | null;
+}
+
+export interface SupplierOrder {
+  id: string;
+  reference: string;
+  stage: SupplierStage;
+  cancelled: boolean;
+  has_issue: boolean;
+  failure: { class: "address" | "asset" | "sku" | "other"; code: string } | null;
+  shipments: SupplierShipment[];
+}
+
 export interface SupplierClient {
   readonly name: string;
   readonly apiVersion: string;
   getProduct(sku: string): Promise<SupplierProduct>;
   checkAvailability(input: { sku: string; country: string }): Promise<SupplierAvailability>;
   quote(input: QuoteRequest): Promise<SupplierQuote[]>;
+  findOrdersByReference(reference: string): Promise<SupplierOrder[]>;
+  // "already exists" is reported as SupplierError("already_exists"); a
+  // validation refusal as SupplierError("rejected") with the failure class
+  // in the message (address | asset | sku | other).
+  createOrder(payload: SupplierOrderPayload, opts: { idempotencyKey: string }): Promise<SupplierOrder>;
+  getOrder(supplierOrderId: string): Promise<SupplierOrder>;
 }

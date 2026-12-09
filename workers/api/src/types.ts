@@ -153,6 +153,21 @@ export interface Env {
   SITE_ORIGIN?: string;
   CHECKOUT_SESSION_TTL_MIN?: string;
   ORDER_PAYABLE_HOURS?: string;
+  // Webhook signing secrets (REL-404 #60), per environment; PREV only
+  // during rotation. Secrets: wrangler secret put ... --env <env>.
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET_PREV?: string;
+  // --- Supplier jobs (REL-502b #62) -----------------------------------------
+  // CONSUMER_BUCKET: private EU bucket holding masters/ordered/{order}/.
+  // SUPPLIER_TOKEN_KEY: secret, 32+ characters, derives the per-job asset and
+  // callback tokens. PUBLIC_API_BASE builds those URLs. SUPPLIER_SUBMIT_ENABLED
+  // is the kill switch ("0" stops every create). FAULT_INJECT is ignored in
+  // production (src/lib/faults.ts).
+  CONSUMER_BUCKET?: R2Bucket;
+  SUPPLIER_TOKEN_KEY?: string;
+  PUBLIC_API_BASE?: string;
+  SUPPLIER_SUBMIT_ENABLED?: string;
+  FAULT_INJECT?: string;
 }
 
 

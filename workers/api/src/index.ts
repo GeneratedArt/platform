@@ -121,6 +121,8 @@ import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { purgeQuotes } from "./db/quotes";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler, consumerOr404 } from "./orders/handlers";
+import { paymentsWebhookHandler } from "./orders/webhook";
+import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { catalogHandler } from "./catalog/handlers";
 import { getSupplierClient } from "./suppliers";
@@ -164,6 +166,11 @@ v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
 v1.get("/orders/:id", consumerOr404, getOrderHandler);
+// REL-404 (#60): payment webhook; signature only, no cookie or Origin.
+v1.post("/webhooks/payments", paymentsWebhookHandler);
+// REL-502b (#62): supplier-facing token routes; no cookie, no Origin.
+v1.on(["GET", "HEAD"], "/supplier/assets/:token", supplierAssetHandler);
+v1.post("/webhooks/supplier/:token", supplierCallbackHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);

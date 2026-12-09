@@ -55,7 +55,34 @@ export interface CheckoutSession {
   lastPaymentError: string | null;
   // Address typed on the hosted page; #60 compares it to the snapshot.
   shippingCountry: string | null;
+  // Full address typed on the hosted page, for the mismatch note (#60).
+  shippingAddress: CollectedAddress | null;
   amountTaxMinor: number | null;
+  livemode: boolean;
+}
+
+export interface CollectedAddress {
+  name: string | null;
+  line1: string | null;
+  line2: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  country: string | null;
+}
+
+export interface RefundRequest {
+  idempotencyKey: string; // refund:{refund_row_id}
+  paymentIntentId: string;
+  amountMinor: number;
+  reason: "duplicate" | "requested_by_customer" | "fraudulent" | null;
+  metadata: Record<string, string>;
+}
+
+export interface ProviderRefund {
+  id: string;
+  status: "pending" | "succeeded" | "failed" | "canceled" | "requires_action";
+  amountMinor: number;
 }
 
 export interface PaymentClient {
@@ -65,4 +92,5 @@ export interface PaymentClient {
   retrieveSession(id: string): Promise<CheckoutSession>;
   // Only an open session can be expired; the result is read back by the caller.
   expireSession(id: string): Promise<CheckoutSession>;
+  createRefund(req: RefundRequest): Promise<ProviderRefund>;
 }

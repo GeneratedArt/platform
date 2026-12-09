@@ -254,9 +254,11 @@ test("guards: no session 401, foreign origin 403, rate limit 429", async () => {
   const { proofId } = seedProof(t.db, t.account);
   assert.equal((await t.call("POST", "/v1/quotes", { body: { proof_id: proofId, ship_to: ADDRESSES.DE } })).status, 401);
   assert.equal((await t.call("POST", "/v1/quotes", { cookie: t.cookie, origin: "https://evil.example", body: {} })).status, 403);
-  let last;
-  for (let i = 0; i < 11; i++) last = await post(t, { proof_id: proofId, ship_to: ADDRESSES.DE });
-  assert.equal(last.status, 429);
+  // 22 calls: even if a minute boundary resets the window once, one of
+  // the two windows sees more than 10.
+  const statuses = [];
+  for (let i = 0; i < 22; i++) statuses.push((await post(t, { proof_id: proofId, ship_to: ADDRESSES.DE })).status);
+  assert.ok(statuses.includes(429), statuses.join());
 });
 
 test("GET /v1/quotes/:id: owner only, expired derived, no-store", async () => {

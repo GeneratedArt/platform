@@ -28,3 +28,16 @@ These need a sandbox read before `MAPPING_VERIFIED` can be set to true:
 - **Decline signal:** `payment_intent.last_payment_error.code`, read with `expand[]=payment_intent`. Until it is confirmed, the return page falls back from `declined` to `abandoned`.
 - **Collected shipping country:** `collected_information.shipping_details.address.country`, with a fallback to `shipping_details.address.country`.
 - **Tax amount:** `total_details.amount_tax`.
+
+## Webhook (REL-404 #60)
+- **Endpoint:** `POST https://<api>/v1/webhooks/payments`. Create it at the provider with the same API version as above (not chosen yet).
+- **Events:**
+  - `checkout.session.completed`
+  - `checkout.session.async_payment_succeeded`
+  - `checkout.session.async_payment_failed`
+  - `checkout.session.expired`
+  - `charge.refunded` and `refund.*`, stored as `deferred` until #61
+  - `charge.dispute.*`, stored as `deferred` until #61
+- **Secrets:** `STRIPE_WEBHOOK_SECRET`, plus `STRIPE_WEBHOOK_SECRET_PREV` during rotation, set with `wrangler secret put … --env <env>`. If neither is set the endpoint answers 503, so the provider retries.
+- **Verification:** HMAC-SHA256 over `t.raw_body`, with a 300 s tolerance and a constant-time compare. A body above 256 KB gets 413. An event whose mode differs from the environment gets 400 `mode_mismatch` and raises an alert.
+- **Rollback:** disable the endpoint at the provider. Paid sessions are still claimed through `GET /v1/orders/:id?refresh=1`, and later through the #64 sweeper, because every path calls the same idempotent `fulfilCheckout`.
