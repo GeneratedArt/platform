@@ -86,9 +86,14 @@ test("lookup leak test: exactly the allowed keys; no sentinel, order number, pie
   const o = t.db.q("SELECT * FROM orders WHERE id = ?", t.orderId)[0];
   const s = t.db.q("SELECT * FROM order_snapshots WHERE order_id = ?", t.orderId)[0];
   const ship = JSON.parse(s.ship_to_json);
-  for (const leak of [SENT, o.public_number, o.id, o.account_id, s.piece_id, s.contact_email, ship.name, ship.country, ship.postal_code, s.master_sha256, s.proof_id].filter(Boolean)) {
+  for (const leak of [SENT, o.public_number, o.id, o.account_id, s.piece_id, s.contact_email, ship.name, ship.postal_code, s.master_sha256, s.proof_id].filter(Boolean)) {
     assert.ok(!r.text.includes(String(leak)), `lookup leaks ${leak}`);
   }
+  // A two-letter country code can occur inside the random certificate id
+  // (Crockford base 32 includes D and E), so check it as a JSON value.
+  const values = JSON.stringify(r.json, (k, v) => (k === "certificate_id" ? undefined : v));
+  assert.ok(!values.includes(ship.country), `lookup leaks ${ship.country}`);
+  assert.ok(!r.text.includes(`"${ship.country}"`), `lookup leaks ${ship.country}`);
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.ok(!lines.join("\n").includes(certs(t)[0].id), "the certificate id reached a log line");
   assert.ok(!JSON.stringify(W.mockDatapoints).includes(certs(t)[0].id));
