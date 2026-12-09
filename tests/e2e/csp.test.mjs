@@ -27,7 +27,7 @@ test("/make/ and /orders/ carry an enforced CSP with script-src 'self' and no-re
     assert.ok(h.csp, `${p} has a CSP`);
     assert.match(h.csp, /(^|; )script-src 'self'(;|$)/, p);
     assert.match(h.csp, /frame-ancestors 'none'/);
-    assert.match(h.csp, new RegExp(`connect-src 'self' ${API.replace(/\./g, "\\.")}(;|$)`));
+    assert.ok(h.csp.split(/;\s*/).includes(`connect-src 'self' ${API}`), `${p} connect-src is 'self' plus the API only`);
     assert.equal(h.ref, "no-referrer", p);
     assert.equal(h.nosniff, "nosniff", p);
   }
