@@ -96,6 +96,24 @@ test("mixed captures: the example capture keeps its label and cannot be ordered;
   await context.close();
 });
 
+test("Choose another file: after an import, step 1 offers a fresh file input with focus on the import heading; the first window stays chosen until a new one is read", async () => {
+  const { context, page } = await open({ reducedMotion: "reduce" });
+  await importOwn(page, CSV());
+  await page.click('[data-go="1"]');
+  await page.waitForSelector("[data-own-chosen]:not([hidden])");
+  const first = await page.textContent("[data-chosen-words]");
+  assert.equal(await page.locator("#gk-import-file").count(), 0, "the panel shows the file it read");
+  await page.getByRole("button", { name: "Choose another file" }).click();
+  assert.equal(await page.locator("#gk-import-file").count(), 1, "a file input again");
+  assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-import-heading]")), true, "focus on the import heading");
+  assert.equal(await page.isDisabled('[data-next="2"]'), false, "the first window is still chosen");
+  assert.equal(await page.textContent("[data-chosen-words]"), first);
+  await importOwn(page, { name: "shorter.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(40)) });
+  await page.click('[data-go="1"]');
+  assert.notEqual(await page.textContent("[data-chosen-words]"), first, "the new window replaced it");
+  await context.close();
+});
+
 for (const reducedMotion of ["no-preference", "reduce"]) {
   test(`capture is enabled within 1 s of step 3 (${reducedMotion}); a capture taken at once is a finished frame`, async () => {
     const { context, page } = await open({ reducedMotion });

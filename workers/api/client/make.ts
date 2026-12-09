@@ -216,13 +216,12 @@ function syncExample() {
   if (keepHost) keepHost.hidden = ex;
 }
 
-let importMounted = false;
+let importPanel: { destroy(): void } | null = null;
 function mountImport() {
-  if (importMounted) return;
-  importMounted = true;
+  if (importPanel) return;
   const host = $<HTMLElement>("[data-import-host]", root!)!, pickHost = $<HTMLElement>("[data-picker-host]", root!)!;
   const client = new ImportClient("/assets/js/ga-import-worker.js");
-  mountImportPanel(host, {
+  importPanel = mountImportPanel(host, {
     client,
     phone: phoneFromDevice(),
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
@@ -326,10 +325,18 @@ function renderChosen() {
   });
   $("[data-change-window]", box)!.addEventListener("click", () => {
     if (M.path === "connect") { restartConnect(); return; }
-    (entry as Entry | null)?.set("import");
-    mountImport();
-    focusHeading($<HTMLElement>("[data-import-heading]", root!));
+    restartImport();
   });
+}
+
+/** "Choose another file": a fresh import panel with its file input; the chosen window stays until a new one is read. */
+function restartImport() {
+  (entry as Entry | null)?.set("import");
+  importPanel?.destroy();
+  importPanel = null;
+  $<HTMLElement>("[data-picker-host]", root!)!.replaceChildren();
+  mountImport();
+  focusHeading($<HTMLElement>("[data-import-heading]", root!));
 }
 
 let connectPanel: ConnectPanel | null = null;
@@ -397,11 +404,51 @@ function renderStyles() {
     syncLabels();
     announce(`${curStyle().name} chosen.`);
   }));
-  requestAnimationFrame(() => $$<HTMLCanvasElement>("canvas[data-example]", host).forEach((cv) => {
-    const { c, w: cw, h } = sizeCanvas(cv), id = cv.dataset.example!;
-    if (w.example) (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[id](c, cw, h, 0, true);
-    else { const a = BioArt.offscreen(Math.round(cw), Math.round(h), { kind: id, sig: dataSig(w), margin: 0.08, key: "ex" + id }); a.run(110); c.drawImage(a.cv, 0, 0, cw, h); }
-  }));
+  const gen = ++previewGen;
+  requestAnimationFrame(() => {
+    const cvs = $$<HTMLCanvasElement>("canvas[data-example]", host);
+    if (w.example) {
+      cvs.forEach((cv) => { const { c, w: cw, h } = sizeCanvas(cv); (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[cv.dataset.example!](c, cw, h, 0, true); });
+      return;
+    }
+    paintOwnPreviews(cvs, w, gen);
+  });
+}
+
+/** Bumped on every step 2 render, so a superseded preview job stops. */
+let previewGen = 0;
+const PREVIEW_STEPS = 110, SLICE_MS = 16;
+/**
+ * Own-data style previews, painted in slices of about SLICE_MS with a yield between them
+ * (REL-603 #96): the same PREVIEW_STEPS draws per preview as one run would make, so the
+ * pictures are unchanged, but no single task blocks input on a slow phone. Painting all
+ * previews in one frame took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ */
+function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
+  type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
+  const queue = cvs.slice();
+  let job: Job | null = null;
+  const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
+  const tick = () => {
+    if (gen !== previewGen) return;
+    const t0 = performance.now();
+    while (performance.now() - t0 < SLICE_MS) {
+      if (!job) {
+        const cv = queue.shift();
+        if (!cv) return;
+        if (!cv.isConnected) continue;
+        const { c, w: cw, h } = sizeCanvas(cv);
+        job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
+      }
+      job.a.step(0.033); job.left--;
+      if (!job.left) { show(job); job = null; }
+    }
+    // Showing the work so far each slice also makes the canvas raster what was drawn in it,
+    // rather than all of it at the end in one long task.
+    if (job) show(job);
+    setTimeout(tick, 0);
+  };
+  tick();
 }
 
 // ── step 3 ────────────────────────────────────────────────────────────────
@@ -652,7 +699,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   if (why) announce(why, "alert");
   // A step change is a history entry and a draft save (REL-102 #42), except when it came from
   // Back/Forward or a restore. A failed save never blocks the flow.
-  if (!opts.history && !restoring && draft) void saveStep(draft, step);
+  if (!opts.history && !restoring && draft) queueSave(draft, step);
 }
 
 // ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
@@ -662,6 +709,13 @@ let restoring = false;
  * S06's first save replaces the current history entry. Moving past step 1 for the first time,
  * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
  */
+/**
+ * Saves run one after another, in the order the steps changed. Run side by side, a later step's
+ * save could finish first, and the earlier one would then push its own URL last: the address
+ * would say #step-2 while step 3 is shown, and a reload or the sign-in return would go back.
+ */
+let saveChain: Promise<void> = Promise.resolve();
+function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
 async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
