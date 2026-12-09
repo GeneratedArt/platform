@@ -157,6 +157,7 @@ registerDeletionParticipant({
   - Purge guests idle for more than 30 days, unless a participant blocks it.
   - Purge sessions expired or revoked more than 1 day ago.
   - Purge email codes past expiry.
+  - Purge passkey and wallet challenges (`auth_challenges`) past expiry (`expires_at <= now`, the complement of the consume check). Pending challenges stay. At most `CHALLENGE_BATCH` × `CHALLENGE_MAX_BATCHES` (500 × 20) per run; the rest go the next day. Issuing a challenge still sweeps as well.
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
 
