@@ -1,0 +1,35 @@
+[
+  {
+    "file": "sentinel_series.json",
+    "generator": "workers/api/test/leak/sentinels.mjs",
+    "seed": 6166497,
+    "sha256": "b51602c8a52640b1db834219c6da9a6b25a94bfae4bd1f55b2be10595c0758b9",
+    "synthetic": true,
+    "regenerate": "workers/api/test/leak/sentinels.mjs",
+    "args": [
+      "sentinel_series.json"
+    ]
+  },
+  {
+    "file": "sentinel_recipe.json",
+    "generator": "workers/api/test/leak/sentinels.mjs",
+    "seed": 6166497,
+    "sha256": "a4894b9b285b930eff7fb9c5c57972bc0d89a16c07b00e6108e97544a87cfea6",
+    "synthetic": true,
+    "regenerate": "workers/api/test/leak/sentinels.mjs",
+    "args": [
+      "sentinel_recipe.json"
+    ]
+  },
+  {
+    "file": "sentinel_import.csv",
+    "generator": "workers/api/test/leak/sentinels.mjs",
+    "seed": 6166497,
+    "sha256": "caf2c494f8add04eaba28994277525ace0d4ac00515f2f43b2daf6aa2154cc6f",
+    "synthetic": true,
+    "regenerate": "workers/api/test/leak/sentinels.mjs",
+    "args": [
+      "sentinel_import.csv"
+    ]
+  }
+]

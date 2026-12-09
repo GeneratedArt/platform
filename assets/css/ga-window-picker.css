@@ -1,0 +1,32 @@
+/* Window picker and import panel (REL-206 #50, REL-208 #51). Component styles only;
+   S03 links this from the shared /make/ shell. Uses ga-ui.css tokens when present. */
+.ga-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.gk-picker, .gk-import { max-width: var(--ga-max, 1392px); }
+.gk-picker [data-picker-heading]:focus, .gk-import [data-import-heading]:focus { outline: 2px solid currentColor; outline-offset: 4px; }
+.gk-picker-layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .gk-picker-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.gk-picker-list { border: 0; margin: 0; padding: 0; min-width: 0; }
+.gk-picker-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gk-win { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; border: 1px solid var(--ga-rule, rgba(10,10,10,.12)); }
+.gk-win input[type="radio"] { width: 44px; height: 44px; margin: 0; accent-color: var(--ga-ink, #0a0a0a); }
+.gk-win label, .gk-win .gk-win-label { display: grid; gap: 2px; min-height: 44px; padding: 10px 12px 10px 0; cursor: pointer; }
+.gk-win .gk-win-label { cursor: default; grid-column: 2; }
+.gk-win input:checked + label { font-weight: 600; }
+.gk-win:has(input:checked) { border-color: var(--ga-ink, #0a0a0a); }
+.gk-win:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+.gk-win-reason, .gk-win-zone { grid-column: 2; margin: 0 12px 10px 0; font-size: .875rem; }
+.gk-pill { justify-self: start; font-size: .75rem; padding: 2px 8px; border-radius: var(--ga-radius-pill, 9999px); background: var(--ga-wash, rgba(10,10,10,.04)); }
+.gk-trace svg { display: block; width: 100%; height: 60px; }
+.gk-trim-end { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin-bottom: 12px; }
+.gk-trim-end label { grid-column: 1 / -1; }
+.gk-trim input[type="range"] { width: 100%; min-height: 44px; margin: 0; }
+.gk-picker .ga-btn, .gk-import .ga-btn, .gk-file-label { min-height: 44px; min-width: 44px; }
+.gk-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.gk-file:focus-visible + label, .gk-file-label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.gk-drop { border: 1px dashed var(--ga-rule-strong, #0a0a0a); padding: 24px; display: grid; justify-items: start; gap: 8px; }
+.gk-import-progress progress { width: 100%; height: 8px; }
+.gk-import-alert:empty { display: none; }
+.gk-import-alert { border-left: 3px solid var(--ga-err, #8C1D18); padding: 12px 16px; display: grid; gap: 8px; justify-items: start; }
+.gk-col { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; }
+.gk-col input { width: 44px; height: 44px; margin: 0; }
+.gk-columns select { min-height: 44px; }

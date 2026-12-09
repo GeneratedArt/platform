@@ -101,6 +101,15 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Readable outcome for a failed purchase confirm (REL-610, #99). */
+export function purchaseFailure(message: string): string {
+  if (message.includes("tx_reverted")) return "The transaction reverted on-chain, so nothing was charged or credited.";
+  if (message.includes("sender_mismatch")) return "This transaction was sent from a different wallet than the one you are signed in with. Sign in with the sending wallet to claim it.";
+  if (message.includes("already_claimed")) return "This transaction has already been claimed by another account.";
+  if (message.includes("wrong_recipient")) return "This transaction was not sent to the GeneratedArt treasury.";
+  return `Purchase failed: ${message}`;
+}
+
 const KIND_LABELS: Record<string, string> = {
   grant: "Grant",
   purchase: "Purchase",
@@ -310,7 +319,7 @@ class WalletPage {
       this.feedback(`Purchased ${fmtTokens(pack.tokens)} tokens.`);
       await this.loadAccount();
     } catch (e) {
-      this.feedback(`Purchase failed: ${(e as Error).message}`);
+      this.feedback(purchaseFailure((e as Error).message));
     } finally {
       button.disabled = false;
       button.textContent = original;

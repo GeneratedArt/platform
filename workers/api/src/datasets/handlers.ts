@@ -1,3 +1,4 @@
+import { safeFetchMedia } from "../lib/safeFetch";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
@@ -331,6 +332,14 @@ export async function uploadDatasetItemHandler(
 
 const IMPORT_URLS_MAX = 25;
 
+const IMPORT_CAPS: Record<string, number> = {
+  "image/jpeg": MAX_IMAGE_BYTES,
+  "image/png": MAX_IMAGE_BYTES,
+  "image/webp": MAX_IMAGE_BYTES,
+  "video/mp4": MAX_VIDEO_BYTES,
+  "video/webm": MAX_VIDEO_BYTES,
+};
+
 interface ImportUrlsBody {
   urls?: unknown;
 }
@@ -377,38 +386,23 @@ export async function importDatasetItemsHandler(
   const results: { url: string; status: string; item_id?: number }[] = [];
   for (const raw of body.urls) {
     const url = typeof raw === "string" ? raw : "";
-    if (!url || !/^https?:\/\//.test(url)) {
+    if (!url) {
       results.push({ url: String(raw).slice(0, 200), status: "invalid_url" });
       continue;
     }
     try {
-      const res = await fetch(url);
-      if (!res.ok) {
-        results.push({ url, status: `fetch_failed_${res.status}` });
+      // REL-606 (#97): https only, no private/own hosts, manual redirects,
+      // type allow-list and a streamed byte cap (src/lib/safeFetch.ts).
+      const fetched = await safeFetchMedia(url, { caps: IMPORT_CAPS });
+      if (!fetched.ok) {
+        results.push({ url: url.slice(0, 200), status: fetched.status });
         continue;
       }
-      const mime = (res.headers.get("content-type") || "").split(";")[0].trim();
-      const buf = new Uint8Array(await res.arrayBuffer());
-      let kind: "image" | "video";
-      let ext: string;
-      if (IMAGE_MIMES.has(mime)) {
-        kind = "image";
-        ext = mime.split("/")[1] === "jpeg" ? "jpg" : mime.split("/")[1];
-        if (buf.byteLength > MAX_IMAGE_BYTES) {
-          results.push({ url, status: "too_large" });
-          continue;
-        }
-      } else if (VIDEO_MIMES.has(mime)) {
-        kind = "video";
-        ext = mime.split("/")[1];
-        if (buf.byteLength > MAX_VIDEO_BYTES) {
-          results.push({ url, status: "too_large" });
-          continue;
-        }
-      } else {
-        results.push({ url, status: "unsupported_mime" });
-        continue;
-      }
+      const mime = fetched.mime;
+      const buf = fetched.bytes;
+      const kind: "image" | "video" = IMAGE_MIMES.has(mime) ? "image" : "video";
+      const sub = mime.split("/")[1]!;
+      const ext = sub === "jpeg" ? "jpg" : sub;
       const contentHash = await sha256Hex(buf);
       const r2Key = `datasets/${dataset.id}/${contentHash}.${ext}`;
       const inserted = await insertDatasetItem(c.env.DB, {

@@ -11,7 +11,7 @@
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
-import { newRequestId, logAccess } from "../lib/log";
+import { newRequestId, logAccess, setLogStrict, errorCode, errorFrames, routeTemplate } from "../lib/log";
 import { safeBumpRequest } from "../lib/metrics";
 import { ipPrefix } from "../lib/ipPrefix";
 import { isConsumerRoute } from "../consumer/routes";
@@ -23,6 +23,7 @@ export const accessMiddleware: MiddlewareHandler<{
   Bindings: Env;
   Variables: AuthVariables;
 }> = async (c, next) => {
+  setLogStrict(c.env.LOG_STRICT === "1");
   const inbound = c.req.header(REQUEST_ID_HEADER);
   const requestId = inbound && INBOUND_RE.test(inbound) ? inbound : newRequestId();
   c.set("requestId", requestId);
@@ -39,7 +40,12 @@ export const accessMiddleware: MiddlewareHandler<{
     throw err;
   } finally {
     const latency_ms = Date.now() - t0;
-    const route = c.req.routePath || c.req.path;
+    // The matched route template; never the raw path, which can carry
+    // anything a client typed (REL-510 #40).
+    const route = routeTemplate(c.req.routePath);
+    // app.onError handles handler errors inside next(), so they reach here
+    // as c.error rather than as a throw.
+    const failure: unknown = caught ?? c.error ?? null;
     // c.res may not exist if we're rethrowing; guard accordingly.
     const status = c.res ? c.res.status : 500;
 
@@ -70,20 +76,6 @@ export const accessMiddleware: MiddlewareHandler<{
       }
     }
 
-    const errorChain =
-      caught instanceof Error
-        ? {
-            message: caught.message,
-            stack: caught.stack,
-            cause:
-              (caught as Error & { cause?: unknown }).cause instanceof Error
-                ? (caught as Error & { cause?: Error }).cause!.message
-                : undefined,
-          }
-        : caught
-        ? { message: String(caught) }
-        : null;
-
     try {
       logAccess({
         request_id: requestId,
@@ -97,7 +89,8 @@ export const accessMiddleware: MiddlewareHandler<{
         ip: isConsumerRoute(c.req.path)
           ? ipPrefix(c.req.header("cf-connecting-ip"))
           : (c.req.header("cf-connecting-ip") ?? null),
-        error: errorChain,
+        error_code: failure ? errorCode(failure) : null,
+        error_frames: failure instanceof Error ? errorFrames(failure.stack) : null,
       });
     } catch {
       // never let logging crash a response

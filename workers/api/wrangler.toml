@@ -52,8 +52,34 @@ bucket_name = "generatedart-assets-dev"
 # /v1/captures/...?w=N resize pipeline. Local dev does not provision
 # this binding — the captures handler detects its absence and falls
 # back to serving the original PNG.
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events_dev"
+
 [images]
 binding = "IMAGES"
+
+# --- Consumer data (REL-002 #23, decision D11) -----------------------------
+# All consumer tables live in a separate EU-jurisdiction database and all
+# consumer objects in a private EU-jurisdiction bucket. Nothing joins or
+# batches across DB and CONSUMER_DB. Locally Miniflare materialises both
+# under .wrangler/state/; jurisdiction only matters for remote resources.
+# Every new file in migrations-consumer/ ships a down/ twin.
+[[d1_databases]]
+binding        = "CONSUMER_DB"
+database_name  = "generatedart-consumer-dev"
+database_id    = "local-dev-consumer-d1"
+migrations_dir = "migrations-consumer"
+
+[[r2_buckets]]
+binding      = "CONSUMER_BUCKET"
+bucket_name  = "generatedart-consumer-dev"
+jurisdiction = "eu"
+
+[vars]
+ENVIRONMENT = "dev"
 
 # Render-token service: image-model provider (Task: render-token
 # service). Deliberately NOT bound here — Workers AI has no local
@@ -113,6 +139,12 @@ id      = "071e1e836716455d9e30fd37389c03fa"
 binding     = "CAPTURES"
 bucket_name = "generatedart-assets"
 
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[env.production.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events"
+
 [env.production.images]
 binding = "IMAGES"
 
@@ -134,7 +166,27 @@ binding = "AI"
 # --- Production env vars (non-secret). JWT_SECRET is set via:
 #       wrangler secret put JWT_SECRET --env production
 #     wrangler secret put SIGNAL_SALT --env production   (REL-303 #45, ≥ 32 chars, backed up by OPS)
+# --- Consumer data (REL-002 #23) --------------------------------------------
+# Kept commented until OPS creates the EU resources; a binding to an id that
+# does not exist would make `wrangler deploy --env production` fail.
+#   npx wrangler d1 create generatedart-consumer --jurisdiction eu
+#   npx wrangler r2 bucket create generatedart-consumer --jurisdiction eu
+# then paste the database id below, uncomment, and record the read-back in
+# docs/release/environments.md. Until then GET /health reports
+# consumer {db:false, bucket:false} and consumer routes return 503.
+# [[env.production.d1_databases]]
+# binding        = "CONSUMER_DB"
+# database_name  = "generatedart-consumer"
+# database_id    = "<created with --jurisdiction eu>"
+# migrations_dir = "migrations-consumer"
+#
+# [[env.production.r2_buckets]]
+# binding      = "CONSUMER_BUCKET"
+# bucket_name  = "generatedart-consumer"
+# jurisdiction = "eu"
+
 [env.production.vars]
+ENVIRONMENT          = "production"
 COOKIE_DOMAIN        = ".generatedart.com"
 ALLOWED_ORIGINS      = "https://generatedart.com,https://www.generatedart.com"
 # Public origin captures are served from. Defaults to the request
@@ -186,10 +238,12 @@ GA_RPC_URL           = "https://sepolia.base.org"
 # code paths gate on truthy values.
 ADMIN_HANDLES        = ""
 UPTIME_PUBLIC_BASE   = "https://api.generatedart.com"
-# Third uptime probe — a known-public project page on the Jekyll
-# site so the cron also exercises the public, unauthenticated path
-# end to end. Update the slug if the canonical demo project moves.
-UPTIME_PROJECT_PROBE_URL = "https://generatedart.com/projects/genesis/"
+# Third uptime probe: a public page of the Jekyll site, so the cron also
+# exercises the unauthenticated site path end to end. It must exist in the
+# built _site (test/uptime.config.test.mjs). The old /projects/genesis/ is not
+# a route and could never succeed (REL-604a #41). On rollback set "" (the
+# probe skips an empty value), never the old URL.
+UPTIME_PROJECT_PROBE_URL = "https://generatedart.com/make/"
 SENTRY_ENVIRONMENT   = "production"
 
 # --- External log drain (deployment note) ---------------------------------
@@ -233,3 +287,85 @@ crons = ["0 4 * * *", "* * * * *"]
 # Zone bound at the route level above (zone_name = "generatedart.com").
 # CLOUDFLARE_ZONE_ID = "5f16e1194f7d4b9f508b955e49c7c6ad" lives in the
 # Cloudflare dashboard for this account; not needed in repo config.
+
+# ============================================================================
+# Staging environment (REL-002 #23): api.staging.generatedart.com
+# ============================================================================
+#
+# Bindings and vars are NOT inherited between wrangler environments, so every
+# one is declared here. Resource ids marked `staging-pending-*` are filled in
+# by OPS when the resources are created (docs/release/environments.md lists
+# the exact commands). Until then this section only feeds
+# `wrangler deploy --env staging --dry-run` in CI and the config test
+# (test/config.wrangler.test.mjs); a real deploy fails closed on the
+# placeholder ids, which is the intended state before the owner creates them.
+#
+# Staging carries synthetic data only. Mock flags may be set here (as vars or
+# secrets) and must never appear in [env.production].
+[env.staging]
+name = "generatedart-api-staging"
+workers_dev = false
+routes = [
+  { pattern = "api.staging.generatedart.com/*", zone_name = "generatedart.com" }
+]
+
+[[env.staging.d1_databases]]
+binding        = "DB"
+database_name  = "generatedart-staging"
+database_id    = "staging-pending-maker-d1"
+migrations_dir = "migrations"
+
+[[env.staging.d1_databases]]
+binding        = "CONSUMER_DB"
+database_name  = "generatedart-consumer-staging"
+database_id    = "staging-pending-consumer-d1"
+migrations_dir = "migrations-consumer"
+
+[[env.staging.kv_namespaces]]
+binding = "SESSIONS"
+id      = "staging-pending-sessions"
+
+[[env.staging.kv_namespaces]]
+binding = "RATE_LIMIT"
+id      = "staging-pending-rate-limit"
+
+[[env.staging.r2_buckets]]
+binding     = "CAPTURES"
+bucket_name = "generatedart-assets-staging"
+
+[[env.staging.r2_buckets]]
+binding      = "CONSUMER_BUCKET"
+bucket_name  = "generatedart-consumer-staging"
+jurisdiction = "eu"
+
+# REL-604a (#41): product events, Analytics Engine dataset ga_events (no
+# personal data by construction; see src/analytics/events.ts).
+[[env.staging.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "ga_events_staging"
+
+[env.staging.images]
+binding = "IMAGES"
+
+[env.staging.vars]
+ENVIRONMENT          = "staging"
+COOKIE_DOMAIN        = ".staging.generatedart.com"
+ALLOWED_ORIGINS      = "https://staging.generatedart.com"
+CAPTURES_PUBLIC_BASE = "https://api.staging.generatedart.com"
+GA_CHAIN_ID          = "84532"
+GA_RPC_URL           = "https://sepolia.base.org"
+ADMIN_HANDLES        = ""
+SENTRY_ENVIRONMENT   = "staging"
+# Uptime and Slack stay unset in staging so drills never page production
+# channels; REL-604b (#81) adds a staging-only alert destination.
+# Staging uses the local mocks for providers it cannot reach.
+RENDER_MOCK          = "1"
+TRAINING_MOCK        = "1"
+AI_MOCK              = "1"
+GITHUB_MOCK          = "1"
+PINNING_MOCK         = "1"
+
+[[env.staging.triggers.crons]]
+cron = "0 4 * * *"
+[[env.staging.triggers.crons]]
+cron = "* * * * *"

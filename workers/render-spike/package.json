@@ -1,0 +1,18 @@
+{
+  "name": "@generatedart/render-spike",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REL-005 (#29) render spike. Staging only; deleted when D10 is signed.",
+  "scripts": {
+    "build": "node tools/build_page.mjs",
+    "test": "node --test test/worker.test.mjs test/presign.test.mjs",
+    "fixtures": "node tools/gen_fixtures.mjs",
+    "local:run": "node tools/local_run.mjs",
+    "deploy:staging": "npm run build && wrangler deploy --env staging",
+    "test:browser": "node --test --test-timeout=1800000 test/page.browser.test.mjs test/compare.browser.test.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.0.0"
+  }
+}

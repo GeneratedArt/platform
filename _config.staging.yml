@@ -1,0 +1,10 @@
+# Staging overlay (REL-002, GeneratedArt/platform#23).
+# Applied on top of _config.yml when scripts/cf-build.sh runs with
+#   JEKYLL_CONFIG_EXTRA=_config.staging.yml
+# Every page gets <meta name="robots" content="noindex, nofollow"> (via
+# site.staging in _layouts/ga.html) and the build adds an
+# `X-Robots-Tag: noindex` header for all paths.
+url: "https://staging.generatedart.com"
+# The single API host variable introduced by REL-001 (#21).
+api_base: "https://api.staging.generatedart.com"
+staging: true
