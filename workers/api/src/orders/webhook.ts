@@ -12,6 +12,30 @@ import { PaymentError } from "../payments/types";
 import { verifySignature } from "../payments/webhook";
 import { recordWebhookStatement } from "../db/orders";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
+import { startOrderWorkflow, WorkflowStartError } from "./start";
+
+// Starts fulfilment for the order's queued job after the claim commits.
+// Never fails the webhook: a start that fails is logged, and the sweeper
+// (#64) finds queued jobs with no started workflow.
+async function startFulfilment(env: Env, db: D1Database, orderId: string): Promise<void> {
+  try {
+    const j = await db.prepare(`SELECT id FROM production_jobs WHERE order_id = ? AND state = 'queued' ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
+    if (!j) return;
+    await startOrderWorkflow(env, j.id);
+  } catch (e) {
+    const code = e instanceof WorkflowStartError ? e.code : "start_failed";
+    console.error(JSON.stringify({ event: "alert_workflow_start_failed", order_id: orderId, code }));
+  }
+}
+
+function defer(c: Context<{ Bindings: Env }>, p: Promise<void>): Promise<void> | null {
+  try {
+    c.executionCtx.waitUntil(p);
+    return null;
+  } catch {
+    return p; // no execution context (tests, scripts): run inline
+  }
+}
 
 export const MAX_BODY = 256 * 1024;
 const PROVIDER = "stripe";
@@ -74,11 +98,13 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
 
     let outcome: Outcome = "ignored";
     let orderId: string | null = null;
+    let startOrder: string | null = null;
     if (CLAIM_TYPES.has(type) && objectId) {
       const session = await getPaymentClient(env).retrieveSession(objectId);
       const r = await fulfilCheckout(env, db, session, "webhook");
       outcome = storedOutcome(r.outcome);
       orderId = r.orderId;
+      if ((r.outcome === "claimed" || r.outcome === "duplicate") && r.orderId) startOrder = r.orderId;
     } else if (type === "checkout.session.expired" && objectId) {
       // Confirm by re-fetch; mark only the attempt, never the order status.
       const session = await getPaymentClient(env).retrieveSession(objectId);
@@ -98,6 +124,10 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       .prepare(`UPDATE webhook_events SET processed_at = ?, outcome = ?, order_id = COALESCE(order_id, ?) WHERE provider = ? AND event_id = ?`)
       .bind(Math.floor(Date.now() / 1000), outcome, orderId, PROVIDER, eventId)
       .run();
+    if (startOrder) {
+      const inline = defer(c, startFulfilment(env, db, startOrder));
+      if (inline) await inline;
+    }
     return c.json({ received: true });
   } catch (e) {
     const code = e instanceof PaymentError ? `payment_${e.code}` : "storage";

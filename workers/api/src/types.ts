@@ -168,6 +168,17 @@ export interface Env {
   PUBLIC_API_BASE?: string;
   SUPPLIER_SUBMIT_ENABLED?: string;
   FAULT_INJECT?: string;
+  // --- Order workflow (REL-503 #63) -----------------------------------------
+  // ORDER_WORKFLOW: the Workflow binding (added with the wrangler and
+  // workers-types bump in REL-002 #23; typed loosely until then).
+  // ORDER_HOLD_MINUTES: D16 hold, default 45. SUPPLIER_POLL_HOURS default 6.
+  // DELIVERY_GRACE_DAYS default 3. ORDER_WORKFLOW_ENABLED "0" stops starts.
+  ORDER_WORKFLOW?: unknown;
+  ORDER_WORKFLOW_ENABLED?: string;
+  ORDER_HOLD_MINUTES?: string;
+  SUPPLIER_POLL_HOURS?: string;
+  DELIVERY_GRACE_DAYS?: string;
+  SUPPLIER_COST_ALERT_BP?: string;
 }
 
 

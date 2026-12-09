@@ -217,6 +217,11 @@ export { PaymentError } from ${src("payments/types")};
 export { submitJob, refreshJob, SubmitError, STAGE_RANK } from ${src("suppliers/jobs")};
 export { jobTokens, deriveToken, tokenHash } from ${src("suppliers/tokens")};
 export { buildOrderPayload, PAYLOAD_KEYS } from ${src("suppliers/payload")};
+export { tick } from ${src("orders/driver.inline")};
+export { advanceOrderStatus } from ${src("orders/status")};
+export { startOrderWorkflow, recordFulfilment, WorkflowStartError } from ${src("orders/start")};
+export * as steps from ${src("orders/steps")};
+export { renderOrderShipped } from ${src("orders/notify")};
 `,
   );
   await build({
@@ -292,7 +297,7 @@ export function signWebhook(raw, secret = WEBHOOK_SECRET, t = Math.floor(Date.no
 let flowN = 0;
 // Runs the real flow: quote -> order -> fake payment -> signed webhook.
 // Puts the ordered master in the R2 shim unless `masterInBucket: false`.
-export async function paidOrder({ env: over = {}, masterInBucket = true, ship = ADDRESSES.DE } = {}) {
+export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE } = {}) {
   const W = await loadCommerceWorker();
   const db = commerceDb();
   const bucket = new R2Shim();
@@ -320,6 +325,6 @@ export async function paidOrder({ env: over = {}, masterInBucket = true, ship = 
   if (w.status !== 200) throw new Error(w.text);
   const job = db.raw.prepare("SELECT * FROM production_jobs WHERE order_id = ?").get(orderId);
   const snap = db.raw.prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(orderId);
-  if (masterInBucket) await bucket.put(snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  if (masterInBucket) await bucket.put(masterAt === "draft" ? snap.master_key : snap.ordered_master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
   return { W, db, env, bucket, account, email, cookie: s.cookie, call, orderId, jobId: job.id, snap, proof };
 }
