@@ -17,7 +17,7 @@
 // cookie rule decides the outcome. Nothing leaves for a host outside
 // tests/e2e/third-party-hosts.json.
 //
-//   SLICE_A_STATE=<dir from slice_a_local.sh, seeded with >= 12 accounts>
+//   SLICE_A_STATE=<dir from slice_a_local.sh, seeded with >= 13 accounts>
 //   node --test --test-concurrency=1 e2e/slice-a/buyer.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +33,7 @@ const API = `http://127.0.0.1:${process.env.SLICE_A_PORT || 8787}`; // ga/api-ba
 const ALLOWED_ORIGIN = "http://localhost:5000"; // ALLOWED_ORIGINS in scripts/ci_dev_vars.sh
 const PAY_HOST = "pay.example.test"; // FakePayments session URL
 const SITE_ORIGIN = "https://site.test"; // SITE_ORIGIN in slice_a_local.sh
-const FIRST_BROWSER_ACCOUNT = 6; // accounts 0-5 belong to commerce.test.mjs
+const FIRST_BROWSER_ACCOUNT = 7; // accounts 0-6 belong to commerce.test.mjs
 const SPEC = "slice-a/buyer (#197 UI, local Worker)";
 const THIRD_PARTY = (() => {
   const p = join(ROOT, "tests/e2e/third-party-hosts.json");
@@ -80,7 +80,7 @@ const CORS = (origin) => ({
 
 for (const [i, p] of PROJECTS.entries()) {
   const acct = seed?.accounts?.[FIRST_BROWSER_ACCOUNT + i];
-  const skip = why ?? engineUnavailable(p.engine) ?? (acct ? null : `seed has no account ${FIRST_BROWSER_ACCOUNT + i} (slice_a_local.sh STATE 12)`);
+  const skip = why ?? engineUnavailable(p.engine) ?? (acct ? null : `seed has no account ${FIRST_BROWSER_ACCOUNT + i} (slice_a_local.sh STATE 13)`);
   test(`${SPEC} · ${p.name}`, { skip: skip ?? false, timeout: 180000 }, async () => {
     const t0 = Date.now();
     const notes = ["import/Keep/proof: seeded (S05 make/keep/proof screens drive their own specs)"];
