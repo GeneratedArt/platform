@@ -118,6 +118,8 @@ import {
 } from "./datasets/handlers";
 import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
 import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
+import { purgeQuotes } from "./db/quotes";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { catalogHandler } from "./catalog/handlers";
 import { getSupplierClient } from "./suppliers";
@@ -154,6 +156,9 @@ v1.get("/me", requireAuth, meHandler);
 // `requireAuth` and never accept a consumer session.
 v1.get("/session", requireConsumer, getSessionHandler);
 v1.delete("/session", requireAllowedOrigin, requireConsumer, deleteSessionHandler);
+// REL-402 (#57): single-use quotes over an approved proof.
+v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
+v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 v1.patch("/me", requireAuth, patchMeHandler);
 
 v1.post("/projects", requireAuth, createProject);
@@ -393,6 +398,14 @@ export default {
         Promise.resolve()
           .then(() => refreshSupplierAvailability(env.CONSUMER_DB!, getSupplierClient(env)))
           .catch((e) => console.error("supplier_availability_failed", (e as Error).message)),
+      );
+    }
+    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
+    if (env.CONSUMER_DB) {
+      ctx.waitUntil(
+        purgeQuotes(env.CONSUMER_DB, Math.floor(Date.now() / 1000)).catch((e) =>
+          console.error("quote_purge_failed", (e as Error).message),
+        ),
       );
     }
     ctx.waitUntil(pruneOldViewEvents(env.DB).catch((e) => console.error("prune_views_failed", e)));
