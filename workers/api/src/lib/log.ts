@@ -37,6 +37,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
   // One-shot wearable connection (REL-203 #70): never a code, state, verifier, token or provider text.
   connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
+  // Disconnect (REL-207 #73): never the request body or its access_token.
+  connect_disconnect: [...BASE, "attempt_id", "provider", "reason", "provider_revoked", "deleted", "failed", "replay"],
   // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
   export_failed: [...BASE, "error_code"],
   deletion_incomplete: [...BASE, "alert", "participants"],
