@@ -7,6 +7,7 @@ export const CONSUMER_ROUTE_PREFIXES = [
   "/v1/drafts",
   "/v1/auth/email",
   "/v1/consents",
+  "/v1/pieces",
   "/v1/account",
   "/v1/webhooks/mail",
 ];
