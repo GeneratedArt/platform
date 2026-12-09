@@ -101,13 +101,14 @@ test("LocalDraft: a version 1 record (no capture_id) is still valid; version 2 c
   assert.doesNotThrow(() => D.validateDraft(v1));
   assert.doesNotThrow(() => D.validateDraft(base({ capture_id: randomUUID() })));
   assert.doesNotThrow(() => D.validateDraft(base()), "capture_id stays optional in v2");
+  assert.doesNotThrow(() => D.validateDraft(base({ capture_id: "0123456789abcdef0123456789abcdef" })), "S03's fallback id (no crypto.randomUUID)");
   assert.equal(D.SCHEMA_VERSION, 2);
   assert.equal(D.DB_VERSION, 1, "the IndexedDB store is unchanged: existing drafts are kept");
 });
 
-test("LocalDraft: capture_id must be a UUIDv4 on a version 2 record; anything else is refused", () => {
+test("LocalDraft: capture_id must be a random id (UUIDv4 or 32 hex) on a version 2 record; anything else is refused", () => {
   assert.throws(() => D.validateDraft(base({ schema_version: 1, capture_id: randomUUID() })), /draft_capture_id/);
-  for (const bad of ["cap-1", "00000000-0000-0000-0000-000000000000", 42, ""]) {
+  for (const bad of ["cap-1", "00000000-0000-0000-0000-000000000000", "0123456789ABCDEF0123456789ABCDEF", 42, ""]) {
     assert.throws(() => D.validateDraft(base({ capture_id: bad })), /draft_capture_id/, String(bad));
   }
   assert.throws(() => D.validateDraft(base({ schema_version: 3 })), /draft_schema_version/);

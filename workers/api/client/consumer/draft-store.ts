@@ -17,12 +17,14 @@ export const MAX_RECIPE_POINTS = 600;
 // still read as they are and become version 2 on their next save; the
 // IndexedDB store itself is unchanged (DB_VERSION 1).
 export const SCHEMA_VERSION = 2;
-const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+// A UUIDv4, or S03's fallback for browsers without crypto.randomUUID
+// (16 random bytes as 32 hex characters, client/make/captures.ts).
+const CAPTURE_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9a-f]{32})$/;
 
 export interface LocalDraft {
   draft_id: string;
   schema_version: 1 | 2;
-  /** Random UUIDv4 minted with the capture; never derived from data. */
+  /** Random id minted with the capture (UUIDv4, or 32 random hex); never derived from data. */
   capture_id?: string;
   entry_path: "connect" | "import" | "sample";
   is_sample: boolean;
@@ -46,7 +48,7 @@ const ALLOWED_KEYS = new Set([
 export function validateDraft(d: LocalDraft): void {
   for (const k of Object.keys(d)) if (!ALLOWED_KEYS.has(k)) throw new Error(`draft_unknown_field:${k}`);
   if (d.schema_version !== 1 && d.schema_version !== 2) throw new Error("draft_schema_version");
-  if (d.capture_id !== undefined && (d.schema_version !== 2 || typeof d.capture_id !== "string" || !UUID_V4.test(d.capture_id))) throw new Error("draft_capture_id");
+  if (d.capture_id !== undefined && (d.schema_version !== 2 || typeof d.capture_id !== "string" || !CAPTURE_ID.test(d.capture_id))) throw new Error("draft_capture_id");
   if (!Array.isArray(d.recipe) || d.recipe.length > MAX_RECIPE_POINTS) throw new Error("draft_recipe_too_long");
   for (const v of d.recipe) if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1) throw new Error("draft_recipe_not_normalised");
   for (const k of Object.keys(d.provenance ?? {})) {

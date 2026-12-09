@@ -73,7 +73,7 @@ Also:
 
 - **One key per capture.** S05 mints a random UUIDv4 and keeps it in this tab's `sessionStorage` under `ga.keep.<capture_id>` (`client/make/keep-model.ts` `keyFor`). Once the piece is kept, S05 forgets it. The key never goes into `LocalDraft` or IndexedDB: `validateDraft` refuses a `keep_key` field.
 - **`capture_id` is S03's.** It is a random UUIDv4 minted by `newCapture`, never sequential and never derived from data. A new capture always gets a new id.
-- **`LocalDraft` schema version 2** adds an optional `capture_id` for the capture chosen for Keep.
+- **`LocalDraft` schema version 2** adds an optional `capture_id` (UUIDv4, or S03's 32-hex fallback) for the capture chosen for Keep.
   - S03's `snapshot()` includes it, and `restore()` recreates that capture with the same id.
   - This is what keeps the key across a reload and across the sign-in round trip (`/account/?return_to=/make/?d=…`), because captures otherwise live only in memory.
   - Version 1 records are still read unchanged and become version 2 on their next save. The IndexedDB store (`DB_VERSION` 1) is unchanged, so existing drafts are kept.
