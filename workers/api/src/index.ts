@@ -102,7 +102,9 @@ import {
   statsHandler,
   throwHandler,
   clientErrorHandler,
+  cspReportHandler,
 } from "./internal/stats";
+import { consumerHeaders } from "./lib/surface";
 import {
   createDatasetHandler,
   myDatasetsHandler,
@@ -126,6 +128,8 @@ const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // access log + request_id must run first so even preflight / 4xx
 // carry x-request-id and a single access log line per request.
 app.use("*", accessMiddleware);
+// REL-607a: no-referrer / nosniff / no-store on consumer API responses.
+app.use("*", consumerHeaders);
 
 app.use("*", async (c, next) => {
   const allowed = c.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
@@ -321,6 +325,7 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
 
