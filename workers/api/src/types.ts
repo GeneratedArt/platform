@@ -162,9 +162,8 @@ export interface Env {
   EMAIL_CODE_KEY?: string;
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
   CONSUMER_EMAIL_SIGNIN?: string;
-  // dev | staging | production (declared by REL-002 #23). Mail also treats
+  // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
-  ENVIRONMENT?: string;
 }
 
 export interface ProjectMintState {
