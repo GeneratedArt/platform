@@ -15,6 +15,7 @@
  * no mail goes. Only the per-IP KV throttle answers 429. Nothing in a log
  * line names the address, order number, code or lookup id.
  */
+import { logEvent } from "../lib/log";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../types";
@@ -104,7 +105,7 @@ export async function orderLookupStartHandler(c: Ctx) {
       ? sendMail(env, { template: "order_lookup_code", to: email, params: { code, expires_minutes: LOOKUP_TTL_S / 60 }, idempotencyKey: `order_lookup:${lookupId}` })
           .then(() => undefined)
           .catch((err) => {
-            console.error(JSON.stringify({ level: "error", msg: "mail", template: "order_lookup_code", error: err instanceof MailMisconfigured ? `mail_misconfigured:${err.reason}` : "send_exception" }));
+            logEvent("mail", { template: "order_lookup_code", error_code: err instanceof MailMisconfigured ? `mail_misconfigured:${err.reason}` : "send_exception" }, "error");
           })
       : Promise.resolve(),
   );

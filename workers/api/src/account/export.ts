@@ -19,6 +19,7 @@
  * registered the manifest says so in `section_status` instead of
  * pretending the member has none.
  */
+import { logEvent } from "../lib/log";
 import type { Context, MiddlewareHandler } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
@@ -275,7 +276,7 @@ export async function buildExport(env: Env, exportId: string, now = nowSeconds()
     const safe = /^[a-z_]{3,40}$/.test(code) ? code : "build_failed";
     await db.prepare("UPDATE data_exports SET status = 'failed', error_code = ? WHERE id = ? AND status = 'building'").bind(safe, row.id).run();
     // Only the code: never the manifest, a key or a value.
-    console.error(JSON.stringify({ level: "error", msg: "export_failed", error_code: safe }));
+    logEvent("export_failed", { error_code: safe }, "error");
     return "failed";
   }
 }

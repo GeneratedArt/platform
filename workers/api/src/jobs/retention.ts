@@ -15,6 +15,7 @@
  *   order_lookups      older than 24 h
  *   drafts             past expiry
  */
+import { logEvent } from "../lib/log";
 import type { Env } from "../types";
 import { randomId, nowSeconds } from "../consumer/session";
 import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
@@ -44,7 +45,7 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     } catch {
       errors += 1;
       counts[name] = -1;
-      console.error(JSON.stringify({ level: "error", alert: true, msg: "retention_rule_failed", rule: name }));
+      logEvent("retention_rule_failed", { alert: true, rule: name }, "error");
     }
   }
 
@@ -65,7 +66,7 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     const withDeferred = DELETION_PARTICIPANTS.filter((p) => p.deferred);
     if (!withDeferred.length) return 0;
     if (!env.REPRINT_WINDOW_DAYS || !Number.isInteger(days) || days < 0) {
-      console.error(JSON.stringify({ level: "error", alert: true, msg: "reprint_window_unset" }));
+      logEvent("reprint_window_unset", { alert: true }, "error");
       return 0;
     }
     let n = 0;
@@ -136,6 +137,6 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     .prepare("UPDATE retention_runs SET finished_at = ?, scanned = ?, deleted = ?, errors = ?, detail_json = ? WHERE id = ?")
     .bind(nowSeconds(), scanned, deleted, errors, JSON.stringify(counts), runId)
     .run();
-  console.log(JSON.stringify({ level: "info", msg: "retention", dry_run: dryRun, counts, errors }));
+  logEvent("retention", { dry_run: dryRun, counts, errors });
   return { dry_run: dryRun, counts, errors };
 }

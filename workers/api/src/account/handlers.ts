@@ -1,4 +1,5 @@
 // GET /v1/account/deletion-preview and DELETE /v1/account (REL-309 #77).
+import { logEvent } from "../lib/log";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
@@ -42,7 +43,7 @@ export async function deleteAccountHandler(c: Ctx) {
   } catch {
     // Left in 'failed'; the daily job resumes it. The user's sessions are
     // already revoked, so the response is still 202.
-    console.error(JSON.stringify({ level: "error", alert: true, msg: "deletion_incomplete", participants: DELETION_PARTICIPANTS.length }));
+    logEvent("deletion_incomplete", { alert: true, participants: DELETION_PARTICIPANTS.length }, "error");
   }
   clearConsumerCookie(c);
   return c.json({ deletion_ref: row.id, state: state === "requested" ? "deferred" : state, deleted_now: [...DELETED_NOW], orders: preview.orders }, 202);

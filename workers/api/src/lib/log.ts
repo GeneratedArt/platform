@@ -33,6 +33,12 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
   // Maker Origin check in report mode (REL-606 #97).
   maker_origin_check_report: [...BASE, "route", "error_code"],
+  // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
+  export_failed: [...BASE, "error_code"],
+  deletion_incomplete: [...BASE, "alert", "participants"],
+  retention: [...BASE, "dry_run", "counts", "errors"],
+  retention_rule_failed: [...BASE, "alert", "rule"],
+  reprint_window_unset: [...BASE, "alert"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
