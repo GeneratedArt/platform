@@ -129,10 +129,10 @@ jobs:
         run: npm run test:slice-a
 
       # /make/ connect window choice at 320 px, keyboard only, in both engines (REL-106 #48).
-      - name: /make/ connect window · chromium + webkit · 320
+      - name: /make/ connect window and Keep · chromium + webkit · 320
         working-directory: tests
         timeout-minutes: 10
-        run: node --test --test-timeout=120000 e2e/make-connect-window.test.mjs
+        run: node --test --test-timeout=120000 e2e/make-connect-window.test.mjs e2e/make-keep.test.mjs
 
       - name: Evidence summary
         if: always()

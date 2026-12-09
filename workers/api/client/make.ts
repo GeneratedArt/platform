@@ -31,7 +31,6 @@ import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
-import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
@@ -214,6 +213,7 @@ function syncExample() {
   // One Keep control at a time: the refused one for an example, the own-data mount site otherwise.
   const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
   if (keepHost) keepHost.hidden = ex;
+  keepStep?.refresh();
 }
 
 let importPanel: { destroy(): void } | null = null;
@@ -229,7 +229,6 @@ function mountImport() {
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
 let ownProvenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string } = {};
-let keepStep: KeepStep | null = null;
 function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
   const ok = points.length >= 8;
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
@@ -368,13 +367,27 @@ function wireEntries() {
   // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
   $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
-  // TRIAL MOUNT (integration branch only; S03 owns this call site): Keep reads the capture's pinned window (3df8d94).
-  const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
-  if (keepHost) keepStep = mountKeepStep(keepHost, {
-    capture: () => S.captures[S.useCap],
-    recipe: () => S.captures[S.useCap]?.own?.recipe ?? null,
-    provenance: () => S.captures[S.useCap]?.own?.bands ?? {},
-  }, { signInHref: signInHref(location.pathname + location.search + location.hash) });
+  mountKeepSite();
+}
+
+let keepStep: KeepStep | null = null;
+/**
+ * The one Keep site for own data (REL-306 #52, S05's mountKeep via keep-step).
+ * Everything Keep reads comes from the capture in use: its recipe and D4 bands
+ * were pinned when it was taken, so a later window change cannot alter what is
+ * kept, and an example capture has none (Keep stays refused with the reason).
+ * Sign-in is computed at click time so it returns to this draft and step.
+ */
+function mountKeepSite() {
+  const host = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (!host || keepStep) return;
+  const using = () => S.captures[S.useCap];
+  keepStep = mountKeepStep(host, {
+    capture: using,
+    recipe: () => { const c = using(); return c && keepable(c) && c.own ? c.own.recipe : null; },
+    provenance: () => using()?.own?.bands ?? {},
+    draftId: () => draft?.draftId() ?? null,
+  }, { signInHref: () => signInHref(location.pathname + location.search + location.hash) });
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -530,16 +543,7 @@ function wireGen() {
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
     const w = curWin();
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    // TRIAL (integration branch only; #35 row "/make/ renders through the engine", S03 + S05): an own-data
-    // capture is the engine v1 image of (recipe, style, capture time), so Keep sends what the master renders.
-    let engineVersion = ENGINE_VERSION;
-    const style = curStyle().id;
-    if (own && own.recipe.length >= 2 && isStyleId(style)) {
-      const ev = document.createElement("canvas"); ev.width = 600; ev.height = 800;
-      renderV1(ev.getContext("2d")!, { recipe: { v: 1, points: own.recipe }, style, captureT: Math.round(t * 1000) }, { width: 600, height: 800 });
-      src = ev.toDataURL("image/png"); engineVersion = ENGINE_V1;
-    }
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
     renderCaptures();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
