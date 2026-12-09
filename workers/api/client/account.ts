@@ -11,6 +11,7 @@
 import { api, getSession, h, focusHeading, announce, type SessionView } from "./consumer/api";
 import { mountCodeEntry } from "./consumer/code-entry";
 import { mountConsentList } from "./consumer/consent-receipt";
+import { mountExportBlock } from "./consumer/export-block";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
 import { turnstileToken } from "./consumer/turnstile";
 import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
@@ -37,6 +38,7 @@ const flags = {
   accountDelete: main?.dataset.flagAccountDelete === "true",
   orders: main?.dataset.flagOrders === "true",
   connections: main?.dataset.flagConnections === "true",
+  accountExport: main?.dataset.flagAccountExport === "true",
 };
 
 function notOpen(title: string, why: string): HTMLElement {
@@ -202,6 +204,13 @@ async function renderPrivacy(s: SessionView): Promise<void> {
     announce(status, "This device is cleared. No draft is left in this browser.");
     status?.focus();
   });
+  const exp = h("section", { "aria-labelledby": "acct-export", "data-export": true });
+  if (!flags.accountExport) {
+    exp.append(
+      h("h2", { id: "acct-export", class: "ga-h3" }, "Export your data"),
+      notOpen("Export", "A self-serve download of your data opens with REL-310. Until then, ask through the contact page and we send it within the time the privacy policy states."),
+    );
+  }
   const del = h("section", { "aria-labelledby": "acct-delete" }, h("h2", { id: "acct-delete", class: "ga-h3" }, "Delete your account"));
   if (!flags.accountDelete) {
     del.append(notOpen("Delete account", "Deleting the account and its email address opens with REL-309. Until then you can delete each piece and withdraw each consent here."));
@@ -219,11 +228,13 @@ async function renderPrivacy(s: SessionView): Promise<void> {
       h("p", { class: "ga-meta" }, "A piece you have not kept lives only in this browser. Clearing removes it here and removes the step it was at from our side."),
       clear,
     ),
+    exp,
     del,
     await signOutButton(),
   );
   focusHeading(root);
   await mountConsentList(consents, status!);
+  if (flags.accountExport) await mountExportBlock(exp, status);
 }
 
 const DELETED_LABELS: Record<string, string> = {

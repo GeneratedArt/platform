@@ -118,7 +118,7 @@ import {
   getTrainingJobHandler,
 } from "./datasets/handlers";
 import { dispatchQueuedTrainingJobs, pollTrainingJobs } from "./ai/training";
-import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
+import { requireConsumer, requireAllowedOrigin, requireMember } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
@@ -132,6 +132,7 @@ import {
 } from "./auth/passkey";
 import { deletionPreviewHandler, deleteAccountHandler } from "./account/handlers";
 import { runRetention } from "./jobs/retention";
+import { exportGate, requestExportHandler, listExportsHandler, exportManifestHandler, exportFileHandler, runExportJobs } from "./account/export";
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
@@ -199,6 +200,12 @@ v1.delete("/auth/passkeys/:id", requireAllowedOrigin, requireConsumer, deletePas
 // last 10 minutes.
 v1.get("/account/deletion-preview", requireConsumer, deletionPreviewHandler);
 v1.delete("/account", requireAllowedOrigin, requireConsumer, deleteAccountHandler);
+
+// Self-serve export (REL-310 #94). Off unless EXPORT_ENABLED=1.
+v1.post("/account/exports", requireAllowedOrigin, exportGate, requireConsumer, requireMember, requestExportHandler);
+v1.get("/account/exports", exportGate, requireConsumer, requireMember, listExportsHandler);
+v1.get("/account/exports/:id/manifest", exportGate, requireConsumer, requireMember, exportManifestHandler);
+v1.get("/account/exports/:id/files/:n{[0-9]+}", exportGate, requireConsumer, requireMember, exportFileHandler);
 
 // Order lookup without an account (REL-105 #78). Off unless
 // ORDER_LOOKUP_ENABLED=1 and the order seams are registered.
@@ -430,6 +437,12 @@ export default {
       ctx.waitUntil(
         runUptimeProbe(env).catch((e) =>
           console.error("uptime_probe_failed", (e as Error).message),
+        ),
+      );
+      // REL-310 (#94): queued exports, stalled builds, expiry purge.
+      ctx.waitUntil(
+        runExportJobs(env).catch(() =>
+          console.error(JSON.stringify({ level: "error", alert: true, msg: "export_jobs_failed" })),
         ),
       );
       // Training jobs are genuinely async at the provider (minutes to

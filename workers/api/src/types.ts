@@ -175,6 +175,10 @@ export interface Env {
   RETENTION_DRY_RUN?: string;
   /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
   REPRINT_WINDOW_DAYS?: string;
+  /** REL-310 (#94): "1" turns the export routes on; otherwise 404. */
+  EXPORT_ENABLED?: string;
+  /** REL-310: days an export stays downloadable (owner decision, default 7). */
+  EXPORT_TTL_DAYS?: string;
   // CONSUMER_BUCKET (declared above by REL-002 #23): the REL-309 deletion
   // ledger copy goes there.
   // "0" turns POST /v1/auth/email/start off (503 signin_unavailable).
