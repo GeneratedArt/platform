@@ -7,7 +7,12 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
-import { launch, openPage, serveSite, mockApi, settle, PROD_HOST, SITE_DIR } from "./lib/harness.mjs";
+import { launch, openPage, serveSite, mockApi, settle, PROD_HOST, SITE_DIR, ROOT } from "./lib/harness.mjs";
+
+// Targets the link crawl already allows while their page lands in another PR
+// (scripts/link_crawl.allow.txt, REL-601 #95; shrink-only there).
+const ALLOW_FILE = join(ROOT, "scripts/link_crawl.allow.txt");
+const CRAWL_ALLOW = new Set(existsSync(ALLOW_FILE) ? readFileSync(ALLOW_FILE, "utf8").split("\n").map((l) => l.split("#")[0].trim()).filter(Boolean) : []);
 
 // Not linked on purpose: framed or opened by other pages' code, admin
 // tooling behind Access, or error pages.
@@ -50,10 +55,10 @@ test("every internal link in built pages and client bundles resolves to a built 
     if (f.endsWith("404.html")) continue;
     for (const h of hrefsIn(readFileSync(f, "utf8"))) {
       if (h.startsWith("//") || /\.(xml|txt|png|svg|ico|json|webmanifest)$/.test(h) || h.startsWith("/assets/")) continue;
-      if (!resolves(h)) broken.push(`${routeOf(f)} → ${h}`);
+      if (!resolves(h) && !CRAWL_ALLOW.has(h.split(/[?#]/)[0])) broken.push(`${routeOf(f)} → ${h}`);
     }
   }
-  for (const { from, path } of bundleLinks()) if (!resolves(path)) broken.push(`${from} → ${path}`);
+  for (const { from, path } of bundleLinks()) if (!resolves(path) && !CRAWL_ALLOW.has(path.split(/[?#]/)[0])) broken.push(`${from} → ${path}`);
   assert.deepEqual([...new Set(broken)], []);
 });
 
