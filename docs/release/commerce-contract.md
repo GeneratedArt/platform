@@ -183,6 +183,53 @@ No provider id, reason or dispute detail reaches the client.
 - `POST /v1/orders/link/exchange` swaps the emailed token for the one-order `__Host-ga_o` cookie.
 - `DELETE /v1/orders/link/session` ends it.
 
+### Support intake (#85): `/v1/support/*`
+
+All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response carries `Cache-Control: private, no-store`. `order_ref` is the order id (`ord_…`) that the order page already holds.
+
+**`POST /v1/support/uploads`**
+- Needs `requireAllowedOrigin` and a consumer session that owns the order or holds an unexpired grant for it. A status-link cookie is not enough.
+- Headers: `X-Order-Ref: ord_…` and `Content-Type: image/jpeg|image/png`. The body is the raw image bytes, at most 8 MB. Re-encode on the client first: the long side at most 2400 px, as JPEG.
+- `201 {photo_id: "sph_…"}`.
+- Errors:
+  - `401 unauthenticated`
+  - `404 not_found`, one body for an unknown order and for someone else's
+  - `413 too_large`, from Content-Length or when the stream passes the cap
+  - `415 unsupported_type`, decided by magic bytes
+  - `429 rate_limited`: 20 a day per session
+- The server removes JPEG APP1/APP13/COM segments and PNG tEXt/iTXt/zTXt/eXIf/tIME chunks.
+- An upload not used in a request within 24 h is deleted.
+
+**`POST /v1/support/requests`**
+- Body: `{category, order_ref?, description, contact_email?, photo_ids?, idempotency_key, turnstile_token?}`.
+  - `category` is one of `damaged | wrong_item | not_arrived | quality | return | order_question | privacy | other`.
+  - `description` is 1–2000 characters after trimming.
+  - `photo_ids` holds at most 4 ids, each uploaded by this session for this order.
+  - `idempotency_key` matches `[A-Za-z0-9_-]{16,80}`.
+- **With `order_ref`:** needs the same session as the upload. No email and no Turnstile.
+- **Without `order_ref`:** a general question. It needs `contact_email` and a Turnstile token for action `support_request`, and photos are not allowed.
+- `201 {request_ref: "SR-XXXXXXXXXX", policy: within_window|outside_window|not_applicable, next_steps: [code…], reply_within_days: number|null}`. A replay with the same key returns the same body.
+- `next_steps` codes: `we_review`, `track_on_order_page`, `carrier_check`, `resolution_by_reprint_or_refund_if_eligible`, `outside_window_policy_applies`, `privacy_request_route`, `reply_by_email`.
+  - The page owns the wording.
+  - No code promises a reprint or refund.
+  - With the owner's window unset, `policy` is `not_applicable` and `reply_within_days` is `null`.
+- Errors:
+  - `400 invalid_input {field}`: a fifth photo, a bad category, an unknown field, or photos on a general question
+  - `401 unauthenticated`: an order request with no session
+  - `404 not_found`
+  - `403 turnstile_failed`
+  - `409 photo_not_yours`
+  - `409 order_not_paid`
+  - `429 rate_limited`: 5 a day per session or email
+- The general-question response is the same whether or not the email has an account.
+
+**`GET /v1/support/requests/:ref`**
+- Readable by the session that created the request, its account, or a reader of its order with write access.
+- `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
+- Anything else gets `404 not_found`.
+
+**Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
+
 ## For S02: clock and tick seams (#62, #63, #64, #66, #67)
 
 Every time-dependent step takes `now` (Unix seconds) and never reads the wall clock when `now` is given:

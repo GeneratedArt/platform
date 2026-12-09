@@ -94,6 +94,6 @@ test("the real job table covers every cron", () => {
   assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "*/5 * * * *", "0 4 * * *"]);
   assert.deepEqual(Object.keys(C.JOBS["*/5 * * * *"]), ["sweeper", "cancel_settle", "failed_jobs", "attention_expiry", "ledger_resume", "ledger_stale"]);
   assert.deepEqual(Object.keys(C.JOBS["*/5 * * * *"]), ["sweeper", "cancel_settle", "failed_jobs", "attention_expiry", "ledger_resume", "ledger_stale"]);
-  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "frozen_audit", "ledger_match", "prune_metrics", "prune_ops_counters", "prune_views", "quote_purge", "supplier_availability", "sweeper_prune"]);
+  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "frozen_audit", "ledger_match", "prune_metrics", "prune_ops_counters", "prune_views", "quote_purge", "supplier_availability", "support_purge", "sweeper_prune"]);
   assert.deepEqual(Object.keys(C.JOBS["* * * * *"]).sort(), ["alert_eval", "notify_drain", "receipt_drain", "training_dispatch", "training_poll", "uptime_probe"]);
 });

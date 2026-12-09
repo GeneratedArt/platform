@@ -21,6 +21,10 @@ export const PERMISSIONS = {
   // administration
   manage_roles: ["admin"],
   resolve_reconciliation: ["admin"],
+  // support intake (REL-507 #85)
+  view_support: ["support", "admin"],
+  review_support: ["support", "admin"],
+  resolve_support: ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof PERMISSIONS;
 
