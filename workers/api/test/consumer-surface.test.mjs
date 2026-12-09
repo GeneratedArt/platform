@@ -15,7 +15,11 @@ const entry = `
     app.use("*", consumerHeaders);
     app.post("/v1/internal/client-error", clientErrorHandler);
     app.post("/v1/internal/csp-report", cspReportHandler);
-    for (const p of CONSUMER_API_PREFIXES) app.get(p + "/probe", (c) => c.json({ ok: true }));
+    for (const p of CONSUMER_API_PREFIXES) {
+      app.get(p + "/probe", (c) => c.json({ ok: true }));
+      app.get(p + "/probe-cached", (c) => { c.header("Cache-Control", "public, max-age=60"); return c.json({ ok: true }); });
+      app.get(p + "/probe-own", (c) => { c.header("Cache-Control", "no-store, max-age=0"); return c.json({ ok: true }); });
+    }
     app.get("/v1/projects/mine", (c) => c.json({ ok: true }));
     return app;
   }
@@ -90,7 +94,7 @@ test("csp-report: the 31st report in a minute from one address is 429; oversize 
   assert.equal(big.status, 413);
 });
 
-test("consumer prefixes get no-referrer and nosniff, and no-store with the consumer cookie; maker routes get none", async () => {
+test("consumer prefixes get no-referrer and nosniff, and no-store with the consumer cookie (a handler's own no-store kept); maker routes get none", async () => {
   const app = mod.makeApp(), e = env();
   for (const p of mod.CONSUMER_API_PREFIXES) {
     const r = await app.request(p + "/probe", {}, e, ctx);
@@ -98,7 +102,12 @@ test("consumer prefixes get no-referrer and nosniff, and no-store with the consu
     assert.equal(r.headers.get("x-content-type-options"), "nosniff", p);
     assert.equal(r.headers.get("cache-control"), null, p);
     const rc = await app.request(p + "/probe", { headers: { cookie: "a=1; __Host-ga_c=abc" } }, e, ctx);
-    assert.equal(rc.headers.get("cache-control"), "no-store", p);
+    assert.equal(rc.headers.get("cache-control"), "private, no-store", p);
+    // A weaker handler policy is replaced; a handler's own no-store stands.
+    const weak = await app.request(p + "/probe-cached", { headers: { cookie: "__Host-ga_c=abc" } }, e, ctx);
+    assert.equal(weak.headers.get("cache-control"), "private, no-store", p);
+    const own = await app.request(p + "/probe-own", { headers: { cookie: "__Host-ga_c=abc" } }, e, ctx);
+    assert.equal(own.headers.get("cache-control"), "no-store, max-age=0", p);
   }
   const m = await app.request("/v1/projects/mine", { headers: { cookie: "__Host-ga_c=abc" } }, e, ctx);
   assert.equal(m.headers.get("referrer-policy"), null);

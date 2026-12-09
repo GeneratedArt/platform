@@ -43,5 +43,10 @@ export const consumerHeaders: MiddlewareHandler = async (c, next) => {
   if (!isConsumerApiPath(new URL(c.req.url).pathname)) return;
   c.res.headers.set("Referrer-Policy", "no-referrer");
   c.res.headers.set("X-Content-Type-Options", "nosniff");
-  if (hasCookie(c.req.header("cookie"), CONSUMER_COOKIE)) c.res.headers.set("Cache-Control", "no-store");
+  if (hasCookie(c.req.header("cookie"), CONSUMER_COOKIE)) {
+    // A handler's own no-store policy (e.g. "private, no-store" on piece
+    // previews) stands; anything weaker is replaced.
+    const own = c.res.headers.get("Cache-Control") || "";
+    if (!/\bno-store\b/i.test(own)) c.res.headers.set("Cache-Control", "private, no-store");
+  }
 };
