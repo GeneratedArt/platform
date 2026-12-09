@@ -97,14 +97,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-project-detail.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAProjectDetail) return setTimeout(tryMount, 50);
-    window.GAProjectDetail.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-project-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAProjectDetail" data-ga-mount-target="ga-project-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

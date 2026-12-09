@@ -1,0 +1,14 @@
+# Stage statements (REL-202, #37). Exact strings from the design brief, the
+# single source for every page and for ga-make.js: pages include them with
+# {{ site.data.ga_copy.stage.<key> }}, and /make/ exposes them to the client as
+# data-copy-<key> attributes on <main data-ga-make>. Do not copy a sentence
+# into client code; test/copy.retired.test.mjs checks there is no second copy.
+#
+# A statement about a capability that is not live sits inside a .ga-unavail
+# block labelled "Not open yet" where it is shown (connect, at_keep, at_order
+# today). Counsel reviews these four before public release (REL-004c, #27).
+stage:
+  before_keep: "Your data stays in this browser. Nothing derived from it has been sent to us."
+  connect: "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data."
+  at_keep: "Keeping stores a recipe: up to 600 unitless points that redraw this image. No times, no units, no device name. You can delete it at any time."
+  at_order: "The print partner receives the image file, the print size, your name and delivery address. Nothing else."

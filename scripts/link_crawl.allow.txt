@@ -1,3 +1,4 @@
 # Internal links that are known broken and accepted for now.
 # One route per line, then "# REL-601 (#95) <reason>". Every entry must cite #95;
 # the crawl fails when an entry is no longer broken, so the list only shrinks.
+/account/ # REL-601 (#95) sign-in target of the header split (REL-107 #49, PR #149); the page is built by REL-109 (#47, PR #128, re-landing on main as PR #158). Remove when #158 merges.

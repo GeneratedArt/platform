@@ -1,0 +1,78 @@
+// The body of OrderWorkflow.run, over a minimal step interface so node
+// tests can drive it with a fake step runner and a fake clock. The real
+// WorkflowStep satisfies StepRunner.
+
+import type { Env } from "../types";
+import { orderMailer } from "./mailer";
+import type { SendMail } from "./notify";
+import { siteOrigin } from "./links";
+import {
+  stepLoad,
+  stepRecheck,
+  stepMasterCopy,
+  stepSubmit,
+  stepRefresh,
+  stepNotifyShipped,
+  stepFinish,
+  pollSeconds,
+  type WorkflowParams,
+} from "./steps";
+
+type Serializable = string | number | boolean | null | { [k: string]: Serializable } | Serializable[];
+export interface StepConfig {
+  retries?: { limit: number; delay: string | number; backoff?: "constant" | "linear" | "exponential" };
+  timeout?: string | number;
+}
+export interface StepRunner {
+  do<T extends Serializable>(name: string, fn: () => Promise<T>): Promise<T>;
+  do<T extends Serializable>(name: string, config: StepConfig, fn: () => Promise<T>): Promise<T>;
+  sleep(name: string, duration: string | number): Promise<void>;
+  sleepUntil(name: string, timestamp: Date | number): Promise<void>;
+}
+
+// Bounded: 6-hourly polls for up to 60 days, then the run ends and the
+// sweeper (#64) and daily reconciliation (#79) take over.
+export const MAX_POLLS = 240;
+const SUPPLIER_RETRY: StepConfig = { retries: { limit: 5, delay: "1 minute", backoff: "exponential" }, timeout: "2 minutes" };
+const DB_RETRY: StepConfig = { retries: { limit: 5, delay: "10 seconds", backoff: "exponential" }, timeout: "1 minute" };
+
+const ended = (r: object): r is { end: true; reason: string } => "end" in r;
+
+export async function runOrderWorkflow(env: Env, p: WorkflowParams, step: StepRunner): Promise<string> {
+  const finish = async (reason: string) => {
+    await step.do("finish", DB_RETRY, async () => {
+      await stepFinish(env, p, reason);
+      return reason;
+    });
+    return reason;
+  };
+
+  const loaded = await step.do("load", DB_RETRY, () => stepLoad(env, p) as Promise<Serializable>) as { hold_until: number } | { end: true; reason: string };
+  if (ended(loaded)) return finish(loaded.reason);
+  await step.sleepUntil("hold", new Date(loaded.hold_until * 1000));
+
+  const job = await step.do("job-state", DB_RETRY, async () => {
+    const j = await env.CONSUMER_DB!.prepare(`SELECT state, supplier_order_id FROM production_jobs WHERE id = ?`).bind(p.job_id).first<{ state: string; supplier_order_id: string | null }>();
+    return { state: j?.state ?? "missing", sent: !!j?.supplier_order_id };
+  });
+  if ((job.state === "held" || job.state === "cancelled") && !job.sent) return finish(`job_${job.state}`);
+  if (job.state === "queued" || job.state === "submitting") {
+    const rc = (await step.do("recheck", DB_RETRY, () => stepRecheck(env, p) as Promise<Serializable>)) as object;
+    if (ended(rc)) return finish(rc.reason);
+    const mc = (await step.do("master-copy", DB_RETRY, () => stepMasterCopy(env, p) as Promise<Serializable>)) as object;
+    if (ended(mc)) return finish(mc.reason);
+    const sb = (await step.do("submit", SUPPLIER_RETRY, () => stepSubmit(env, p) as Promise<Serializable>)) as object;
+    if (ended(sb)) return finish(sb.reason);
+  }
+
+  const send = (orderMailer() as SendMail | null) ?? null;
+  const statusUrl = (id: string) => `${siteOrigin(env)}/orders/view/?o=${id}`;
+  for (let i = 0; i < MAX_POLLS; i++) {
+    const rf = (await step.do(`refresh-${i}`, SUPPLIER_RETRY, () => stepRefresh(env, p) as Promise<Serializable>)) as { stage: string; delivered: boolean } | { end: true; reason: string };
+    if (ended(rf)) return finish(rf.reason);
+    await step.do(`notify-shipped-${i}`, DB_RETRY, () => stepNotifyShipped(env, p, send, statusUrl));
+    if (rf.delivered) return finish("delivered");
+    await step.sleep(`poll-${i}`, `${pollSeconds(env)} seconds`);
+  }
+  return finish("poll_limit");
+}
