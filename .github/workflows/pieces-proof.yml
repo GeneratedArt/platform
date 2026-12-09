@@ -111,7 +111,7 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
           for i in 1 2 3; do npx playwright install --with-deps chromium webkit && break; sleep $((i*20)); done
-      - name: Keep → piece → proof; lost answer + reload; offline Retry; consent withdrawn (no skips)
+      - name: Keep → piece → proof; lost answer (Retry; reload TODO for S03); second capture; sign-in return keeps the draft; offline Retry; consent withdrawn (no skips)
         working-directory: workers/api
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

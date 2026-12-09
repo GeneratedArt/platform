@@ -105,6 +105,7 @@ async function open(browser, s, size) {
     const fault = faults.get(fk);
     if (fault) faults.delete(fk);
     if (fault === "offline") return r.abort("internetdisconnected");
+    if (Array.isArray(fault)) return r.fulfill({ status: fault[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(fault[1]) });
     const headers = { Origin: ORIGIN, "cf-connecting-ip": "198.51.100.7", Cookie: s.cookie, "content-type": req.headers()["content-type"] || "application/json", ...(key ? { "Idempotency-Key": key } : {}) };
     const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.postDataBuffer() ?? undefined }), s.env, wctx));
     await wctx.flush();
@@ -238,6 +239,54 @@ for (const name of BROWSERS) {
       assert.equal(posts[0].key, posts[1].key, "the reload replays the same Idempotency-Key");
       assert.equal(s.pieces().length, 1, "nothing kept twice");
     } finally { await ctx.close(); }
+  });
+
+  test(`${name} 320: a second capture kept later is a new piece with its own key; the first is not replayed`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s, "320");
+    await toKeep(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    await page.goto(ORIGIN + "/make/");
+    await page.waitForSelector("[data-ga-make]");
+    await toKeep(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    const keys = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").map((r) => r.key);
+    assert.equal(keys.length, 2);
+    assert.notEqual(keys[0], keys[1], "a new capture, a new key (#243 §2)");
+    assert.equal(s.pieces().length, 2);
+    assert.match(page.url(), new RegExp(`id=${s.pieces()[1].id}`));
+    await ctx.close();
+  });
+
+  test(`${name} 320: the session ended before Keep: Sign in again carries the draft; its return path reopens /make/ at step 3 with the draft`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, fault } = await open(l.browser, s, "320");
+    await toKeep(page);
+    const d = new URL(page.url()).searchParams.get("d");
+    assert.ok(d, "the draft is in the address");
+    fault("POST /v1/pieces", [401, { error: "unauthorized" }]);
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+    assert.equal(await active(page), "ga-keep-signin", "focus on Sign in again");
+    const href = await page.getAttribute("#ga-keep-signin", "href");
+    const u = new URL(href, ORIGIN);
+    assert.equal(u.pathname, "/account/");
+    const back = u.searchParams.get("return_to");
+    assert.equal(back, `/make/?d=${d}#step-3`, "return_to carries the draft and the step");
+    assert.equal(s.pieces().length, 0);
+    // what /account/ sends the visitor back to after signing in: the same draft, at step 3
+    await page.goto("about:blank"); // a real load, not a same-document hash change
+    await page.goto(ORIGIN + back);
+    await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored", null, { timeout: 20000 });
+    assert.equal(new URL(page.url()).searchParams.get("d"), d);
+    assert.equal(await page.isVisible('[data-step="3"]'), true, "step 3 is shown");
+    await ctx.close();
   });
 
   test(`${name} desktop: offline at Keep: the offline notice, nothing kept; back online, Retry keeps it once`, async (t) => {
