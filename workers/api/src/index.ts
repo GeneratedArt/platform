@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -102,7 +103,9 @@ import {
   statsHandler,
   throwHandler,
   clientErrorHandler,
+  cspReportHandler,
 } from "./internal/stats";
+import { consumerHeaders } from "./lib/surface";
 import {
   createDatasetHandler,
   myDatasetsHandler,
@@ -154,6 +157,11 @@ import { createProofHandler, listProofsHandler, getProofHandler, getProofPreview
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+import { cancelOrderHandler } from "./orders/cancel";
+import { fixAddressHandler } from "./orders/address";
+import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
+import { listOrdersHandler } from "./orders/list";
+import { reportIssueHandler, listIssuesHandler } from "./orders/issues";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
@@ -169,6 +177,8 @@ const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // access log + request_id must run first so even preflight / 4xx
 // carry x-request-id and a single access log line per request.
 app.use("*", accessMiddleware);
+// REL-607a: no-referrer / nosniff / no-store on consumer API responses.
+app.use("*", consumerHeaders);
 
 app.use("*", async (c, next) => {
   const allowed = c.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
@@ -187,6 +197,8 @@ app.use("*", async (c, next) => {
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 // REL-606 (#97): body cap before any handler, then the maker Origin check.
@@ -278,12 +290,19 @@ v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.get("/orders", requireConsumer, requireMember, listOrdersHandler); // REL-504 #68
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
+v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
+v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
+v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
+v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
 v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
 v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.post("/orders/:id/issues", requireAllowedOrigin, requireOrderAccess("401"), reportIssueHandler); // REL-504 #68
+v1.get("/orders/:id/issues", requireOrderAccess("401"), listIssuesHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);
@@ -458,6 +477,7 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
+v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
 // REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.

@@ -4,6 +4,7 @@
 // The sender dedupes on idempotencyKey (mail_messages in #33).
 
 import type { ShippedMail } from "./notify";
+import type { CancelledMailParams } from "./templates/order_cancelled";
 
 export interface ReceiptMail {
   template: "order_receipt";
@@ -29,7 +30,14 @@ export interface ReceiptMailParams {
   terms_url: string;
 }
 
-export type OrderMail = ReceiptMail | ShippedMail;
+export interface CancelledMail {
+  template: "order_cancelled";
+  idempotencyKey: string; // cancelled:{order_id}
+  to: string;
+  params: CancelledMailParams;
+}
+
+export type OrderMail = ReceiptMail | ShippedMail | CancelledMail;
 export type OrderMailer = (m: OrderMail) => Promise<{ ok: boolean; code?: string }>;
 
 let mailer: OrderMailer | null = null;

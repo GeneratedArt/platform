@@ -18,6 +18,19 @@ export interface Env {
   ANALYTICS_MOCK?: string;
   ALERT_MOCK?: string;
   ALERT_WEBHOOK_URL?: string;
+  // REL-604b (#81): ops alert rules. Defaults in src/jobs/alertRules.ts; OPS confirms.
+  ALERT_EMAIL_TO?: string;
+  ALERT_RULES_DISABLED?: string;
+  PAYMENT_HOLD_MINUTES?: string;
+  PRODUCTION_SLA_DAYS?: string;
+  REFUND_PENDING_HOURS?: string;
+  // REL-605 (#80) part 2: nightly consumer D1 export. All unset = backup off.
+  BACKUP_ENABLED?: string;
+  BACKUP_D1_DATABASE_ID?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN_D1_EXPORT?: string; // secret: a token limited to D1 export on the consumer database
+  CONSUMER_BACKUPS?: R2Bucket; // EU, private, 30-day lifecycle, no lock
+  BACKUP_WORKFLOW?: Workflow;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
@@ -294,6 +307,23 @@ export interface Env {
   SUPPLIER_POLL_HOURS?: string;
   DELIVERY_GRACE_DAYS?: string;
   SUPPLIER_COST_ALERT_BP?: string;
+  // --- Sweeper (REL-407a #64), every 5 minutes; defaults in sweeper.ts ------
+  // SWEEP_BATCH rows per check (20); thresholds in seconds: UNCLAIMED 180,
+  // UNSTARTED 600, SUBMITTING 600, REFUND_PENDING 3600; REFUND_STUCK_ALERT_H
+  // 240 (owner decision, #26). SWEEP_ENABLED "0" stops the run.
+  SWEEP_ENABLED?: string;
+  SWEEP_BATCH?: string;
+  SWEEP_UNCLAIMED_AFTER_S?: string;
+  SWEEP_UNSTARTED_AFTER_S?: string;
+  SWEEP_SUBMITTING_AFTER_S?: string;
+  SWEEP_REFUND_PENDING_AFTER_S?: string;
+  REFUND_STUCK_ALERT_H?: string;
+  // --- Exceptions (REL-506a #67) --------------------------------------------
+  // ATTENTION_AUTO_REFUND_HOURS: deadline before the automatic refund, default
+  // 120 (owner decision, #26). OPS_ACTION_TOKEN (secret, >= 32 bytes) opens
+  // /v1/internal/orders/*; unset, those routes answer 503.
+  ATTENTION_AUTO_REFUND_HOURS?: string;
+  OPS_ACTION_TOKEN?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------
   // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
   // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
