@@ -10,8 +10,14 @@
   --ga-paper:  #FAFAF7;
   --ga-ink:    #0A0A0A;
   --ga-accent: #E63946;
+  /* Accent as text (numerals, eyebrow marks, small links): #E63946 is 3.99:1
+     on paper and fails 4.5:1 below large-text sizes, so text uses this
+     deeper red (5.42:1). Fills, borders and marks keep --ga-accent. */
+  --ga-accent-text: #C8202F;
   --ga-rule:   rgba(10, 10, 10, 0.12);
-  --ga-mute:   rgba(10, 10, 10, 0.55);
+  /* 0.66 on paper is about 6.4:1 (REL-602); 0.55 failed 4.5:1 at 12-14 px.
+     Nothing lighter than --ga-mute is used for text. */
+  --ga-mute:   rgba(10, 10, 10, 0.66);
 
   /* RGB triplets of the above, for one-off translucent washes (status
      backgrounds, overlays) that need an opacity brand.css doesn't already
@@ -124,7 +130,7 @@ hr, .border, .border-top, .border-bottom, .border-left, .border-right {
 .btn-accent, .btn-accent:link {
   background-color: var(--ga-accent) !important;
   border: 1px solid var(--ga-accent) !important;
-  color: var(--ga-paper) !important;
+  color: var(--ga-ink) !important;
   text-decoration: none;
 }
 
@@ -147,14 +153,14 @@ hr, .border, .border-top, .border-bottom, .border-left, .border-right {
 .btn-accent:hover, .btn-accent:focus {
   background-color: var(--ga-accent) !important;
   border-color: var(--ga-accent) !important;
-  color: var(--ga-paper) !important;
+  color: var(--ga-ink) !important;
   opacity: 0.9;
   text-decoration: none;
 }
 
 .navbar-nav .nav-item.active > .nav-link,
 .nav-link.active {
-  color: var(--ga-accent) !important;
+  color: var(--ga-accent-text) !important;
 }
 
 /* Neutralise the legacy template's color-default / bg-default chips so the
