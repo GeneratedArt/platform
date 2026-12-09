@@ -5,7 +5,8 @@
   "description": "Browser and static tests for the built Jekyll site. Build the site first (bundle exec jekyll build) and install workers/api dependencies (the wallet stub signs with viem).",
   "scripts": {
     "test": "node --test --test-concurrency=1 e2e/*.test.mjs",
-    "check:api-base": "node ../scripts/check-api-base.mjs ../_site"
+    "check:api-base": "node ../scripts/check-api-base.mjs ../_site",
+    "test:slice-a": "node --test --test-concurrency=1 e2e/slice-a/*.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"
