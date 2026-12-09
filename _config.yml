@@ -38,6 +38,7 @@ exclude:
   - .cache
   - .wrangler
   - vendor
+  - tools
   - Gemfile
   - Gemfile.lock
   - README.md
