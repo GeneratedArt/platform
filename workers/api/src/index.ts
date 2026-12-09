@@ -121,6 +121,7 @@ import { requireConsumer, requireAllowedOrigin } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
 import { createGuestSessionHandler } from "./consumer/guest";
+import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
 import { mailMockReadHandler } from "./mail/handlers";
 
@@ -162,6 +163,11 @@ v1.post("/session/guest", requireAllowedOrigin, createGuestSessionHandler);
 v1.put("/drafts/current", requireAllowedOrigin, requireConsumer, putDraftHandler);
 v1.get("/drafts/current", requireConsumer, getDraftHandler);
 v1.delete("/drafts/current", requireAllowedOrigin, requireConsumer, deleteDraftHandler);
+
+// Email code sign-in and guest upgrade (REL-103 #43).
+v1.post("/auth/email/start", requireAllowedOrigin, emailStartHandler);
+v1.post("/auth/email/verify", requireAllowedOrigin, emailVerifyHandler);
+v1.post("/session/logout", requireAllowedOrigin, consumerLogoutHandler);
 
 // Transactional mail (REL-110 #33). The webhook is authenticated by an
 // HMAC over the raw body (no cookie, no Origin check). The mock outbox
