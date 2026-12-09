@@ -1,0 +1,138 @@
+/**
+ * Header account slot (REL-107, #49). One pure function decides what the
+ * slot shows from the page's section and the two independent sessions; the
+ * DOM side only renders that answer.
+ *
+ *   section   from <header data-ga-section> (set at build time in nav.html)
+ *   consumer  GET /v1/session (cookie __Host-ga_c), read on consumer and
+ *             shared pages only
+ *   maker     GET /v1/me (cookie ga_session), read on maker and shared pages
+ *             only, never on consumer pages
+ *
+ * Contract: docs/contracts/consumer-identity-consent.md §3 (#49 comment).
+ * Nothing is cached in browser storage, so a sign-out elsewhere cannot leave
+ * stale member links. The email is never put in a URL or an attribute.
+ */
+export type Section = "consumer" | "maker" | "shared";
+export type ConsumerState = "none" | "guest" | "member";
+export type MakerState = { handle: string } | null;
+
+export interface Link { label: string; href: string }
+export type SlotState =
+  | { kind: "sign-in"; link: Link }
+  | { kind: "member"; links: Link[]; account: Link }
+  | { kind: "maker"; handle: string; link: Link };
+
+export const ACCOUNT_PATH = "/account/";
+export const CONNECT_PATH = "/connect/";
+
+/** `?next=` carries the current pathname only: no query, no fragment. */
+export function nextParam(pathname: string): string {
+  const p = (pathname || "/").split(/[?#]/)[0] || "/";
+  return p.startsWith("/") && !p.startsWith("//") ? p : "/";
+}
+
+export function signInHref(pathname: string): string {
+  const next = nextParam(pathname);
+  return next === "/" || next === ACCOUNT_PATH ? ACCOUNT_PATH : `${ACCOUNT_PATH}?next=${encodeURIComponent(next)}`;
+}
+
+export function accountSlotState(
+  { section, consumer, maker, pathname = "/" }: { section: Section; consumer: ConsumerState; maker: MakerState; pathname?: string },
+): SlotState {
+  const member: SlotState = {
+    kind: "member",
+    links: [{ label: "Your pieces", href: "/pieces/" }, { label: "Orders", href: "/orders/" }],
+    account: { label: "Account", href: ACCOUNT_PATH },
+  };
+  const signIn: SlotState = { kind: "sign-in", link: { label: "Sign in", href: signInHref(pathname) } };
+  if (section === "consumer") return consumer === "member" ? member : signIn;
+  if (section === "maker") {
+    return maker ? { kind: "maker", handle: maker.handle, link: { label: "Dashboard →", href: "/dashboard/" } }
+      : { kind: "sign-in", link: { label: "Maker sign-in", href: CONNECT_PATH } };
+  }
+  if (consumer === "member") return member;
+  if (maker) return { kind: "maker", handle: maker.handle, link: { label: "Dashboard →", href: "/dashboard/" } };
+  return signIn;
+}
+
+export async function readConsumer(api: string): Promise<ConsumerState> {
+  if (!api) return "none";
+  try {
+    const r = await fetch(`${api}/v1/session`, { credentials: "include" });
+    if (!r.ok) return "none";
+    const j = (await r.json()) as { account?: { kind?: string } };
+    return j.account?.kind === "member" ? "member" : j.account?.kind === "guest" ? "guest" : "none";
+  } catch { return "none"; }
+}
+
+export async function readMaker(api: string): Promise<MakerState> {
+  if (!api) return null;
+  try {
+    const r = await fetch(`${api}/v1/me`, { credentials: "include" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { user?: { handle?: string } };
+    return j.user?.handle ? { handle: j.user.handle } : null;
+  } catch { return null; }
+}
+
+function link(l: Link, cls = ""): HTMLAnchorElement {
+  const a = document.createElement("a");
+  a.href = l.href; a.textContent = l.label;
+  if (cls) a.className = cls;
+  if (location.pathname.startsWith(l.href)) a.setAttribute("aria-current", "page");
+  return a;
+}
+
+/** Render a state into the header slot and the drawer's member area. */
+export function renderSlot(state: SlotState, onSignOut?: () => void): void {
+  const slot = document.querySelector<HTMLElement>("[data-ga-account]");
+  const headerLinks = document.querySelector<HTMLElement>("[data-ga-member]");
+  const drawerLinks = document.querySelector<HTMLElement>("[data-ga-member-drawer]");
+  if (!slot) return;
+  headerLinks?.replaceChildren(); drawerLinks?.replaceChildren();
+  if (headerLinks) headerLinks.hidden = true;
+  if (drawerLinks) drawerLinks.hidden = true;
+  delete document.body.dataset.gaSignedIn;
+
+  if (state.kind === "sign-in") {
+    const a = link(state.link, "ga-btn ga-btn--ink ga-btn--sm");
+    a.setAttribute("data-ga-account", "");
+    slot.replaceWith(a);
+    return;
+  }
+  if (state.kind === "maker") {
+    const a = document.createElement("a");
+    a.className = "ga-account"; a.href = state.link.href; a.setAttribute("data-ga-account", "");
+    a.innerHTML = '<span class="ga-account-dot" aria-hidden="true"></span><span class="ga-account-handle"></span><span class="ga-label"></span>';
+    a.querySelector(".ga-account-handle")!.textContent = "@" + state.handle;
+    a.querySelector(".ga-label")!.textContent = state.link.label;
+    slot.replaceWith(a);
+    document.body.dataset.gaSignedIn = "maker";
+    return;
+  }
+  // member
+  const acct = link(state.account, "ga-btn ga-btn--sm");
+  acct.setAttribute("data-ga-account", "");
+  slot.replaceWith(acct);
+  if (headerLinks) { headerLinks.append(...state.links.map((l) => link(l))); headerLinks.hidden = false; }
+  if (drawerLinks) {
+    drawerLinks.append(...state.links.map((l) => link(l)), link(state.account));
+    if (onSignOut) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ga-drawer-btn"; b.textContent = "Sign out";
+      b.addEventListener("click", onSignOut);
+      drawerLinks.append(b);
+    }
+    drawerLinks.hidden = false;
+  }
+  document.body.dataset.gaSignedIn = "member";
+}
+
+/** POST /v1/session/logout (contract §3); 204 then the signed-out header. */
+export async function signOutConsumer(api: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${api}/v1/session/logout`, { method: "POST", credentials: "include" });
+    return r.ok;
+  } catch { return false; }
+}

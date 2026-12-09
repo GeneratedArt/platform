@@ -80,7 +80,7 @@ for (const p of PROJECTS) {
       await page.goto(`${origin}/make/`);
       await page.locator('[data-entry="file"]').click();
       await page.setInputFiles("[data-file]", FIXTURE);
-      await page.locator("[data-file-result]").getByText(/nothing uploaded/i).waitFor({ timeout: 15000 });
+      await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
       // The imported file becomes the selected window (step 1 lists it with
       // the examples); no example is selected instead of it.
       await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
