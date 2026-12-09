@@ -32,6 +32,7 @@ Staging sets neither webhook, so drills never page production channels. CI and l
 - Server events call `emit(env, event, props)`. The three browser events (`entry_path_chosen`, `window_selected`, `render_completed`) arrive through `POST /v1/events`, sent by `client/lib/events.ts` `track()` with `credentials: "omit"`.
 - Datasets: production writes to `ga_events`, staging to `ga_events_staging` and local to `ga_events_dev`. Analytics Engine is sampled and keeps data for 3 months, so it serves funnels only. Order counts come from D1.
 - Rejected input (an unknown event, property or value) is dropped before the sink. Outside strict mode it is counted and logged as `analytics_rejected` with the reason only. Under `LOG_STRICT=1` it throws.
+- Entry-path report for the native-companion decision (REL-210, #92): `workers/api/scripts/entry_path_report.mjs` (`--sql` prints the query). It returns exactly three columns: `measure` (`entry_path` or `source_class`), `value` and `count`. OPS runs it against `ga_events_staging` first with a read-only Analytics Engine token. It has not been run against any dataset yet.
 
 ## Open decisions
 - Which channel receives production alerts, and who is on it (OPS and owner).
