@@ -1,3 +1,4 @@
+import { profileUrl } from "./lib/links";
 interface MeUser {
   id: number;
   address: string;
@@ -108,8 +109,8 @@ function updateBioCount(form: HTMLElement) {
 
 function updateProfileLinks(handle: string) {
   document.querySelectorAll<HTMLAnchorElement>("#ga-profile-link, #ga-pf-view").forEach((a) => {
-    a.href = `/@${handle}/`;
-    a.textContent = `/@${handle}/`;
+    a.href = profileUrl(handle);
+    a.textContent = `@${handle}`;
   });
 }
 

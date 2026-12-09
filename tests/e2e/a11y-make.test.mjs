@@ -33,12 +33,29 @@ async function waitLive(page, kind, re) {
   await page.waitForFunction(([k, src]) => new RegExp(src).test(document.getElementById(k === "alert" ? "ga-alert" : "ga-status").textContent), [kind, re.source], { timeout: 4000 });
   return live(page, kind);
 }
+/** Import path (REL-106 #48 with S04's import panel and picker): choose the card, give the file. */
 async function importText(page, name, text) {
-  await page.setInputFiles("[data-file]", { name, mimeType: "text/csv", buffer: Buffer.from(text) });
+  if ((await page.getAttribute('button[data-path="import"]', "aria-pressed")) !== "true") await page.click('button[data-path="import"]');
+  await page.setInputFiles("#gk-import-file", { name, mimeType: "text/csv", buffer: Buffer.from(text) });
+}
+/** Import a generated CSV and continue from the picker with its first window: lands on step 2. */
+async function importOwn(page) {
+  await importText(page, "synthetic.csv", syntheticCsv());
+  await page.locator("[data-picker-host] button", { hasText: "Make the artwork" }).waitFor({ timeout: 15000 });
+  const radios = page.locator('[data-picker-host] input[type="radio"]');
+  if (!(await radios.first().isChecked())) await radios.first().check();
+  await page.locator("[data-picker-host] button", { hasText: "Make the artwork" }).click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+}
+/** Example path: choose the card and one example; nothing is chosen before this. */
+async function chooseExample(page, id = "marathon") {
+  await page.click('button[data-path="example"]');
+  await page.click(`[data-win="${id}"]`);
 }
 
-test("keyboard: Tab into the window list, Down twice, Enter keeps focus on the same option after re-render", async () => {
+test("keyboard: Tab into the example list, Down twice, Enter keeps focus on the same option after re-render", async () => {
   const { context, page } = await open();
+  await page.click('button[data-path="example"]');
   for (let i = 0; i < 60; i++) {
     await page.keyboard.press("Tab");
     if (await page.evaluate(() => document.activeElement?.getAttribute("role") === "option")) break;
@@ -60,6 +77,7 @@ test("keyboard: Tab into the window list, Down twice, Enter keeps focus on the s
 test("Continue moves focus to the next step's h1, names the step in the title; one <main>", async () => {
   const { context, page } = await open();
   assert.equal(await page.locator("main").count(), 1);
+  await chooseExample(page);
   await page.click('[data-next="2"]');
   const f = await page.evaluate(() => ({ id: document.activeElement.id, tag: document.activeElement.tagName, title: document.title }));
   assert.deepEqual([f.id, f.tag], ["gk-h2", "H1"]);
@@ -68,37 +86,47 @@ test("Continue moves focus to the next step's h1, names the step in the title; o
   await context.close();
 });
 
-test("asking for step 4 before any capture says why instead of clamping silently", async () => {
+test("asking for a later step says why instead of clamping silently", async () => {
   const { context, page } = await open();
+  await page.click('[data-go="4"]');
+  assert.match(await waitLive(page, "alert", /window/), /Step 4 opens after you choose a window\. Choose one of the three ways in first\./);
+  await chooseExample(page);
   await page.click('[data-go="4"]');
   assert.match(await waitLive(page, "alert", /capture/), /after you take a capture/);
   await context.close();
 });
 
-test("import: a generated CSV is announced in the status region; a file with no numbers in the alert region", async () => {
+test("import: a file with no numbers raises one alert in the import panel; a generated CSV is announced once chosen", async () => {
   const { context, page } = await open();
-  await importText(page, "synthetic.csv", syntheticCsv());
-  assert.match(await waitLive(page, "status", /Read/), /Read synthetic\.csv in this tab; nothing uploaded/);
   await importText(page, "no-numbers.csv", CSV_NO_NUMBERS);
-  assert.match(await waitLive(page, "alert", /Cannot read/), /Cannot read a signal from no-numbers\.csv/);
+  await page.waitForFunction(() => /No usable signal|could not read/i.test(document.querySelector("[data-import-host] [role=alert]")?.textContent || ""), null, { timeout: 15000 });
+  assert.equal(await page.isDisabled('[data-next="2"]'), true, "no window, so Continue stays disabled");
+  await page.locator("[data-import-host] button", { hasText: "Choose another file" }).click();
+  await importOwn(page);
+  assert.match(await waitLive(page, "status", /chosen/), /Your window is chosen\. Your data stays in this browser\./);
   await context.close();
 });
 
-test("tabs: arrows, Home and End move the selection; each tab controls a real tabpanel; no option is a button", async () => {
+test("entry: three cards in the Tab order, none pressed; Enter presses one and focus lands on its panel heading", async () => {
   const { context, page } = await open();
-  await page.focus("#gk-tab-file");
-  const sel = () => page.evaluate(() => document.querySelector('[role=tab][aria-selected="true"]').id);
-  await page.keyboard.press("ArrowRight"); assert.equal(await sel(), "gk-tab-voice");
-  await page.keyboard.press("ArrowLeft"); assert.equal(await sel(), "gk-tab-file");
-  await page.keyboard.press("End"); assert.equal(await sel(), "gk-tab-wear");
-  await page.keyboard.press("Home"); assert.equal(await sel(), "gk-tab-file");
-  const links = await page.evaluate(() => [...document.querySelectorAll("[role=tab]")].map((t) => {
-    const p = document.getElementById(t.getAttribute("aria-controls"));
-    return { ok: !!p && p.getAttribute("role") === "tabpanel" && p.getAttribute("aria-labelledby") === t.id, stop: t.tabIndex };
-  }));
-  assert.ok(links.every((l) => l.ok), JSON.stringify(links));
-  assert.equal(links.filter((l) => l.stop === 0).length, 1, "one tab stop");
-  assert.equal(await page.locator("button[role=option]").count(), 0);
+  assert.equal(await page.locator("[role=tablist], [role=tab]").count(), 0);
+  const cards = await page.$$eval("button[data-path]", (els) => els.map((e) => [e.dataset.path, e.getAttribute("aria-pressed")]));
+  assert.deepEqual(cards, [["connect", "false"], ["import", "false"], ["example", "false"]]);
+  assert.equal(await page.isDisabled('[data-next="2"]'), true);
+  assert.match(await page.textContent("[data-cont1]"), /Choose one of the three ways in first\./);
+  const order = [];
+  for (let i = 0; i < 60 && order.length < 3; i++) {
+    await page.keyboard.press("Tab");
+    const p = await page.evaluate(() => document.activeElement?.dataset?.path || null);
+    if (p && !order.includes(p)) order.push(p);
+  }
+  assert.deepEqual(order, ["connect", "import", "example"]);
+  await page.keyboard.press("Enter");
+  const f = await page.evaluate(() => ({ text: document.activeElement.textContent, inPanel: !!document.activeElement.closest('[data-path-panel="example"]') }));
+  assert.ok(f.inPanel, "focus moved into the example panel");
+  assert.match(f.text, /Choose an example/);
+  assert.equal(await page.getAttribute('button[data-path="example"]', "aria-pressed"), "true");
+  assert.equal(await page.locator('[role=option][aria-selected="true"]').count(), 0, "no example is preselected");
   await context.close();
 });
 
@@ -117,6 +145,7 @@ const FORBIDDEN = /\d|bpm|heart|sleep|hour|\b\d{1,2}:\d{2}\b/i;
 
 test("reduced motion: scrubbing to 8 s redraws, Capture is enabled and records 8 s; every artwork is named and described", async () => {
   const { context, page } = await open({ reducedMotion: "reduce" });
+  await chooseExample(page);
   await page.click('[data-next="2"]');
   await page.click('[data-next="3"]');
   await page.waitForFunction(() => document.querySelector("[data-gen-desc]").textContent.length > 10);
@@ -151,9 +180,7 @@ test("reduced motion: scrubbing to 8 s redraws, Capture is enabled and records 8
 
 test("reduced motion with your own data: the description names style and colours only", async () => {
   const { context, page } = await open({ reducedMotion: "reduce" });
-  await importText(page, "synthetic.csv", syntheticCsv());
-  await waitLive(page, "status", /Read/);
-  await page.click('[data-next="2"]');
+  await importOwn(page);
   const descs = await page.$$eval(".gk-style .gk-desc", (els) => els.map((e) => e.textContent));
   assert.equal(descs.length, 6);
   for (const d of descs) { assert.match(d, /Colours: /); assert.doesNotMatch(d, FORBIDDEN, d); }
@@ -161,10 +188,12 @@ test("reduced motion with your own data: the description names style and colours
 });
 
 test("axe: no color-contrast violation on /make/ steps 1 to 5", { timeout: 90_000 }, async () => {
-  const { context, page } = await open({ reducedMotion: "reduce" });
+  const { context, page } = await open({ reducedMotion: "reduce", bypassCSP: true });
   const found = [];
   found.push(...await axeViolations(page, ["color-contrast"]));
-  await page.click('[data-next="2"]'); await settle(page, 150);
+  await page.click('button[data-path="example"]'); await settle(page, 100);
+  found.push(...await axeViolations(page, ["color-contrast"]));
+  await importOwn(page); await settle(page, 150);
   found.push(...await axeViolations(page, ["color-contrast"]));
   await page.click('[data-next="3"]'); await settle(page, 200);
   found.push(...await axeViolations(page, ["color-contrast"]));
