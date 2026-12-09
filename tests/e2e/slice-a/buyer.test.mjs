@@ -24,7 +24,7 @@
 // leaves for any host but the API's Keep request (its recipe is numbers only).
 // The seeded proofs remain for the focused recovery cases in commerce.test.mjs.
 //
-//   SLICE_A_STATE=<dir from slice_a_local.sh, seeded with >= 13 accounts>
+//   SLICE_A_STATE=<dir from slice_a_local.sh, seeded with >= 17 accounts>
 //   node --test --test-concurrency=1 e2e/slice-a/buyer.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ const API = `http://127.0.0.1:${process.env.SLICE_A_PORT || 8787}`; // ga/api-ba
 const ALLOWED_ORIGIN = "http://localhost:5000"; // ALLOWED_ORIGINS in scripts/ci_dev_vars.sh
 const PAY_HOST = "pay.example.test"; // FakePayments session URL
 const SITE_ORIGIN = "https://site.test"; // SITE_ORIGIN in slice_a_local.sh
-const FIRST_BROWSER_ACCOUNT = 7; // accounts 0-6 belong to commerce.test.mjs
+const FIRST_BROWSER_ACCOUNT = 11; // accounts 0-10 belong to commerce.test.mjs
 const SPEC = "slice-a/buyer (#197 UI, local Worker)";
 const THIRD_PARTY = (() => {
   const p = join(ROOT, "tests/e2e/third-party-hosts.json");
@@ -100,7 +100,7 @@ const CORS = (origin) => ({
 
 for (const [i, p] of PROJECTS.entries()) {
   const acct = seed?.accounts?.[FIRST_BROWSER_ACCOUNT + i];
-  const skip = why ?? engineUnavailable(p.engine) ?? (acct ? null : `seed has no account ${FIRST_BROWSER_ACCOUNT + i} (slice_a_local.sh STATE 13)`);
+  const skip = why ?? engineUnavailable(p.engine) ?? (acct ? null : `seed has no account ${FIRST_BROWSER_ACCOUNT + i} (slice_a_local.sh STATE 17)`);
   test(`${SPEC} · ${p.name}`, { skip: skip ?? false, timeout: 180000 }, async () => {
     const t0 = Date.now();
     const notes = [];
@@ -145,8 +145,9 @@ for (const [i, p] of PROJECTS.entries()) {
           // delayed method), delivered three times, then sends the buyer back.
           paySessions++;
           assert.ok(orderId, "order created before the payment page");
-          const u = await hook("payment/complete", { order_id: orderId, outcome: "unpaid", times: 3 });
+          const u = await hook("payment/complete", { order_id: orderId, outcome: "unpaid", deliver: { times: 3 } });
           assert.equal(u.status, 200, `unpaid: ${u.text}`);
+          assert.equal(u.json.delivered, 3, `unpaid delivered 3x: ${u.json.statuses}`);
           // A page, not a 302: WebKit's route.fulfill refuses redirect statuses.
           const back = JSON.stringify(`${origin}/checkout/return/?o=${orderId}`);
           return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Fake hosted payment</title><p>Returning…</p><script>location.replace(${back})</script>` });
@@ -252,8 +253,9 @@ for (const [i, p] of PROJECTS.entries()) {
       assert.equal(new URL(page.url()).search, "", "?o= removed from the address bar");
       notes.push("return: pending (unpaid x3)");
       // Paid, three deliveries; the page's "Check now" reads the server.
-      const paid = await hook("payment/complete", { order_id: orderId, outcome: "paid", times: 3 });
+      const paid = await hook("payment/complete", { order_id: orderId, outcome: "paid", deliver: { times: 3 } });
       assert.equal(paid.status, 200, `paid: ${paid.text}`);
+      assert.equal(paid.json.delivered, 3, `paid delivered 3x: ${paid.json.statuses}`);
       await page.getByRole("button", { name: "Check now" }).click();
       await page.waitForFunction(() => /Payment received/.test(document.getElementById("ga-ret-heading")?.textContent ?? ""), null, { timeout: 30000 });
       notes.push("return: paid (paid x3) after Check now");
