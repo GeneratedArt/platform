@@ -48,6 +48,12 @@ OPS="$(rnd 24)"
   echo "PIECE_KEY_V1=$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))')"
   echo "PROOFS_ENABLED=1"
   echo "MASTER_RENDER_MOCK=1"
+  # Order mail through the REL-110 adapter (#33) when the tree registers it:
+  # the mock transport writes to the local mail_mock_outbox; synthetic
+  # recipients only.
+  echo "MAIL_TRANSPORT=mock"
+  echo "MAIL_HMAC_KEY=$(rnd 32)"
+  echo "MAIL_ALLOWED_RECIPIENT_DOMAINS=example.com,example.test"
 } >> .dev.vars
 printf '%s' "$KEY" > "$STATE/hooks.key"
 printf '%s' "$OPS" > "$STATE/ops.key"
