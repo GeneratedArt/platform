@@ -48,3 +48,61 @@ test("the SQL selects exactly measure, value, count; no timestamp, index or othe
   assert.throws(() => reportSql("ga_events", 365));
   assert.deepEqual(shape([{ measure: "entry_path", value: "import", count: "3", timestamp: "x" }]), [{ measure: "entry_path", value: "import", count: 3 }]);
 });
+
+// ---------------------------------------------------------------- reproducible synthetic run
+// test/fixtures/entry-path-synthetic.json is what the real emit() writes for a seeded sequence of
+// synthetic visits (valid events, other events, and events the allow-list rejects). Regenerate it
+// with GA_WRITE_FIXTURES=1 when the datapoint layout changes on purpose.
+import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { apiDir } from "./helpers/d1.mjs";
+
+const FIXTURE = join(apiDir, "test/fixtures/entry-path-synthetic.json");
+const EXPECTED = [
+  { measure: "entry_path", value: "connect", count: 34 },
+  { measure: "entry_path", value: "import", count: 82 },
+  { measure: "entry_path", value: "sample", count: 84 },
+  { measure: "source_class", value: "connect", count: 19 },
+  { measure: "source_class", value: "import", count: 49 },
+  { measure: "source_class", value: "sample", count: 49 },
+];
+
+async function syntheticDatapoints(seed = 2101) {
+  let s = seed >>> 0;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const pick = (xs, w) => { let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < xs.length; i++) if ((x -= w[i]) < 0) return xs[i]; return xs.at(-1); };
+  const sink = recorder();
+  await captureLogs(async () => {
+    for (let visit = 0; visit < 200; visit++) {
+      const path = pick(["import", "sample", "connect"], [45, 40, 15]);
+      em.emit({}, "entry_path_chosen", { path }, sink);
+      if (r() < 0.6) em.emit({}, "window_selected", { source_class: path, coverage_band: pick(["full", "most", "partial", "sparse"], [3, 3, 2, 1]) }, sink);
+      if (r() < 0.05) em.emit({}, "window_selected", { source_class: path, coverage_band: "part" }, sink); // rejected: not on the list
+      if (r() < 0.3) em.emit({}, "render_completed", { style: "flow" }, sink);
+      if (r() < 0.05) em.emit({}, "entry_path_chosen", { path, value: "72" }, sink); // rejected: carries a value
+    }
+  });
+  return JSON.parse(JSON.stringify(sink.dps));
+}
+
+test("the committed synthetic fixture is what emit() writes today (layout drift fails here)", async () => {
+  const dps = await syntheticDatapoints();
+  if (process.env.GA_WRITE_FIXTURES === "1") writeFileSync(FIXTURE, JSON.stringify(dps, null, 1) + "\n");
+  assert.deepEqual(JSON.parse(readFileSync(FIXTURE, "utf8")), dps);
+});
+
+test("reproducible run: the CLI on the synthetic fixture prints the same three-column rows every time, no token needed", () => {
+  const run = () => execFileSync(process.execPath, [join(apiDir, "scripts/entry_path_report.mjs"), "--input", FIXTURE], { env: { PATH: process.env.PATH }, encoding: "utf8" });
+  const a = run(), b = run();
+  assert.equal(a, b, "byte-identical output");
+  const rows = JSON.parse(a);
+  assert.deepEqual(rows, EXPECTED);
+  for (const row of rows) assert.deepEqual(Object.keys(row), COLUMNS);
+});
+
+test("sampling: a datapoint with _sample_interval n counts n, as SUM(_sample_interval) does in the SQL", () => {
+  const dp = (e, v, n) => ({ blobs: [e, v], doubles: [1], ...(n === undefined ? {} : { _sample_interval: n }) });
+  assert.deepEqual(aggregate([dp("entry_path_chosen", "import"), dp("entry_path_chosen", "import", 10), dp("entry_path_chosen", "import", 0), dp("entry_path_chosen", "import", "3")]),
+    [{ measure: "entry_path", value: "import", count: 13 }], "missing, 0 or non-integer intervals count as 1");
+});

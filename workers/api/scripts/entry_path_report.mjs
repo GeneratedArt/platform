@@ -7,8 +7,13 @@
 // Usage (OPS, against staging first; needs an Analytics Engine read token):
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... \
 //     node scripts/entry_path_report.mjs --dataset ga_events_staging --days 30
-// Prints the SQL only with --sql. Offline aggregation of mock datapoints is
-// exported for tests.
+// Prints the SQL only with --sql.
+//
+// Reproducible synthetic run (no token, no network):
+//   node scripts/entry_path_report.mjs --input test/fixtures/entry-path-synthetic.json
+// aggregates a file of datapoints the way the SQL does (SUM(_sample_interval), default 1) and
+// prints the three-column rows as JSON. The committed fixture is regenerated from the real
+// emit() by test/entry-path-report.test.mjs, so it follows the datapoint layout.
 export const MEASURES = { entry_path_chosen: "entry_path", window_selected: "source_class" };
 export const COLUMNS = ["measure", "value", "count"];
 const CLASSES = ["connect", "import", "sample"];
@@ -37,7 +42,9 @@ export function aggregate(datapoints) {
     const value = dp.blobs?.[1];
     if (!measure || !CLASSES.includes(value)) continue;
     const k = `${measure}\u0000${value}`;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
+    // As the SQL: each datapoint stands for _sample_interval events (Analytics Engine sampling).
+    const w = Number.isInteger(dp._sample_interval) && dp._sample_interval > 0 ? dp._sample_interval : 1;
+    counts.set(k, (counts.get(k) ?? 0) + w);
   }
   return [...counts].map(([k, count]) => { const [measure, value] = k.split("\u0000"); return { measure, value, count }; })
     .sort((a, b) => (a.measure + a.value).localeCompare(b.measure + b.value));
@@ -50,6 +57,14 @@ export function shape(rows) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
+  const input = arg("input");
+  if (input) {
+    const { readFileSync } = await import("node:fs");
+    const dps = JSON.parse(readFileSync(input, "utf8"));
+    if (!Array.isArray(dps)) { console.error("--input must be a JSON array of datapoints"); process.exit(2); }
+    console.log(JSON.stringify(aggregate(dps), null, 2));
+    process.exit(0);
+  }
   const sql = reportSql(arg("dataset", "ga_events_staging"), Number(arg("days", "30")));
   if (process.argv.includes("--sql")) { console.log(sql); process.exit(0); }
   const { CLOUDFLARE_ACCOUNT_ID: acct, CLOUDFLARE_API_TOKEN: token } = process.env;
