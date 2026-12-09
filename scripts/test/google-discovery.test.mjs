@@ -53,3 +53,40 @@ test("every fact backs an A-graded Google cell, and the matrix cites a revision"
   }
   assert.match(citedRevision(m) ?? "", /^\d{8}$/);
 });
+
+test("numeric drift at the edges fails: a larger page-size cap, a longer heart-rate range, a longer range for the rest", () => {
+  const set = (d, path, from, to) => { const o = path(d); o.description = o.description.replace(from, to); };
+  const pageSize = (d) => d.resources.users.resources.dataTypes.resources.dataPoints.methods.list.parameters.pageSize;
+  for (const [id, path, from, to] of [
+    ["page_size_1440_max_10000", pageSize, "page size is 10000", "page size is 100000"],
+    ["page_size_1440_max_10000", pageSize, "page size is 10000", "page size is 10000.5"],
+    ["page_size_1440_max_10000", pageSize, "at most 1440 data", "at most 14400 data"],
+    ["rollup_14_days_heart_rate", (d) => d.schemas.Range, "is 14 days", "is 14 daysx"],
+    ["rollup_90_days_others", (d) => d.schemas.Range, "is 90 days", "is 90 daysx"],
+  ]) {
+    const d = stub(); set(d, path, from, to);
+    assert.deepEqual(checkDiscovery(d).results.filter((x) => !x.ok).map((x) => x.id), [id], `${from} → ${to}`);
+  }
+  // Sentence punctuation after the number still passes.
+  const d = stub(); set(d, pageSize, "page size is 10000;", "page size is 10000.");
+  assert.equal(checkDiscovery(d).ok, true);
+});
+
+test("the script: 0 when every fact holds, 1 on drift, 2 when the input is not a discovery document", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(resolve(tmpdir(), "disc-"));
+  const run = (doc) => {
+    const p = resolve(dir, `${Math.random()}.json`);
+    writeFileSync(p, JSON.stringify(doc));
+    try { execFileSync(process.execPath, [resolve(root, "scripts/check_google_discovery.mjs"), p], { stdio: "pipe" }); return 0; } catch (e) { return e.status; }
+  };
+  try {
+    assert.equal(run({ kind: "discovery#restDescription", ...stub() }), 0);
+    const drift = { kind: "discovery#restDescription", ...stub() };
+    delete drift.auth.oauth2.scopes[D1_SCOPES[0]];
+    assert.equal(run(drift), 1);
+    assert.equal(run({ error: { code: 403, message: "synthetic" } }), 2, "an error body is not checked as if it were the document");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

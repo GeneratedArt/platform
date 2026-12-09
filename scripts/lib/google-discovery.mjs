@@ -21,9 +21,9 @@ function descriptions(node, out = []) {
 export const FACTS = [
   { id: "d1_scopes_exist", field: "scopes", test: (d) => D1_SCOPES.every((s) => s in (d.auth?.oauth2?.scopes ?? {})) },
   { id: "location_scope_exists", field: "scopes", test: (d) => LOCATION_SCOPE in (d.auth?.oauth2?.scopes ?? {}) },
-  { id: "page_size_1440_max_10000", field: "limits", test: (_d, t) => t.some((s) => /at most 1440 data points/.test(s) && /maximum page size is 10000/.test(s)) },
-  { id: "rollup_14_days_heart_rate", field: "history", test: (_d, t) => t.some((s) => /maximum range for [^.]*`heart-rate`[^.]* is 14 days/.test(s)) },
-  { id: "rollup_90_days_others", field: "history", test: (_d, t) => t.some((s) => /maximum range for all other data types is 90 days/.test(s)) },
+  { id: "page_size_1440_max_10000", field: "limits", test: (_d, t) => t.some((s) => /\bat most 1440 data points\b/.test(s) && /\bmaximum page size is 10000(?!\d)(?![,.]\d)/.test(s)) },
+  { id: "rollup_14_days_heart_rate", field: "history", test: (_d, t) => t.some((s) => /maximum range for [^.]*`heart-rate`[^.]* is 14 days\b/.test(s)) },
+  { id: "rollup_90_days_others", field: "history", test: (_d, t) => t.some((s) => /maximum range for all other data types is 90 days\b/.test(s)) },
   { id: "datapoints_methods", field: "web_flow", test: (_d, _t, json) => ["list", "reconcile", "rollUp", "dailyRollUp"].every((m) => json.includes(`"id":"health.users.dataTypes.dataPoints.${m}"`)) },
 ];
 
