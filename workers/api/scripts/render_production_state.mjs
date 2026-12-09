@@ -11,7 +11,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const JSON_PATH = join(root, "docs", "release", "production-state.json");
 export const MD_PATH = join(root, "docs", "release", "production-state.md");
 
-const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+// Markdown table cell: escape backslashes first, then pipes; fold newlines.
+const esc = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
 export function render(doc) {
   const L = [];
