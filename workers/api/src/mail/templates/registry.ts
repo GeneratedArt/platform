@@ -7,6 +7,7 @@
 // name, signal kind, style name, preview or kept number, image).
 import type { RenderedMail } from "./layout";
 import { signInCode } from "./email_code";
+import { consentReceipt } from "./consent_receipt";
 
 export interface TemplateDef<P = unknown> {
   name: string;
@@ -18,6 +19,7 @@ export interface TemplateDef<P = unknown> {
 
 export const TEMPLATES: Record<string, TemplateDef<any>> = {
   [signInCode.name]: signInCode,
+  [consentReceipt.name]: consentReceipt,
 };
 
 // Param names that would carry artwork or health-derived inputs. A
