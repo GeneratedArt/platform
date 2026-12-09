@@ -31,7 +31,7 @@ export interface KeepInput {
 }
 
 export class KeepInputError extends Error {
-  constructor(public code: "example" | "recipe" | "preview" | "provenance") { super(code); this.name = "KeepInputError"; }
+  constructor(public code: "example" | "recipe" | "preview" | "provenance" | "engine") { super(code); this.name = "KeepInputError"; }
 }
 
 /** [0, 1] → 0…65535, the form the server derives the kept number from. */
@@ -61,10 +61,18 @@ export function keepSignalKind(sourceClass: "import" | "connect", kind: string |
   throw new KeepInputError("provenance");
 }
 
+/**
+ * Engine versions the server keeps (src/consumer/recipe.ts ENGINE_VERSIONS; a
+ * unit test pins the two lists together). A capture drawn by anything else,
+ * such as the /make/ preview renderer, is refused here, before any request.
+ */
+export const KEEP_ENGINE_VERSIONS = ["1.0.0"] as const;
+
 /** The POST /v1/pieces body. An example is never sent (the server refuses one as well). */
 export function keepBody(input: KeepInput, size: { width: number; height: number }) {
   const c = input.capture;
   if (c.is_example || c.source_class === "sample") throw new KeepInputError("example");
+  if (!(KEEP_ENGINE_VERSIONS as readonly string[]).includes(c.engine_version)) throw new KeepInputError("engine");
   const sourceClass = c.source_class === "oauth_api" ? "connect" as const : "import" as const;
   return {
     schema_version: 1,

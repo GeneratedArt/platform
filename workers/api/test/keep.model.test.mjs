@@ -71,3 +71,40 @@ test("signal kind: the server's closed list; an imported column of another kind 
   assert.throws(() => M.keepSignalKind("connect", "value"), (e) => e.code === "provenance");
   assert.throws(() => M.keepSignalKind("connect", "other"), (e) => e.code === "provenance");
 });
+
+// The payload contract for the /make/ shell (S03): what a capture must carry for
+// POST /v1/pieces to accept it. Each client body goes through the server's own
+// parser, so a drift on either side fails here.
+test("payload contract: engine and signal kind, each body run through the server's parseKeepRequest", async () => {
+  const R = await loadModule("src/consumer/recipe.ts", "keep-model-contract");
+  assert.deepEqual([...M.KEEP_ENGINE_VERSIONS], [...R.ENGINE_VERSIONS], "engine list pinned to the server's");
+  // a time series must span the full range; a real 1×1 PNG
+  const recipe = Array.from({ length: 60 }, (_, i) => i / 59);
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+  const body = (source_class, signal_kind, engine_version = "1.0.0") =>
+    M.keepBody({ capture: { capture_id: "c1", source_class, is_example: false, style: "flow", engine_version, t_ms: 33000, src: png }, recipe, provenance: { signal_kind, duration_band: "15–60 min", coverage_band: "full" } }, { width: 1, height: 1 });
+  const server = (b) => { try { R.parseKeepRequest(JSON.parse(JSON.stringify(b))); return "ok"; } catch (e) { return e.code ?? e.message; } };
+  const cases = [
+    // [source_class, kind from the window picker, signal_kind sent, server]
+    ["file_import", "value", "other", "ok"],
+    ["file_import", "heart_rate", "heart_rate", "ok"],
+    ["file_import", undefined, "other", "ok"],
+    ["oauth_api", "heart_rate", "heart_rate", "ok"],
+    ["oauth_api", "sleep_stage", "sleep_stage", "ok"],
+    ["oauth_api", "workout_heart_rate", "workout_heart_rate", "ok"],
+  ];
+  for (const [src, kind, sent, want] of cases) {
+    const b = body(src, kind);
+    assert.equal(b.provenance.signal_kind, sent, `${src}/${kind}`);
+    assert.equal(server(b), want, `${src}/${kind} on the server`);
+  }
+  // refused before any request, never sent
+  assert.throws(() => body("oauth_api", "value"), /provenance/, "a connect kind outside the list");
+  assert.throws(() => body("oauth_api", "other"), /provenance/, "connect may not be `other`");
+  assert.throws(() => body("file_import", "value", "make-preview-1"), /engine/, "the /make/ preview renderer is not engine v1");
+  // must-fail control: the same body with the preview engine is what the server refuses
+  const bad = body("file_import", "value"); bad.engine_version = "make-preview-1";
+  assert.equal(server(bad), "unsupported_engine");
+  const bad2 = body("file_import", "value"); bad2.provenance.signal_kind = "value";
+  assert.equal(server(bad2), "invalid_body");
+});
