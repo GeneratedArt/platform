@@ -24,7 +24,6 @@ import { approveProof, insertProof, listProofs, ownedProof, proofByCrop, type Pr
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const MAX_BODY = 2048;
-const DPI = 300;
 /**
  * Version of the acknowledgement text the buyer ticks. The wording is
  * counsel's (REL-004c #27); bump this with every wording change.
@@ -42,11 +41,24 @@ export function proofState(p: ProofView): ProofState {
   return "rendering";
 }
 
-interface VariantFacts { name: string | null; safe_area_mm: number | null }
+interface VariantFacts { name: string | null; safe_inset_px: number | null }
+// The safe inset in master pixels needs the sheet width in mm (px per mm =
+// master_px_w / sheet_w_mm). S07's `variants` (#36) has no sheet size yet,
+// so without `sheet_w_mm` the inset is null: no safe line rather than a
+// wrong one (a fixed DPI put it at 16% of the sheet on small variants).
 async function variantFacts(db: D1Database, id: string): Promise<VariantFacts> {
   try {
-    return (await db.prepare("SELECT name, safe_area_mm FROM variants WHERE id = ?").bind(id).first<VariantFacts>()) ?? { name: null, safe_area_mm: null };
-  } catch { return { name: null, safe_area_mm: null }; }
+    const r = await db.prepare("SELECT name, safe_area_mm, master_px_w, sheet_w_mm FROM variants WHERE id = ?").bind(id)
+      .first<{ name: string; safe_area_mm: number | null; master_px_w: number; sheet_w_mm: number | null }>();
+    if (!r) return { name: null, safe_inset_px: null };
+    const ok = r.safe_area_mm !== null && r.sheet_w_mm !== null && r.sheet_w_mm > 0 && r.master_px_w > 0;
+    return { name: r.name, safe_inset_px: ok ? Math.round((r.safe_area_mm! * r.master_px_w) / r.sheet_w_mm!) : null };
+  } catch {
+    try {
+      const r = await db.prepare("SELECT name FROM variants WHERE id = ?").bind(id).first<{ name: string }>();
+      return { name: r?.name ?? null, safe_inset_px: null };
+    } catch { return { name: null, safe_inset_px: null }; }
+  }
 }
 
 async function publicProof(db: D1Database, p: ProofView) {
@@ -56,7 +68,7 @@ async function publicProof(db: D1Database, p: ProofView) {
     id: p.id, version: p.version, state, crop: JSON.parse(p.crop_json),
     variant: { id: p.variant_id, size_label: v.name },
     master: { width_px: p.m_width_px, height_px: p.m_height_px, renderer_version: p.renderer_version ?? p.m_renderer_version },
-    safe_inset_px: v.safe_area_mm === null ? null : Math.round((v.safe_area_mm / 25.4) * DPI),
+    safe_inset_px: v.safe_inset_px,
     preview_url: state === "ready" || state === "approved" ? `/v1/pieces/${p.piece_id}/proofs/${p.id}/preview` : null,
     approved_at: p.approved_at,
     failure: state === "failed" ? { code: p.m_state === "expired" ? "expired" : p.m_error_code, retryable: true } : null,

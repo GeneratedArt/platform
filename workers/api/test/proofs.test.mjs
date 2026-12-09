@@ -68,7 +68,8 @@ test("approve crop A, then crop B: version 2, unapproved; proof 1 unchanged byte
   const g = await call("GET", `/v1/pieces/${piece.id}/proofs/${pid1}`, { cookie: a.cookie });
   assert.equal(g.json.proof.state, "ready", g.text);
   assert.equal(g.json.proof.variant.size_label, "Test small");
-  assert.equal(g.json.proof.safe_inset_px, 59);
+  // no sheet size in mm on S07's variants (#36): no inset rather than a guessed one
+  assert.equal(g.json.proof.safe_inset_px, null);
   assert.equal((await approve(call, a.cookie, piece.id, pid1, {})).status, 422);
   const ap = await approve(call, a.cookie, piece.id, pid1);
   assert.equal(ap.status, 200, ap.text);
@@ -221,4 +222,14 @@ test("REL-604a events: piece_kept once per new piece, proof_approved once per ap
   } finally {
     console.log = orig;
   }
+});
+
+test("safe_inset_px uses the variant's px per mm once variants carry sheet_w_mm: 5 mm on a 360 px, 30 mm sheet is 60 px", async () => {
+  const e = env(), call = caller(worker, e);
+  e.CONSUMER_DB.raw.exec("ALTER TABLE variants ADD COLUMN sheet_w_mm INTEGER; UPDATE variants SET sheet_w_mm = 30 WHERE id = 'var_test_small';");
+  const a = await member(e, call);
+  const piece = await keepPiece(call, a.cookie);
+  const pid = (await create(call, a.cookie, piece.id)).json.proof.id;
+  const g = await call("GET", `/v1/pieces/${piece.id}/proofs/${pid}`, { cookie: a.cookie });
+  assert.equal(g.json.proof.safe_inset_px, 60);
 });

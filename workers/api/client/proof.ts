@@ -12,14 +12,14 @@ import { announce, focusHeading } from "./lib/a11y";
 import { describe } from "./pieces/model";
 import {
   artworkBox, centred, clampCrop, continueBlock, formatPrice, IDENTITY, keyAction, moveArtwork, parseSaved, proofView, readout,
-  safeInsetPct, sameCrop, scaleArtwork, storageKey, STEP, SCALE_STEP, type Crop, type ProofLite, type ProofView,
+  catalogInsetPct, safeInsetPct, sameCrop, scaleArtwork, storageKey, STEP, SCALE_STEP, type Crop, type ProofLite, type ProofView,
 } from "./proof/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const POLL_MS = 2000, POLL_MAX = 90;
 
-interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string } }
+interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string }; sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null }
 interface ProofFull extends ProofLite {
   variant: { id: string; size_label: string | null };
   master: { width_px: number; height_px: number; renderer_version: string | null };
@@ -33,6 +33,7 @@ let crop: Crop = { ...IDENTITY };
 let variantId: string | null = null;
 let proof: ProofFull | null = null;
 let previewUrl: string | null = null;
+let catalogVariants: Variant[] = [];
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let polls = 0;
 
@@ -97,6 +98,7 @@ async function loadOptions(): Promise<boolean> {
     const cat = await consumerJson<{ products: Array<{ variants: Variant[] }> }>("/v1/catalog");
     variants = cat.products.flatMap((p) => p.variants).filter((v) => v.aspect === "3:4");
   } catch { variants = []; }
+  catalogVariants = variants;
   const available = variants.filter((v) => v.available);
   for (const v of variants) {
     const label = el("label", { class: "ga-option-card" });
@@ -203,12 +205,12 @@ async function drawProof(view: "ready" | "approved") {
     ["Placement", readout(p.crop)],
     ["Renderer", p.master.renderer_version ?? "—"],
   ] as const) facts.append(el("dt", {}, k), el("dd", {}, v));
-  const inset = safeInsetPct(p.safe_inset_px, p.master.width_px);
+  // The proof's own inset wins; else the catalogue variant's (#36).
+  const px = safeInsetPct(p.safe_inset_px, p.master.width_px);
+  const inset = px !== null ? { x: px, y: px * (p.master.width_px / p.master.height_px) } : catalogInsetPct(catalogVariants.find((v) => v.id === p.variant.id));
   const safe = $("ga-proof-safe")!;
-  if (inset !== null) {
-    const insetY = inset * (p.master.width_px / p.master.height_px);
-    Object.assign(safe.style, { left: `${inset}%`, right: `${inset}%`, top: `${insetY}%`, bottom: `${insetY}%` });
-  }
+  safe.hidden = inset === null;
+  if (inset !== null) Object.assign(safe.style, { left: `${inset.x}%`, right: `${inset.x}%`, top: `${inset.y}%`, bottom: `${inset.y}%` });
   $("ga-proof-fixes")!.textContent = `Approving fixes Proof ${p.version}. It is never changed afterwards. To change the placement later, you render and approve a new proof.`;
   const art = $("ga-proof-art")!;
   if (p.preview_url && art.dataset.proofId !== p.id) {

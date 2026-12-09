@@ -74,3 +74,10 @@ test("prices are formatted from minor units, never computed", () => {
   assert.equal(M.formatPrice(8900, "EUR", "en-IE"), "€89.00");
   assert.equal(M.formatPrice(8900, "JPY", "en-US"), "¥8,900");
 });
+
+test("catalogInsetPct: safe inset from the catalogue variant as sheet percentages; null when absent or nonsense", () => {
+  const r = M.catalogInsetPct({ sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 5 });
+  assert.ok(Math.abs(r.x - 5 / 3) < 1e-9 && Math.abs(r.y - 1.25) < 1e-9);
+  for (const v of [null, {}, { sheet_mm: { w: 300, h: 400 } }, { safe_inset_mm: 5 }, { sheet_mm: { w: 0, h: 400 }, safe_inset_mm: 5 }, { sheet_mm: { w: 300, h: 400 }, safe_inset_mm: -1 }, { sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 150 }])
+    assert.equal(M.catalogInsetPct(v), null);
+});

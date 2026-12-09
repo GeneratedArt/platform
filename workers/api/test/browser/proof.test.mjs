@@ -32,7 +32,7 @@ const VARIANTS = readFileSync(join(api, "test/fixtures/masters/variants.sql"), "
 const CATALOG = {
   version: "fixture", currency: "EUR", shippable_countries: ["IE"], destination: null,
   products: [{ id: "prod_giclee", slug: "giclee", name: "Giclée print", description: "", variants: [
-    { id: "var_test_small", sku: "GA-T", name: "Giclée print · 30 × 40 cm", paper: "Cotton rag, matte", aspect: "3:4", price: { amount_minor: 8900, currency: "EUR", tax_included: true }, size_label: null, available: true },
+    { id: "var_test_small", sku: "GA-T", name: "Giclée print · 30 × 40 cm", paper: "Cotton rag, matte", aspect: "3:4", price: { amount_minor: 8900, currency: "EUR", tax_included: true }, size_label: null, available: true, sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 5 },
   ] }],
 };
 
@@ -122,6 +122,10 @@ for (const name of BROWSERS) {
     await page.focus("#ga-place-next"); await page.keyboard.press("Enter");
     await page.waitForSelector('[data-proof-view~="ready"]:not([hidden]) #ga-proof-art img', { timeout: 15000 });
     const said = await page.evaluate(() => window.__said);
+    // safe line drawn from the catalogue variant (5 mm on 300 x 400 mm)
+    const safe = await page.$eval("#ga-proof-safe", (e) => ({ hidden: e.hidden, left: e.style.left, top: e.style.top }));
+    assert.equal(safe.hidden, false);
+    assert.ok(Math.abs(parseFloat(safe.left) - 5 / 3) < 0.01 && Math.abs(parseFloat(safe.top) - 1.25) < 0.01, JSON.stringify(safe));
     assert.ok(said.includes("Proof queued."), said.join(" | "));
     assert.ok(said.includes("Proof 1 is ready."), said.join(" | "));
 

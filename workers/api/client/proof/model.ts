@@ -87,6 +87,17 @@ export function safeInsetPct(insetPx: number | null, masterW: number): number | 
   return insetPx === null || !masterW ? null : (insetPx / masterW) * 100;
 }
 
+/**
+ * Safe-area inset from the catalogue variant (GET /v1/catalog, #36), as
+ * percentages of the sheet: {x, y}. Null when the catalogue does not carry
+ * the sheet size and inset yet.
+ */
+export function catalogInsetPct(v: { sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null } | null | undefined): { x: number; y: number } | null {
+  const s = v?.sheet_mm, mm = v?.safe_inset_mm;
+  if (!s || typeof mm !== "number" || !(s.w > 0) || !(s.h > 0) || !(mm >= 0) || mm * 2 >= Math.min(s.w, s.h)) return null;
+  return { x: (mm / s.w) * 100, y: (mm / s.h) * 100 };
+}
+
 export const storageKey = (pieceId: string) => `ga.proof.${pieceId}`;
 export interface Saved { variant_id: string | null; crop: Crop; proof_id: string | null }
 export function parseSaved(raw: string | null): Saved | null {
