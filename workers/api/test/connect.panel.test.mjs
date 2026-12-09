@@ -113,5 +113,12 @@ test("partial grant words follow the state table", () => {
   assert.match(panel.partialWords(["sleep"]), /^Workouts only/);
   assert.match(panel.partialWords(["activity"]), /^Nights only/);
   assert.match(panel.partialWords(["health_metrics"]), /^Sleep stages only/);
-  assert.equal(panel.LEAVING_SENTENCE, "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data.");
+});
+
+test("the connect statement comes from the shell's data-copy-connect (REL-202), never from client code", () => {
+  const doc = { querySelector: (sel) => (sel === "[data-copy-connect]" ? { dataset: { copyConnect: "STATEMENT FROM GA_COPY" } } : null) };
+  assert.equal(panel.connectStatement(doc), "STATEMENT FROM GA_COPY");
+  assert.equal(panel.connectStatement(doc, "override"), "override");
+  assert.equal(panel.connectStatement(null), "");
+  assert.equal(panel.LEAVING_SENTENCE, undefined);
 });

@@ -1,0 +1,41 @@
+# Security headers for the consumer surface (REL-607a, #39).
+# scripts/cf-build.sh renders this file to _site/_headers after the Jekyll
+# build, replacing __API_ORIGIN__ (default https://api.generatedart.com;
+# staging passes its own). Jekyll would skip an underscore file, so the
+# build script copies it.
+#
+# Extend the policy here, never per page. REL-204 (#71) adds the provider
+# API origin to connect-src; anything else needs a review.
+# Interim allowances, each with an owner:
+#   style-src-attr 'unsafe-inline'  style="" attributes in /make/ markup and
+#                                   templates; removed under REL-607b (#98)
+#   (fonts are self-hosted since REL-202, #37: style-src and font-src are 'self')
+#
+# Rollout: CSP_MODE=report-only (scripts/cf-build.sh) ships the same policy
+# as Content-Security-Policy-Report-Only for the first production deploy;
+# staging and CI always enforce.
+
+/make/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/orders/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/account/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/pieces/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/checkout/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff

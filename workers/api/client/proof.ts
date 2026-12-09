@@ -168,10 +168,13 @@ function showProofView(view: ProofView) {
   for (const b of Array.from(root.querySelectorAll<HTMLElement>("[data-proof-view]"))) {
     b.hidden = !(b.dataset.proofView ?? "").split(" ").includes(view);
   }
-  const block = continueBlock(view, proof);
   const cont = $<HTMLAnchorElement>("ga-proof-continue")!;
+  // The page names its checkout (data-checkout) once that page ships (#57);
+  // until then an approved proof is kept and the control says so.
+  const checkout = cont.dataset.checkout;
+  const block = continueBlock(view, proof) ?? (checkout ? null : "Ordering a print opens soon. Your approved proof is kept for it.");
   if (block) { cont.removeAttribute("href"); cont.setAttribute("aria-disabled", "true"); }
-  else { cont.href = `/checkout/?proof=${encodeURIComponent(proof!.id)}`; cont.setAttribute("aria-disabled", "false"); }
+  else { cont.href = `${checkout}?proof=${encodeURIComponent(proof!.id)}`; cont.setAttribute("aria-disabled", "false"); }
   $("ga-proof-continue-reason")!.textContent = block ?? "";
 
   if (view === "queued") {

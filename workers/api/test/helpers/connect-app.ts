@@ -9,3 +9,4 @@ export function connectApp(opts: ConnectOptions) {
   app.route("/v1/connect", connectRoutes(opts));
   return app;
 }
+export { registerOrderHold } from "../../src/connect/disconnect";

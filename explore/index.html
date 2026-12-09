@@ -90,14 +90,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-explore.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAExplore) return setTimeout(tryMount, 50);
-    window.GAExplore.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-explore-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAExplore" data-ga-mount-target="ga-explore-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

@@ -1,3 +1,4 @@
+import { galleryUrl, mintUrl, profileUrl } from "./lib/links";
 interface ProjectDetail {
   id: number;
   owner_id: number;
@@ -10,6 +11,7 @@ interface ProjectDetail {
   repo_url: string | null;
   repo_full: string | null;
   cover_url: string | null;
+  contract_address?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -129,9 +131,20 @@ async function render(
   const updatedDate = new Date(project.updated_at * 1000);
   updated.textContent = `Updated ${updatedDate.toLocaleDateString()}`;
 
+  // A deployed project links to its mint page (REL-601, #95): /mint/ had
+  // no inbound link and could only be reached by typing ?id=.
+  if (project.contract_address) {
+    const mint = document.createElement("a");
+    mint.href = mintUrl(project.id);
+    mint.className = "btn btn-accent rounded-0 mt-2";
+    mint.dataset.mintLink = "";
+    mint.textContent = "Mint from this project";
+    updated.after(mint);
+  }
+
   const byline = root.querySelector(".ga-project-author")! as HTMLAnchorElement;
   if (owner) {
-    byline.href = `/@${owner.handle}/`;
+    byline.href = profileUrl(owner.handle);
     byline.textContent = `@${owner.handle}`;
   } else {
     byline.removeAttribute("href");
@@ -222,7 +235,7 @@ async function mountCuratedByPanel(
         .map(
           (g) => `
         <li class="py-2" style="border-bottom: 1px dashed var(--ga-rule);">
-          <a href="/galleries/${escapeHtml(g.slug)}/"
+          <a href="${escapeHtml(galleryUrl(g.slug))}"
              style="font-family: var(--ga-font-mono); font-size: 14px; color: var(--ga-ink); border-bottom: 1px solid var(--ga-rule);">
             ${escapeHtml(g.title)}
           </a>

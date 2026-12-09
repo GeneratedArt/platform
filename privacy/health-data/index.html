@@ -1,0 +1,102 @@
+---
+layout: ga
+title: Consumer health data policy — GeneratedArt
+meta_title: Consumer health data policy — GeneratedArt
+meta_description: How GeneratedArt handles data about your body when you make a piece. Draft, not yet approved.
+policy_kind: consumer_health_data
+policy_version: "0.1.0-draft"
+styles: [/assets/css/ga-objects.css]
+---
+{%- comment -%}
+  REL-202 (#37). Every statement of fact here must come from a signed
+  decision in REL-004b (#26); until a decision is signed its section carries
+  data-decision="Dn" data-decision-state="pending" and the words
+  "Pending decision", and the page carries the draft notice. Counsel reviews
+  the page against D3, D4, D11–D14 before public release (REL-004c, #27, gate
+  G2) and the review is recorded with the policy_version it covered.
+  REL-302 (#44) records policy_version and a hash of <main>'s text with each
+  consent event. Partners are named by role until #26 names them.
+  The four stage statements come from _data/ga_copy.yml, never a second copy.
+{%- endcomment -%}
+{%- assign C = site.data.ga_copy.stage -%}
+<main class="ga-wrap ga-main" data-policy="consumer_health_data" data-policy-version="{{ page.policy_version }}">
+  <p class="ga-eyebrow"><a href="/privacy/">Your data</a> / Consumer health data</p>
+  <h1 class="ga-h1">Consumer health data policy</h1>
+  <div class="ga-notice ga-notice--warn" data-policy-draft style="margin-bottom:28px"><span class="ga-label">Draft · not approved</span><p>This page is a draft. Sections marked “Pending decision” describe what is proposed and are not yet a commitment; the wording has not been reviewed by counsel. Policy version {{ page.policy_version }}.</p></div>
+
+  <p class="ga-lede">Making a piece starts from data about your body: a heart-rate series, a night of sleep, the level of your voice. This page says what we read, what we store, where, for how long, and who receives what.</p>
+
+  <section aria-labelledby="hd-stages" style="margin-bottom:36px">
+    <h2 class="ga-h4" id="hd-stages">At each step</h2>
+    <div class="ga-cells ga-cells--300">
+      <div class="ga-cell"><span class="ga-label">Before you keep</span><p class="ga-small" style="margin:8px 0 0">{{ C.before_keep }}</p></div>
+      <div class="ga-cell ga-unavail"><span class="ga-label">If you connect an account · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.connect }}</p></div>
+      <div class="ga-cell ga-unavail"><span class="ga-label">When you keep a piece · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.at_keep }}</p></div>
+      <div class="ga-cell ga-unavail"><span class="ga-label">When you order a print · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.at_order }}</p></div>
+    </div>
+  </section>
+
+  {%- capture pending %}<span class="ga-label" style="color:var(--ga-warn)">Pending decision</span>{% endcapture %}
+
+  <section aria-labelledby="hd-read" data-decision="D3" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-read">What is read, and where</h2>
+    {{ pending }}
+    <p>Proposed: the series you import or connect is read in your browser. A connection is a one-time grant for one window, with no lasting access; the grant is revoked after the import.</p>
+  </section>
+
+  <section aria-labelledby="hd-stored" data-decision="D4" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-stored">What is stored, and when</h2>
+    {{ pending }}
+    <p>Proposed: nothing derived from your data is stored on our side before you keep a piece. When you keep one, with its own consent, we store its recipe, the style, the painter version and the capture time. Alongside it we store only the kind of source (a file or a connection), the kind of signal, and bands for the duration and coverage of the window.</p>
+  </section>
+
+  <section aria-labelledby="hd-where" data-decision="D11" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-where">Where it is stored</h2>
+    {{ pending }}
+    <p>Proposed: in a database and private file storage in the European Union, separate from the maker platform. Set before launch.</p>
+  </section>
+
+  <section aria-labelledby="hd-retention" data-decision="D12" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-retention">How long it is kept</h2>
+    {{ pending }}
+    <div class="ga-list" style="margin-top:8px">
+      {%- assign ret = "A draft in your browser|30 days, proposed;A kept piece and its recipe|until you delete it, proposed;Request logs|7 days, proposed;Backups|30 days, proposed;Order and tax records|the statutory period, without the data the artwork was made from, proposed" | split: ";" %}
+      {%- for r in ret %}{% assign f = r | split: "|" %}
+      <div class="ga-row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--ga-rule)"><span>{{ f[0] }}</span><span class="ga-meta">{{ f[1] }}</span></div>
+      {%- endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="hd-order" data-decision="D13" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-order">Deleting or withdrawing during an order</h2>
+    {{ pending }}
+    <p>Proposed: before production, the order is cancelled and refunded. Once production has started, the print is finished, and the recipe and the image are deleted after the reprint window. The screen says which applies before you confirm.</p>
+  </section>
+
+  <section aria-labelledby="hd-location" data-decision="D14" data-decision-state="pending" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-location">Location</h2>
+    {{ pending }}
+    <p>Proposed: no route or position is used. A GPX or TCX file is read for its other channels only.</p>
+  </section>
+
+  <section aria-labelledby="hd-recipients" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-recipients">Who receives what</h2>
+    <p>Partners are named here at launch. Until then, by role:</p>
+    <ul class="ga-small">
+      <li><b>Print partner</b> — {{ C.at_order }} <span class="ga-label">Not open yet</span></li>
+      <li><b>Payment provider</b> — takes payment on its own page. <span class="ga-label">Not open yet</span></li>
+      <li><b>Mail provider</b> — your email address and the messages we send you. <span class="ga-label">Not open yet</span></li>
+      <li><b>Hosting</b> — runs the site and the database that hold what is described above.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="hd-age" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-age">Age</h2>
+    <p>Keeping a piece and ordering are for people aged 18 or over; you will be asked to confirm this before you keep a piece. <span class="ga-label">Not open yet</span></p>
+  </section>
+
+  <section aria-labelledby="hd-rights" style="margin-bottom:28px">
+    <h2 class="ga-h4" id="hd-rights">Withdrawing consent and deleting</h2>
+    <p>Today, send a request to <a href="mailto:{{ site.email }}?subject=Health%20data%20request">{{ site.email }}</a>; a person handles it. Self-serve withdrawal and deletion from your account will replace this route. See also <a href="/privacy/">what we hold</a>.</p>
+  </section>
+</main>
