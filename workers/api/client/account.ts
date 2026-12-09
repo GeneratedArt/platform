@@ -13,6 +13,7 @@ import { mountCodeEntry } from "./consumer/code-entry";
 import { mountConsentList } from "./consumer/consent-receipt";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
 import { turnstileToken } from "./consumer/turnstile";
+import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
 
 const RETURN_PREFIXES = ["/make/", "/pieces/", "/orders/", "/checkout/", "/account/"];
 
@@ -48,22 +49,31 @@ function notOpen(title: string, why: string): HTMLElement {
   );
 }
 
+function afterSignIn(viaEmail: boolean): Promise<void> {
+  const back = page === "home" ? safeReturnTo(new URLSearchParams(location.search).get("return_to")) : null;
+  if (back) {
+    location.assign(back);
+    return Promise.resolve();
+  }
+  return render({ offerPasskey: viaEmail }).then(() => announce(status, "Signed in."));
+}
+
 function renderSignIn(): void {
   if (!root) return;
   const box = h("div", { class: "ga-signin" });
-  root.replaceChildren(box);
+  const alt = h("div", { class: "ga-row", "data-passkey-signin": true });
+  root.replaceChildren(box, alt);
   mountCodeEntry(box, {
     emailHeading: "Sign in with your email.",
     turnstile: () => turnstileToken("email_start"),
-    onVerified: async () => {
-      const back = page === "home" ? safeReturnTo(new URLSearchParams(location.search).get("return_to")) : null;
-      if (back) {
-        location.assign(back);
-        return;
-      }
-      await render();
-      announce(status, "Signed in.");
-    },
+    onVerified: () => void afterSignIn(true),
+  });
+  // Passkeys are optional: shown only when the API has them on and the
+  // browser supports WebAuthn (REL-104 #88).
+  void passkeySignInButton(() => void afterSignIn(false), status).then((b) => {
+    if (!b) return;
+    alt.append(h("span", { class: "ga-meta" }, "Or "), b);
+    void armPasskeyAutofill(() => void afterSignIn(false));
   });
 }
 
@@ -77,7 +87,53 @@ async function signOutButton(): Promise<HTMLElement> {
   return b;
 }
 
-async function renderHome(s: SessionView): Promise<void> {
+async function passkeySection(): Promise<HTMLElement | null> {
+  const list = await listPasskeys();
+  if (list === null) return null; // passkeys off: nothing shown
+  const sec = h("section", { "aria-labelledby": "acct-passkeys", "data-passkeys": true }, h("h2", { id: "acct-passkeys", class: "ga-h3" }, "Passkeys"));
+  const fill = (items: typeof list) => {
+    sec.querySelectorAll("[data-pk-body]").forEach((n) => n.remove());
+    const body = h("div", { "data-pk-body": true });
+    if (!items.length) body.append(h("p", { class: "ga-meta" }, "No passkey yet. You sign in with an emailed code."));
+    else {
+      const ul = h("ul", { class: "ga-list" });
+      for (const p of items) {
+        const rm = h("button", { type: "button", class: "ga-link", "aria-label": `Remove passkey ${p.label ?? ""}`.trim() }, "Remove");
+        rm.addEventListener("click", async () => {
+          const r = await api<{ error?: string }>("DELETE", `/v1/auth/passkeys/${encodeURIComponent(p.id)}`);
+          if (r.status === 204) {
+            fill((await listPasskeys()) ?? []);
+            announce(status, "Passkey removed.");
+            sec.querySelector<HTMLElement>("h2")?.setAttribute("tabindex", "-1");
+            sec.querySelector<HTMLElement>("h2")?.focus();
+            return;
+          }
+          announce(status, r.data.error === "reauth_required" ? "To remove a passkey, sign out and sign in again with an emailed code, then remove it within 10 minutes." : "The passkey could not be removed. Try again.");
+          status?.focus();
+        });
+        ul.append(h("li", {}, h("span", {}, p.label ?? "Passkey"), " ", h("span", { class: "ga-meta" }, p.backed_up ? "synced" : "this device only"), " ", rm));
+      }
+      body.append(ul);
+    }
+    const add = h("button", { type: "button", class: "ga-btn" }, "Add a passkey");
+    add.addEventListener("click", async () => {
+      const r = await addPasskey();
+      if (r === "added") {
+        fill((await listPasskeys()) ?? []);
+        announce(status, "Passkey added.");
+      } else if (r !== "cancelled") {
+        announce(status, r === "limit" ? "You already have 10 passkeys. Remove one first." : r === "exists" ? "This device already has a passkey for your account." : "The passkey could not be added. Try again.");
+        status?.focus();
+      }
+    });
+    body.append(add);
+    sec.append(body);
+  };
+  fill(list);
+  return sec;
+}
+
+async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
   if (!root) return;
   const pieces = await api<{ pieces?: { id: string; title?: string }[] }>("GET", "/v1/pieces");
   const list = pieces.ok && Array.isArray(pieces.data.pieces) ? pieces.data.pieces : [];
@@ -97,6 +153,7 @@ async function renderHome(s: SessionView): Promise<void> {
     piecesSection.append(ul, h("a", { href: "/pieces/" }, "All your pieces"));
   }
 
+  const passkeys = await passkeySection();
   const parts: (HTMLElement | null)[] = [
     h("h1", { class: "ga-h1", tabindex: "-1" }, "Your account"),
     h("p", { class: "ga-meta" }, s.email ? `Signed in as ${s.email}` : "Signed in with your email."),
@@ -119,11 +176,20 @@ async function renderHome(s: SessionView): Promise<void> {
       ? h("section", { "aria-labelledby": "acct-orders" }, h("h2", { id: "acct-orders", class: "ga-h3" }, "Orders"), h("p", { class: "ga-meta" }, "No orders yet. An order appears here once a print has been paid for."))
       : notOpen("Orders", "Ordering a print opens with the first release. Your orders will be listed here."),
     flags.connections ? h("a", { href: "/account/connections/" }, "Connections") : notOpen("Connections", "Connecting a wearable is invite-only for now."),
+    passkeys,
     h("section", { "aria-labelledby": "acct-privacy" }, h("h2", { id: "acct-privacy", class: "ga-h3" }, "Privacy"), h("p", {}, h("a", { href: "/account/privacy/" }, "Consents, receipts, clear this device and delete your account"))),
     await signOutButton(),
   ];
   root.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
   focusHeading(root);
+  // Optional prompt right after an email sign-in, once per browser session,
+  // only when passkeys are on and none is registered yet.
+  if (offerPasskey && passkeys && !promptDismissed() && passkeys.querySelector("ul") === null) {
+    const h1 = root.querySelector("h1")!;
+    const slot = h("div", {});
+    h1.after(slot);
+    renderPasskeyPrompt(slot, () => focusHeading(root), status, () => void render());
+  }
 }
 
 async function renderPrivacy(s: SessionView): Promise<void> {
@@ -287,14 +353,14 @@ function renderDeleteIntro(section: HTMLElement): void {
   });
 }
 
-async function render(): Promise<void> {
+async function render(opts: { offerPasskey?: boolean } = {}): Promise<void> {
   const s = await getSession();
   if (!s || s.account.kind !== "member") {
     renderSignIn();
     return;
   }
   if (page === "privacy") await renderPrivacy(s);
-  else await renderHome(s);
+  else await renderHome(s, opts.offerPasskey === true);
 }
 
 if (root) void render();

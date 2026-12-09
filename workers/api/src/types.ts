@@ -164,6 +164,12 @@ export interface Env {
   ORDER_LOOKUP_ENABLED?: string;
   /** REL-309 (#77): "1" opens DELETE /v1/account; unset → 404. */
   ACCOUNT_DELETE_ENABLED?: string;
+  /** REL-104 (#88): "1" opens the passkey routes; unset → 404. */
+  PASSKEYS_ENABLED?: string;
+  /** Relying-party id, e.g. "generatedart.com" (owner decision; changing it invalidates every passkey). */
+  WEBAUTHN_RP_ID?: string;
+  /** Comma-separated site origins allowed in clientDataJSON. */
+  WEBAUTHN_ORIGINS?: string;
   /** REL-309: "1" lets the daily job run; RETENTION_DRY_RUN=1 counts only. */
   RETENTION_ENABLED?: string;
   RETENTION_DRY_RUN?: string;
