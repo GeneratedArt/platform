@@ -324,6 +324,36 @@ function select(id: string, options: [string, string][]): HTMLSelectElement {
   return h("select", { id, class: "ga-input" }, ...options.map(([v, t]) => h("option", { value: v }, t)));
 }
 
+// Address fix before a resubmit (REL-506a #67 server rules, src/quotes/address.ts):
+// same country only; limits mirror LIMITS there. The server re-validates.
+export const ADDRESS_FIELDS: { key: string; label: string; min: number; max: number; autocomplete: string }[] = [
+  { key: "name", label: "Recipient name", min: 1, max: 70, autocomplete: "off" },
+  { key: "line1", label: "Address line 1", min: 1, max: 100, autocomplete: "off" },
+  { key: "line2", label: "Address line 2 (optional)", min: 0, max: 100, autocomplete: "off" },
+  { key: "city", label: "City", min: 1, max: 60, autocomplete: "off" },
+  { key: "region", label: "Region or state (if the country needs one)", min: 0, max: 60, autocomplete: "off" },
+  { key: "postal_code", label: "Postal code", min: 1, max: 16, autocomplete: "off" },
+];
+const FIELD_CODES: Record<string, string> = {
+  required: "Fill this in.",
+  too_long: "This is too long.",
+  invalid_characters: "Remove line breaks and control characters.",
+  invalid_format: "This does not match the format for this country.",
+  not_a_string: "Fill this in.",
+  country_change_not_allowed: "The country cannot change. Cancel and refund instead.",
+};
+/** Client check, same limits as the server. Returns [{field, code}] like the API. */
+export function checkAddress(a: Record<string, string>): { field: string; code: string }[] {
+  const out: { field: string; code: string }[] = [];
+  for (const f of ADDRESS_FIELDS) {
+    const v = (a[f.key] ?? "").trim();
+    if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(v)) out.push({ field: f.key, code: "invalid_characters" });
+    else if (v.length < f.min) out.push({ field: f.key, code: "required" });
+    else if (v.length > f.max) out.push({ field: f.key, code: "too_long" });
+  }
+  return out;
+}
+
 const ERRORS: Record<string, string> = {
   reason_required: "Write a reason of at least 10 characters.",
   role_forbidden: "Your role may not do this. The attempt is in the audit log.",
@@ -364,6 +394,69 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
     issueId = select("action-issue", open.map((i) => [i.id, `${words(i.type)}, opened ${when(i.created_at)}`]));
     extra.push(field("action-issue", "Issue", issueId));
   }
+  // Resubmit may carry a corrected address. Admin only (support never gets
+  // resubmit, and only the admin view has the full address to prefill from).
+  let changeAddress: HTMLInputElement | null = null;
+  const addrInputs = new Map<string, HTMLInputElement>();
+  const addrErrors = new Map<string, HTMLElement>();
+  let addrSet: HTMLFieldSetElement | null = null;
+  if (action === "resubmit" && typeof o.contact.line1 === "string") {
+    changeAddress = h("input", { type: "checkbox", id: "action-change-address", "aria-controls": "action-address" });
+    const rows: HTMLElement[] = [];
+    for (const f of ADDRESS_FIELDS) {
+      const id = `action-addr-${f.key}`;
+      const input = h("input", { id, name: f.key, class: "ga-input", autocomplete: f.autocomplete, maxlength: String(f.max), value: o.contact[f.key] ?? "" });
+      if (f.min > 0) input.setAttribute("aria-required", "true");
+      const err = h("span", { id: `${id}-error`, class: "ga-admin-field-error", hidden: true });
+      input.setAttribute("aria-describedby", `${id}-error`);
+      addrInputs.set(f.key, input);
+      addrErrors.set(f.key, err);
+      rows.push(h("p", { class: "ga-field" }, h("label", { for: id, class: "ga-label" }, f.label), input, err));
+    }
+    const countryErr = h("span", { id: "action-addr-country-error", class: "ga-admin-field-error", hidden: true });
+    addrErrors.set("country", countryErr);
+    addrSet = h(
+      "fieldset",
+      { id: "action-address", class: "ga-admin-fieldset", hidden: true },
+      h("legend", { class: "ga-label" }, "New delivery address"),
+      h("p", { class: "ga-meta", id: "action-addr-country" }, `Country: ${o.contact.country ?? ""}. It cannot change here.`),
+      countryErr,
+      ...rows,
+    );
+    changeAddress.addEventListener("change", () => {
+      addrSet!.hidden = !changeAddress!.checked;
+    });
+    extra.push(
+      h("p", { class: "ga-field ga-admin-check" }, changeAddress, h("label", { for: "action-change-address" }, "Change the delivery address before retrying")),
+      addrSet,
+    );
+  }
+  const clearFieldErrors = () => {
+    for (const [k, el] of addrErrors) {
+      el.hidden = true;
+      el.textContent = "";
+      addrInputs.get(k)?.removeAttribute("aria-invalid");
+    }
+  };
+  const showFieldErrors = (errs: { field: string; code: string }[]): void => {
+    clearFieldErrors();
+    let first: HTMLElement | null = null;
+    for (const e of errs) {
+      const k = e.field.replace(/^ship_to\./, "");
+      const el = addrErrors.get(k);
+      if (!el) continue;
+      el.textContent = FIELD_CODES[e.code] ?? "Check this value.";
+      el.hidden = false;
+      const input = addrInputs.get(k);
+      if (input) {
+        input.setAttribute("aria-invalid", "true");
+        first ??= input;
+      }
+    }
+    const n = errs.length;
+    showError(`The address has ${n} ${n === 1 ? "problem" : "problems"}. Fix the marked ${n === 1 ? "field" : "fields"} and submit again.`);
+    first?.focus();
+  };
   const errorSlot = h("div");
   const submit = h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, spec.label);
   const cancel = h("button", { type: "button", class: "ga-btn", value: "cancel" }, "Close");
@@ -400,9 +493,17 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       if (!issueId.value) return showError("There is no open issue to resolve.");
       params.issue_id = issueId.value;
     }
+    if (changeAddress?.checked) {
+      const a: Record<string, string> = {};
+      for (const [k, input] of addrInputs) a[k] = input.value.trim();
+      const errs = checkAddress(a);
+      if (errs.length) return showFieldErrors(errs);
+      clearFieldErrors();
+      params.address = { ...a, country: o.contact.country ?? "" };
+    }
     busy = true;
     submit.setAttribute("aria-disabled", "true");
-    const r = await api<{ audit_id?: string; result?: string | null; order_status?: string | null; error?: string }>("POST", `/v1/admin/orders/${o.id}/actions`, {
+    const r = await api<{ audit_id?: string; result?: string | null; order_status?: string | null; error?: string; fields?: { field: string; code: string }[] }>("POST", `/v1/admin/orders/${o.id}/actions`, {
       action,
       reason: why,
       idempotency_key: key,
@@ -415,6 +516,7 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       dialog.close();
       return notFound();
     }
+    if (r.status === 422 && r.data.fields?.length) return showFieldErrors(r.data.fields);
     if (r.status !== 200) return showError(ERRORS[r.data.error ?? ""] ?? "The action did not go through. Try again.");
     done = true;
     dialog.close();

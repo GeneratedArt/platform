@@ -35,7 +35,8 @@ if (!ready) {
   });
 
   async function setup() {
-    W.resetMockSupplier(new W.MockSupplier());
+    const sup = new W.MockSupplier();
+    W.resetMockSupplier(sup);
     W.resetFakePayments(new W.FakePayments());
     W.registerOrderMailer(async () => ({ ok: true }));
     const t = await captureLogs(() => paidOrder({ env: ENV, ship: { ...ADDRESSES.DE, name: `Kunde ${SENTINEL}` } })).then((r) => r.result);
@@ -45,6 +46,7 @@ if (!ready) {
     }
     seedMember(t.db, "norole@example.test");
     // The ship-to name carries a sentinel; an open issue puts the order in the issues queue.
+    t.sup = sup;
     t.db.raw.prepare("INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at) VALUES ('iss_e2e_1', ?, 'customer', 'damage', ?, 'open', 'e2e-issue-1', ?)").run(t.orderId, `bent corner ${SENTINEL}`, Math.floor(Date.now() / 1000));
     return t;
   }
@@ -167,6 +169,106 @@ if (!ready) {
       await page.goto("/admin/audit/");
       await page.getByRole("alert").filter({ hasText: "Only the admin role" }).waitFor();
       assert.equal(await page.getByRole("link", { name: "Audit log" }).count(), 0, "no audit link for support");
+      await ctx.close();
+    });
+  }
+
+  // The supplier refuses the address: job held, order needs_attention (#67).
+  async function heldForAddress() {
+    const t = await setup();
+    const sku = Object.keys(t.sup.skus)[0];
+    const countries = t.sup.skus[sku].countries;
+    t.sup.skus[sku].countries = ["FR"];
+    const hold = t.db.q("SELECT hold_until FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].hold_until;
+    const r = await captureLogs(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, hold + 1)).then((x) => x.result);
+    assert.deepEqual(r, { ended: "job_on_hold" });
+    t.sup.skus[sku].countries = countries;
+    return t;
+  }
+  const revisions = (t) => t.db.q("SELECT seq, ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq", t.orderId);
+  const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth);
+
+  for (const [label, viewport] of [["390", { width: 390, height: 844 }], ["320", { width: 320, height: 640 }]]) {
+    test(`${label} px, admin, keyboard only: retry with a corrected address; field errors are announced and focused; a double submit applies once`, async () => {
+      const t = await heldForAddress();
+      const { ctx, page, stray } = await open(t, "admin@example.test", viewport);
+      await page.goto(`/admin/orders/view/#${t.orderId}`);
+      await page.getByRole("heading", { level: 1 }).filter({ hasText: "Order" }).waitFor();
+      const opener = await tabTo(page, "Retry the supplier order");
+      assert.equal(opener.tag, "BUTTON");
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      assert.equal((await focused(page)).id, "action-reason");
+      await page.keyboard.type("Customer confirmed the corrected street by phone");
+
+      // The address box sits above the reason, like the refund amount; its fields stay hidden until it is ticked (Space).
+      assert.equal(await page.locator("#action-address").isHidden(), true);
+      await page.keyboard.press("Shift+Tab");
+      assert.equal((await focused(page)).id, "action-change-address");
+      await page.keyboard.press("Space");
+      await page.locator("#action-address").waitFor();
+      assert.equal(await page.locator("#action-addr-line1").inputValue(), t.db.q("SELECT ship_to_json FROM order_snapshots WHERE order_id = ?", t.orderId).map((r) => JSON.parse(r.ship_to_json).line1)[0], "prefilled");
+      assert.match(await page.locator("#action-addr-country").textContent(), /cannot change/);
+      assert.ok(await noSideScroll(page), "no sideways scroll with the dialog open");
+
+      // Client check: an emptied required line is marked and focused; nothing sent.
+      await page.keyboard.press("Tab"); // name
+      await page.keyboard.press("Tab"); // line1
+      assert.equal((await focused(page)).id, "action-addr-line1");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Backspace");
+      await tabTo(page, "Retry the supplier order");
+      await page.keyboard.press("Enter");
+      await dialog.getByRole("alert").filter({ hasText: "1 problem" }).waitFor();
+      assert.equal((await focused(page)).id, "action-addr-line1");
+      assert.equal(await page.locator("#action-addr-line1").getAttribute("aria-invalid"), "true");
+      assert.equal(await page.locator("#action-addr-line1-error").textContent(), "Fill this in.");
+      assert.equal(audit(t, "resubmit").length, 0);
+
+      // Server check: a postal code that fails the country pattern comes back as a field error.
+      await page.keyboard.type("Korrekturweg 77");
+      const pc = page.locator("#action-addr-postal_code");
+      await pc.focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type("ABCDE");
+      await tabTo(page, "Retry the supplier order");
+      await page.keyboard.press("Enter");
+      await dialog.getByRole("alert").filter({ hasText: "1 problem" }).waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === "action-addr-postal_code");
+      assert.equal(await pc.getAttribute("aria-invalid"), "true");
+      assert.match(await page.locator("#action-addr-postal_code-error").textContent(), /format/);
+      assert.equal(await page.locator("#action-addr-line1").getAttribute("aria-invalid"), null, "cleared once fixed");
+      assert.equal(audit(t, "resubmit").length, 0, "a 422 writes no audit row");
+      assert.equal(revisions(t).length, 1);
+
+      // Fix it, then submit twice in the same tick: one request is applied.
+      await pc.focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type("10117");
+      // Two layers: the dialog sends one request, and the server key would absorb a second.
+      let posts = 0;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().includes(`/v1/admin/orders/${t.orderId}/actions`)) posts++;
+      });
+      await page.evaluate(() => {
+        const f = document.querySelector("dialog form");
+        f.requestSubmit();
+        f.requestSubmit();
+      });
+      await dialog.waitFor({ state: "detached" });
+      await page.getByRole("status").filter({ hasText: "Retry the supplier order" }).waitFor();
+      assert.equal((await focused(page)).text, "Retry the supplier order", "focus back on the opener");
+      assert.equal(posts, 1, "the dialog sent one request");
+      const revs = revisions(t);
+      assert.equal(revs.length, 2, "one new revision");
+      assert.equal(JSON.parse(revs[1].ship_to_json).line1, "Korrekturweg 77");
+      assert.equal(JSON.parse(revs[1].ship_to_json).postal_code, "10117");
+      const rows = audit(t, "resubmit");
+      assert.deepEqual(rows.map((r) => r.outcome).sort(), ["applied", "requested"]);
+      assert.equal(rows[0].actor_role, "admin");
+      assert.ok(rows.every((r) => !JSON.stringify(r).includes("Korrekturweg")), "the address stays out of the audit log");
+      assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
       await ctx.close();
     });
   }

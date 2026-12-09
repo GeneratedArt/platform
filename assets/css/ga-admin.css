@@ -14,3 +14,10 @@
 .ga-admin-dialog { max-width: min(560px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--ga-ink); padding: 20px; }
 .ga-admin-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ga-admin-dialog textarea, .ga-admin-dialog select, .ga-admin-dialog input { width: 100%; box-sizing: border-box; }
+.ga-admin-dialog { max-height: calc(100vh - 32px); overflow-y: auto; }
+.ga-admin-dialog input[type="checkbox"] { width: auto; margin: 0; }
+.ga-admin-check { display: flex; align-items: center; gap: 8px; }
+.ga-admin-fieldset { border: 1px solid var(--ga-rule); margin: 0 0 16px; padding: 12px; min-width: 0; }
+.ga-admin-fieldset legend { padding: 0 4px; }
+.ga-admin-field-error { display: block; color: var(--ga-warn, #8a1c1c); font-size: 14px; margin-top: 4px; }
+.ga-admin-dialog [aria-invalid="true"] { border-color: var(--ga-warn, #8a1c1c); border-width: 2px; }
