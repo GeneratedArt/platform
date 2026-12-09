@@ -183,6 +183,83 @@ No provider id, reason or dispute detail reaches the client.
 - `POST /v1/orders/link/exchange` swaps the emailed token for the one-order `__Host-ga_o` cookie.
 - `DELETE /v1/orders/link/session` ends it.
 
+### Support intake (#85): `/v1/support/*`
+
+All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response carries `Cache-Control: private, no-store`. `order_ref` is the order id (`ord_…`) that the order page already holds.
+
+**`POST /v1/support/uploads`**
+- Needs `requireAllowedOrigin` and a consumer session that owns the order or holds an unexpired grant for it. A status-link cookie is not enough.
+- Headers: `X-Order-Ref: ord_…` and `Content-Type: image/jpeg|image/png`. The body is the raw image bytes, at most 8 MB. Re-encode on the client first: the long side at most 2400 px, as JPEG.
+- `201 {photo_id: "sph_…"}`.
+- Errors:
+  - `401 unauthenticated`
+  - `404 not_found`, one body for an unknown order and for someone else's
+  - `413 too_large`, from Content-Length or when the stream passes the cap
+  - `415 unsupported_type`, decided by magic bytes
+  - `429 rate_limited`: 20 a day per session
+- The server removes JPEG APP1/APP13/COM segments and PNG tEXt/iTXt/zTXt/eXIf/tIME chunks.
+- An upload not used in a request within 24 h is deleted.
+
+**`POST /v1/support/requests`**
+- Body: `{category, order_ref?, description, contact_email?, photo_ids?, idempotency_key, turnstile_token?}`.
+  - `category` is one of `damaged | wrong_item | not_arrived | quality | return | order_question | privacy | other`.
+  - `description` is 1–2000 characters after trimming.
+  - `photo_ids` holds at most 4 ids, each uploaded by this session for this order.
+  - `idempotency_key` matches `[A-Za-z0-9_-]{16,80}`.
+- **With `order_ref`:** needs the same session as the upload. No email and no Turnstile.
+- **Without `order_ref`:** a general question. It needs `contact_email` and a Turnstile token for action `support_request`, and photos are not allowed. The widget action is `support_request`; the server uses the same `verifyTurnstile` as guest sessions and email sign-in (action, hostname from `ALLOWED_ORIGINS`). In dev and CI with `TURNSTILE_MOCK=1` the token `mock-pass` or `mock-pass:support_request` passes.
+- `201 {request_ref: "SR-XXXXXXXXXX", policy: within_window|outside_window|not_applicable, next_steps: [code…], reply_within_days: number|null}`. A replay with the same key returns the same body.
+- `next_steps` codes: `we_review`, `track_on_order_page`, `carrier_check`, `resolution_by_reprint_or_refund_if_eligible`, `outside_window_policy_applies`, `privacy_request_route`, `reply_by_email`.
+  - The page owns the wording.
+  - No code promises a reprint or refund.
+  - With the owner's window unset, `policy` is `not_applicable` and `reply_within_days` is `null`.
+- Errors:
+  - `400 invalid_input {field}`: a fifth photo, a bad category, an unknown field, or photos on a general question
+  - `401 unauthenticated`: an order request with no session
+  - `404 not_found`
+  - `403 turnstile_failed`
+  - `503 turnstile_unconfigured`: no Turnstile secret, or the mock switched on in production (fails closed; nothing is stored)
+  - `409 photo_not_yours`
+  - `409 order_not_paid`
+  - `429 rate_limited`: 5 a day per session or email
+- The general-question response is the same whether or not the email has an account.
+
+**`GET /v1/support/requests/:ref`**
+- Readable by the session that created the request, its account, or a reader of its order with write access.
+- `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
+- Anything else gets `404 not_found`.
+
+**Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
+
+### Certificates (#86): `/verify/` and the order page
+
+**`POST /v1/certificates/lookup`**
+- Public, behind `requireAllowedOrigin`. Body: `{id}`. The id is never put in the path or query.
+- Limited to 30 lookups per IP per 10 minutes.
+- Responses:
+  - `200 {status: "valid", certificate_id, title, edition: "1 of 1", product: {name, size_label, paper}, order_month: "YYYY-MM"}`. `title` is `null` when unset: show "Untitled piece".
+  - `200 {status: "revoked", certificate_id}`, with no other field.
+  - `200 {status: "example"}` for ids starting `GA-EXAMPLE-C-`.
+  - `404 {error: "not_found"}` for unknown ids, malformed ids, and while issuing is off. It is the same body every time, apart from the per-request `request_id`.
+  - `429 rate_limited`.
+- Ids look like `GA-C-` plus 17 Crockford base32 characters, the last being a check character. Uppercase the input before you send it.
+
+**`GET /v1/certificates/status`**
+- Returns `{issuing: true|false}`. When it is `false`, show the `notissued` state.
+
+**`GET /v1/orders/:id/certificate`**
+- For an owner or grant session.
+- Returns `200 {certificate_id, status, public_title, issued_at}`. Before the first shipment it returns `404 not_found`.
+
+**`PATCH /v1/orders/:id/certificate`**
+- For the owner's member session only. A grant holder gets 404.
+- Body: `{public_title: string (1–60, no markup or control characters) | null}`.
+- Returns `200 {certificate_id, public_title}`.
+- Errors: `400 invalid_title`, `404 not_found`, `409 revoked`.
+- Show the warning from #86 next to the control: anyone with the id can read the title, so don't include dates or readings.
+
+**Issuing and revoking.** A certificate is issued at the first shipment. It is revoked by a full refund after shipment, or by an audited ops action. Receipts and notices do not mention certificates.
+
 ## For S02: clock and tick seams (#62, #63, #64, #66, #67)
 
 Every time-dependent step takes `now` (Unix seconds) and never reads the wall clock when `now` is given:

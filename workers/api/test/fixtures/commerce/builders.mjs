@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { apiDir, D1Shim, applyMigrations } from "../../helpers/d1.mjs";
 import { buildSql } from "../../../scripts/catalog_apply.mjs";
 
@@ -41,11 +41,16 @@ const id = (p) => `${p}_${randomBytes(6).toString("hex")}`;
 // immutable (trigger proofs_no_update_after_approval), so every fact the
 // test needs is written at insert time.
 function insertPiece(db, accountId, { status = "kept", sample = false, t }) {
-  const piece = id("pc");
+  const piece = randomUUID(); // real piece ids are UUIDv4 (REL-305); the piece routes refuse anything else
   db.raw
     .prepare(`INSERT INTO pieces (id, account_id, status, is_sample, style_id, engine_version, schema_version, idempotency_key, created_at, kept_at, updated_at)
               VALUES (?, ?, ?, ?, 'flow', '1.0.0', 1, ?, ?, ?, ?)`)
     .run(piece, accountId, status, sample ? 1 : 0, id("idem"), t, status === "kept" ? t : null, t);
+  // A kept piece always has its inputs row (REL-305); the piece routes read through it.
+  db.raw
+    .prepare(`INSERT INTO piece_inputs (piece_id, source_class, signal_kind, duration_band, coverage_band, point_count, kept_number, number_version, salt_version, recipe_key, ciphertext_sha256, key_version, created_at)
+              VALUES (?, ?, 'heart_rate', '7–8 h', 'most', 120, 'GA-SYN-0001', 1, 1, ?, ?, 1, ?)`)
+    .run(piece, sample ? "sample" : "import", `recipes/${piece}.bin`, "0".repeat(64), t);
   return piece;
 }
 function insertMaster(db, accountId, piece, { variantId, state = "ready", sha = MASTER_SHA, t }) {
@@ -54,7 +59,7 @@ function insertMaster(db, accountId, piece, { variantId, state = "ready", sha = 
   db.raw
     .prepare(`INSERT INTO master_renders (id, piece_id, account_id, variant_id, crop_json, crop_hash, engine_version, width_px, height_px, format, state, r2_key, sha256, bytes, renderer_version, created_at)
               VALUES (?, ?, ?, ?, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', 3600, 4800, 'png', ?, ?, ?, ?, 'synthetic-1', ?)`)
-    .run(master, piece, accountId, variantId, "h".repeat(64), state, `masters/draft/${master}.png`, ready ? sha : null, ready ? 1024 : null, t);
+    .run(master, piece, accountId, variantId, "h".repeat(64), state, `masters/draft/${piece}/${master}.png`, ready ? sha : null, ready ? 1024 : null, t);
   return master;
 }
 function insertProof(db, accountId, piece, master, { variantId, approved, sha = MASTER_SHA, t }) {
@@ -62,7 +67,7 @@ function insertProof(db, accountId, piece, master, { variantId, approved, sha = 
   db.raw
     .prepare(`INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at)
               VALUES (?, ?, ?, ?, 1, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', ?, ?, ?, 'synthetic-1', ?, ?, ?)`)
-    .run(proof, piece, accountId, variantId, id("crop"), master, `masters/draft/${master}.png`, sha, approved ? "proof-ack-v1" : null, approved ? t : null, t);
+    .run(proof, piece, accountId, variantId, id("crop"), master, `masters/draft/${piece}/${master}.png`, sha, approved ? "proof-ack-v1" : null, approved ? t : null, t);
   return proof;
 }
 
@@ -260,15 +265,25 @@ export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${s
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
-export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { runSweeper, pruneSweeperRuns, sweepConfig } from ${src("orders/sweeper")};
 export { requestCancel, settleCancellation, settleOpenCancellations } from ${src("orders/cancel")};
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
 export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
 export { mockDatapoints } from ${src("analytics/sinks")};
+export { resetAccessKeyCache } from ${src("admin/access")};
+export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
+export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
+export { renderNotice } from ${src("notify/templates")};
+export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
+export { cleanPhoto, readCapped, MAX_PHOTO_BYTES } from ${src("support/photos")};
+export { purgeSupportPhotos } from ${src("support/purge")};
+export { drainSupportMail } from ${src("support/handlers")};
+export { supportReceived } from ${src("support/template")};
+export { newCertificateId, validCertificateId, clearTitlesStatement } from ${src("certificates/issue")};
 export { JOBS, runScheduled } from ${src("cron")};
+export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
