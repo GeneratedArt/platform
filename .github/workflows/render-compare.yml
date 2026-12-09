@@ -16,6 +16,7 @@ on:
       - "workers/api/client/engine/**"
       - "workers/api/client/engine-ref.ts"
       - "workers/api/test/browser/engine.test.mjs"
+      - "workers/api/test/browser/engine.probe.test.mjs"
       - "workers/api/test/browser/harness.mjs"
       - ".github/workflows/render-compare.yml"
 
@@ -67,10 +68,15 @@ jobs:
           ENGINE_BROWSERS: chromium,firefox,webkit
           COMPARE_OUT: ${{ runner.temp }}/rel005-compare.json
         run: |
-          set -o pipefail
-          node --test --test-concurrency=1 --test-timeout=3000000 test/compare.browser.test.mjs | tee "$RUNNER_TEMP/compare.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/compare.tap" || { echo "::error::a browser did not launch"; exit 1; }
+          set +e
+          node --test --test-concurrency=1 --test-timeout=3000000 test/compare.browser.test.mjs > "$RUNNER_TEMP/compare.tap"; rc=$?
+          set -e
+          cat "$RUNNER_TEMP/compare.tap"
+          # the metrics are printed whatever the result, so a failing run still records them
+          echo "::group::rel005-compare.json"; cat "$COMPARE_OUT" || true; echo "::endgroup::"
           node -e 'const r=require(process.env.COMPARE_OUT); console.log("| browser | style | 900px diff_ratio (max_diff) | 300px diff_ratio | 01 vs 02 at 300px |\n|---|---|---|---|---|"); for (const x of r) console.log(`| ${x.browser} | ${x.style} | ${x.vs_master_900?.diff_ratio ?? "-"} (${x.vs_master_900?.max_diff ?? "-"}) | ${x.vs_master_300?.diff_ratio ?? "-"} | ${x.pair_01_02_300?.diff_ratio ?? "-"} |`)' | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/compare.tap" || { echo "::error::a browser did not launch"; exit 1; }
+          exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,4 +85,33 @@ jobs:
             ${{ runner.temp }}/rel005-compare.json
             ${{ runner.temp }}/compare.tap
             ${{ runner.temp }}/engine.tap
+            ${{ runner.temp }}/probe.tap
           retention-days: 30
+
+  probe:
+    name: render probe · chromium + firefox + webkit (diagnostics)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - run: npm ci
+      - name: Install Playwright with Chromium, Firefox and WebKit (not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          for i in 1 2 3; do npx playwright install --with-deps chromium firefox webkit && break; sleep $((i*20)); done
+      - name: Divergence probe and fade micro-repro in three browsers (diagnostics only, fast)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,firefox,webkit
+        run: node --test --test-concurrency=1 test/browser/engine.probe.test.mjs | tee "$RUNNER_TEMP/probe.tap" || true

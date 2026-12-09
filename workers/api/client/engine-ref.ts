@@ -3,7 +3,7 @@
  * Input only through a script call, never through the URL. Exposes
  * `window.__engineRef` for Playwright and the render spike.
  */
-import { ENGINE_VERSION, createPlayer, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
+import { ENGINE_VERSION, advance, createPlayer, createScene, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
 import { boxDownscale, diffMetrics, type Rgba } from "./engine/compare";
 
 interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number }
@@ -90,6 +90,63 @@ const api = {
       };
       requestAnimationFrame(poll);
     });
+  },
+  /**
+   * Divergence probe (REL-005 #29). Hashes the canvas at each checkpoint
+   * frame for one drawing pattern, so live and direct can be compared frame
+   * by frame with identical input and canvas size:
+   * - direct: a fresh render() per checkpoint (one call, save/restore)
+   * - sync: one scene, advance(0) then one frame per advance() call, no yield (the player's call pattern)
+   * - yield: as sync, awaiting a frame between calls; `attach` adds the canvas to the page
+   * `readback: false` hashes only the last checkpoint, so no read happens mid-run.
+   */
+  async probe(job: Omit<Job, "captureT">, checkpoints: number[], mode: "direct" | "sync" | "yield", opts: { attach?: boolean; readback?: boolean; ground?: "player" | "once" } = {}) {
+    const out: Array<{ frame: number; sha: string }> = [];
+    const size = { width: job.width, height: job.height };
+    if (mode === "direct") {
+      for (const f of checkpoints) {
+        const cv = canvasFor(job.width, job.height);
+        render(cv.getContext("2d")!, { ...job, captureT: Math.round((f * 1000) / 30) }, size);
+        out.push({ frame: f, sha: await sha256(pixels(cv).data) });
+      }
+      return out;
+    }
+    const cv = canvasFor(job.width, job.height);
+    if (opts.attach) document.body.appendChild(cv);
+    const c = cv.getContext("2d")!;
+    const scene = createScene({ ...job, captureT: 0 });
+    // the player paints the ground in createPlayer and again on its first advance (scene.frame is still 0)
+    advance(c, scene, 0, size);
+    const last = checkpoints[checkpoints.length - 1];
+    const want = new Set(opts.readback === false ? [last] : checkpoints);
+    for (let f = 1; f <= last; f++) {
+      if (mode === "yield") await new Promise((r) => requestAnimationFrame(() => r(null)));
+      advance(c, scene, f, size);
+      if (want.has(f)) out.push({ frame: f, sha: await sha256(pixels(cv).data) });
+    }
+    cv.remove();
+    return out;
+  },
+  /**
+   * Fade micro-repro (REL-005 #29): fill a small canvas with `from`, then
+   * paint rgba(250,250,247,alpha) over it n times (yielding a frame between
+   * paints when `attach`), and return the red channel after each checkpoint.
+   * Shows where 8-bit rounding stops a low-alpha fade on this backend.
+   */
+  async fadeProbe(from: number, alpha: number, checkpoints: number[], opts: { attach?: boolean } = {}) {
+    const cv = canvasFor(64, 64);
+    if (opts.attach) document.body.appendChild(cv);
+    const c = cv.getContext("2d")!;
+    c.fillStyle = `rgb(${from},${from},${from})`; c.fillRect(0, 0, 64, 64);
+    const out: Array<{ n: number; r: number }> = [];
+    const last = checkpoints[checkpoints.length - 1];
+    for (let i = 1; i <= last; i++) {
+      if (opts.attach) await new Promise((r) => requestAnimationFrame(() => r(null)));
+      c.fillStyle = `rgba(250,250,247,${alpha})`; c.fillRect(0, 0, 64, 64);
+      if (checkpoints.includes(i)) out.push({ n: i, r: c.getImageData(32, 32, 1, 1).data[0] });
+    }
+    cv.remove();
+    return out;
   },
   /** Player capture at `captureT` with a record, then re-render the record. */
   async captureAndReplay(job: Omit<Job, "captureT">, captureT: number) {
