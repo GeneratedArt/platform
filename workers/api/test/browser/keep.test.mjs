@@ -186,13 +186,17 @@ for (const name of BROWSERS) {
       const b = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 33000 });
       const later = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 34000 });
       const cv = document.createElement("canvas"); cv.width = 600; cv.height = 800;
-      window.__renderV1(cv.getContext("2d"), { recipe: { v: 1, points: RECIPE }, style: "flow", captureT: 33000 }, { width: 600, height: 800 });
-      return { a, same: a.src === b.src, direct: a.src === cv.toDataURL("image/png"), later: later.src !== a.src, none: window.__renderKeepCapture({ recipe: RECIPE, style: "make-preview", tMs: 0 }), short: window.__renderKeepCapture({ recipe: [0.5], style: "flow", tMs: 0 }) };
+      window.__renderV1(cv.getContext("2d"), { recipe: { v: 1, points: RECIPE.map((p) => Math.round(p * 65535) / 65535) }, style: "flow", captureT: 33000 }, { width: 600, height: 800 });
+      // a recipe off the 16-bit grid draws as its stored (quantised) form: what the master decodes
+      const off = RECIPE.map((p, i) => Math.min(1, Math.max(0, p + (i % 2 ? 3e-6 : -3e-6))));
+      const offSame = window.__renderKeepCapture({ recipe: off, style: "flow", tMs: 33000 }).src === window.__renderKeepCapture({ recipe: off.map((p) => Math.round(p * 65535) / 65535), style: "flow", tMs: 33000 }).src;
+      return { offSame, a, same: a.src === b.src, direct: a.src === cv.toDataURL("image/png"), later: later.src !== a.src, none: window.__renderKeepCapture({ recipe: RECIPE, style: "make-preview", tMs: 0 }), short: window.__renderKeepCapture({ recipe: [0.5], style: "flow", tMs: 0 }) };
     }, RECIPE);
     assert.equal(r.a.engine_version, "1.0.0");
     assert.equal(r.a.t_ms, 33000);
     assert.ok(r.same, "a redraw from the same inputs is byte-identical (restore after a reload)");
-    assert.ok(r.direct, "it is the engine's own render at 600×800");
+    assert.ok(r.direct, "it is the engine's own render of the stored (16-bit) recipe at 600×800");
+    assert.ok(r.offSame, "drawn from the canonical 16-bit recipe");
     assert.ok(r.later, "control: another capture time draws another image");
     assert.equal(r.none, null); assert.equal(r.short, null);
     // Keep it: the server accepts the engine and the preview

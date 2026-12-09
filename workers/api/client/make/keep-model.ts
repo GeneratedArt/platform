@@ -57,7 +57,8 @@ export function previewOf(src: string): { png_base64: string } {
 export const KEEP_SIGNAL_KINDS = ["heart_rate", "sleep_stage", "workout_heart_rate", "other"] as const;
 export function keepSignalKind(sourceClass: "import" | "connect", kind: string | null | undefined): string {
   if (kind && (KEEP_SIGNAL_KINDS as readonly string[]).includes(kind) && !(sourceClass === "connect" && kind === "other")) return kind;
-  if (sourceClass === "import") return "other";
+  // An import of a known column of another kind (value, cadence, steps…) is `other`; a missing kind is not a claim.
+  if (sourceClass === "import" && kind && kind !== "unknown") return "other";
   throw new KeepInputError("provenance");
 }
 
