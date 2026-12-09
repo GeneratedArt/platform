@@ -104,3 +104,28 @@ test("CI guard: fake/mock or a key under env.production fails; other envs pass",
   const { readFileSync } = await import("node:fs");
   assert.deepEqual(violations(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8")), []);
 });
+
+// REL-410 (#61): refund and dispute re-fetch.
+test("retrieveRefund, listRefunds, retrieveDispute: GET paths, metadata kept to ids, no evidence or cardholder fields", async () => {
+  const refund = { id: "re_1", status: "failed", amount: 500, currency: "eur", payment_intent: "pi_1", failure_reason: "lost_or_stolen_card", metadata: { order_id: "ord_1", refund_id: "rf_1", note: "free text" } };
+  const dispute = {
+    id: "dp_1", status: "needs_response", amount: 1345, currency: "eur", payment_intent: { id: "pi_1" }, reason: "fraudulent",
+    evidence_details: { due_by: 2_000_000_000 }, evidence: { customer_email_address: "buyer@example.test", shipping_address: "1 Street" },
+    payment_method_details: { card: { last4: "4242" } },
+  };
+  const f = fakeFetch([{ body: refund }, { body: { data: [refund] } }, { body: dispute }]);
+  const c = S.createStripeClient({ key: "sk_test_x", apiVersion: "2099-01-01", paymentMethodConfigId: "pmc_1" }, { fetch: f, sleep: async () => {} });
+  const r = await c.retrieveRefund("re_1");
+  assert.deepEqual(r, { id: "re_1", status: "failed", amountMinor: 500, paymentIntentId: "pi_1", currency: "EUR", metadata: { order_id: "ord_1", refund_id: "rf_1" }, failureReason: "lost_or_stolen_card" });
+  const list = await c.listRefunds("pi_1");
+  assert.equal(list.length, 1);
+  const d = await c.retrieveDispute("dp_1");
+  assert.deepEqual(d, { id: "dp_1", paymentIntentId: "pi_1", amountMinor: 1345, currency: "EUR", reason: "fraudulent", status: "needs_response", dueBy: 2_000_000_000 });
+  assert.deepEqual(f.calls.map((x) => [x.init.method, x.url]), [
+    ["GET", "https://api.stripe.com/v1/refunds/re_1"],
+    ["GET", "https://api.stripe.com/v1/refunds?payment_intent=pi_1&limit=100"],
+    ["GET", "https://api.stripe.com/v1/disputes/dp_1"],
+  ]);
+  assert.equal(S.mapDispute({ ...dispute, evidence_details: { due_by: 0 } }).dueBy, null, "0 means no response allowed");
+  assert.throws(() => S.mapDispute({ ...dispute, status: "mystery" }), /bad_response/);
+});

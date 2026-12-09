@@ -14,6 +14,8 @@ import { recordWebhookStatement } from "../db/orders";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
 import { startOrderWorkflow, WorkflowStartError } from "./start";
 import { sendReceiptMail } from "./receipt";
+import { applyRefundEvent, refundsEnabled } from "./refunds";
+import { applyDisputeEvent } from "./disputes";
 
 // Starts fulfilment for the order's queued job after the claim commits.
 // Never fails the webhook: a start that fails is logged, and the sweeper
@@ -51,7 +53,10 @@ export const MAX_BODY = 256 * 1024;
 const PROVIDER = "stripe";
 
 const CLAIM_TYPES = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded"]);
-const DEFERRED_PREFIXES = ["charge.refund", "refund.", "charge.dispute."]; // REL-410 #61
+// REL-410 (#61): refund and dispute events, applied after a re-fetch.
+const REFUND_TYPES = new Set(["refund.created", "refund.updated", "refund.failed", "charge.refund.updated"]);
+const CHARGE_REFUNDED = "charge.refunded"; // object is a charge: list the payment's refunds
+const DISPUTE_TYPES = new Set(["charge.dispute.created", "charge.dispute.updated", "charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated", "charge.dispute.closed"]);
 
 type Outcome = "claimed" | "duplicate" | "ignored" | "unfulfillable" | "deferred" | "error";
 
@@ -83,7 +88,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
     console.warn(JSON.stringify({ event: "webhook_signature_rejected", reason: v.reason }));
     return c.json({ error: "invalid_signature" }, 400);
   }
-  let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown } } };
+  let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown; payment_intent?: unknown } } };
   try {
     event = JSON.parse(raw);
   } catch {
@@ -125,7 +130,33 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       }
     } else if (type === "checkout.session.async_payment_failed") {
       console.error(JSON.stringify({ event: "alert_async_payment_failed", event_id: eventId }));
-    } else if (DEFERRED_PREFIXES.some((p) => type.startsWith(p))) {
+    } else if ((REFUND_TYPES.has(type) || type === CHARGE_REFUNDED || DISPUTE_TYPES.has(type)) && objectId) {
+      if (!refundsEnabled(env)) {
+        // Stored and alerted; replayed once the flag returns.
+        outcome = "deferred";
+        console.error(JSON.stringify({ event: "alert_webhook_deferred", event_id: eventId, type }));
+      } else {
+        // `claimed` here means: re-fetched and applied to the ledger.
+        const client = getPaymentClient(env);
+        outcome = "claimed";
+        try {
+          if (DISPUTE_TYPES.has(type)) {
+            orderId = (await applyDisputeEvent(env, await client.retrieveDispute(objectId))).orderId;
+          } else if (type === CHARGE_REFUNDED) {
+            const pi = typeof event.data?.object?.payment_intent === "string" ? event.data.object.payment_intent : null;
+            if (pi) for (const r of await client.listRefunds(pi)) orderId = (await applyRefundEvent(env, r)).orderId ?? orderId;
+            else outcome = "ignored";
+          } else {
+            orderId = (await applyRefundEvent(env, await client.retrieveRefund(objectId))).orderId;
+          }
+        } catch (e) {
+          // An object the provider does not know (another account, a test
+          // event): nothing to apply. Other errors make the provider retry.
+          if (!(e instanceof PaymentError && e.code === "not_found")) throw e;
+        }
+        if (!orderId) outcome = "ignored";
+      }
+    } else if (type.startsWith("charge.dispute.") || type.startsWith("refund.") || type.startsWith("charge.refund")) {
       outcome = "deferred";
       console.error(JSON.stringify({ event: "alert_webhook_deferred", event_id: eventId, type }));
     }

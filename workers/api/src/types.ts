@@ -187,6 +187,10 @@ export interface Env {
   SELLER_LEGAL_NAME?: string;
   SELLER_ADDRESS?: string;
   SELLER_TAX_ID?: string;
+  // --- Refunds and disputes (REL-410 #61) -----------------------------------
+  // REFUNDS_ENABLED "0": refund and dispute events are stored `deferred` and
+  // alerted, refund rows stay `created`, no provider refund call is made.
+  REFUNDS_ENABLED?: string;
 }
 
 

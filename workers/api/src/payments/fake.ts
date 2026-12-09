@@ -4,9 +4,9 @@
 // session), records every call for payload assertions, and lets a test
 // complete, decline or expire a session.
 
-import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type CollectedAddress, type PaymentClient, type ProviderRefund, type RefundRequest } from "./types";
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type CollectedAddress, type PaymentClient, type ProviderDispute, type ProviderRefund, type RefundRequest } from "./types";
 
-export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession" | "createRefund";
+export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession" | "createRefund" | "retrieveRefund" | "listRefunds" | "retrieveDispute";
 export interface FakeCall {
   op: FakeOp;
   input: unknown;
@@ -19,6 +19,10 @@ export class FakePayments implements PaymentClient {
   readonly sessions = new Map<string, CheckoutSession>();
   readonly refunds = new Map<string, ProviderRefund>();
   private readonly refundByKey = new Map<string, string>();
+  readonly disputes = new Map<string, ProviderDispute>();
+  // Creates the refund, then loses the response (a timeout after the
+  // provider acted), this many times.
+  dropRefundResponses = 0;
   livemode = false;
   private readonly byKey = new Map<string, string>();
   script: Partial<Record<FakeOp, (input: any) => unknown | Promise<unknown>>> = {};
@@ -89,10 +93,34 @@ export class FakePayments implements PaymentClient {
     return this.run("createRefund", req, () => {
       const existing = this.refundByKey.get(req.idempotencyKey);
       if (existing) return structuredClone(this.refunds.get(existing)!);
-      const r: ProviderRefund = { id: `re_fake_${++this.n}`, status: "pending", amountMinor: req.amountMinor };
+      const r: ProviderRefund = { id: `re_fake_${++this.n}`, status: "pending", amountMinor: req.amountMinor, paymentIntentId: req.paymentIntentId, currency: null, metadata: { ...req.metadata }, failureReason: null };
       this.refunds.set(r.id, r);
       this.refundByKey.set(req.idempotencyKey, r.id);
+      if (this.dropRefundResponses > 0) {
+        this.dropRefundResponses--;
+        throw new PaymentError("timeout", "response lost");
+      }
       return structuredClone(r);
+    });
+  }
+
+  retrieveRefund(id: string): Promise<ProviderRefund> {
+    return this.run("retrieveRefund", { id }, () => {
+      const r = this.refunds.get(id);
+      if (!r) throw new PaymentError("not_found", "no such refund", 404);
+      return structuredClone(r);
+    });
+  }
+
+  listRefunds(paymentIntentId: string): Promise<ProviderRefund[]> {
+    return this.run("listRefunds", { paymentIntentId }, () => [...this.refunds.values()].filter((r) => r.paymentIntentId === paymentIntentId).map((r) => structuredClone(r)));
+  }
+
+  retrieveDispute(id: string): Promise<ProviderDispute> {
+    return this.run("retrieveDispute", { id }, () => {
+      const d = this.disputes.get(id);
+      if (!d) throw new PaymentError("not_found", "no such dispute", 404);
+      return structuredClone(d);
     });
   }
 
@@ -116,6 +144,25 @@ export class FakePayments implements PaymentClient {
     } else s.shippingCountry = opts.country ?? null;
     s.amountTaxMinor = opts.tax ?? null;
     return structuredClone(s);
+  }
+  setRefund(id: string, status: ProviderRefund["status"], failureReason: string | null = null): void {
+    const r = this.refunds.get(id)!;
+    r.status = status;
+    r.failureReason = failureReason;
+  }
+  // A refund made in the provider dashboard: no row, no metadata.
+  dashboardRefund(paymentIntentId: string, amountMinor: number, status: ProviderRefund["status"] = "succeeded"): ProviderRefund {
+    const r: ProviderRefund = { id: `re_dash_${++this.n}`, status, amountMinor, paymentIntentId, currency: null, metadata: {}, failureReason: null };
+    this.refunds.set(r.id, r);
+    return structuredClone(r);
+  }
+  dispute(paymentIntentId: string, opts: Partial<ProviderDispute> = {}): ProviderDispute {
+    const d: ProviderDispute = { id: `dp_fake_${++this.n}`, paymentIntentId, amountMinor: 1000, currency: "EUR", reason: "product_not_received", status: "needs_response", dueBy: Math.floor(Date.now() / 1000) + 7 * 86400, ...opts };
+    this.disputes.set(d.id, d);
+    return structuredClone(d);
+  }
+  setDispute(id: string, status: ProviderDispute["status"]): void {
+    this.disputes.get(id)!.status = status;
   }
   decline(id: string, code = "card_declined"): void {
     this.sessions.get(id)!.lastPaymentError = code;
