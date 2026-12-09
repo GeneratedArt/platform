@@ -33,6 +33,7 @@
     "client/consumer/other-device.ts",
     "client/consumer/turnstile.ts",
     "client/consumer/session.ts",
-    "client/consumer/make-draft.ts"
+    "client/consumer/make-draft.ts",
+    "client/order-lookup.ts"
   ]
 }

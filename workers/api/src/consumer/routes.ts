@@ -9,6 +9,7 @@ export const CONSUMER_ROUTE_PREFIXES = [
   "/v1/consents",
   "/v1/account",
   "/v1/webhooks/mail",
+  "/v1/orders/lookup",
 ];
 
 export function isConsumerRoute(path: string): boolean {
