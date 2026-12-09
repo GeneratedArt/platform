@@ -106,6 +106,7 @@ test("GET /v1/session reports has_email false for a guest", async () => {
   const r = await call("GET", "/v1/session", { cookie: `__Host-ga_c=${token}` });
   assert.equal(r.status, 200);
   assert.equal(r.json.has_email, false);
+  assert.equal("email" in r.json, false, "guests never get an email key");
 });
 
 // ---------------------------------------------------------------- drafts
