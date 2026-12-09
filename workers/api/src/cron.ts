@@ -1,6 +1,6 @@
 // Scheduled jobs (REL-604a #41). Each job runs on its own; a failure is
-// logged as a `cron` line and raises one alert keyed `cron:{job}`, and never
-// stops the other jobs of the same tick.
+// logged as a `cron` line and raises one `cron_task_failed:{job}` alert
+// (REL-604b #81), and never stops the other jobs of the same tick.
 
 import type { Env } from "./types";
 import { runUptimeProbe } from "./lib/uptime";
@@ -9,6 +9,8 @@ import { runFrozenAudit } from "./jobs/frozenAudit";
 import { pruneOldViewEvents } from "./db/events";
 import { pruneOldMetrics } from "./lib/metrics";
 import { alert } from "./lib/alerts";
+import { alertEvalTick } from "./jobs/alertRules";
+import { pruneCounters } from "./db/ops";
 import { errorCode, logEvent } from "./lib/log";
 
 export type Job = (env: Env) => Promise<unknown>;
@@ -18,11 +20,15 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    prune_ops_counters: async (env) => {
+      if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
+    },
   },
 };
 
@@ -34,7 +40,7 @@ export async function runJob(env: Env, cron: string, name: string, job: Job): Pr
     return true;
   } catch (err) {
     logEvent("cron", { cron, job: name, ok: false, ms: Date.now() - t0, error_code: errorCode(err) }, "error");
-    await alert(env, { key: `cron:${name}`, severity: "page", summary: "cron_failed", fields: { job: name, error_code: errorCode(err) } });
+    await alert(env, { key: `cron_task_failed:${name}`, severity: "page", summary: "cron_failed", fields: { job: name, error_code: errorCode(err) } });
     return false;
   }
 }

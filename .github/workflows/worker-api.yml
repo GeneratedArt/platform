@@ -83,6 +83,13 @@ jobs:
           done
           grep -q "generatedart-consumer-staging (eu)" "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::CONSUMER_BUCKET is not EU"; exit 1; }
 
+      # REL-604b (#81): no alert/analytics mock in deployed vars. The channel
+      # check needs the secret list (names only) and stays UNVERIFIED here.
+      - name: Alert deploy guard (production, staging)
+        run: |
+          node scripts/check_alert_config.mjs --env production
+          node scripts/check_alert_config.mjs --env staging
+
       # REL-002 (#23): the production ledger reconciliation reaches parity on a
       # disposable synthetic copy (also covered by npm test; this prints the plan).
       - name: Ledger reconciliation rehearsal (synthetic)

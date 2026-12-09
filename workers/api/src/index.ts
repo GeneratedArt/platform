@@ -1,4 +1,5 @@
 import { healthBody } from "./lib/health";
+import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -136,6 +137,8 @@ app.use("*", async (c, next) => {
 
 // REL-002 (#23): `env` and binding presence only; never an id or a name.
 app.get("/health", (c) => c.json(healthBody(c.env, Date.now())));
+// REL-604b (#81): sweeper + alert-evaluator heartbeats, for an outside prober.
+app.get("/health/ops", healthOpsHandler());
 
 const v1 = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 v1.post("/auth/siwe/nonce", nonceHandler);

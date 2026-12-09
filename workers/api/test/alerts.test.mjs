@@ -66,7 +66,7 @@ test("ALERT_MOCK records instead of posting", async () => {
   assert.equal(A.mockAlerts.at(-1).key, "drill:staging");
 });
 
-test("0 4 * * *: a throwing frozen audit raises exactly one cron:frozen_audit alert and both prunes still run", async () => {
+test("0 4 * * *: a throwing frozen audit raises exactly one cron_task_failed:frozen_audit alert and both prunes still run", async () => {
   const env = makeEnv({ ALERT_MOCK: "1" });
   const ran = [];
   const jobs = {
@@ -84,7 +84,7 @@ test("0 4 * * *: a throwing frozen audit raises exactly one cron:frozen_audit al
   assert.equal(pending.length, 3);
   assert.deepEqual(ran.sort(), ["prune_metrics", "prune_views"]);
   const alerts = lines.filter((l) => l.includes('"msg":"alert"')).map((l) => JSON.parse(l));
-  assert.deepEqual(alerts.map((a) => a.alert), ["cron:frozen_audit"]);
+  assert.deepEqual(alerts.map((a) => a.alert), ["cron_task_failed:frozen_audit"]);
   const cron = lines.filter((l) => l.includes('"msg":"cron"')).map((l) => JSON.parse(l));
   assert.deepEqual(cron.map((c) => [c.job, c.ok]).sort(), [["frozen_audit", false], ["prune_metrics", true], ["prune_views", true]]);
   assert.ok(!lines.join("\n").includes("pin gateway down"), "the error message is not logged");
@@ -92,5 +92,5 @@ test("0 4 * * *: a throwing frozen audit raises exactly one cron:frozen_audit al
 
 test("the real job table covers both crons", () => {
   assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "0 4 * * *"]);
-  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["frozen_audit", "prune_metrics", "prune_views"]);
+  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["frozen_audit", "prune_metrics", "prune_ops_counters", "prune_views"]);
 });

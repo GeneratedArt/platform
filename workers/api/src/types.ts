@@ -18,6 +18,12 @@ export interface Env {
   ANALYTICS_MOCK?: string;
   ALERT_MOCK?: string;
   ALERT_WEBHOOK_URL?: string;
+  // REL-604b (#81): ops alert rules. Defaults in src/jobs/alertRules.ts; OPS confirms.
+  ALERT_EMAIL_TO?: string;
+  ALERT_RULES_DISABLED?: string;
+  PAYMENT_HOLD_MINUTES?: string;
+  PRODUCTION_SLA_DAYS?: string;
+  REFUND_PENDING_HOURS?: string;
   // Cloudflare Workers Images binding. Used by the captures resize
   // handler to transform R2 originals to allowlisted widths. When
   // unbound the handler falls back to the original PNG (dev path).
