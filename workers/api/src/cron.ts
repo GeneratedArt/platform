@@ -11,6 +11,7 @@ import { pruneOldMetrics } from "./lib/metrics";
 import { alert } from "./lib/alerts";
 import { alertEvalTick } from "./jobs/alertRules";
 import { pruneCounters } from "./db/ops";
+import { startBackup } from "./backup/run";
 import { errorCode, logEvent } from "./lib/log";
 
 export type Job = (env: Env) => Promise<unknown>;
@@ -26,6 +27,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     frozen_audit: runFrozenAudit,
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
+    backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
     prune_ops_counters: async (env) => {
       if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
     },

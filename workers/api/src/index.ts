@@ -94,6 +94,8 @@ import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
 import { captureException } from "./lib/sentry";
 import { runScheduled } from "./cron";
+// REL-605 (#80): the Workflow class must be exported from the entry module.
+export { BackupWorkflow } from "./workflows/backup";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
 import {

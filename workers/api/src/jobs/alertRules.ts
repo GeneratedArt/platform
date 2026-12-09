@@ -51,7 +51,7 @@ export interface Rule {
   /** Count rules fire at count >= threshold; age rules at any age > limit. */
   test: { kind: "count"; threshold: number } | { kind: "age"; limitSeconds: (t: Thresholds) => number };
   /** Where the sample comes from; `pending` names the issue that adds the table. */
-  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { pending: string };
+  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { heartbeat: string; enabledBy: keyof Env } | { pending: string };
 }
 
 export const HEARTBEAT_LIMITS: Record<string, number> = {
@@ -82,6 +82,8 @@ export const RULES: Rule[] = [
   { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { pending: "#63" } },
   { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("refund_pending"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { pending: "#63" } },
   { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputes"), test: { kind: "count", threshold: 1 }, source: { pending: "#63" } },
+  // Platform rules registered by other issues.
+  { id: "backup_missing", code: "B1", severity: "page", queue: "/health/ops", test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
 ];
 
 export function thresholds(env: Env): Thresholds {
@@ -142,6 +144,15 @@ export function collectorFor(rule: Rule): Collector {
         .filter(([name, at]) => now - at > (HEARTBEAT_LIMITS[name] ?? 15 * 60))
         .map(([, at]) => now - at);
       return { count: overdue.length, ages: overdue };
+    };
+  }
+  if ("heartbeat" in src) {
+    // Unlike S6, a producer that never reported counts as missing, but only
+    // once its feature is switched on (e.g. BACKUP_ENABLED=1).
+    return async (env, now) => {
+      if (!env.CONSUMER_DB || env[src.enabledBy] !== "1") return null;
+      const at = (await heartbeats(env.CONSUMER_DB))[src.heartbeat];
+      return { ages: [at === undefined ? Number.MAX_SAFE_INTEGER : now - at] };
     };
   }
   return async () => null;
