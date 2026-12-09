@@ -1,0 +1,42 @@
+# Alerts and product events (REL-604a, #41)
+
+Status: code in place. The destination and the drill are **not verified**. Both need OPS and the owner (see "Open decisions").
+
+## Where alerts come from
+| Key | Raised by | Severity | Fields sent |
+|---|---|---|---|
+| `uptime:{host}{path}` | per-minute probe (`src/lib/uptime.ts`) on `/health`, `/v1/me` (expects 401), `UPTIME_PROJECT_PROBE_URL` (`https://generatedart.com/make/`) | page | `url`, `expect`, `got`, `ms` |
+| `cron:{job}` | any scheduled job that throws (`src/cron.ts`): `uptime_probe`, `training_dispatch`, `training_poll`, `frozen_audit`, `prune_views`, `prune_metrics` | page | `job`, `error_code` |
+
+`alert()` (`src/lib/alerts.ts`) sends a fixed summary and only the fields allow-listed in `LOG_FIELDS.alert_fields`. It never sends error text, emails, addresses or request input. Each key is muted for 5 minutes in `RATE_LIMIT` KV under `alert:mute:{sha256(key)[0:16]}`.
+
+## Where alerts go
+1. `ALERT_WEBHOOK_URL` (secret, optional) if it is set.
+2. Otherwise `SLACK_WEBHOOK_URL` (secret). Whether it is set in production is UNVERIFIED (see `docs/release/production-state.md`).
+3. If neither is set, or the post fails, the result is `unrouted`: an error-level `alert_unrouted` log line. It is loud in Workers Logs, but nobody gets paged.
+
+Staging sets neither webhook, so drills never page production channels. CI and local runs use `ALERT_MOCK=1`, which records alerts and prints them as `alert` log lines.
+
+## Staging drill (OPS; not run yet)
+1. Set a staging-only webhook:
+   ```bash
+   npx wrangler secret put ALERT_WEBHOOK_URL --env staging
+   ```
+   Paste the staging channel's webhook when prompted.
+2. Set `UPTIME_PUBLIC_BASE = "https://api.staging.generatedart.com"` and a deliberately bad `UPTIME_PROJECT_PROBE_URL` (for example `https://staging.generatedart.com/does-not-exist/`) in `[env.staging.vars]`, then deploy staging.
+3. Within 2 minutes, expect exactly **one** message for `uptime:staging.generatedart.com/does-not-exist/`, then none for 5 minutes (the mute). Record the time and a screenshot in #41.
+4. Restore the probe URL to `/make/` and redeploy. If the drill leaves the var unset, use `""`. Never use the old `/projects/genesis/`.
+
+## Product events
+- Registry: `src/analytics/events.ts`. It holds exactly the plan's 14 events, and every property is a closed list of strings.
+- Server events call `emit(env, event, props)`. The three browser events (`entry_path_chosen`, `window_selected`, `render_completed`) arrive through `POST /v1/events`, sent by `client/lib/events.ts` `track()` with `credentials: "omit"`.
+- Datasets: production writes to `ga_events`, staging to `ga_events_staging` and local to `ga_events_dev`. Analytics Engine is sampled and keeps data for 3 months, so it serves funnels only. Order counts come from D1.
+- Rejected input (an unknown event, property or value) is dropped before the sink. Outside strict mode it is counted and logged as `analytics_rejected` with the reason only. Under `LOG_STRICT=1` it throws.
+
+## Open decisions
+- Which channel receives production alerts, and who is on it (OPS and owner).
+- Whether an Analytics Engine dataset outside the EU stores is acceptable (D11 / REL-004c #27). The events carry no personal data by construction.
+- Whether the browser may call `/v1/events` before Keep (#41 note 1). If not, drop the three browser events.
+
+## Rollback
+Revert the PR, then set `UPTIME_PROJECT_PROBE_URL = ""` rather than the old URL. Datapoints already written expire with the dataset.
