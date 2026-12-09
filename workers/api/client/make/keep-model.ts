@@ -31,7 +31,7 @@ export interface KeepInput {
 }
 
 export class KeepInputError extends Error {
-  constructor(public code: "example" | "recipe" | "preview") { super(code); this.name = "KeepInputError"; }
+  constructor(public code: "example" | "recipe" | "preview" | "provenance") { super(code); this.name = "KeepInputError"; }
 }
 
 /** [0, 1] → 0…65535, the form the server derives the kept number from. */
@@ -49,10 +49,23 @@ export function previewOf(src: string): { png_base64: string } {
   return { png_base64: m[1] };
 }
 
+/**
+ * REL-303 (#45) closed list of signal kinds Keep accepts (server: KEEP_SIGNAL_KINDS,
+ * pinned by a unit test). An imported column of any other kind is `other`; a
+ * connected source always names its own kind, so an unknown one is refused here.
+ */
+export const KEEP_SIGNAL_KINDS = ["heart_rate", "sleep_stage", "workout_heart_rate", "other"] as const;
+export function keepSignalKind(sourceClass: "import" | "connect", kind: string | null | undefined): string {
+  if (kind && (KEEP_SIGNAL_KINDS as readonly string[]).includes(kind) && !(sourceClass === "connect" && kind === "other")) return kind;
+  if (sourceClass === "import") return "other";
+  throw new KeepInputError("provenance");
+}
+
 /** The POST /v1/pieces body. An example is never sent (the server refuses one as well). */
 export function keepBody(input: KeepInput, size: { width: number; height: number }) {
   const c = input.capture;
   if (c.is_example || c.source_class === "sample") throw new KeepInputError("example");
+  const sourceClass = c.source_class === "oauth_api" ? "connect" as const : "import" as const;
   return {
     schema_version: 1,
     engine_version: c.engine_version,
@@ -60,8 +73,8 @@ export function keepBody(input: KeepInput, size: { width: number; height: number
     capture_t_ms: Math.max(0, Math.round(c.t_ms)),
     recipe: { points_q16: toQ16(input.recipe) },
     provenance: {
-      source_class: c.source_class === "oauth_api" ? "connect" : "import",
-      signal_kind: input.provenance.signal_kind,
+      source_class: sourceClass,
+      signal_kind: keepSignalKind(sourceClass, input.provenance.signal_kind),
       duration_band: input.provenance.duration_band,
       coverage_band: input.provenance.coverage_band,
     },
@@ -105,11 +118,31 @@ export function keepFailure(status: number, code: string, retryAfter: number | n
 
 // ── the Idempotency-Key: one per capture, kept in this tab until the piece is kept
 const KEY_PREFIX = "ga.keep.";
+
+/**
+ * The identity a pending Keep is stored under: the recipe (as sent, Q16),
+ * style and engine version, not the capture id. A capture lives in memory
+ * only, so after a reload the visitor captures again and gets a new id; if
+ * the first answer was lost after the server kept the piece, the same
+ * window and style must replay the same Idempotency-Key (the server matches
+ * a replay by the recipe's number) instead of keeping a second piece. The
+ * key is forgotten once Keep succeeds, so a later, deliberate Keep is new.
+ * Not secret and never sent: a 32-bit FNV-1a digest, used as a storage name.
+ */
+export function keepIdentity(input: Pick<KeepInput, "recipe"> & { capture: Pick<KeepCapture, "style" | "engine_version"> }): string {
+  let h = 0x811c9dc5;
+  const mix = (n: number) => { h ^= n & 0xff; h = Math.imul(h, 0x01000193); h ^= (n >>> 8) & 0xff; h = Math.imul(h, 0x01000193); };
+  let q: number[];
+  try { q = toQ16(input.recipe); } catch { q = []; }
+  for (const v of q) mix(v);
+  for (const ch of `|${input.capture.style}|${input.capture.engine_version}`) mix(ch.charCodeAt(0));
+  return "r" + (h >>> 0).toString(16).padStart(8, "0") + "." + q.length;
+}
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-export function keyFor(store: Store | null, captureId: string, fresh: () => string): string {
-  const k = KEY_PREFIX + captureId;
+export function keyFor(store: Store | null, identity: string, fresh: () => string): string {
+  const k = KEY_PREFIX + identity;
   try {
     const have = store?.getItem(k);
     if (have && UUID.test(have)) return have;
@@ -118,6 +151,6 @@ export function keyFor(store: Store | null, captureId: string, fresh: () => stri
     return v;
   } catch { return fresh(); }
 }
-export function forgetKey(store: Store | null, captureId: string): void {
-  try { store?.removeItem(KEY_PREFIX + captureId); } catch { /* private mode */ }
+export function forgetKey(store: Store | null, identity: string): void {
+  try { store?.removeItem(KEY_PREFIX + identity); } catch { /* private mode */ }
 }
