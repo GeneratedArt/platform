@@ -31,6 +31,24 @@ export type Features = { name: string; value: number }[];
 
 const EARTH_RADIUS_M = 6_371_000;
 
+/**
+ * Smallest and largest value in one pass. Replaces `Math.min(...xs)` and
+ * `Math.max(...xs)`, which pass every element as a call argument and
+ * throw a RangeError once a series outgrows the engine's argument limit.
+ * Both are 0 for an empty array.
+ */
+function extent(xs: number[]): { min: number; max: number } {
+  if (!xs.length) return { min: 0, max: 0 };
+  let min = xs[0];
+  let max = xs[0];
+  for (let i = 1; i < xs.length; i++) {
+    const x = xs[i];
+    if (x < min) min = x;
+    if (x > max) max = x;
+  }
+  return { min, max };
+}
+
 function mean(xs: number[]): number {
   if (!xs.length) return 0;
   let sum = 0;
@@ -125,20 +143,22 @@ function haversineMetres(
  */
 export function extractFeatures(signal: Signal): Features {
   const ts = timestampsOf(signal);
-  const span = ts.length ? Math.max(...ts) - Math.min(...ts) : 0;
+  const tExtent = extent(ts);
+  const span = tExtent.max - tExtent.min;
   const base: Features = [{ name: "window_seconds", value: span }];
 
   switch (signal.shape) {
     case "time_series": {
       const vs = signal.samples.map((s) => s.v);
       const times = signal.samples.map((s) => s.t);
+      const vExtent = extent(vs);
       return [
         ...base,
         { name: "count", value: vs.length },
         { name: "mean", value: mean(vs) },
         { name: "sd", value: stdDev(vs) },
-        { name: "min", value: Math.min(...vs) },
-        { name: "max", value: Math.max(...vs) },
+        { name: "min", value: vExtent.min },
+        { name: "max", value: vExtent.max },
         { name: "p25", value: quantile(vs, 0.25) },
         { name: "median", value: quantile(vs, 0.5) },
         { name: "p75", value: quantile(vs, 0.75) },
@@ -202,8 +222,8 @@ export function extractFeatures(signal: Signal): Features {
       const pts = signal.points;
       let distance = 0;
       for (let i = 1; i < pts.length; i++) distance += haversineMetres(pts[i - 1], pts[i]);
-      const lats = pts.map((p) => p.lat);
-      const lons = pts.map((p) => p.lon);
+      const lats = extent(pts.map((p) => p.lat));
+      const lons = extent(pts.map((p) => p.lon));
       const straight =
         pts.length > 1 ? haversineMetres(pts[0], pts[pts.length - 1]) : 0;
       const alts = pts.map((p) => p.alt).filter((a): a is number => a !== undefined);
@@ -222,8 +242,8 @@ export function extractFeatures(signal: Signal): Features {
         { name: "mean_speed_ms", value: span > 0 ? distance / span : 0 },
         // Extent only — never the actual coordinates, which would
         // identify a home address.
-        { name: "bbox_lat_deg", value: Math.max(...lats) - Math.min(...lats) },
-        { name: "bbox_lon_deg", value: Math.max(...lons) - Math.min(...lons) },
+        { name: "bbox_lat_deg", value: lats.max - lats.min },
+        { name: "bbox_lon_deg", value: lons.max - lons.min },
         { name: "elevation_gain_m", value: gain },
       ];
     }

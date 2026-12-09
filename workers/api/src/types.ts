@@ -19,6 +19,11 @@ export interface Env {
   // Defaults to w3s.link when unset.
   IPFS_GATEWAY?: string;
   JWT_SECRET: string;
+  // REL-303 (#45): HMAC key for the kept number, ≥ 32 random characters,
+  // per environment (wrangler secret put SIGNAL_SALT). Keep reads 503
+  // derivation_unconfigured without it. OPS backs it up; losing it loses
+  // the numbers, not the pictures.
+  SIGNAL_SALT?: string;
   COOKIE_DOMAIN: string;
   ALLOWED_ORIGINS: string;
   GITHUB_PAT: string;
@@ -118,6 +123,16 @@ export interface Env {
   // the binding is absent instead of throwing. Nothing in this database is
   // joined with `DB`.
   CONSUMER_DB?: D1Database;
+  // REL-305 (#46): private EU bucket (REL-002 #23 binding name). Prefixes
+  // recipes/, previews/, masters/draft/, masters/ordered/.
+  CONSUMER_BUCKET?: R2Bucket;
+  // REL-305 (#46): 32 random bytes, base64. A rotation adds PIECE_KEY_V2
+  // and keeps V1 for reads. Keep is 503 storage_unconfigured without it.
+  PIECE_KEY_V1?: string;
+  PIECE_KEY_V2?: string;
+  // REL-305 (#46): "1" enables POST /v1/pieces; anything else gives 503
+  // keep_unavailable while list, read and delete keep working (rollback).
+  CONSUMER_KEEP_ENABLED?: string;
   // Sliding session lifetimes in seconds (owner decision, REL-004b #26).
   // Default 30 days each when unset or not a positive integer.
   CONSUMER_SESSION_TTL_GUEST_S?: string;
