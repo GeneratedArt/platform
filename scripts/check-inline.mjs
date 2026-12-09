@@ -18,17 +18,40 @@ const ALLOW = join(ROOT, "scripts", "inline-scripts.allow.txt");
 const EXEMPT = new Set(["/studio/preview/"]);
 const EXEC_TYPES = /^(|text\/javascript|application\/javascript|module)$/i;
 
+// Index of the character after a script end tag, or -1 when the element is
+// unclosed. Accepts whitespace before ">" so `</script >` counts as the end.
+function scriptEnd(html, from) {
+  const lower = html.toLowerCase();
+  let i = from;
+  while (i < html.length) {
+    const end = lower.indexOf("</script", i);
+    if (end < 0) return -1;
+    let j = end + "</script".length;
+    while (j < html.length && html.charCodeAt(j) <= 32) j++;
+    if (html[j] === ">") return j + 1;
+    i = end + 1;
+  }
+  return -1;
+}
+
 export function inlineCount(html) {
   let n = 0;
+  const outside = [];
+  let cursor = 0;
   for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
     const attrs = m[1];
+    outside.push(html.slice(cursor, m.index));
+    const close = scriptEnd(html, m.index + m[0].length);
+    cursor = close === -1 ? html.length : close;
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || "";
     if (EXEC_TYPES.test(type)) n++;
+    if (close === -1) break;
   }
-  // on* event-handler attributes inside tags (not inside script bodies).
-  const noScripts = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-  for (const _ of noScripts.matchAll(/<[a-z][^>]*\son[a-z]+\s*=\s*["'][^"']*["'][^>]*>/gi)) n++;
+  outside.push(html.slice(cursor));
+  // on* event-handler attributes on tags. Script bodies are omitted above so
+  // an onclick written inside a script string is not counted twice.
+  for (const _ of outside.join("").matchAll(/<[a-z][^>]*\son[a-z]+\s*=\s*["'][^"']*["'][^>]*>/gi)) n++;
   return n;
 }
 
