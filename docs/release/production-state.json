@@ -1,0 +1,1211 @@
+{
+  "$schema": "./schemas/production-state.schema.json",
+  "schema_version": 1,
+  "generated_at": "2026-12-09T10:43:02.648Z",
+  "repo_commit": "d6d2141",
+  "observer": "Session 02 cloud container behind an agent proxy; no Cloudflare credential; GitHub read through gh api",
+  "observations_file": "docs/release/observations/2026-12-09.json",
+  "probe": "workers/api/scripts/prod_state_check.mjs",
+  "status": "partial: every account and exercised cell that needs Cloudflare or the production hosts is UNVERIFIED until OPS re-runs the probe with a read-only token",
+  "rerun": "cd workers/api && CLOUDFLARE_API_TOKEN=<read-only> CLOUDFLARE_ACCOUNT_ID=<id> CLOUDFLARE_ZONE_ID=<id> node scripts/prod_state_check.mjs --out ../../docs/release/observations/$(date -u +%F).json",
+  "site_deploy_path": "unknown",
+  "site_deploy_path_blocked_reason": "Workers Builds (generatedart) and GitHub Pages both deploy main; Cloudflare Pages projects, Worker routes and DNS not observed. No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+  "api_deployed_version": "unknown",
+  "api_deployed_version_blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set); Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+  "connect_default_live": "unknown",
+  "connect_default_live_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403). On main, connect/index.html:51 still defaults to http://localhost:8787 (REL-001 #21 not merged).",
+  "findings_d": {
+    "d1": {
+      "question": "Commit served and localhost default",
+      "answer": "unknown",
+      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "next_owner": "OPS",
+      "evidence": [
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/build.txt",
+          "at": "2026-12-09T10:42:36.685Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        },
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/connect/",
+          "at": "2026-12-09T10:42:35.375Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        },
+        {
+          "source": "repo",
+          "command": "git show d6d2141:connect/index.html",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "line 51: params.get(\"api\") || \"http://localhost:8787\""
+        }
+      ]
+    },
+    "d2": {
+      "question": "Domain vs ALLOWED_ORIGINS and COOKIE_DOMAIN",
+      "answer": "unknown",
+      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "next_owner": "OPS",
+      "evidence": [
+        {
+          "source": "probe",
+          "command": "https://api.generatedart.com/v1/me",
+          "at": "2026-12-09T10:42:34.848Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        },
+        {
+          "source": "probe",
+          "command": "https://api.generatedart.com/v1/me",
+          "at": "2026-12-09T10:42:36.950Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ]
+    },
+    "d3": {
+      "question": "GITHUB_SITE_REPO vs the real repository",
+      "answer": "mismatch in repository config",
+      "blocked_reason": "Deployed value not observed. No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "GITHUB_SITE_REPO = generatedart/generatedart; this repository is GeneratedArt/platform"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/workers/scripts/generatedart-api/settings",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ]
+    },
+    "d4": {
+      "question": "Mint, token, pinning, model-provider and R2 configuration",
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS",
+      "evidence": [
+        {
+          "source": "probe",
+          "command": "wrangler secret list --name generatedart-api --format json",
+          "at": "2026-12-09T10:42:44.251Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler r2 bucket list",
+          "at": "2026-12-09T10:42:58.170Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ]
+    },
+    "d5": {
+      "question": "D1 migrations applied and content present",
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS",
+      "evidence": [
+        {
+          "source": "probe",
+          "command": "wrangler d1 execute generatedart --remote --json --command SELECT name FROM d1_migrations ORDER BY id",
+          "at": "2026-12-09T10:42:49.666Z",
+          "result": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler d1 execute generatedart --remote --json --command SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'",
+          "at": "2026-12-09T10:42:51.565Z",
+          "result": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+        }
+      ]
+    },
+    "d6": {
+      "question": "Uptime probe target /projects/genesis/",
+      "answer": "target has no source in the repository",
+      "blocked_reason": "Live status not observed. Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "next_owner": "OPS (#41)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "UPTIME_PROJECT_PROBE_URL=https://generatedart.com/projects/genesis/"
+        },
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/projects/genesis/",
+          "at": "2026-12-09T10:42:39.040Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ]
+    }
+  },
+  "origins": [
+    {
+      "origin": "https://generatedart.com",
+      "preflight": "not observed",
+      "in_allowed_origins": true,
+      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)"
+    },
+    {
+      "origin": "https://www.generatedart.com",
+      "preflight": "not observed",
+      "in_allowed_origins": true,
+      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)"
+    }
+  ],
+  "account_facts": {
+    "workers_plan": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "zone_plan": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "dns_on_cloudflare": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "spf": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "dkim": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "dmarc": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    },
+    "logpush_destination": {
+      "answer": "unknown",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS"
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "text": "Two static deploy paths run on every push to main: Workers Builds `generatedart` and GitHub Pages (`pages build and deployment`, environment_url https://generatedart.github.io/platform/). GitHub Pages reports no custom domain, so it probably does not serve generatedart.com (inference). Retire one path.",
+      "owner": "OPS",
+      "issue": "#100"
+    },
+    {
+      "id": "F2",
+      "text": "README.md still documents Cloudflare Pages as the host; whether a Cloudflare Pages project still exists is not observed.",
+      "owner": "OPS",
+      "issue": "#100"
+    },
+    {
+      "id": "F3",
+      "text": "GITHUB_SITE_REPO points at generatedart/generatedart, not this repository.",
+      "owner": "API",
+      "issue": "#95"
+    },
+    {
+      "id": "F4",
+      "text": "Uptime probe target /projects/genesis/ has no source page in the repository.",
+      "owner": "OPS",
+      "issue": "#41"
+    },
+    {
+      "id": "F5",
+      "text": "Production ledger state is unknown; the 2026-08-16 memory note reports apply stopped on a duplicate projects.license column (added by 0002). No new Worker code should deploy until REL-002 reconciles it.",
+      "owner": "OPS",
+      "issue": "#23"
+    },
+    {
+      "id": "F6",
+      "text": "Recommendation: scripts/cf-build.sh writes _site/build.txt with the commit id so the served commit can be read directly (probe already requests /build.txt).",
+      "owner": "OPS",
+      "issue": "#23"
+    }
+  ],
+  "ledger_diff": {
+    "compared_against": "fresh in-memory apply of workers/api/migrations (scripts/lib/schema_snapshot.mjs)",
+    "observed": false,
+    "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+    "next_owner": "OPS",
+    "rows": [
+      {
+        "migration": "0001_init.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0002_projects_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0003_user_profile_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0004_seed_demo_users.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0005_project_mint_state.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0006_briefs_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0007_frozen_versions.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0008_frozen_versions_provider_cids.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0009_discovery_search.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0010_project_last_capture.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0011_frozen_capture_and_display_name_fts.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0012_fts_triggers_display_name_and_explore_indexes.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0013_events.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0014_traits.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0015_mint_seed.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0016_galleries_extras.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0017_metric_counters.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0018_token_service.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0019_custom_model_provider.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0020_dataset_library.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      },
+      {
+        "migration": "0021_signal_core.sql",
+        "status": "unknown",
+        "ledger_row": null,
+        "missing": [],
+        "differing": []
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "d1",
+      "capability": "D1 maker database (binding DB, database generatedart)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[[env.production.d1_databases]] DB -> generatedart, migrations_dir migrations; no jurisdiction"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler d1 info generatedart --json",
+          "at": "2026-12-09T10:42:47.696Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#22",
+        "#23"
+      ]
+    },
+    {
+      "id": "kv_sessions",
+      "capability": "KV sessions (SESSIONS)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[[env.production.kv_namespaces]] SESSIONS"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler kv namespace list",
+          "at": "2026-12-09T10:42:56.562Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#32",
+        "#97"
+      ]
+    },
+    {
+      "id": "kv_rate_limit",
+      "capability": "KV rate limit (RATE_LIMIT)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[[env.production.kv_namespaces]] RATE_LIMIT"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler kv namespace list",
+          "at": "2026-12-09T10:42:56.562Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#42",
+        "#43",
+        "#78"
+      ]
+    },
+    {
+      "id": "r2_captures",
+      "capability": "R2 captures bucket (CAPTURES, generatedart-assets)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[[env.production.r2_buckets]] CAPTURES -> generatedart-assets"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler r2 bucket list",
+          "at": "2026-12-09T10:42:58.170Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#22",
+        "#23"
+      ]
+    },
+    {
+      "id": "images",
+      "capability": "Workers Images (IMAGES)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[env.production.images] binding IMAGES"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/workers/scripts/generatedart-api/settings",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ],
+      "issues": [
+        "#22"
+      ]
+    },
+    {
+      "id": "workers_ai",
+      "capability": "Workers AI (AI)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Unit tests use fakes only; real binding needs account access",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[env.production.ai] binding AI (production only)"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/workers/scripts/generatedart-api/settings",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ],
+      "issues": [
+        "#40",
+        "#82"
+      ]
+    },
+    {
+      "id": "queues",
+      "capability": "Queues",
+      "exists_in_code": "no",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "queues block commented out"
+        }
+      ],
+      "issues": [
+        "#58",
+        "#64"
+      ]
+    },
+    {
+      "id": "cron",
+      "capability": "Cron triggers (* * * * *, 0 4 * * *)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "[[env.production.triggers.crons]] 0 4 * * * and * * * * *"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/workers/scripts/generatedart-api/schedules",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ],
+      "issues": [
+        "#64",
+        "#79",
+        "#80",
+        "#81"
+      ]
+    },
+    {
+      "id": "sentry",
+      "capability": "Sentry error reporting",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "SENTRY_DSN, SENTRY_DSN_PUBLIC named in comments; SENTRY_ENVIRONMENT=production"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler secret list --name generatedart-api --format json",
+          "at": "2026-12-09T10:42:44.251Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#39",
+        "#40"
+      ]
+    },
+    {
+      "id": "logpush",
+      "capability": "Logpush / external log drain",
+      "exists_in_code": "no",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "dashboard-only drain described in comments (Better Stack)"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/logpush/jobs",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ],
+      "issues": [
+        "#40"
+      ]
+    },
+    {
+      "id": "uptime",
+      "capability": "Uptime probe and Slack alert",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "UPTIME_PROJECT_PROBE_URL=https://generatedart.com/projects/genesis/; no projects/ directory exists in the repository"
+        },
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/projects/genesis/",
+          "at": "2026-12-09T10:42:39.040Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ],
+      "issues": [
+        "#41",
+        "#81"
+      ]
+    },
+    {
+      "id": "metric_counters",
+      "capability": "Metric counters",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/migrations/0017_metric_counters.sql",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "table metric_counters"
+        }
+      ],
+      "issues": [
+        "#41"
+      ]
+    },
+    {
+      "id": "internal_stats",
+      "capability": "Internal stats and client-error sink",
+      "exists_in_code": "yes",
+      "configured_in_repo": "n/a",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/src/internal/stats.ts",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "pull-only, 60-minute window"
+        }
+      ],
+      "issues": [
+        "#39",
+        "#76",
+        "#81"
+      ]
+    },
+    {
+      "id": "admin_handles",
+      "capability": "Admin access (handle allow-list)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "ADMIN_HANDLES = \"\" so /v1/internal/* returns 403 admin_unconfigured"
+        }
+      ],
+      "issues": [
+        "#76",
+        "#97"
+      ]
+    },
+    {
+      "id": "pinning",
+      "capability": "Pinning providers",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "W3S_TOKEN, PINATA_JWT secret names only"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler secret list --name generatedart-api --format json",
+          "at": "2026-12-09T10:42:44.251Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#22"
+      ]
+    },
+    {
+      "id": "mint_factory",
+      "capability": "Mint factory",
+      "exists_in_code": "yes",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "GA_FACTORY_ADDRESS commented out -> 503 mint_unconfigured"
+        }
+      ],
+      "issues": [
+        "#22",
+        "#37"
+      ]
+    },
+    {
+      "id": "token_treasury",
+      "capability": "Token treasury",
+      "exists_in_code": "yes",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "TOKEN_TREASURY_ADDRESS commented out -> 503 purchase_unconfigured"
+        }
+      ],
+      "issues": [
+        "#48",
+        "#99"
+      ]
+    },
+    {
+      "id": "github_site_repo",
+      "capability": "GitHub site-repo sync",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "GITHUB_SITE_REPO = generatedart/generatedart, not GeneratedArt/platform"
+        },
+        {
+          "source": "probe",
+          "command": "/accounts/{a}/workers/scripts/generatedart-api/settings",
+          "at": "2026-12-09T10:43:01.834Z",
+          "result": "could not observe: CLOUDFLARE_API_TOKEN not set"
+        }
+      ],
+      "issues": [
+        "#95"
+      ]
+    },
+    {
+      "id": "ci",
+      "capability": "CI",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "n/a",
+      "exercised": "yes",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:.github/workflows/worker-api.yml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "typecheck, typecheck:client, npm test, wrangler deploy --dry-run; paths workers/api/** only"
+        },
+        {
+          "source": "github",
+          "command": "gh api repos/GeneratedArt/platform/actions/runs?per_page=30",
+          "at": "2026-12-09T10:36:00Z",
+          "result": "`Worker API` push run on main 6022b04 success 2026-12-09T09:52:22Z; `Dependency Review` and CodeQL runs present"
+        }
+      ],
+      "issues": [
+        "#24",
+        "#69"
+      ]
+    },
+    {
+      "id": "static_deploy",
+      "capability": "Static build and deploy",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "partial",
+      "exercised": "yes",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "assets-only Worker generatedart, build scripts/cf-build.sh"
+        },
+        {
+          "source": "github",
+          "command": "gh api repos/GeneratedArt/platform/commits/d6d2141/check-runs",
+          "at": "2026-12-09T10:36:30Z",
+          "result": "`Workers Builds: generatedart` (app cloudflare-workers-and-pages) success at 2026-12-09T10:26:18Z"
+        },
+        {
+          "source": "github",
+          "command": "gh api repos/GeneratedArt/platform/actions/runs?per_page=30",
+          "at": "2026-12-09T10:36:00Z",
+          "result": "`pages build and deployment` (dynamic/pages/pages-build-deployment) succeeded for d6d2141 at 2026-12-09T10:25:15Z; deployment environment github-pages, environment_url https://generatedart.github.io/platform/"
+        },
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/",
+          "at": "2026-12-09T10:42:35.109Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ],
+      "note": "Two deploy paths run on every push to main: Workers Builds (generatedart) and GitHub Pages (generatedart.github.io/platform/). Which one serves generatedart.com is not observed.",
+      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403); No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS",
+      "issues": [
+        "#21",
+        "#100"
+      ]
+    },
+    {
+      "id": "preview_deployments",
+      "capability": "Preview deployments",
+      "exists_in_code": "no",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "no env.staging; ALLOWED_ORIGINS production only"
+        }
+      ],
+      "issues": [
+        "#23"
+      ]
+    },
+    {
+      "id": "backups",
+      "capability": "Backups and restore",
+      "exists_in_code": "no",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/package.json",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "no export or time-travel script"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler d1 time-travel info generatedart --json",
+          "at": "2026-12-09T10:42:54.909Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#80",
+        "#23"
+      ]
+    },
+    {
+      "id": "migrations",
+      "capability": "Migrations process",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/package.json",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "migrate:prod = wrangler d1 migrations apply DB --env production --remote"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler d1 execute generatedart --remote --json --command SELECT name FROM d1_migrations ORDER BY id",
+          "at": "2026-12-09T10:42:49.666Z",
+          "result": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+        }
+      ],
+      "issues": [
+        "#23"
+      ]
+    },
+    {
+      "id": "rollback",
+      "capability": "Rollback path",
+      "exists_in_code": "partial",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:functions/p/_middleware.ts",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "Pages Function not run by the assets-only Worker"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler pages project list --json",
+          "at": "2026-12-09T10:42:59.942Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#80",
+        "#100"
+      ]
+    },
+    {
+      "id": "secrets",
+      "capability": "Secrets management",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "secret names in comments; .dev.vars ignored"
+        },
+        {
+          "source": "probe",
+          "command": "wrangler secret list --name generatedart-api --format json",
+          "at": "2026-12-09T10:42:44.251Z",
+          "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        }
+      ],
+      "issues": [
+        "#23",
+        "#45"
+      ]
+    },
+    {
+      "id": "cors_cookies",
+      "capability": "CORS and maker cookie",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/wrangler.toml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "COOKIE_DOMAIN=.generatedart.com; ALLOWED_ORIGINS=https://generatedart.com,https://www.generatedart.com"
+        },
+        {
+          "source": "probe",
+          "command": "https://api.generatedart.com/v1/me",
+          "at": "2026-12-09T10:42:34.848Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        },
+        {
+          "source": "probe",
+          "command": "https://api.generatedart.com/v1/me",
+          "at": "2026-12-09T10:42:36.950Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ],
+      "issues": [
+        "#21",
+        "#32"
+      ]
+    },
+    {
+      "id": "rate_limit_coverage",
+      "capability": "Rate-limit coverage",
+      "exists_in_code": "partial",
+      "configured_in_repo": "n/a",
+      "configured_in_account": "n/a",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/src/lib/rateLimit.ts",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "fixed window, non-atomic get then put"
+        }
+      ],
+      "issues": [
+        "#42",
+        "#43",
+        "#78",
+        "#97"
+      ]
+    },
+    {
+      "id": "request_size_limits",
+      "capability": "Request size limits",
+      "exists_in_code": "partial",
+      "configured_in_repo": "n/a",
+      "configured_in_account": "n/a",
+      "exercised": "no",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:workers/api/src/datasets/handlers.ts",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "per handler, after full body parse"
+        }
+      ],
+      "issues": [
+        "#34",
+        "#45"
+      ]
+    },
+    {
+      "id": "dependency_scanning",
+      "capability": "Dependency and vulnerability scanning",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "yes",
+      "exercised": "yes",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:.github/workflows/dependency-review.yml",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "dependency-review-action, fail-on-severity high (added by PR #20)"
+        },
+        {
+          "source": "github",
+          "command": "gh api repos/GeneratedArt/platform/actions/runs?per_page=30",
+          "at": "2026-12-09T10:36:00Z",
+          "result": "`Worker API` push run on main 6022b04 success 2026-12-09T09:52:22Z; `Dependency Review` and CodeQL runs present"
+        },
+        {
+          "source": "github",
+          "command": "gh api repos/GeneratedArt/platform/actions/workflows",
+          "at": "2026-12-09T10:36:00Z",
+          "result": "Dependabot Updates and CodeQL dynamic workflows active; no .github/dependabot.yml committed"
+        }
+      ],
+      "note": "Changed since the audit: PR #20 added dependency review; Dependabot and CodeQL are enabled in repository settings.",
+      "issues": [
+        "#24"
+      ]
+    },
+    {
+      "id": "csp_headers",
+      "capability": "CSP and security headers",
+      "exists_in_code": "no",
+      "configured_in_repo": "no",
+      "configured_in_account": "UNVERIFIED",
+      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exercised": "UNVERIFIED",
+      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "evidence": [
+        {
+          "source": "repo",
+          "command": "git show d6d2141:_layouts/ga.html",
+          "at": "2026-12-09T10:37:19Z",
+          "result": "no CSP meta; no _headers file"
+        },
+        {
+          "source": "probe",
+          "command": "https://generatedart.com/make/",
+          "at": "2026-12-09T10:42:35.900Z",
+          "result": "could not observe: fetch failed: Request was cancelled."
+        }
+      ],
+      "issues": [
+        "#39",
+        "#98"
+      ]
+    }
+  ]
+}

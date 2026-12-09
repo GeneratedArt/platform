@@ -1,0 +1,70 @@
+name: Site tests
+
+# Builds the Jekyll site and runs the static and browser checks owned by the
+# site-entry and accessibility work (REL-001 #21, REL-602 #38, REL-607a #39).
+# Self-contained so it can be folded into the REL-003 (#24) site job later.
+# Synthetic data and a mocked API only: no network beyond package installs.
+
+on:
+  pull_request:
+    paths:
+      - "_layouts/**"
+      - "_includes/**"
+      - "_config.yml"
+      - "assets/**"
+      - "**/*.html"
+      - "scripts/check-*.mjs"
+      - "tests/**"
+      - "workers/api/client/**"
+      - ".github/workflows/site-tests.yml"
+  push:
+    branches: [main]
+
+concurrency:
+  group: site-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: jekyll build · static checks · browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            tests/package-lock.json
+
+      - name: Install worker client deps (wallet stub signs with viem)
+        working-directory: workers/api
+        run: npm ci
+
+      - name: Install test deps and Chromium
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build site
+        env:
+          JEKYLL_ENV: production
+        run: bundle exec jekyll build
+
+      - name: Static check — one API-base resolver
+        run: node scripts/check-api-base.mjs _site
+
+      - name: Browser tests
+        working-directory: tests
+        run: npm test

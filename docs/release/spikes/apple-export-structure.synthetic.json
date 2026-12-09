@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "source": "synthetic",
+  "tool": {
+    "name": "apple-export-inspector",
+    "version": "1.0.0"
+  },
+  "archive": {
+    "size_band": "under 1 MB",
+    "zip64": false,
+    "compression_methods": [
+      "deflate"
+    ],
+    "entry_count_band": "1-9",
+    "entries": [
+      {
+        "pattern": "apple_health_export/electrocardiograms/ecg_9999-99-99.csv",
+        "count_band": "1-9",
+        "uncompressed_size_band": "under 1 MB",
+        "compressed_size_band": "under 1 MB"
+      },
+      {
+        "pattern": "apple_health_export/export.xml",
+        "count_band": "1-9",
+        "uncompressed_size_band": "1-10 MB",
+        "compressed_size_band": "under 1 MB"
+      },
+      {
+        "pattern": "apple_health_export/export_cda.xml",
+        "count_band": "1-9",
+        "uncompressed_size_band": "under 1 MB",
+        "compressed_size_band": "under 1 MB"
+      },
+      {
+        "pattern": "apple_health_export/workout-routes/route_9999-99-99_9.99xm.gpx",
+        "count_band": "1-9",
+        "uncompressed_size_band": "under 1 MB",
+        "compressed_size_band": "under 1 MB"
+      }
+    ],
+    "cda_xml_present": true,
+    "workout_routes": {
+      "count_band": "1-9",
+      "total_uncompressed_size_band": "under 1 MB"
+    },
+    "electrocardiograms": {
+      "count_band": "1-9",
+      "total_uncompressed_size_band": "under 1 MB"
+    }
+  },
+  "main_xml": {
+    "entry_pattern": "apple_health_export/export.xml",
+    "uncompressed_size_band": "1-10 MB",
+    "root_element": "HealthData",
+    "root_attributes": [
+      "locale"
+    ],
+    "doctype_present": true,
+    "inline_dtd_present": true,
+    "elements": [
+      {
+        "name": "ExportDate",
+        "count_band": "1-9",
+        "attributes": [
+          "value"
+        ]
+      },
+      {
+        "name": "FileReference",
+        "count_band": "1-9",
+        "attributes": [
+          "path"
+        ]
+      },
+      {
+        "name": "HealthData",
+        "count_band": "1-9",
+        "attributes": [
+          "locale"
+        ]
+      },
+      {
+        "name": "HeartRateVariabilityMetadataList",
+        "count_band": "1-9",
+        "attributes": []
+      },
+      {
+        "name": "InstantaneousBeatsPerMinute",
+        "count_band": "1-9",
+        "attributes": [
+          "bpm",
+          "time"
+        ]
+      },
+      {
+        "name": "Me",
+        "count_band": "1-9",
+        "attributes": [
+          "HKCharacteristicTypeIdentifierBiologicalSex",
+          "HKCharacteristicTypeIdentifierDateOfBirth"
+        ]
+      },
+      {
+        "name": "MetadataEntry",
+        "count_band": "1-9",
+        "attributes": [
+          "key",
+          "value"
+        ]
+      },
+      {
+        "name": "Record",
+        "count_band": "1k-9k",
+        "attributes": [
+          "creationDate",
+          "device",
+          "endDate",
+          "sourceName",
+          "sourceVersion",
+          "startDate",
+          "type",
+          "unit",
+          "value"
+        ]
+      },
+      {
+        "name": "Workout",
+        "count_band": "1-9",
+        "attributes": [
+          "creationDate",
+          "device",
+          "duration",
+          "durationUnit",
+          "endDate",
+          "sourceName",
+          "sourceVersion",
+          "startDate",
+          "workoutActivityType"
+        ]
+      },
+      {
+        "name": "WorkoutRoute",
+        "count_band": "1-9",
+        "attributes": [
+          "sourceName"
+        ]
+      },
+      {
+        "name": "WorkoutStatistics",
+        "count_band": "1-9",
+        "attributes": [
+          "average",
+          "endDate",
+          "startDate",
+          "type",
+          "unit"
+        ]
+      }
+    ],
+    "element_names_capped": false,
+    "record_types": {
+      "heart_rate": {
+        "present": true,
+        "count_band": "1k-9k",
+        "units": [
+          "count/min"
+        ]
+      },
+      "heart_rate_variability": {
+        "present": true,
+        "count_band": "1-9",
+        "units": [
+          "ms"
+        ]
+      },
+      "sleep_analysis": {
+        "present": true,
+        "count_band": "1-9",
+        "units": []
+      },
+      "respiratory_rate": {
+        "present": true,
+        "count_band": "1-9",
+        "units": [
+          "count/min"
+        ]
+      },
+      "step_count": {
+        "present": true,
+        "count_band": "1-9",
+        "units": [
+          "count"
+        ]
+      },
+      "oxygen_saturation": {
+        "present": true,
+        "count_band": "1-9",
+        "units": [
+          "%"
+        ]
+      }
+    },
+    "other_record_types": {
+      "distinct_count_band": "1-9"
+    },
+    "sleep_category_values": [
+      "HKCategoryValueSleepAnalysisAsleep",
+      "HKCategoryValueSleepAnalysisAsleepCore",
+      "HKCategoryValueSleepAnalysisAsleepDeep",
+      "HKCategoryValueSleepAnalysisAsleepREM",
+      "HKCategoryValueSleepAnalysisAsleepUnspecified",
+      "HKCategoryValueSleepAnalysisAwake",
+      "HKCategoryValueSleepAnalysisInBed"
+    ],
+    "time_format_masks": [
+      "9999-99-99 99:99:99 +9999"
+    ],
+    "multiple_utc_offsets": true,
+    "hrv_child_elements": [
+      "HeartRateVariabilityMetadataList",
+      "InstantaneousBeatsPerMinute"
+    ],
+    "workout_count_band": "1-9",
+    "workout_hr_density": {
+      "computed": true,
+      "recent_band": "5+ per min",
+      "older_than_12_months_band": "1-5 per min",
+      "differs": true
+    }
+  },
+  "run": {
+    "completed": true,
+    "stopped_at_stage": null
+  },
+  "owner_context": {
+    "ios_version": null,
+    "export_duration_band": null,
+    "ran_on": null,
+    "notes_by_owner": "SYNTHETIC: generated by scripts/fixtures/apple-export-fixture.mjs. Not an owner run; it shows the report shape only."
+  }
+}

@@ -1,0 +1,33 @@
+name: Provider onboarding record
+
+# REL-212 (#31): the onboarding record may claim progress or approval only with evidence.
+on:
+  pull_request:
+    paths:
+      - "docs/release/provider-onboarding/**"
+      - "docs/release/runbooks/**"
+      - "scripts/lib/provider-onboarding.mjs"
+      - "scripts/check_provider_onboarding.mjs"
+      - "scripts/test/provider-onboarding.test.mjs"
+      - "workers/api/scripts/build_authorize_url.mjs"
+      - ".github/workflows/provider-onboarding.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/release/provider-onboarding/**"
+      - "scripts/lib/provider-onboarding.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: onboarding record · evidence rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/test/provider-onboarding.test.mjs
+      - run: node scripts/check_provider_onboarding.mjs

@@ -78,8 +78,7 @@ sub_title: "Your projects."
 <script type="module" src="{{ '/assets/js/ga-dashboard.js' | relative_url }}"></script>
 <script>
 (function () {
-  var params = new URLSearchParams(window.location.search);
-  var apiBase = params.get("api") || "http://localhost:8787";
+  var apiBase = window.GA_API_BASE;
   var root = document.getElementById("ga-dashboard-root");
   var signedOut = document.getElementById("ga-dashboard-signed-out");
 

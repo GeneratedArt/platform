@@ -1,0 +1,53 @@
+name: Apple export inspector
+
+# REL-209a (#30): offline inspector, synthetic-archive tests and the guard that keeps
+# health exports out of the repository. Archives are generated at test time; none are committed.
+
+on:
+  pull_request:
+    paths:
+      - "tools/apple-export-inspector/**"
+      - "scripts/fixtures/apple-export-fixture.mjs"
+      - "scripts/lib/apple-structure.mjs"
+      - "scripts/test/apple-inspector*.mjs"
+      - "scripts/check_no_health_exports.mjs"
+      - "docs/release/spikes/**"
+      - ".github/workflows/apple-inspector.yml"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: no health exports tracked
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/check_no_health_exports.mjs
+
+  inspector:
+    name: inspector · node + chromium
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Core tests (Node)
+        run: node --test scripts/test/apple-inspector.test.mjs
+      - name: Install Playwright (Chromium only, not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Browser tests (Chromium, 96 MB synthetic export.xml)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node --test scripts/test/apple-inspector.browser.test.mjs

@@ -6,6 +6,11 @@ description: >-
   train AI art models and code sketches with disclosed provenance.
 url: "https://generatedart.com"
 baseurl: ""
+
+# The one place the production API origin is written (REL-001, #21).
+# _includes/ga/api-base.html uses it on every non-localhost host; staging
+# overrides it in its own config file (REL-002, #23).
+api_base: "https://api.generatedart.com"
 permalink: "/:title"
 
 # Brand contact + theme-color (per Task #1 brief)
@@ -24,6 +29,7 @@ exclude:
   - workers
   - contracts
   - functions
+  - tests
   - node_modules
   - .github
   - .agents
@@ -32,12 +38,14 @@ exclude:
   - .cache
   - .wrangler
   - vendor
+  - tools
   - Gemfile
   - Gemfile.lock
   - README.md
   - replit.md
   - AUDIT.md
   - attached_assets
+  - docs/release
   - docs
   - .verify-deploy
 
