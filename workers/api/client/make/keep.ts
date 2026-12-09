@@ -140,6 +140,8 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
         const r = await consumerFetch("/v1/pieces", { method: "POST", body, headers: { "Idempotency-Key": key }, timeoutMs: 60_000 });
         const j = (await r.json()) as { piece: { id: string; is_sample?: boolean } };
         forgetKey(store, identity);
+        // the piece page shows its "Kept" banner once for this id (pieces.ts JUST_KEPT)
+        try { sessionStorage.setItem("ga_just_kept", j.piece.id); } catch { /* storage off: no banner */ }
         try { await clearLocalDraft(); } catch { /* nothing stored */ }
         show({ kind: "kept", pieceId: j.piece.id, sample: !!j.piece.is_sample });
         (hooks.onKept ?? ((id: string) => location.assign(`/pieces/view/?id=${encodeURIComponent(id)}`)))(j.piece.id);

@@ -126,7 +126,8 @@ for (const name of BROWSERS) {
     assert.match(post[0].key, /^[0-9a-f-]{36}$/);
     const body = JSON.parse(post[0].body);
     assert.deepEqual(Object.keys(body).sort(), ["capture_t_ms", "engine_version", "preview", "provenance", "recipe", "schema_version", "style_id"]);
-    assert.equal(await page.evaluate(() => sessionStorage.length), 0, "the key is forgotten once kept");
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage)), ["ga_just_kept"], "the key is forgotten once kept");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("ga_just_kept")), s.pieces()[0].id, "the piece page will show Kept once");
     await ctx.close();
   });
 
