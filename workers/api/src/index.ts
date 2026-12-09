@@ -124,6 +124,7 @@ import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./or
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
 import { requireOrderAccess } from "./orders/access";
 import { receiptHandler } from "./orders/receipt";
+import { testHooks } from "./internal/testhooks";
 import { paymentsWebhookHandler } from "./orders/webhook";
 import { supplierAssetHandler, supplierCallbackHandler } from "./suppliers/routes";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
@@ -350,6 +351,8 @@ v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.post("/internal/client-error", clientErrorHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.
 v1.post("/events", requireAllowedOrigin, eventsHandler);
+// REL-608a (#69): test-only routes; 404 in production and unless TEST_HOOKS=1.
+v1.route("/internal/test", testHooks(async (req, env, ctx) => app.fetch(req, env, ctx)));
 
 app.route("/v1", v1);
 

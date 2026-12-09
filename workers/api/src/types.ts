@@ -189,6 +189,11 @@ export interface Env {
   PUBLIC_API_BASE?: string;
   SUPPLIER_SUBMIT_ENABLED?: string;
   FAULT_INJECT?: string;
+  // --- Test hooks (REL-608a #69) ---------------------------------------------
+  // Non-production only, refused by scripts/check_test_hooks_config.mjs and by
+  // src/internal/testhooks.ts itself. TEST_HOOKS_KEY is a secret, 24+ chars.
+  TEST_HOOKS?: string;
+  TEST_HOOKS_KEY?: string;
   // --- Order workflow (REL-503 #63) -----------------------------------------
   // ORDER_WORKFLOW: the Workflow binding (added with the wrangler and
   // workers-types bump in REL-002 #23; typed loosely until then).

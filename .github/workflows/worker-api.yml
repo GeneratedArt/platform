@@ -76,6 +76,11 @@ jobs:
       - name: Order state document is current (REL-400)
         run: node scripts/gen_order_state_doc.mjs --check
 
+      # REL-608a (#69): no test hooks, fake payment client, mock supplier or
+      # fault injection in production vars.
+      - name: Test hooks config guard (production)
+        run: node scripts/check_test_hooks_config.mjs --env production
+
       - name: Build Worker (production config)
         run: npx wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/worker-build"
 
