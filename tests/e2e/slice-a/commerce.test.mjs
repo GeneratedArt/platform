@@ -388,10 +388,12 @@ evidence("pay after cancel (#66): paid events delivered after a cancellation do 
   need(9);
   const a = seed.accounts[9];
   const { order } = await orderFor(a, "payafter");
-  // Unpaid: the cancel route answers not_paid; state.ts allows an unpaid
-  // cancel (#66) and a payable-window cancel (#64), neither is wired on this tree.
+  // Unpaid: #66 answers 409 not_paid; an unpaid order closes by expiring its
+  // payment session (REL-403 #59), not through this route.
   const unpaid = await cancelReq(a, order.id, idem("cx4u"));
-  notes.push(`unpaid cancel: ${unpaid.status} ${unpaid.json?.error ?? unpaid.json?.outcome ?? ""}`);
+  assert.equal(unpaid.status, 409, unpaid.text);
+  assert.equal(unpaid.json?.error, "not_paid");
+  notes.push("unpaid cancel: 409 not_paid (#66 contract)");
   assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
   const cx = await cancelReq(a, order.id, idem("cx4"));
   assert.equal(cx.status, 200, cx.text);
