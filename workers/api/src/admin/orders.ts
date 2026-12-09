@@ -200,6 +200,16 @@ function outcomeBody(row: AuditRow | null, requested: AuditRow): Record<string, 
   return { audit_id: requested.id, result: a.result ?? null, order_status: a.order_status ?? null, ...(row.outcome === "failed" ? { error: a.error ?? "failed" } : {}) };
 }
 
+function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canonical((v as Record<string, unknown>)[k])]));
+  return v;
+}
+async function requestFingerprint(actor: string, reason: string, params: Params): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([actor, reason, canonical(params)])));
+  return [...new Uint8Array(d).slice(0, 12)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 export async function adminActionHandler(c: AdminCtx) {
   const env = c.env;
   const db = env.CONSUMER_DB!;
@@ -219,12 +229,16 @@ export async function adminActionHandler(c: AdminCtx) {
   const params = (body.params && typeof body.params === "object" && !Array.isArray(body.params) ? body.params : {}) as Params;
   const key = `admin:${action}:${id}:${body.idempotency_key}`;
 
+  // The same key must mean the same request: one operator, reason and params.
+  const fp = await requestFingerprint(op.accountId, reason, params);
   const prior = await auditByKey(db, key);
+  if (prior && (prior.actor_account_id !== op.accountId || (JSON.parse(prior.before_json ?? "{}") as { request_fp?: string }).request_fp !== fp))
+    return c.json({ error: "idempotency_key_reused" }, 409, NO_STORE);
   if (prior) return c.json(prior.outcome === "applied" && ["note", "open_issue", "resolve_issue"].includes(action) ? outcomeBody(prior, prior) : outcomeBody(await auditByKey(db, `${key}:outcome`), prior), 200, NO_STORE);
 
   const now = nowS();
   const base = { at: now, actorAccountId: op.accountId, actorRole: primaryRole(op.roles), action, targetKind: "order" as const, targetId: id, reason, requestId: c.req.header("cf-ray") ?? null };
-  const before = { status: order.status };
+  const before = { status: order.status, request_fp: fp };
 
   // Single-batch actions.
   if (action === "note" || action === "open_issue" || action === "resolve_issue") {
