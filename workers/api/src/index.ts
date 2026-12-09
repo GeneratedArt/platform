@@ -135,6 +135,8 @@ import { exportGate, requestExportHandler, listExportsHandler, exportManifestHan
 import { orderLookupStartHandler, orderLookupVerifyHandler } from "./orders/lookup";
 import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams";
 import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
+import { registerOrderMailer } from "./orders/mailer";
+import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -158,6 +160,8 @@ import { catalogHandler } from "./catalog/handlers";
 // REL-105 (#78): order lookup reads REL-400 orders and issues REL-405 grants.
 registerOrderDirectory(orderDirectory);
 registerOrderGrantIssuer(orderGrantIssuer);
+// S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
+registerOrderMailer(orderMailAdapter);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 

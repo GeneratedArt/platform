@@ -4,6 +4,7 @@
 // The sender dedupes on idempotencyKey (mail_messages in #33).
 
 import type { ShippedMail } from "./notify";
+import type { Env } from "../types";
 
 export interface ReceiptMail {
   template: "order_receipt";
@@ -30,7 +31,9 @@ export interface ReceiptMailParams {
 }
 
 export type OrderMail = ReceiptMail | ShippedMail;
-export type OrderMailer = (m: OrderMail) => Promise<{ ok: boolean; code?: string }>;
+// env is passed so the sender registered at module load can reach the
+// mail adapter (src/mail/orderMail.ts, S06); one-argument senders still fit.
+export type OrderMailer = (m: OrderMail, env?: Env) => Promise<{ ok: boolean; code?: string }>;
 
 let mailer: OrderMailer | null = null;
 export function registerOrderMailer(m: OrderMailer | null): void {
