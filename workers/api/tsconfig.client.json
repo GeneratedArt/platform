@@ -31,6 +31,8 @@
     "client/consumer/consent-receipt.ts",
     "client/consumer/draft-store.ts",
     "client/consumer/other-device.ts",
-    "client/consumer/turnstile.ts"
+    "client/consumer/turnstile.ts",
+    "client/consumer/session.ts",
+    "client/consumer/make-draft.ts"
   ]
 }

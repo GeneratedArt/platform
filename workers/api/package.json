@@ -42,7 +42,7 @@
     "check:consumer-migrations": "bash scripts/consumer_migrations_check.sh",
     "check:prod-config": "node scripts/check_prod_config.mjs",
     "build:account": "esbuild client/account.ts --bundle --format=esm --target=es2020 --minify --sourcemap=linked --outfile=../../assets/js/ga-account.js --define:process.env.NODE_ENV=\\\"production\\\" --tree-shaking=true",
-    "test:e2e:account": "npm run build:account && node --test test/e2e/account.e2e.mjs"
+    "test:e2e:account": "npm run build:account && node --test test/e2e/*.e2e.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
