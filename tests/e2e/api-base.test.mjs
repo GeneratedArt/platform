@@ -12,6 +12,8 @@ import { installWallet } from "./lib/wallet-stub.mjs";
 
 const PROD_API = "https://api.generatedart.com";
 const EVIL = "https://other.example";
+const EVIL_HOST = new URL(EVIL).hostname;
+const isLocalDefault = (u) => { const x = new URL(u); return x.hostname === "localhost" || x.port === "8787"; };
 
 // Every route the issue lists, plus the 404 fallback.
 const ROUTES = [
@@ -45,7 +47,7 @@ test("production host: /connect/ sign-in posts the nonce to site.api_base, never
   assert.ok(nonce, "nonce request was sent");
   assert.equal(nonce.origin, PROD_API);
   assert.ok(log.find((r) => r.path === "/v1/auth/siwe/verify" && r.origin === PROD_API), "verify sent to the API");
-  assert.deepEqual(log.filter((r) => r.url.includes("localhost") || r.url.includes(":8787")), []);
+  assert.deepEqual(log.filter((r) => isLocalDefault(r.url)), []);
   assert.equal(await page.locator("#ga-api-base").count(), 0);
   assert.equal(await page.getByText("Override with").count(), 0);
   await context.close();
@@ -58,7 +60,7 @@ test("production host: /dashboard/projects/ asks /v1/me of site.api_base", async
   const me = log.filter((r) => r.path === "/v1/me");
   assert.ok(me.length > 0, "GET /v1/me was sent");
   assert.ok(me.every((r) => r.origin === PROD_API), JSON.stringify(me.map((r) => r.origin)));
-  assert.deepEqual(log.filter((r) => r.url.includes(":8787")), []);
+  assert.deepEqual(log.filter((r) => isLocalDefault(r.url)), []);
   await context.close();
 });
 
@@ -68,7 +70,7 @@ for (const route of ROUTES) {
     const sep = route.includes("?") ? "&" : "?";
     await page.goto(`${prodOrigin()}${route}${sep}api=${encodeURIComponent(EVIL)}`);
     await settle(page, 600);
-    assert.deepEqual(log.filter((r) => r.url.startsWith(EVIL)).map((r) => r.url), []);
+    assert.deepEqual(log.filter((r) => new URL(r.url).hostname === EVIL_HOST).map((r) => r.url), []);
     assert.equal(await page.evaluate(() => window.GA_API_BASE), PROD_API);
     const apiCalls = log.filter((r) => r.path.startsWith("/v1/"));
     assert.ok(apiCalls.every((r) => r.origin === PROD_API), `API calls to: ${[...new Set(apiCalls.map((r) => r.origin))]}`);
