@@ -160,6 +160,8 @@ registerDeletionParticipant({
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
 
+**Pieces participant (registered, `src/account/pieceParticipant.ts`).** At step 3 each of the account's pieces goes through S05's `deletePiece`, which deletes the recipe, the preview, `masters/draft/{piece}/`, the REL-307 hooks and the rows. The ledger gets `piece:{id}` plus the three object keys or prefixes. A piece needs `CONSUMER_BUCKET`: when it is unbound the step fails and the daily job resumes it later, so pieces are never skipped. `pieces.account_id` is `ON DELETE RESTRICT`, so without this participant step 7 fails.
+
 ## Data export (REL-310 #94)
 
 Off unless `EXPORT_ENABLED=1` (every route 404). Consumer cookie, member only.
@@ -184,7 +186,7 @@ registerExportSection({
 });
 ```
 
-Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
+The pieces section is registered by S06 from S05's tables (`src/account/pieceParticipant.ts`). It covers `kept` pieces only, with the decrypted recipe, the hex `kept_number`, the provenance bands and the preview as a file. A missing recipe object fails the build. Row shapes are in `workers/api/schemas/export.schema.json` (`pieces[].recipe.points_q16` is the decrypted stored recipe). Until a section registers, the manifest says `section_status.<name> = "unavailable"`. Object keys passed to `addFile` stay inside the sealed manifest object and are never returned.
 
 **Storage.** `exports/{account_id}/{export_id}/manifest.json` in `CONSUMER_BUCKET`, sealed with AES-256-GCM in the REL-305 envelope layout under the `PIECE_KEY_V*` ring, AAD `ga-export-v1|{export_id}`. No key → the build fails with `key_unconfigured`. Files expire after `EXPORT_TTL_DAYS` (default 7, owner decision); the minute cron purges them and fails builds stalled > 15 min. Account deletion (step 4) removes rows and objects.
 

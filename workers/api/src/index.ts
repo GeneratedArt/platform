@@ -156,9 +156,16 @@ import {
   deletePieceHandler,
 } from "./consumer/pieces/handlers";
 import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
+import { registerDeletionParticipant } from "./account/deletion";
+import { registerExportSection } from "./account/export";
+import { piecesDeletionParticipant, piecesExportSection } from "./account/pieceParticipant";
 import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
+
+// REL-309 (#77) / REL-310 (#94): pieces in account deletion and export.
+registerDeletionParticipant(piecesDeletionParticipant);
+registerExportSection(piecesExportSection);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
