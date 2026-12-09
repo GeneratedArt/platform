@@ -285,7 +285,7 @@ export function giveConsent(db, accountId, type = "given") {
     db.raw.prepare("INSERT INTO consent_principals (id, account_id, created_at) VALUES (?, ?, ?)").run(p, accountId, t);
   }
   const e = id("cev");
-  db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', ?)").run(e, p, type, t);
+  db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', 'en', 1, '[]', '{}', ?)").run(e, p, type, t);
   return e;
 }
 

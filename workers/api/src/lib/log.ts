@@ -49,6 +49,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   retention: [...BASE, "dry_run", "counts", "errors"],
   retention_rule_failed: [...BASE, "alert", "rule"],
   reprint_window_unset: [...BASE, "alert"],
+  // REL-309 (#77): a paid order before production waits for REL-406 cancel.
+  deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.
