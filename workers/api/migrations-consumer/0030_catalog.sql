@@ -1,4 +1,5 @@
--- REL-401 (#36) · Server catalogue.
+-- REL-401 (#36) · Server catalogue. Commerce migrations use 0030-0049
+-- (allocation on #101; 0003 is taken by REL-110 mail).
 --
 -- Consumer database only. One source of price: every amount a page shows
 -- comes from GET /v1/catalog over these rows; the quote (REL-402 #57) is the
