@@ -339,7 +339,7 @@ export async function sendCancelledMail(env: Env, cancellationId: string, now = 
   });
   let ok = false;
   try {
-    ok = (await send({ template: "order_cancelled", idempotencyKey: `cancelled:${o.id}`, to: s.contact_email ?? "", params })).ok;
+    ok = (await send({ template: "order_cancelled", idempotencyKey: `cancelled:${o.id}`, to: s.contact_email ?? "", params }, env)).ok;
   } catch {
     ok = false;
   }
