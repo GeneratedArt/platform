@@ -1,0 +1,54 @@
+// REL-107 (#49): the header account slot is a pure function of section and
+// the two sessions.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+
+const { outputFiles } = await build({ entryPoints: [new URL("../client/lib/accountSlot.ts", import.meta.url).pathname], bundle: true, format: "esm", write: false, platform: "neutral" });
+const m = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+
+const MAKER = { handle: "synthetic" };
+const expect = {
+  consumer: { none: "sign-in:Sign in", guest: "sign-in:Sign in", member: "member" },
+  maker: { none: "sign-in:Maker sign-in", signed: "maker" },
+};
+const brief = (s) => (s.kind === "sign-in" ? `sign-in:${s.link.label}` : s.kind);
+
+test("all section × consumer × maker combinations", () => {
+  for (const section of ["consumer", "maker", "shared"]) {
+    for (const consumer of ["none", "guest", "member"]) {
+      for (const maker of [null, MAKER]) {
+        const got = m.accountSlotState({ section, consumer, maker, pathname: "/make/" });
+        let want;
+        if (section === "consumer") want = expect.consumer[consumer];
+        else if (section === "maker") want = maker ? "maker" : "sign-in:Maker sign-in";
+        else want = consumer === "member" ? "member" : maker ? "maker" : "sign-in:Sign in";
+        assert.equal(brief(got), want, `${section}/${consumer}/${maker ? "maker" : "-"}`);
+      }
+    }
+  }
+});
+
+test("links and URLs per state", () => {
+  const signIn = m.accountSlotState({ section: "consumer", consumer: "guest", maker: MAKER, pathname: "/make/" });
+  assert.deepEqual(signIn.link, { label: "Sign in", href: "/account/?next=%2Fmake%2F" });
+  const member = m.accountSlotState({ section: "shared", consumer: "member", maker: null });
+  assert.deepEqual(member.links, [{ label: "Your pieces", href: "/pieces/" }, { label: "Orders", href: "/orders/" }]);
+  assert.deepEqual(member.account, { label: "Account", href: "/account/" });
+  const maker = m.accountSlotState({ section: "maker", consumer: "member", maker: MAKER });
+  assert.equal(maker.kind, "maker");
+  assert.equal(maker.handle, "synthetic");
+  assert.equal(maker.link.href, "/dashboard/");
+  const makerOut = m.accountSlotState({ section: "maker", consumer: "member", maker: null });
+  assert.deepEqual(makerOut.link, { label: "Maker sign-in", href: "/connect/" });
+});
+
+test("next carries the pathname only, never a query, fragment or other origin", () => {
+  assert.equal(m.nextParam("/orders/?o=SECRET#x"), "/orders/");
+  assert.equal(m.nextParam("/pieces/#frag"), "/pieces/");
+  assert.equal(m.nextParam("//evil.test/x"), "/");
+  assert.equal(m.nextParam("https://evil.test/"), "/");
+  assert.equal(m.signInHref("/orders/?o=SECRET"), "/account/?next=%2Forders%2F");
+  assert.equal(m.signInHref("/"), "/account/");
+  assert.equal(m.signInHref("/account/"), "/account/");
+});
