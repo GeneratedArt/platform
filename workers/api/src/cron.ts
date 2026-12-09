@@ -13,6 +13,8 @@ import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { errorCode, logEvent } from "./lib/log";
 import { reapStuck as reapStuckMasters } from "./masters/service";
+import { expireOpenAttempts } from "./db/connect";
+import { RETURNED_TTL_S } from "./connect/state";
 
 export type Job = (env: Env) => Promise<unknown>;
 
@@ -25,6 +27,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     consumer_exports: runExportJobs,
     // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
     master_reap: async (env) => (env.CONSUMER_DB ? reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)) : undefined),
+    // REL-608b (#74): no connect attempt stays started, returned or exchanging past its expiry.
+    connect_expire: async (env) => (env.CONSUMER_DB ? expireOpenAttempts(env.CONSUMER_DB, Math.floor(Date.now() / 1000), RETURNED_TTL_S) : undefined),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,

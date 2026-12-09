@@ -17,7 +17,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
   ensureSession: async () => { /* optional: create the guest session if GET /v1/connect is 401 */ return true; },
   emit: (event, payload) => { /* REL-604a emitter: window_selected { source_class, coverage_band } */ },
 });
-// panel.state() → "consent" | "invite" | "leaving" | "granted" | … ; panel.destroy() ends any held grant.
+// panel.state() → "consent" | "invite" | "leaving" | "windows" | … (PanelState in panel.ts); panel.destroy() ends any held grant.
 ```
 
 - **When to mount:** when the Connect card is chosen, and also on page load when the URL has `?connect=…`. On a return the panel reads the outcome from `POST /v1/connect/:provider/token`, never from the query value, and then removes the parameter with `history.replaceState`.
@@ -35,7 +35,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
   - `POST /v1/connect/:provider/invite`.
   - A real navigation to `/v1/connect/:provider/start?return=make`.
   - `POST /v1/connect/:provider/token`.
-  - `DELETE /v1/connect/:provider` (`after_import` or `provider_401`).
+  - `DELETE /v1/connect/:provider` (`after_import`, `provider_401`, or `user_disconnect` with `pieces: "keep"` from the Disconnect action on the window list).
 
 ## States (the issue's state table)
 
@@ -45,7 +45,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
 | consent | Agree and continue (18+ checkbox), Not now → Connect card | Agree and continue |
 | invite | Use this code, Import a file instead | Use this code |
 | leaving | Continue to the provider (real link), Stay here → Connect card | Continue |
-| granted | the picker with the account's windows | (picker) |
+| windows (granted) | the picker with the account's windows, plus Disconnect | (picker) |
 | partial | Continue with what was granted, Connect again | Continue with what was granted |
 | denied | Import a file instead, Try again → Connect card | Import a file instead |
 | error | Try again → Connect card, Import a file instead | Try again |
@@ -55,5 +55,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
 | empty | Choose another source → Connect card | Choose another source |
 | stale (newest data older than 36 h) | Refresh, Import a file instead | Refresh |
 | timezone | picker, with a notice and both offsets per window | (picker) |
+| disconnected (Disconnect on the window list) | none: focus goes to the Connect card through `onBackToEntry` | — |
+| no_session (GET /v1/connect is 401 and no session could be made) | Import a file instead | Import a file instead |
 
-Tests: `test/connect.panel.test.mjs` (node) and `test/e2e/connect-make.e2e.mjs` (Playwright against a harness shell, `test/browser/connect-harness.ts`).
+Tests: `test/connect.panel.test.mjs` (node), `test/e2e/connect-make.e2e.mjs` and `test/e2e/slice-b.e2e.mjs` (Playwright against a harness shell, `test/browser/connect-harness.ts`).

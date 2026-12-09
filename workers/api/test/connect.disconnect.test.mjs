@@ -416,8 +416,53 @@ test("client page helpers: row kinds and result text", async () => {
   assert.equal(page.rowKind(c({ state: "disconnected", revoke_reason: "provider_401" })), "lost_access");
   assert.equal(page.rowKind(c({ state: "disconnected", revoke_reason: "provider_401", disconnected_at: 1 })), "disconnected");
   assert.equal(page.rowKind(c({})), "not_connected");
+  assert.equal(page.rowKind(c({ state: "pending" })), "pending");
   const r = (o) => ({ provider: "mock", provider_revoked: true, provider_action: null, choice_applied: "keep", overridden: false, pieces: { deleted: 0, deferred_live_order: 0, kept: 1, failed: 0 }, already_disconnected: false, ...o });
   assert.equal(page.resultText("X", r({})), "X is disconnected. 1 piece made from it is kept.");
   assert.equal(page.resultText("X", r({ choice_applied: "delete", overridden: true, provider_action: "manual", pieces: { deleted: 2, deferred_live_order: 0, kept: 0, failed: 1 } })),
     "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted yet; disconnect again to finish. X's terms require deleting them, so they were deleted. We held no access to X, so nothing was sent to it.");
+});
+
+test("consent withdrawal (REL-608b #74): a live grant ends as consent_withdrawn, data calls 401, an open attempt ends; the later choice still applies", async () => {
+  const env = dEnv();
+  const m = countingMock();
+  const { call, connect } = apps(env, [m.provider]);
+  const v = await visitor(env, call);
+  const tok = await mockGrant(connect, v);
+  const c1 = await keepPiece(call, v.cookie, "connect", 1);
+  const imp = await keepPiece(call, v.cookie, "import", 2);
+  // A second, still-open attempt for another provider key (started, not yet returned).
+  const now = Math.floor(Date.now() / 1000);
+  env.CONSUMER_DB.raw
+    .prepare(`INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, consent_event_id, created_at, expires_at) VALUES ('open1', ?, 'h', 'fake', 'sh-open1', 'started', 'make', '[]', 'e', ?, ?)`)
+    .run(v.acct, now, now + 600);
+
+  const given = env.CONSUMER_DB.raw.prepare("SELECT id FROM consent_events WHERE purpose = 'make_artwork' AND event_type = 'given'").get().id;
+  const w = await call("POST", `/v1/consents/${given}/withdraw`, { cookie: v.cookie });
+  assert.equal(w.status, 200, w.text);
+  assert.ok(w.json.effects.includes("connections_ended"), JSON.stringify(w.json.effects));
+  assert.equal(m.calls.revoke, 0, "the server holds no token, so nothing is sent to the provider");
+
+  const row = attempt(env, tok.attempt_id);
+  assert.deepEqual([row.status, row.revoke_reason, row.disconnected_at], ["revoked", "consent_withdrawn", null]);
+  assert.deepEqual([attempt(env, "open1").status, attempt(env, "open1").error_code], ["error", "consent_withdrawn"]);
+  const data = await connect("GET", "/v1/connect/mock/provider/windows", { origin: null, headers: { authorization: `Bearer ${tok.access_token}` } });
+  assert.equal(data.status, 401, "the mock refuses the token at once");
+  // No new connection without consent.
+  assert.equal((await connect("GET", "/v1/connect/mock/start?return=make", { cookie: v.cookie, origin: null })).status, 403);
+  // The connections page still asks keep or delete for this grant.
+  const list = await connect("GET", "/v1/connect", { cookie: v.cookie, origin: null });
+  const conn = list.json.providers.find((p) => p.key === "mock").connection;
+  assert.deepEqual([conn.state, conn.revoke_reason, conn.disconnected_at], ["disconnected", "consent_withdrawn", null]);
+  const { rowKind } = await loadModule("client/connections.ts", "connections-withdraw");
+  assert.equal(rowKind(conn), "ended_choose");
+  // Delete: the connect piece goes, the import piece stays; the reason stays consent_withdrawn.
+  const r = await disconnect(connect, v.cookie, "mock", { reason: "user_disconnect", pieces: "delete" });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.pieces.deleted, 1);
+  assert.equal((await call("GET", `/v1/pieces/${c1}`, { cookie: v.cookie, origin: null })).status, 404);
+  assert.equal((await call("GET", `/v1/pieces/${imp}`, { cookie: v.cookie, origin: null })).status, 200);
+  assert.equal(attempt(env, tok.attempt_id).revoke_reason, "consent_withdrawn");
+  // Withdrawing again writes nothing and ends nothing.
+  assert.deepEqual((await call("POST", `/v1/consents/${given}/withdraw`, { cookie: v.cookie })).json.effects, []);
 });

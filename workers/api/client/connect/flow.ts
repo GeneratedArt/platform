@@ -32,6 +32,22 @@ export async function endAfterImport(provider: string, token: string): Promise<E
   }
 }
 
+/**
+ * The visitor disconnects in mid-flow (REL-608b #74): revoke with the token still held, as a
+ * user_disconnect. Nothing was kept from this connection yet, so the pieces choice is keep.
+ */
+export async function disconnectNow(provider: string, token: string | null): Promise<EndResult> {
+  const body: Record<string, string> = { reason: "user_disconnect", pieces: "keep" };
+  if (token) body.access_token = token;
+  try {
+    const r = await disconnectRequest(provider, body, false);
+    const j = (await r.json().catch(() => ({}))) as Partial<EndResult>;
+    return { ok: r.ok, provider_revoked: j.provider_revoked === true, provider_action: r.ok && j.provider_action === null ? null : "manual" };
+  } catch {
+    return { ok: false, provider_revoked: false, provider_action: "manual" };
+  }
+}
+
 /** The provider answered 401: the grant is treated as ended there (expiry, not proof of revocation). */
 export async function reportProvider401(provider: string): Promise<boolean> {
   try {

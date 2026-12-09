@@ -6,18 +6,10 @@
 // navigation to the provider and back is a real browser navigation. Synthetic data only.
 import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
-import { build } from "esbuild";
-import { loadWorker, loadModule, makeCtx, caller, ORIGIN } from "../helpers/app.mjs";
-import { makeEnv, seedAccount, seedSession } from "../helpers/env.mjs";
-import { apiDir } from "../helpers/d1.mjs";
-
-const API = "https://api.generatedart.com";
-const KEY = "connect-state-key-for-tests-0123456789abcdef";
-const REPO = join(apiDir, "..", "..");
+import { ORIGIN } from "../helpers/app.mjs";
+import { connectHarness, KEY } from "../helpers/connect-browser.mjs";
 
 let playwright = null;
 try { playwright = createRequire(import.meta.url)("playwright"); } catch {}
@@ -25,95 +17,10 @@ try { playwright = createRequire(import.meta.url)("playwright"); } catch {}
 if (!playwright) {
   test("connect-make e2e", { skip: "playwright not installed" }, () => {});
 } else {
-  const worker = await loadWorker();
-  const { connectApp, mockProvider } = await loadModule("test/helpers/connect-app.ts", "connect-app-make");
-  const { inviteCodeHash } = await loadModule("src/connect/handlers.ts", "connect-handlers-make");
-  const bundle = (await build({ entryPoints: [join(apiDir, "test/browser/connect-harness.ts")], bundle: true, format: "esm", write: false, target: "es2020" })).outputFiles[0].text;
-  const css = ["ga-ui.css", "ga-make.css", "ga-window-picker.css", "ga-connect.css"].map((f) => readFileSync(join(REPO, "assets/css", f), "utf8")).join("\n");
-  const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>make harness</title><style>${css}</style></head>
-<body><main class="ga-wrap"><h1>Make</h1>
-<div role="tablist"><button type="button" id="make-import-card" class="gk-entry">Import</button><button type="button" id="make-connect-card" class="gk-entry">Connect</button></div>
-<section id="gk-panel-wear" aria-label="Connect"></section><p id="series-out"></p></main>
-<script type="module" src="/__harness/connect.js"></script></body></html>`;
-
   let chromium;
   before(async () => { chromium = await playwright.chromium.launch(); });
   after(async () => { await chromium?.close(); });
-
-  const envFor = () => makeEnv({
-    TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48),
-    CONNECT_STATE_KEY: KEY, CONNECT_RETURN_ORIGIN: ORIGIN, CONNECT_CALLBACK_BASE: API, CONNECT_MOCK: "1",
-  });
-
-  async function visitor(env, { consent = false } = {}) {
-    const acct = seedAccount(env.CONSUMER_DB);
-    const s = seedSession(env.CONSUMER_DB, acct);
-    if (consent) {
-      const call = caller(worker, env);
-      const t = (await call("GET", "/v1/consents/texts?locale=en", { origin: null })).json;
-      const text = t.texts.find((x) => x.purpose === "make_artwork");
-      assert.equal((await call("POST", "/v1/consents", { cookie: s.cookie, body: { purpose: "make_artwork", policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" } })).status, 201);
-    }
-    return { acct, token: s.token };
-  }
-
-  /** Context with ORIGIN → harness, API → Worker (or a connectApp for /v1/connect*). */
-  async function open(env, v, { width = 1280, data, provider, connectHandler, browser = chromium, touch = false } = {}) {
-    const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width, height: 900 }, hasTouch: touch });
-    const wctx = makeCtx();
-    const seen = [];
-    const redirects = [];
-    await ctx.addInitScript(([api, d, p]) => { window.GA_API_BASE = api; if (d) window.GA_MOCK_DATA = d; if (p) window.GA_PROVIDER = p; }, [API, data ?? null, provider ?? null]);
-    await ctx.addCookies([{ name: "__Host-ga_c", value: v.token, domain: "api.generatedart.com", path: "/", secure: true, httpOnly: true, sameSite: "Lax" }]);
-    await ctx.route("**/*", async (route) => {
-      const req = route.request();
-      const url = new URL(req.url());
-      seen.push(`${req.method()} ${url.origin}${url.pathname}`);
-      if (url.origin === ORIGIN) {
-        if (url.pathname === "/__harness/connect.js") return route.fulfill({ status: 200, body: bundle, headers: { "content-type": "text/javascript" } });
-        if (url.pathname === "/make/") return route.fulfill({ status: 200, body: HTML, headers: { "content-type": "text/html" } });
-        return route.fulfill({ status: 404, body: "" });
-      }
-      if (url.origin === API) {
-        const headers = new Headers(await req.allHeaders());
-        const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
-        const target = connectHandler && url.pathname.startsWith("/v1/connect") ? connectHandler : worker;
-        const res = await target.fetch(new Request(req.url(), { method: req.method(), headers, body, redirect: "manual" }), env, wctx);
-        await wctx.flush();
-        const out = {};
-        res.headers.forEach((val, k) => { if (k !== "set-cookie") out[k] = val; });
-        const sc = res.headers.getSetCookie();
-        if (sc.length) out["set-cookie"] = sc.join("\n");
-        // Chromium behind this sandbox's proxy does not follow a 3xx that route.fulfill returns
-        // for a navigation; the redirect is replayed as one location.replace (same cookies).
-        const loc = res.headers.get("location");
-        if (req.isNavigationRequest() && res.status >= 300 && res.status < 400 && loc) {
-          redirects.push([res.status, loc]);
-          delete out.location;
-          out["content-type"] = "text/html";
-          return route.fulfill({ status: 200, headers: out, body: `<!doctype html><script>location.replace(${JSON.stringify(loc)})</script>` });
-        }
-        return route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
-      }
-      return route.abort();
-    });
-    const page = await ctx.newPage();
-    return { ctx, page, seen, redirects };
-  }
-
-  const state = (page) => page.locator("#gk-panel-wear").getAttribute("data-connect-state");
-  const waitState = (page, s) => page.waitForFunction((x) => document.querySelector("#gk-panel-wear")?.dataset.connectState === x, s);
-  const activeId = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.getAttribute("data-connect-heading") !== null && "heading" || document.activeElement?.tagName);
-  const rows = (env) => env.CONSUMER_DB.raw.prepare("SELECT * FROM connect_attempts").all().map((r) => ({ ...r }));
-
-  /** From /make/ with a live consent: leaving → mock provider → choose `scenario` → back on /make/. */
-  async function goViaProvider(page, scenario) {
-    await page.goto("/make/");
-    await waitState(page, "leaving");
-    await page.locator("[data-leaving-continue]").click();
-    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
-    await page.getByRole("link", { name: scenario, exact: true }).click();
-  }
+  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = await connectHarness(() => chromium);
 
   test("granted, keyboard only: consent → leaving → provider → picker; focus, status, no connect param; read ends the grant", async () => {
     const env = envFor();

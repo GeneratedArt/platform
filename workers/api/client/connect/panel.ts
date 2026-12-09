@@ -22,6 +22,7 @@ import {
   beginLeaving,
   clearReturnParam,
   decideEntry,
+  disconnectNow,
   endAfterImport,
   exchangeToken,
   hasReturnParam,
@@ -43,8 +44,8 @@ export const PROVIDER_NAMES: Record<string, string> = {
 
 export type PanelState =
   | "loading" | "no_session" | EntryState | "consent_declined" | "returning"
-  | "granted" | "partial" | "denied" | "error" | "expired"
-  | "nodevice" | "empty" | "stale" | "windows" | "reading" | "done";
+  | "partial" | "denied" | "error" | "expired"
+  | "nodevice" | "empty" | "stale" | "windows" | "reading" | "done" | "disconnected";
 
 export interface ConnectPanelOptions {
   /** Provider key; default: google_health when configured, else the first configured one. */
@@ -381,10 +382,27 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       emit: opts.emit,
       onContinue: ({ selection }) => void readOne(selection.candidate_id),
     });
+    body.append(el("div", { class: "ga-actions gk-connect-actions" }, button("Disconnect", () => void disconnectMidFlow(), false, "data-connect-disconnect")));
     const h = holder.querySelector<HTMLElement>("[data-picker-heading]");
     h?.focus();
     status.textContent = "";
     setTimeout(() => { if (!destroyed) status.textContent = `${list.windows.length} windows found.`; }, 30);
+  }
+
+  /** Disconnect with the token still held: revoke once, abort any read, back to the entry step. */
+  async function disconnectMidFlow() {
+    if (!provider) return;
+    const spent = token;
+    dropToken();
+    windows = null;
+    screen("disconnected", "Disconnecting…", [`Ending the connection to ${name()}. Nothing was kept.`], []);
+    const r = await disconnectNow(provider.key, spent);
+    if (destroyed) return;
+    const words = r.provider_revoked
+      ? `${name()} is disconnected. Nothing was read or kept.`
+      : `The connection has ended here. ${name()} may still list GeneratedArt; you can remove it in its own settings.`;
+    screen("disconnected", "Disconnected.", [words], [], words);
+    opts.onBackToEntry();
   }
 
   async function readOne(id: string) {
