@@ -157,7 +157,10 @@ jobs:
           if [ -f scripts/consumer_migrations_check.sh ]; then bash scripts/consumer_migrations_check.sh; else echo "not present yet"; fi
 
       - name: Generate CI .dev.vars (random secret, mocks on)
-        run: bash ../../scripts/ci_dev_vars.sh .dev.vars
+        run: |
+          bash ../../scripts/ci_dev_vars.sh .dev.vars
+          # REL-104 #88 (S06, #194): consumer sign-in and passkeys on, mocks only.
+          bash scripts/passkey_dev_vars.sh .dev.vars
 
       - name: Apply migrations to local D1
         run: |
@@ -186,6 +189,12 @@ jobs:
           sleep 2
           bash scripts/leak_capture.sh "$RUNNER_TEMP/leak" "$RUNNER_TEMP/wrangler-dev.log"
           node scripts/leak_scan.mjs --dir "$RUNNER_TEMP/leak"
+
+      # REL-104 #88 (S06, #194): email code -> register -> sign out -> sign in
+      # -> replay -> list against this Worker, then every challenge, the
+      # credential id and the public key must be absent from its log.
+      - name: Passkey leak check (synthetic account)
+        run: node scripts/passkey_leak_check.mjs "$RUNNER_TEMP/wrangler-dev.log"
 
       - name: wrangler dev log
         if: failure()
