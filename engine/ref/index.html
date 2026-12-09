@@ -10,11 +10,14 @@ permalink: /engine/ref/
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Engine reference renderer</title>
+{% include ga/api-base.html %}
 {%- comment -%}
   REL-304 (#35) reference harness. No chrome, no analytics, no fonts: the
   page only loads the engine. Input arrives only through a script call
   (window.__engineRef.render(...)), never through the URL. Used by the
   engine tests, the REL-005 (#29) spike and the REL-307 (#53) master check.
+  It carries the shared API-base resolver (REL-001 #21) like every page that
+  loads a ga-* bundle, although the engine itself never calls the API.
 {%- endcomment -%}
 </head>
 <body style="margin:0;background:#FAFAF7">

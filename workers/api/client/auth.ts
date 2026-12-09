@@ -6,6 +6,7 @@ import {
   type EIP1193Provider,
 } from "viem";
 import { mainnet } from "viem/chains";
+import { normaliseApiBase, resolveApiBase } from "./lib/apiBase";
 
 declare global {
   interface Window {
@@ -33,7 +34,7 @@ interface MeResponse {
 }
 
 const DEFAULTS: AuthConfig = {
-  apiBase: "http://localhost:8787",
+  apiBase: resolveApiBase(),
   domain: window.location.host,
   origin: window.location.origin,
   statement: "Sign in to GeneratedArt.",
@@ -143,14 +144,24 @@ async function signInWithEthereum(cfg: AuthConfig): Promise<MeResponse> {
 }
 
 const GAAuth = {
+  /**
+   * Sign in with the wallet. The API base is the page's resolved base
+   * (window.GA_API_BASE); any other base is refused before the wallet is
+   * touched, so a crafted call cannot send a signature elsewhere.
+   */
   async connect(overrides: Partial<AuthConfig> = {}): Promise<MeResponse> {
-    const cfg = { ...DEFAULTS, ...overrides };
+    const allowed = resolveApiBase();
+    const requested = normaliseApiBase(overrides.apiBase ?? allowed);
+    if (!allowed || requested !== allowed) {
+      throw new Error("api_base_not_allowed");
+    }
+    const cfg = { ...DEFAULTS, ...overrides, apiBase: allowed };
     return signInWithEthereum(cfg);
   },
-  async me(apiBase: string = DEFAULTS.apiBase): Promise<MeResponse | null> {
+  async me(apiBase: string = resolveApiBase()): Promise<MeResponse | null> {
     return fetchMe(apiBase);
   },
-  async logout(apiBase: string = DEFAULTS.apiBase): Promise<void> {
+  async logout(apiBase: string = resolveApiBase()): Promise<void> {
     return logout(apiBase);
   },
 };

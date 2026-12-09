@@ -1,0 +1,69 @@
+---
+layout: ga
+title: Your piece — GeneratedArt
+permalink: /pieces/view/
+robots: noindex, nofollow
+styles: [/assets/css/ga-pieces.css]
+scripts: [/assets/js/ga-pieces.js]
+---
+<main id="ga-piece-view" class="ga-pieces" data-view="loading">
+  <div data-state="loading"><p>Loading your piece…</p></div>
+
+  <article data-state="piece" class="ga-piece" hidden>
+    <p id="ga-piece-kept" class="ga-piece-kept" hidden>Kept. Your piece is saved and listed in <a href="/pieces/">your pieces</a>.</p>
+    <h1 id="ga-piece-heading" class="ga-h1" tabindex="-1">Your piece</h1>
+    <figure class="ga-piece-figure">
+      <div id="ga-piece-art" class="ga-piece-art" data-preview-match="pending"></div>
+      <figcaption id="ga-piece-description" class="ga-piece-caption"></figcaption>
+    </figure>
+    <p id="ga-piece-engine-notice" class="ga-piece-notice" role="status" hidden></p>
+
+    <section class="ga-piece-section" aria-labelledby="ga-number-heading">
+      <h2 id="ga-number-heading" class="ga-h3">Kept number</h2>
+      <p id="ga-piece-number" class="ga-piece-number"></p>
+    </section>
+
+    <section class="ga-piece-section" aria-labelledby="ga-prov-heading">
+      <h2 id="ga-prov-heading" class="ga-h3">Where it came from</h2>
+      <dl id="ga-piece-provenance" class="ga-piece-provenance"></dl>
+      <p id="ga-piece-nodates"></p>
+    </section>
+
+    <section class="ga-piece-section ga-piece-actions" aria-label="Actions">
+      <a id="ga-piece-print" class="ga-btn ga-btn-primary">Make a print</a>
+      <p id="ga-piece-print-note" class="ga-piece-note"></p>
+      <button type="button" id="ga-piece-delete" class="ga-btn" aria-expanded="false" aria-controls="ga-delete-panel">Delete</button>
+    </section>
+
+    <section id="ga-delete-panel" class="ga-piece-section ga-delete-panel" aria-labelledby="ga-delete-heading" hidden>
+      <h2 id="ga-delete-heading" class="ga-h3" tabindex="-1">Delete this piece?</h2>
+      <ul id="ga-delete-consequences"></ul>
+      <div class="ga-piece-actions">
+        <button type="button" id="ga-delete-confirm" class="ga-btn ga-btn-danger">Delete piece</button>
+        <button type="button" id="ga-delete-cancel" class="ga-btn">Cancel</button>
+      </div>
+      <p id="ga-delete-status" role="status"></p>
+    </section>
+  </article>
+
+  <div data-state="notfound" hidden>
+    <h1 class="ga-h1" tabindex="-1">Not found</h1>
+    <p>This piece was not found. It may have been deleted, or it belongs to another account.</p>
+    <a class="ga-btn" href="/pieces/">Your pieces</a>
+  </div>
+
+  <div data-state="signin" hidden>
+    <p>Sign in to see this piece.</p>
+    <a class="ga-btn ga-btn-primary" href="/account/?next=/pieces/">Sign in</a>
+  </div>
+
+  <div data-state="offline" role="status" hidden>
+    <p data-msg>You are offline.</p>
+    <button type="button" class="ga-btn" data-retry>Retry</button>
+  </div>
+
+  <div data-state="error" hidden>
+    <p data-msg>Something went wrong.</p>
+    <button type="button" class="ga-btn" data-retry>Retry</button>
+  </div>
+</main>
