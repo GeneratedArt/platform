@@ -261,6 +261,7 @@ export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
+export { JOBS, runScheduled } from ${src("cron")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );
