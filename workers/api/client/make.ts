@@ -15,8 +15,10 @@
 import { BioArt } from "./art/bioart";
 import { Moments } from "./art/moments";
 import { prefersStill } from "./art/mount";
+import { announce, focusHeading, preserveFocus, rovingListbox, rovingTabs } from "./lib/a11y";
+import { describeArtwork } from "./lib/describe";
 
-const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.55)", RULE = "rgba(10,10,10,0.12)";
+const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
 const PX_MM = 3.7795;
 const hex = (n: number) => "0x" + (n >>> 0).toString(16).padStart(8, "0");
 const fmt = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
@@ -204,7 +206,7 @@ const S = {
   own: [] as Win[],
   win: startStyle && EXAMPLE_WINDOWS.some((w) => w.id === startStyle) ? startStyle : "marathon",
   style: startStyle && MOMENT_STYLES.some((s) => s.id === startStyle) ? startStyle : "marathon",
-  captures: [] as { src: string; seed: string; at: string; clock: string }[],
+  captures: [] as { src: string; seed: string; at: string; clock: string; desc: string }[],
   useCap: -1,
   sel: ["pendant", "scarf", "print"],
   opts: {} as Record<string, string>,
@@ -225,47 +227,59 @@ function sizeCanvas(cv: HTMLCanvasElement) {
   return { c, w, h };
 }
 function dataSig(w: Win) { return seriesFrom(w.samples || []); }
+/** Visible text description: style form and palette colour names only (no values, times or devices). */
+function describeFor(styleId: string, w: Win): string {
+  return describeArtwork(styleId, w.example ? null : BioArt.palette(dataSig(w).seed, undefined));
+}
 
 function setText(sel: string, text: string) { $$(sel, root!).forEach((el) => (el.textContent = text)); }
 
 // ── step 1 ────────────────────────────────────────────────────────────────
+let windowsBox: { sync: () => void } | null = null;
 function renderWindows() {
   const list = $("[data-windows]", root!)!;
   const all = [...S.own, ...EXAMPLE_WINDOWS];
-  list.innerHTML = all.map((w) => `
-    <button type="button" role="option" class="gk-win" data-win="${esc(w.id)}" aria-selected="${S.win === w.id}" ${w.ok ? "" : 'aria-disabled="true"'}>
+  preserveFocus(list, () => {
+    list.innerHTML = all.map((w) => `
+    <div role="option" class="gk-win" id="gk-win-${esc(w.id)}" data-win="${esc(w.id)}" data-focus-key="win:${esc(w.id)}" aria-selected="${S.win === w.id}" ${w.ok ? "" : 'aria-disabled="true"'}>
       <span><span class="gk-win-label">${esc(w.label)}</span><span class="ga-meta gk-win-when">${esc(w.when)}</span></span>
       <span class="ga-meta">${esc(w.signals)}</span>
-      <span class="gk-verdict ${w.ok ? "" : "is-bad"}">${w.ok ? (w.example ? "example" : "good for a piece") : "no signal"}</span>
-    </button>`).join("");
-  $$<HTMLButtonElement>("[data-win]", list).forEach((b) => b.addEventListener("click", () => {
-    const w = winById(b.dataset.win!);
-    if (!w.ok) { showNoSignal(w); return; }
-    S.win = w.id;
-    S.style = stylesFor(w).some((s) => s.id === S.style) ? S.style : (w.example ? w.moment! : "flow");
-    if (w.example && w.moment) S.style = w.moment;
-    $("[data-nosignal]", root!)!.innerHTML = "";
-    renderWindows(); syncLabels();
-  }));
+      <span class="gk-verdict ${w.ok ? "" : "is-bad"}">${w.ok ? (w.example ? "example" : "good for a piece") : "no signal · cannot be used"}</span>
+    </div>`).join("");
+    windowsBox?.sync();
+  });
 }
-function showNoSignal(w: Win) {
-  $("[data-nosignal]", root!)!.innerHTML = `<div class="ga-notice ga-notice--err" style="margin-top:20px"><span class="ga-label">No signal in this window</span><p>${esc(w.label)} — ${esc((w as Win & { reason?: string }).reason || "there are no samples to read.")} A piece cannot be derived from an empty window, and we will not fill one in. Pick another window, or import a file that covers it.</p></div>`;
+function chooseWindow(id: string) {
+  const w = winById(id);
+  if (!w.ok) { showNoSignal(w); return; }
+  S.win = w.id;
+  S.style = stylesFor(w).some((s) => s.id === S.style) ? S.style : (w.example ? w.moment! : "flow");
+  if (w.example && w.moment) S.style = w.moment;
+  $("[data-nosignal]", root!)!.innerHTML = "";
+  renderWindows(); syncLabels();
+  announce(`${w.label} chosen${w.example ? " · example, not your data" : ""}.`);
+}
+function showNoSignal(w: Win, quiet = false) {
+  const why = (w as Win & { reason?: string }).reason || "there are no samples to read.";
+  $("[data-nosignal]", root!)!.innerHTML = `<div class="ga-notice ga-notice--err" style="margin-top:20px"><span class="ga-label">No signal in this window</span><p>${esc(w.label)} — ${esc(why)} A piece cannot be derived from an empty window, and we will not fill one in. Pick another window, or import a file that covers it.</p></div>`;
+  if (!quiet) announce(`No signal in ${w.label}. ${why} Pick another window, or import a file that covers it.`, "alert");
 }
 function addOwn(w: Win & { reason?: string }) {
   S.own = S.own.filter((x) => x.id !== w.id);
   S.own.unshift(w);
   if (w.ok) { S.win = w.id; S.style = "flow"; $("[data-nosignal]", root!)!.innerHTML = ""; }
-  else showNoSignal(w);
+  else showNoSignal(w, true); // the caller has already announced why
   renderWindows(); syncLabels();
 }
 
 function wireEntries() {
-  $$<HTMLButtonElement>("[data-entry]", root!).forEach((b) => b.addEventListener("click", () => {
-    S.entry = b.dataset.entry as typeof S.entry;
-    $$<HTMLButtonElement>("[data-entry]", root!).forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    $$<HTMLElement>("[data-panel]", root!).forEach((p) => (p.hidden = p.dataset.panel !== S.entry));
-    if (S.entry === "voice") drawLevel([]);
-  }));
+  rovingTabs($('[role="tablist"]', root!)!, {
+    onSelect: (b) => {
+      S.entry = b.dataset.entry as typeof S.entry;
+      $$<HTMLElement>("[data-panel]", root!).forEach((p) => (p.hidden = p.dataset.panel !== S.entry));
+      if (S.entry === "voice") drawLevel([]);
+    },
+  });
   // file
   const drop = $<HTMLLabelElement>("[data-drop]", root!)!, input = $<HTMLInputElement>("[data-file]", root!)!, out = $("[data-file-result]", root!)!;
   const take = async (f?: File | null) => {
@@ -275,6 +289,8 @@ function wireEntries() {
     out.innerHTML = p.ok
       ? `<div class="ga-notice ga-notice--ok" style="margin-top:16px"><span class="ga-label">Read in this tab · nothing uploaded</span><p>${esc(p.label)} · ${esc(p.signals)}${p.when ? " · " + esc(p.when) : ""}. It is now a window below.</p></div>`
       : `<div class="ga-notice ga-notice--err" style="margin-top:16px"><span class="ga-label">Cannot read a signal from this file</span><p>${esc(p.reason || "")} Nothing was derived, and nothing left this tab.</p></div>`;
+    if (p.ok) announce(`Read ${p.label} in this tab; nothing uploaded. It is now the chosen window.`);
+    else announce(`Cannot read a signal from ${p.label}. ${p.reason || ""} Nothing was derived.`, "alert");
     addOwn({ id: "file", label: p.label, when: p.when || "your file", signals: p.signals, example: false, ok: p.ok, samples: p.samples, reason: p.reason });
   };
   input.addEventListener("change", () => take(input.files?.[0]));
@@ -311,16 +327,17 @@ function wireVoice() {
     cancelAnimationFrame(rec.raf); rec.stream.getTracks().forEach((t) => t.stop()); void rec.ctx.close();
     const secs = (performance.now() - rec.t0) / 1000, frames = rec.frames; rec = null;
     btn.textContent = "Record again"; btn.classList.add("ga-btn--accent"); btn.classList.remove("ga-btn--ink");
-    if (secs < 20) { note.textContent = `Too short — ${fmt(secs)} of a 20 s minimum. Nothing was derived.`; note.style.color = "var(--ga-err)"; return; }
+    if (secs < 20) { note.textContent = `Too short — ${fmt(secs)} of a 20 s minimum. Nothing was derived.`; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
     const sorted = [...frames].sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * 0.1)] || 0;
     const voiced = frames.filter((f) => f > Math.max(0.01, floor * 3)).length / frames.length;
-    if (voiced < 0.25) { note.textContent = `Too quiet or too noisy — your voice stands clear of the room for only ${Math.round(voiced * 100)}% of the take. Move somewhere quieter and record again.`; note.style.color = "var(--ga-err)"; return; }
+    if (voiced < 0.25) { note.textContent = `Too quiet or too noisy — your voice stands clear of the room for only ${Math.round(voiced * 100)}% of the take. Move somewhere quieter and record again.`; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
     note.textContent = `Good take · ${fmt(secs)} · analysed here, audio discarded`; note.style.color = "var(--ga-ok)";
+    announce("Good take. Analysed here, audio discarded. It is now the chosen window.");
     addOwn({ id: "voice", label: "Your recording", when: fmt(secs) + " · just now", signals: "voice level · phrases · pauses", example: false, ok: true, samples: normalise(frames) });
   };
   btn.addEventListener("click", async () => {
     if (rec) { stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { note.textContent = "This browser does not offer microphone access."; note.style.color = "var(--ga-err)"; return; }
+    if (!navigator.mediaDevices?.getUserMedia) { note.textContent = "This browser does not offer microphone access."; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
       const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 1024;
@@ -328,6 +345,7 @@ function wireVoice() {
       rec = { stream, ctx, an, t0: performance.now(), frames: [], raf: 0 };
       btn.textContent = "Stop"; btn.classList.remove("ga-btn--accent"); btn.classList.add("ga-btn--ink");
       note.textContent = "recording · level shown live · stays in this tab"; note.style.color = "";
+      announce("Recording. Press Stop when you are done.");
       const buf = new Float32Array(an.fftSize);
       const tick = () => {
         if (!rec) return;
@@ -344,6 +362,7 @@ function wireVoice() {
     } catch {
       note.textContent = "Microphone access was not granted, so nothing was recorded.";
       note.style.color = "var(--ga-err)";
+      announce(note.textContent, "alert");
     }
   });
 }
@@ -354,17 +373,19 @@ function renderStyles() {
   $("[data-style-lede]", root!)!.textContent = w.example
     ? "Each of our models is shown by what it makes, from this example window. This preview renders in your browser and costs nothing."
     : "Each painter is shown working from your own series — painted here, in this tab. This preview costs nothing.";
-  host.innerHTML = list.map((st) => `
-    <button type="button" class="gk-style" data-style="${st.id}" aria-pressed="${S.style === st.id}">
-      <canvas data-example="${st.id}" class="gk-style-art" aria-hidden="true"></canvas>
+  preserveFocus(host, () => { host.innerHTML = list.map((st) => `
+    <button type="button" class="gk-style" data-style="${st.id}" data-focus-key="style:${st.id}" aria-pressed="${S.style === st.id}" aria-describedby="gk-style-desc-${st.id}">
+      <canvas data-example="${st.id}" class="gk-style-art" role="img" aria-label="${esc(st.name)} preview"></canvas>
       <span class="gk-style-head"><span class="gk-style-name">${esc(st.name)}</span><span class="ga-mono ga-small">preview · free</span></span>
       <span class="ga-small ga-muted" style="margin-top:4px">${esc(st.character)}</span>
-      <span class="ga-meta" style="margin-top:12px;${!w.example || st.id === w.moment ? "color:var(--ga-accent)" : ""}">${w.example ? (st.id === w.moment ? "suggested for " + esc(winLabel()) : "example piece · rendered by this model") : "painted from " + esc(w.label)}</span>
-    </button>`).join("");
+      <span class="ga-small ga-muted gk-desc" id="gk-style-desc-${st.id}">${esc(describeFor(st.id, w))}</span>
+      <span class="ga-meta" style="margin-top:12px;${!w.example || st.id === w.moment ? "color:var(--ga-accent-text)" : ""}">${w.example ? (st.id === w.moment ? "suggested for " + esc(winLabel()) : "example piece · rendered by this model") : "painted from " + esc(w.label)}</span>
+    </button>`).join(""); });
   $$<HTMLButtonElement>("[data-style]", host).forEach((b) => b.addEventListener("click", () => {
     S.style = b.dataset.style!;
     $$<HTMLButtonElement>("[data-style]", host).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     syncLabels();
+    announce(`${curStyle().name} chosen.`);
   }));
   requestAnimationFrame(() => $$<HTMLCanvasElement>("canvas[data-example]", host).forEach((cv) => {
     const { c, w: cw, h } = sizeCanvas(cv), id = cv.dataset.example!;
@@ -374,7 +395,7 @@ function renderStyles() {
 }
 
 // ── step 3 ────────────────────────────────────────────────────────────────
-const gen = { mode: "moment" as "moment" | "data", period: 20, t: 0, paused: false, last: 0, raf: 0, timer: 0, data: null as ReturnType<typeof BioArt.offscreen> | null, shownAt: 0 };
+const gen = { mode: "moment" as "moment" | "data", period: 20, t: 0, paused: false, last: 0, raf: 0, timer: 0, data: null as ReturnType<typeof BioArt.offscreen> | null, shownAt: 0, announcedReady: false };
 function genCanvas() { return $<HTMLCanvasElement>("[data-gen]", root!)!; }
 function startGen() {
   stopGen();
@@ -401,8 +422,14 @@ function startGen() {
       gen.raf = requestAnimationFrame(loop);
     }
   }
-  const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = "0";
+  const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = st.kind === "data" && still ? String(DATA_PERIOD) : "0";
   $("[data-pause]", root!)!.textContent = "Pause";
+  ($("[data-pause]", root!) as HTMLElement).hidden = still;
+  ($("[data-still-note]", root!) as HTMLElement).hidden = !still;
+  const desc = describeFor(st.id, w);
+  setText("[data-gen-desc]", desc);
+  cv.setAttribute("aria-label", `The piece, ${st.name}${w.example ? " · example" : ""}`);
+  gen.announcedReady = false;
   gen.timer = window.setInterval(tickGen, 250); tickGen();
 }
 function paintData() { const cv = genCanvas(), { c, w, h } = sizeCanvas(cv); c.drawImage(gen.data!.cv, 0, 0, w, h); }
@@ -417,8 +444,9 @@ function tickGen() {
   $("[data-scrub-label]", root!)!.textContent = fmt(Number(scrub.value)) + " / " + fmt(gen.period);
   const cap = $<HTMLButtonElement>("[data-capture]", root!)!;
   cap.disabled = !r; cap.classList.toggle("ga-btn--accent", r);
+  if (r && !gen.announcedReady && S.step === 3) { gen.announcedReady = true; if (!still) announce("First pass complete. You can capture now."); }
   cap.textContent = r ? "Capture this instant" : "Capture · after the first pass";
-  $("[data-cap-note]", root!)!.textContent = r ? "Several captures allowed. Each is its own piece." : "Still rendering — " + fmt(Math.max(0, gen.period - (performance.now() - gen.shownAt) / 1000)) + " until the first full pass. You can pause and scrub now; capturing waits so no piece is a half-drawn one.";
+  $("[data-cap-note]", root!)!.textContent = r ? (still ? "Move the slider to any point, then capture. Several captures allowed." : "Several captures allowed. Each is its own piece.") : "Still rendering — " + fmt(Math.max(0, gen.period - (performance.now() - gen.shownAt) / 1000)) + " until the first full pass. You can pause and scrub now; capturing waits so no piece is a half-drawn one.";
 }
 function wireGen() {
   const pause = $<HTMLButtonElement>("[data-pause]", root!)!, scrub = $<HTMLInputElement>("[data-scrub]", root!)!;
@@ -431,6 +459,7 @@ function wireGen() {
     const t = Number(scrub.value); gen.paused = true; pause.textContent = "Resume";
     if (gen.mode === "moment") Moments.scrub(genCanvas(), t);
     $("[data-scrub-label]", root!)!.textContent = fmt(t) + " / " + fmt(gen.period);
+    scrub.setAttribute("aria-valuetext", fmt(t) + " of " + fmt(gen.period) + " into the drawing");
   });
   scrub.addEventListener("change", () => {
     if (gen.mode !== "data") return;
@@ -445,20 +474,21 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    S.captures.push({ src, seed, at: fmt(t), clock: d.toTimeString().slice(0, 8) });
+    S.captures.push({ src, seed, at: fmt(t), clock: d.toTimeString().slice(0, 8), desc: describeFor(curStyle().id, curWin()) });
     S.useCap = S.captures.length - 1;
     renderCaptures();
+    announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing. ${S.captures.length === 1 ? "You can now continue." : ""}`);
   });
 }
 function renderCaptures() {
   const host = $("[data-captures]", root!)!;
-  host.innerHTML = S.captures.map((c, i) => `
+  preserveFocus(host, () => { host.innerHTML = S.captures.map((c, i) => `
     <div class="gk-cap">
-      <img src="${c.src}" alt="Capture ${i + 1}" />
-      <div class="ga-mono" style="font-size:11px"><div>${esc(c.seed)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(c.at)} · ${esc(c.clock)}</div></div>
-      <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}">${S.useCap === i ? "using" : "use"}</button>
-    </div>`).join("");
-  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { S.useCap = Number(b.dataset.use); renderCaptures(); }));
+      <img src="${c.src}" alt="Capture ${i + 1}: ${esc(c.desc)}" />
+      <div class="ga-mono" style="font-size:11px"><div>${esc(c.seed)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(c.at)} · ${esc(c.clock)}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
+      <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}" data-focus-key="use:${i}" aria-pressed="${S.useCap === i}" aria-label="${S.useCap === i ? "Using" : "Use"} capture ${i + 1}">${S.useCap === i ? "using" : "use"}</button>
+    </div>`).join(""); }, $<HTMLButtonElement>("[data-capture]", root!));
+  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { S.useCap = Number(b.dataset.use); renderCaptures(); announce(`Using capture ${S.useCap + 1}.`); }));
   setText("[data-cap-count]", String(S.captures.length));
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
@@ -483,18 +513,19 @@ function blockedReason(formId: string): string | null {
 function renderForms() {
   const host = $("[data-forms]", root!)!;
   setText("[data-use-seed]", S.captures[S.useCap]?.seed || "…");
+  setText("[data-use-desc]", S.captures[S.useCap]?.desc || "");
   S.sel = S.sel.filter((id) => !blockedReason(id));
-  host.innerHTML = FORM_DEFS.map((f) => {
+  preserveFocus(host, () => { host.innerHTML = FORM_DEFS.map((f) => {
     const reason = blockedReason(f.id), on = S.sel.includes(f.id);
     return `<div class="ga-cell">
       <div class="gk-form-head"><span class="ga-h4">${esc(f.title)}</span><span class="ga-meta">${esc(f.scale)}</span></div>
-      <canvas data-form="${f.id}" class="gk-form-art" role="img" aria-label="${esc(f.title)} painted from your capture"></canvas>
+      <canvas data-form="${f.id}" class="gk-form-art" role="img" aria-label="${esc(f.title)} painted from your capture" aria-describedby="gk-use-desc"></canvas>
       <div class="ga-mono ga-small" style="margin-top:12px">${esc(f.spec)}</div>
       ${reason ? `<div class="ga-notice ga-notice--err" style="margin-top:10px;padding:10px 12px"><span class="ga-label">Can't be made from this capture</span><p style="font-size:13px">${esc(reason)}</p></div>` : ""}
       <div style="flex:1"></div>
-      <button type="button" class="ga-btn ga-btn--sm ${on && !reason ? "ga-btn--ink" : ""}" style="margin-top:14px;align-self:flex-start" data-form-toggle="${f.id}" ${reason ? "disabled" : ""} aria-pressed="${on && !reason}">${reason ? "Not available" : on ? "Seeing more ✓" : "See more of this"}</button>
+      <button type="button" class="ga-btn ga-btn--sm ${on && !reason ? "ga-btn--ink" : ""}" style="margin-top:14px;align-self:flex-start" data-form-toggle="${f.id}" data-focus-key="form:${f.id}" ${reason ? "disabled" : ""} aria-pressed="${on && !reason}">${reason ? "Not available" : on ? "Seeing more ✓" : "See more of this"}</button>
     </div>`;
-  }).join("");
+  }).join(""); });
   $$<HTMLButtonElement>("[data-form-toggle]", host).forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.formToggle!;
     S.sel = S.sel.includes(id) ? S.sel.filter((x) => x !== id) : [...S.sel, id];
@@ -524,12 +555,15 @@ function drawForm(cv: HTMLCanvasElement, img: HTMLImageElement) {
 const chf = (n: number) => "CHF " + n.toLocaleString("en-US");
 const priceOf = (f: (typeof FORM_DEFS)[number]) => f.price + (S.opts[f.id + ":alloy"] === "18k gold" ? GOLD_SURCHARGE : 0);
 function renderOrder() {
+  preserveFocus($("[data-items]", root!)!, renderOrderInner);
+}
+function renderOrderInner() {
   const items = FORM_DEFS.filter((f) => S.sel.includes(f.id) && f.id !== "edition");
   $("[data-items]", root!)!.innerHTML = items.length ? items.map((f) => `
     <div class="ga-box" style="margin-bottom:14px">
       <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(f.title)}</span><span class="ga-mono">${chf(priceOf(f))} · indicative</span></div>
       <div class="ga-meta" style="margin:4px 0 12px">${esc(f.lead)} · ${esc(f.spec)}</div>
-      ${f.groups.map(([label, opts]) => `<div class="ga-row ga-row--tight" style="margin-bottom:8px"><span class="ga-label" style="width:64px">${esc(label)}</span>${opts.map((o, k) => { const cur = S.opts[f.id + ":" + label] ?? opts[0]; return `<button type="button" class="ga-seg" data-opt="${f.id}:${esc(label)}" data-val="${esc(o)}" aria-pressed="${cur === o || (!S.opts[f.id + ":" + label] && k === 0)}">${esc(o)}</button>`; }).join("")}</div>`).join("")}
+      ${f.groups.map(([label, opts]) => `<div class="ga-row ga-row--tight" style="margin-bottom:8px"><span class="ga-label" style="width:64px">${esc(label)}</span>${opts.map((o, k) => { const cur = S.opts[f.id + ":" + label] ?? opts[0]; return `<button type="button" class="ga-seg" data-opt="${f.id}:${esc(label)}" data-val="${esc(o)}" data-focus-key="opt:${f.id}:${esc(label)}:${esc(o)}" aria-pressed="${cur === o || (!S.opts[f.id + ":" + label] && k === 0)}">${esc(o)}</button>`; }).join("")}</div>`).join("")}
     </div>`).join("") : `<div class="ga-unavail" style="margin-bottom:14px"><span class="ga-label">No objects chosen</span>Go back a step and pick the forms you want to see more of.</div>`;
   $$<HTMLButtonElement>("[data-opt]", root!).forEach((b) => b.addEventListener("click", () => { S.opts[b.dataset.opt!] = b.dataset.val!; renderOrder(); }));
   const total = items.reduce((a, f) => a + priceOf(f), 0);
@@ -546,9 +580,13 @@ function syncLabels() {
   setText("[data-win-label]", winLabel());
   setText("[data-style-name]", curStyle().name);
 }
-function go(step: number) {
-  if (step >= 4 && !S.captures.length) step = Math.min(step, 3);
-  if (step === 3 && !curWin().ok) step = 1;
+const BASE_TITLE = document.title;
+function go(step: number, opts: { focus?: boolean } = {}) {
+  const asked = step;
+  let why = "";
+  if (step >= 4 && !S.captures.length) { step = Math.min(step, 3); why = `Step ${asked} opens after you take a capture in step 3.`; }
+  if (step === 3 && !curWin().ok) { step = 1; why = "The chosen window has no signal. Choose another window first."; }
+  if (why && S.step === step) { announce(why, "alert"); return; }
   S.step = step;
   $$<HTMLElement>("[data-step]", root!).forEach((m) => (m.hidden = Number(m.dataset.step) !== step));
   $$<HTMLButtonElement>("[data-go]", root!).forEach((b) => { if (Number(b.dataset.go) === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
@@ -558,7 +596,13 @@ function go(step: number) {
   if (step === 4) renderForms();
   if (step === 5) renderOrder();
   syncLabels();
+  const h = $<HTMLElement>(`#gk-h${step}`, root!);
+  document.title = `${step} of 5 · ${h?.dataset.stepTitle || ""} — ${BASE_TITLE.replace(/^\d of 5 · .* — /, "")}`;
+  const navBtn = $<HTMLElement>(`[data-go="${step}"]`, root!);
+  navBtn?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   window.scrollTo(0, 0);
+  if (opts.focus !== false) focusHeading(h);
+  if (why) announce(why, "alert");
 }
 
 async function loadBalance() {
@@ -585,6 +629,10 @@ if (root) {
     const a = document.createElement("a"); a.href = cap.src; a.download = "generatedart-" + cap.seed + ".png"; a.click();
   });
   if (startStyle) { const w = EXAMPLE_WINDOWS.find((x) => x.id === startStyle); if (w) S.win = w.id; }
+  windowsBox = rovingListbox($("[data-windows]", root)!, {
+    onChoose: (o) => chooseWindow(o.dataset.win!),
+    onDisabled: (o) => showNoSignal(winById(o.dataset.win!)),
+  });
   renderWindows(); renderCaptures(); syncLabels();
   void loadBalance();
 }
