@@ -92,7 +92,8 @@ async function captures() {
   return r.json;
 }
 const refundsFor = (cap, orderId) => cap.payment.filter((c) => c.op === "createRefund" && c.input?.metadata?.order_id === orderId);
-const mailFor = (cap, template, orderId) => cap.mail.filter((m) => m.template === template && String(m.idempotencyKey).endsWith(`:${orderId}`));
+// Keys are `<kind>:<order id>` or, per shipment, `shipped:<order id>:<shipment id>`.
+const mailFor = (cap, template, orderId) => cap.mail.filter((m) => m.template === template && String(m.idempotencyKey).split(":")[1] === orderId);
 // The supplier reference is the job id; read it from the order view's job, or
 // from the captured create whose payload carries this order's address.
 const jobRefs = new Map();
@@ -157,9 +158,18 @@ evidence("happy path: quote → order → paid webhook (provider retries ×3) �
   // The hold (D16) ends only when the clock passes it: advance through the seam.
   const toSubmit = await tickUntil(a, order.id, "in_production", { advance: HOLD_ADVANCE_S });
   notes.push(`hold -> ${toSubmit.join(" -> ")}`);
-  const sc = await hook("supplier/script", { order_id: order.id, steps: [{ event: "ship" }, { event: "deliver", after_ms: 1000 }] });
+  // Shipped is seen on several polls before delivery: one shipped mail, not one per poll.
+  const sc = await hook("supplier/script", { order_id: order.id, steps: [{ event: "ship" }] });
   assert.equal(sc.status, 200, sc.text);
+  await tickUntil(a, order.id, "shipped", { advance: HOLD_ADVANCE_S });
+  for (let i = 0; i < 3; i++) assert.equal((await hook("tick", { advance_s: HOLD_ADVANCE_S })).status, 200);
+  assert.equal(await status(a, order.id), "shipped");
+  assert.equal((await hook("supplier/script", { order_id: order.id, steps: [{ event: "deliver" }] })).status, 200);
   await tickUntil(a, order.id, "delivered", { advance: HOLD_ADVANCE_S });
+  const cap = await captures();
+  assert.equal(mailFor(cap, "order_receipt", order.id).length, 1, "one receipt after paid x3");
+  assert.equal(mailFor(cap, "order_shipped", order.id).length, 1, "one shipped mail for the one shipment, seen on 4+ polls");
+  notes.push(`mail: receipt 1, shipped 1 (${cap.mail_transport})`);
 });
 
 evidence("pending return: unpaid session leaves the order awaiting payment; a later paid event completes it", async () => {
