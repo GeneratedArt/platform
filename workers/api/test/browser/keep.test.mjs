@@ -131,6 +131,49 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: one click and a double click: idle → saving → kept in that order, one request each; Retry after a 503 resends the same capture; no recipe value on screen`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member();
+    const { page, ctx, sent, once } = await open(l.browser, s, { viewport: SIZES[320] });
+    const watch = () => page.evaluate(() => {
+      const box = document.querySelector(".ga-keep");
+      window.__states = [box.dataset.keep];
+      new MutationObserver(() => { if (window.__states.at(-1) !== box.dataset.keep) window.__states.push(box.dataset.keep); }).observe(box, { attributes: true, attributeFilter: ["data-keep"] });
+    });
+    const posts = () => sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+    // one click
+    await mount(page); await watch();
+    await page.click("#keep-btn");
+    await state(page, "kept");
+    assert.deepEqual(await page.evaluate(() => window.__states), ["idle", "saving", "kept"], "states in order");
+    assert.equal(posts().length, 1);
+    // a double click on a new capture: still one request and one piece for it
+    await mount(page, { captureId: "cap-2", draft: false }); await watch();
+    await page.dblclick("#keep-btn");
+    await state(page, "kept");
+    assert.deepEqual(await page.evaluate(() => window.__states), ["idle", "saving", "kept"], "a double click does not restart Keep");
+    assert.equal(posts().length, 2, "the second click of a double click sends nothing");
+    assert.equal(s.pieces().length, 2);
+    // 503 then Retry: the pending state ends, and the retry carries the same body (the selected capture stays pinned)
+    await mount(page, { captureId: "cap-3", draft: false }); await watch();
+    once("/v1/pieces", [503, { error: "keep_unavailable" }]);
+    await page.click("#keep-btn");
+    await state(page, "failed");
+    assert.doesNotMatch(await page.textContent("#ga-keep-status"), /Keeping your piece/, "the pending text is gone after the error");
+    await page.click("#ga-keep-retry");
+    await state(page, "kept");
+    assert.deepEqual(await page.evaluate(() => window.__states), ["idle", "saving", "failed", "saving", "kept"]);
+    const [a, b] = posts().slice(2);
+    assert.equal(a.key, b.key, "the same Idempotency-Key");
+    assert.equal(a.body, b.body, "the retry resends the identical capture, recipe and preview");
+    assert.equal(s.pieces().length, 3);
+    // what the component shows holds no recipe value and no measured value
+    const shown = await page.evaluate(() => { const b = document.querySelector(".ga-keep"); return b.textContent + " " + [...b.querySelectorAll("*")].flatMap((e) => [...e.attributes].map((x) => x.value)).join(" "); });
+    for (const v of RECIPE.slice(0, 16)) assert.ok(!shown.includes(String(v)) && !shown.includes(String(Math.round(v * 65535))), "no recipe value on screen");
+    assert.doesNotMatch(shown, /heart_rate|bpm|\d+\.\d{3,}/, "no signal kind code or measured number on screen");
+    await ctx.close();
+  });
+
   test(`${name}: 503 then Retry: says nothing was lost, Retry focused, the same Idempotency-Key, exactly one piece; the draft survives the failure`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await member();
