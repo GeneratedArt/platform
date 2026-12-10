@@ -371,12 +371,13 @@ jobs:
       # 7 accounts for the API journey, 6 for the browser projects.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 13
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 17
 
-      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
+      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects, Keep by API stand-in)
         working-directory: tests
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
+          SLICE_A_KEEP: api
         # REL-003 (#24): fail on any skip, failure or missing project (scripts/tap_guard.mjs).
         run: |
           set -o pipefail
@@ -384,6 +385,24 @@ jobs:
           # Every one of the six buyer projects passed (an engine that cannot
           # launch is a skip in projects.mjs) and the commerce specs all ran.
           node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-1.tap" --min-pass 15 \
+            --project chromium-1440 --project chromium-390 --project chromium-320 \
+            --project webkit-1440 --project webkit-390 --project webkit-320
+
+      # The positive journey from the page: import -> consent ticked in the Keep
+      # prompt -> visible Keep click -> "Kept" -> proof -> checkout -> order
+      # (#52: S03's #241 mount, #232's keep.ts, #243). No fallback: it fails when
+      # the mount is missing or the Keep body is refused.
+      - name: Buyer journey from import, consent and a visible Keep click (6 projects)
+        if: success() || failure()
+        working-directory: tests
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a
+          SLICE_A_KEEP: ui
+        # REL-003 (#24): an engine that cannot launch is a skip in projects.mjs; fail on any skip.
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 e2e/slice-a/buyer.test.mjs | tee "$RUNNER_TEMP/slice-a-2.tap"
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-2.tap" --min-pass 6 \
             --project chromium-1440 --project chromium-390 --project chromium-320 \
             --project webkit-1440 --project webkit-390 --project webkit-320
 

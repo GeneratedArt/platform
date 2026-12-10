@@ -132,7 +132,7 @@ async function paymentComplete(c: C, dispatch: Dispatch) {
 }
 
 // ── supplier ────────────────────────────────────────────────────────────────
-export const SUPPLIER_EVENTS = ["accept", "in_production", "ship", "deliver", "issue_address", "hold", "cancel", "reject", "refuse_cancel"] as const;
+export const SUPPLIER_EVENTS = ["accept", "in_production", "ship", "deliver", "issue_address", "hold", "cancel", "reject", "refuse_cancel", "reject_create"] as const;
 type SupplierEvent = (typeof SUPPLIER_EVENTS)[number];
 interface Pending {
   reference: string;
@@ -141,6 +141,28 @@ interface Pending {
 }
 // Per isolate, like the mock itself. Applied by /tick (and at once when due).
 export const supplierQueue: Pending[] = [];
+
+// reject_create: the supplier refuses this job's next create, the way a real
+// supplier does (a 400 at create). The mock itself decides the refusal: the
+// create it receives names a SKU it does not stock ("sku", failed for good) or
+// a country it does not ship to ("address", held and recoverable, #67). One
+// create per arming; the call is recorded by the mock as usual.
+export type RejectClass = "sku" | "address";
+export const createRejections = new Map<string, RejectClass>();
+const REJECTED_SKU = "TEST-NOT-STOCKED";
+const wrapped = new WeakSet<object>(); // per mock instance (tests swap the instance)
+function wrapMockCreate(): void {
+  const m = mockSupplier();
+  if (wrapped.has(m)) return;
+  const create = m.createOrder.bind(m);
+  m.createOrder = (payload, opts) => {
+    const cls = createRejections.get(payload.reference);
+    if (!cls) return create(payload, opts);
+    createRejections.delete(payload.reference);
+    return create(cls === "sku" ? { ...payload, sku: REJECTED_SKU } : { ...payload, recipient: { ...payload.recipient, country: "ZZ" } }, opts);
+  };
+  wrapped.add(m);
+}
 
 /** Applies one scripted event to the mock order for `reference`; false while that order does not exist yet. */
 export function applySupplierEvent(reference: string, event: SupplierEvent, nowS: number): boolean | "unsupported" {
@@ -173,6 +195,8 @@ export function applySupplierEvent(reference: string, event: SupplierEvent, nowS
     case "reject":
       m.flag(o.id, { failure: { class: "other", code: "rejected" } });
       break;
+    case "reject_create":
+      return "unsupported"; // armed at once by supplierScript, never queued
     case "refuse_cancel":
       // The SupplierClient has no cancel operation yet (#62); nothing to refuse.
       return "unsupported";
@@ -206,20 +230,27 @@ async function supplierScript(c: C) {
   if (c.env.SUPPLIER !== "mock") return notFound(c);
   const b = await body(c);
   const orderId = typeof b?.order_id === "string" ? b.order_id : null;
-  const steps = Array.isArray(b?.steps) ? (b!.steps as Array<{ after_ms?: unknown; event?: unknown }>) : null;
+  const steps = Array.isArray(b?.steps) ? (b!.steps as Array<{ after_ms?: unknown; event?: unknown; class?: unknown }>) : null;
   if (!orderId || !steps || steps.length === 0 || steps.length > 20) return c.json({ error: "invalid_request" }, 400);
   for (const s of steps) {
     if (!SUPPLIER_EVENTS.includes(s.event as SupplierEvent)) return c.json({ error: "unknown_event" }, 400);
     const ms = s.after_ms === undefined ? 0 : Number(s.after_ms);
     if (!Number.isInteger(ms) || ms < 0 || ms > 86_400_000) return c.json({ error: "invalid_request" }, 400);
+    if (s.event === "reject_create" && s.class !== undefined && s.class !== "sku" && s.class !== "address") return c.json({ error: "invalid_request" }, 400);
   }
   if (!c.env.CONSUMER_DB) return c.json({ error: "unconfigured" }, 503);
   const job = await c.env.CONSUMER_DB.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string }>();
   if (!job) return notFound(c);
   const now = Date.now();
-  for (const s of steps) supplierQueue.push({ reference: job.id, due_ms: now + Number(s.after_ms ?? 0), event: s.event as SupplierEvent });
+  let armed = 0;
+  for (const s of steps.filter((x) => x.event === "reject_create")) {
+    wrapMockCreate();
+    createRejections.set(job.id, (s.class as RejectClass | undefined) ?? "sku");
+    armed++;
+  }
+  for (const s of steps.filter((x) => x.event !== "reject_create")) supplierQueue.push({ reference: job.id, due_ms: now + Number(s.after_ms ?? 0), event: s.event as SupplierEvent });
   const r = drainSupplierQueue(now);
-  return c.json({ scheduled: steps.length, applied_now: r.applied, unsupported: r.unsupported });
+  return c.json({ scheduled: steps.length - armed, armed_create_rejections: armed, applied_now: r.applied, unsupported: r.unsupported });
 }
 
 // ── fault ───────────────────────────────────────────────────────────────────
@@ -342,6 +373,7 @@ async function captures(c: C) {
 /** Clears per-isolate hook state (scripted supplier steps, armed faults, captured mail). Tests only. */
 export function resetTestHooks(): void {
   supplierQueue.splice(0);
+  createRejections.clear();
   disarmAllFaults();
   mailOutbox.splice(0);
   mailResults.splice(0);

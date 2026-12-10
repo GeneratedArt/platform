@@ -24,7 +24,7 @@ const site = resolve(api, "..", "..");
 const API = "https://api.generatedart.com";
 const pw = await loadPlaywright();
 const worker = await loadWorker();
-const entry = `import { mountKeep } from "./client/make/keep.ts"; import { saveDraft } from "./client/consumer/draft-store.ts"; import { renderKeepCapture } from "./client/make/keep-capture.ts"; import { render } from "./client/engine/v1/index.ts"; window.__mountKeep = mountKeep; window.__saveDraft = saveDraft; window.__renderKeepCapture = renderKeepCapture; window.__renderV1 = render;`;
+const entry = `import { mountKeep } from "./client/make/keep.ts"; import { saveDraft } from "./client/consumer/draft-store.ts"; import { renderKeepCapture } from "./client/make/keep-capture.ts"; import { context2d, render } from "./client/engine/v1/index.ts"; window.__mountKeep = mountKeep; window.__saveDraft = saveDraft; window.__renderKeepCapture = renderKeepCapture; window.__renderV1 = render; window.__context2d = context2d;`;
 const bundle = (await build({ stdin: { contents: entry, resolveDir: api, loader: "ts" }, bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
 const css = ["assets/css/ga-ui.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make · Keep</title><style>${css}</style>
@@ -229,7 +229,7 @@ for (const name of BROWSERS) {
       const b = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 33000 });
       const later = window.__renderKeepCapture({ recipe: RECIPE, style: "flow", tMs: 34000 });
       const cv = document.createElement("canvas"); cv.width = 600; cv.height = 800;
-      window.__renderV1(cv.getContext("2d"), { recipe: { v: 1, points: RECIPE.map((p) => Math.round(p * 65535) / 65535) }, style: "flow", captureT: 33000 }, { width: 600, height: 800 });
+      window.__renderV1(window.__context2d(cv), { recipe: { v: 1, points: RECIPE.map((p) => Math.round(p * 65535) / 65535) }, style: "flow", captureT: 33000 }, { width: 600, height: 800 });
       // a recipe off the 16-bit grid draws as its stored (quantised) form: what the master decodes
       const off = RECIPE.map((p, i) => Math.min(1, Math.max(0, p + (i % 2 ? 3e-6 : -3e-6))));
       const offSame = window.__renderKeepCapture({ recipe: off, style: "flow", tMs: 33000 }).src === window.__renderKeepCapture({ recipe: off.map((p) => Math.round(p * 65535) / 65535), style: "flow", tMs: 33000 }).src;
