@@ -205,3 +205,86 @@ test("axe: no color-contrast violation on /make/ steps 1 to 5", { timeout: 90_00
   assert.deepEqual(found, []);
   await context.close();
 });
+
+test("entry buttons: each has its own accessible name, stating what it does, and none is named by an icon alone", async () => {
+  const { context, page } = await open();
+  const snap = await page.locator("button[data-path]").evaluateAll((els) => els.map((e) => e.dataset.path));
+  assert.deepEqual(snap, ["connect", "import", "example"]);
+  const names = [];
+  for (const p of snap) {
+    const tree = await page.locator(`button[data-path="${p}"]`).ariaSnapshot();
+    const m = /button "([^"]+)"/.exec(tree);
+    assert.ok(m, `${p}: a named button (${tree.split("\n")[0]})`);
+    names.push(m[1]);
+  }
+  assert.equal(new Set(names).size, 3, "three different names");
+  assert.match(names[0], /connect/i);
+  assert.match(names[1], /import|file/i);
+  assert.match(names[2], /example/i);
+  for (const n of names) assert.ok(n.trim().length >= 8, `a name in words: "${n}"`);
+  await context.close();
+});
+
+test("announcements never overlap: each status message replaces the last whole, and an alert stays in its own region", async () => {
+  const { context, page } = await open({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    window.__live = [];
+    for (const id of ["ga-status", "ga-alert"]) {
+      const el = document.getElementById(id);
+      new MutationObserver(() => window.__live.push([id, el.textContent])).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+  });
+  await page.click('button[data-path="import"]');
+  await page.setInputFiles("#gk-import-file", { name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from(CSV_NO_NUMBERS) });
+  await waitLive(page, "alert", /No usable signal|could not read/i);
+  await page.setInputFiles("#gk-import-file", { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
+  const go = page.locator("[data-picker-host] button", { hasText: "Make the artwork" });
+  await go.waitFor({ timeout: 15000 });
+  const r = page.locator('[data-picker-host] input[type="radio"]:not([disabled])');
+  if (!(await r.first().isChecked())) await r.first().check();
+  await go.click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  await page.click('[data-next="3"]');
+  await page.waitForSelector('[data-step="3"]:not([hidden])');
+  await page.click("[data-capture]");
+  await page.waitForSelector(".gk-cap");
+  await settle(page, 300);
+  const seen = await page.evaluate(() => window.__live.filter(([, t]) => t.trim()));
+  const status = seen.filter(([id]) => id === "ga-status").map(([, t]) => t.trim());
+  assert.ok(status.length >= 2, `several status messages over the journey (${status.length})`);
+  for (const t of status) {
+    const sentences = t.split(/(?<=[.!?])\s+/);
+    // A message is one announcement: never the previous one with the next appended.
+    for (const prev of status) if (prev !== t && prev.length > 12) assert.ok(!t.includes(prev), `"${t}" contains the earlier "${prev}"`);
+    assert.ok(sentences.length <= 4, `one message, not a pile-up: "${t}"`);
+  }
+  const alerts = seen.filter(([id]) => id === "ga-alert").map(([, t]) => t);
+  assert.ok(alerts.some((t) => /No usable signal|could not read/i.test(t)), "the import failure was an alert");
+  for (const t of status) assert.doesNotMatch(t, /No usable signal|could not read/i, "the alert is not repeated in the status region");
+  await context.close();
+});
+
+test("200 % zoom (1280 × 800 at 2×, 640 × 400 CSS px): steps 1 to 3 reflow without sideways scroll, and Continue and Capture stay reachable", async () => {
+  const { context, page } = await open({ viewport: { width: 640, height: 400 }, reducedMotion: "reduce" });
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok((await sideways()) <= 0, "step 1");
+  await page.click('button[data-path="import"]');
+  await page.setInputFiles("#gk-import-file", { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
+  const go = page.locator("[data-picker-host] button", { hasText: "Make the artwork" });
+  await go.waitFor({ timeout: 15000 });
+  assert.ok((await sideways()) <= 0, "picker");
+  const r = page.locator('[data-picker-host] input[type="radio"]:not([disabled])');
+  if (!(await r.first().isChecked())) await r.first().check();
+  await go.click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  assert.ok((await sideways()) <= 0, "step 2");
+  await page.locator('[data-next="3"]').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('[data-next="3"]').isVisible(), true);
+  await page.click('[data-next="3"]');
+  await page.waitForSelector('[data-step="3"]:not([hidden])');
+  assert.ok((await sideways()) <= 0, "step 3");
+  await page.locator("[data-capture]").scrollIntoViewIfNeeded();
+  await page.click("[data-capture]");
+  await page.waitForSelector(".gk-cap");
+  await context.close();
+});
