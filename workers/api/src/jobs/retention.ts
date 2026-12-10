@@ -12,6 +12,9 @@
  *                      (participants decide) → deleted like an account
  *   expired_sessions   expired or revoked > 1 day ago
  *   email_codes        past expiry
+ *   auth_challenges    passkey and wallet challenges past expiry, in
+ *                      bounded batches (consumed ones are already gone:
+ *                      DELETE ... RETURNING); pending ones are kept
  *   order_lookups      older than 24 h
  *   drafts             past expiry
  */
@@ -21,6 +24,9 @@ import { randomId, nowSeconds } from "../consumer/session";
 import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
 
 export const GUEST_IDLE_S = 30 * 86400;
+/** auth_challenges deleted per statement, and statements per run. */
+export const CHALLENGE_BATCH = 500;
+export const CHALLENGE_MAX_BATCHES = 20;
 const DAY = 86400;
 
 export interface RetentionResult {
@@ -129,6 +135,28 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     now - DAY,
   );
   await purge("email_codes", "SELECT COUNT(*) n FROM email_challenges WHERE expires_at < ?1", "DELETE FROM email_challenges WHERE expires_at < ?1", now);
+  // Issuing a challenge also sweeps expired ones (auth/passkey.ts,
+  // auth/walletLink.ts); this holds the 5-minute bound without traffic.
+  // A challenge is pending while expires_at > now: the same test the
+  // consuming DELETE uses, so a challenge that can still be used is never
+  // removed. Batches keep one statement small; the rest wait a day.
+  await rule("auth_challenges", async () => {
+    const c = await db.prepare("SELECT COUNT(*) n FROM auth_challenges WHERE expires_at <= ?").bind(now).first<{ n: number }>();
+    const due = c?.n ?? 0;
+    scanned += due;
+    if (dryRun || due === 0) return Math.min(due, CHALLENGE_BATCH * CHALLENGE_MAX_BATCHES);
+    let n = 0;
+    for (let i = 0; i < CHALLENGE_MAX_BATCHES; i++) {
+      const r = await db
+        .prepare("DELETE FROM auth_challenges WHERE id_hash IN (SELECT id_hash FROM auth_challenges WHERE expires_at <= ? ORDER BY expires_at LIMIT ?)")
+        .bind(now, CHALLENGE_BATCH)
+        .run();
+      const k = r.meta?.changes ?? 0;
+      n += k;
+      if (k < CHALLENGE_BATCH) break;
+    }
+    return n;
+  });
   await purge("order_lookups", "SELECT COUNT(*) n FROM order_lookups WHERE created_at < ?1", "DELETE FROM order_lookups WHERE created_at < ?1", now - DAY);
   await purge("drafts", "SELECT COUNT(*) n FROM drafts WHERE expires_at < ?1", "DELETE FROM drafts WHERE expires_at < ?1", now);
 

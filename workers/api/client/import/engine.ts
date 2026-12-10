@@ -11,7 +11,7 @@
  */
 import { CsvError, CsvParser, cellNumber, type Separator } from "./csv";
 import { longestArray, jsonColumns, jsonRowCells } from "./json";
-import { ImportError, LIMITS, type FileKind } from "./limits";
+import { GROW_START, ImportError, LIMITS, type FileKind } from "./limits";
 import { TIME_HEADER, parseTimestamp } from "./time";
 import { TrackScanner, XmlError } from "./xml";
 
@@ -218,7 +218,7 @@ async function jsonArray(stream: ReadableStream<Uint8Array>, opts: EngineOpts, r
 class Grow {
   a: Float64Array;
   n = 0;
-  constructor(cap = 4096) { this.a = new Float64Array(cap); }
+  constructor(cap = GROW_START) { this.a = new Float64Array(cap); }
   push(x: number) {
     if (this.n === this.a.length) { const b = new Float64Array(this.a.length * 2); b.set(this.a); this.a = b; }
     this.a[this.n++] = x;

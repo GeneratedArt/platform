@@ -129,6 +129,17 @@ if (skip) {
   }
   const sessionCookie = async (ctx) => (await ctx.cookies(API_ORIGIN)).find((c) => c.name === COOKIE);
   const mockRow = (page) => page.locator('[data-provider="mock"]');
+  /** Everything the site page can keep, as one string: storage, cookies it can read, IndexedDB names, caches, and the page text. */
+  const kept = (page) => page.evaluate(async () => JSON.stringify({
+    l: { ...localStorage }, s: { ...sessionStorage }, c: document.cookie,
+    idb: indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [],
+    caches: self.caches ? await caches.keys() : [],
+    text: document.body.innerText,
+  }));
+  const holdsNone = async (page, values, where) => {
+    const k = await kept(page);
+    for (const v of values) assert.ok(!k.includes(v), `${where}: a grant-derived value is still in the browser`);
+  };
   /** Connect / Connect again → mock provider page → "granted" → back on /account/connections/?connect=returned. */
   async function connectThroughProvider(page) {
     await mockRow(page).locator("[data-reconnect]").click();
@@ -169,7 +180,7 @@ if (skip) {
     await ctx.close();
   });
 
-  test(`[${BROWSER}] browser-held session: connect, disconnect, repeat, connect again; a second visitor is isolated; signing out ends access`, async () => {
+  test(`[${BROWSER}] browser-held session: connect, disconnect, repeat, connect again; a second visitor is isolated; nothing grant-derived stays in the browser; signing out ends access on the server`, async () => {
     freshEnv();
     const a = await context();
     const page = await a.newPage();
@@ -184,7 +195,7 @@ if (skip) {
     await page.reload();
     await mockRow(page).getByText("Not connected.").waitFor();
     apiLog = [];
-    await connectThroughProvider(page);
+    const firstToken = await connectThroughProvider(page);
     const viaBrowser = apiLog.filter((r) => r.m !== "OPTIONS" && ["/v1/connect", "/v1/connect/mock/start", "/v1/connect/mock/callback", "/v1/connect/mock/token"].includes(r.p));
     assert.ok(apiLog.some((r) => r.m === "OPTIONS"), "the token call is a real cross-origin request with a preflight");
     assert.ok(viaBrowser.length >= 4 && viaBrowser.every((r) => r.session), `the browser sent its own cookie on fetch and on navigation: ${JSON.stringify(viaBrowser)}`);
@@ -199,6 +210,9 @@ if (skip) {
     await dialog.locator('input[type=radio][value="keep"]').check();
     await dialog.locator("[data-confirm]").click();
     await page.locator('[data-provider="mock"][data-kind="disconnected"]').waitFor();
+    await holdsNone(page, [firstToken], "after disconnect");
+    const oldRead = await page.evaluate(async ([api, t]) => (await fetch(api + "/v1/connect/mock/provider/windows", { headers: { authorization: `Bearer ${t}` } })).status, [API_ORIGIN, firstToken]);
+    assert.equal(oldRead, 401, "the disconnected grant's token reads nothing");
     const again = await pageFetch(page, "DELETE", "/v1/connect/mock", { reason: "user_disconnect", pieces: "delete" });
     assert.equal(again.status, 200);
     assert.deepEqual([again.json.already_disconnected, again.json.choice_applied, again.json.consent_event_id], [true, "keep", null]);
@@ -220,15 +234,25 @@ if (skip) {
 
     // Connect again from the disconnected row: a new attempt; the old one stays as it was.
     await page.goto(`${SITE_ORIGIN}/account/connections/`);
-    await connectThroughProvider(page);
+    const secondToken = await connectThroughProvider(page);
+    assert.notEqual(secondToken, firstToken, "a new grant has a new token");
     assert.deepEqual(attempts(acct).map((r) => r.status), ["revoked", "granted"]);
+    await holdsNone(page, [firstToken, secondToken], "while connected (the token is never stored)");
 
-    // Sign out (the cookie is gone): the same page is back to the signed-out control.
-    await a.clearCookies();
+    // Sign out with the real route (REL-101): the server ends the session and the browser drops the cookie itself.
+    const out = await pageFetch(page, "DELETE", "/v1/session");
+    assert.ok([200, 204].includes(out.status), `sign out ${out.status}`);
+    assert.equal(await sessionCookie(a), undefined, "the browser removed the session cookie on the API's Set-Cookie");
     await page.reload();
     await page.getByText("Sign in to see your connections.").waitFor();
+    assert.equal(await page.locator("[data-disconnect], [data-reconnect]").count(), 0, "no connection row is shown signed out");
+    await holdsNone(page, [firstToken, secondToken, ck.value], "after sign-out");
     const after = await pageFetch(page, "DELETE", "/v1/connect/mock", { reason: "user_disconnect", pieces: "keep" });
     assert.equal(after.status, 401);
+    // The old cookie value, put back by hand, is refused: the session ended on the server, not just in the browser.
+    await a.addCookies([{ ...ck }]);
+    const replay = await pageFetch(page, "DELETE", "/v1/connect/mock", { reason: "user_disconnect", pieces: "keep" });
+    assert.equal(replay.status, 401, "a replayed session cookie is refused");
     assert.deepEqual(attempts(acct).map((r) => r.status), ["revoked", "granted"]);
     await a.close();
   });

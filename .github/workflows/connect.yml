@@ -22,13 +22,17 @@ on:
       - "workers/api/test/connect.*.test.mjs"
       - "workers/api/test/e2e/connections.e2e.mjs"
       - "workers/api/test/e2e/connect-make.e2e.mjs"
+      - "workers/api/test/e2e/connect-disconnect-stale.e2e.mjs"
+      - "workers/api/test/e2e/connect-localhost.e2e.mjs"
       - "workers/api/test/browser/connect-harness.ts"
       - "workers/api/test/helpers/connect-browser.mjs"
       - "workers/api/test/e2e/slice-b.e2e.mjs"
       - "workers/api/test/e2e/make-connect.e2e.mjs"
-      - "workers/api/test/e2e/connect-localhost.e2e.mjs"
       - "workers/api/client/make.ts"
       - "make/index.html"
+      - "workers/api/test/e2e/connect-modes.e2e.mjs"
+      - "workers/api/test/helpers/google-standins.mjs"
+      - "privacy/health-data/**"
       - "workers/api/test/matrix.slice-b.test.mjs"
       - "workers/api/test/live-run-record.test.mjs"
       - "workers/api/scripts/check_live_run_record.mjs"
@@ -36,6 +40,11 @@ on:
       - "workers/api/src/cron.ts"
       - "docs/release/slice-b-*"
       - "docs/contracts/connect-make.md"
+      - "docs/release/provider-verification.json"
+      - "scripts/check_provider_verification.mjs"
+      - "scripts/lib/provider-verification.mjs"
+      - "workers/api/test/provider-verification.test.mjs"
+      - "workers/api/wrangler.toml"
       - "workers/api/client/make/**"
       - "assets/css/ga-connect.css"
       - "account/connections/**"
@@ -76,6 +85,10 @@ jobs:
             if (vars.CONNECT_MOCK !== undefined) { console.error("CONNECT_MOCK is set in [env.production.vars]"); process.exit(1); }
             console.log("ok: CONNECT_MOCK absent from production vars");
           '
+      - name: Production stays invite-only without a provider verification record (REL-213)
+        run: |
+          node ../../scripts/check_provider_verification.mjs
+          node --test test/provider-verification.test.mjs
 
   connections-page:
     name: connections page and connect panel · Playwright
@@ -107,16 +120,24 @@ jobs:
       - name: Connect panel e2e (REL-205, harness shell, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/connect-make.e2e.mjs
+      - name: Disconnect leaves no provider data in the browser (REL-207, REL-608b)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-disconnect-stale.e2e.mjs
+      - name: Connections on loopback HTTPS, no interception, browser-held session (Chromium)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/connect-localhost.e2e.mjs
       - name: Slice B connect acceptance e2e (REL-608b, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/slice-b.e2e.mjs
       - name: Connect panel on the real /make/ shell (S03), Google synthetic journey, retry, disconnect/reconnect, 320 px
         working-directory: workers/api
         run: node --test test/e2e/make-connect.e2e.mjs
-      - name: Connections on loopback HTTPS, no interception, browser-held session (Chromium)
+      - name: Open mode against rollback e2e (REL-213, Google stand-ins)
         working-directory: workers/api
-        timeout-minutes: 5
-        run: node --test --test-timeout=120000 test/e2e/connect-localhost.e2e.mjs
+        run: node --test test/e2e/connect-modes.e2e.mjs
+      - name: Provider verification guard on the built site (REL-213)
+        run: node scripts/check_provider_verification.mjs --site _site
       - name: Slice B matrix completeness and live-run record lint tests
         working-directory: workers/api
         run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
@@ -125,7 +146,8 @@ jobs:
   # (GA_BROWSER=webkit). This is CI WebKit on Linux, not Safari on a physical iPhone; that stays a
   # manual device run. Each step is bounded so a hung WebKit page cannot hold the runner.
   # The four routed specs get their session cookie from the harness (Playwright WebKit drops it
-  # from intercepted requests); connect-localhost.e2e.mjs is the one where WebKit sends its own.
+  # from intercepted requests). connect-localhost.e2e.mjs, where WebKit sends its own, runs in
+  # connect-webkit-session below (the residual's job, #260), so it is not repeated here.
   connect-webkit:
     name: connect specs · webkit
     runs-on: ubuntu-latest
@@ -169,6 +191,37 @@ jobs:
         working-directory: workers/api
         timeout-minutes: 5
         run: node --test --test-timeout=120000 test/e2e/make-connect.e2e.mjs
+
+  # REL-608b (#74) asks for WebKit too. Here WebKit sends its own session cookie: the site and the
+  # Worker run on loopback HTTPS with no request interception, a fresh synthetic guest session and a
+  # signed-out control. CI WebKit on Linux, not Safari on a physical iPhone (that stays a manual run).
+  connect-webkit-session:
+    name: connect · webkit · browser-held session
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GA_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Install
+        working-directory: workers/api
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps webkit
+      - name: Build the page bundle, then the site
+        run: |
+          (cd workers/api && npm run build:connections)
+          bundle exec jekyll build
       - name: Connections on loopback HTTPS, no interception, browser-held session (WebKit)
         working-directory: workers/api
         timeout-minutes: 5
