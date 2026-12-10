@@ -109,3 +109,31 @@ test("sampling: a datapoint with _sample_interval n counts n, as SUM(_sample_int
   assert.deepEqual(aggregate([dp("entry_path_chosen", "import"), dp("entry_path_chosen", "import", 10), dp("entry_path_chosen", "import", 0), dp("entry_path_chosen", "import", "3")]),
     [{ measure: "entry_path", value: "import", count: 13 }], "missing, 0 or non-integer intervals count as 1");
 });
+
+test("live SQL vs offline table (S04 item 82): the report SQL run in SQLite over sampled rows gives exactly aggregate()'s rows", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE ds (timestamp INTEGER, blob1 TEXT, blob2 TEXT, blob3 TEXT, double1 REAL, _sample_interval INTEGER)");
+  const NOW = 1_900_000_000, DAY = 86400;
+  // Seeded synthetic rows: both measures, all classes, values outside the closed list, other
+  // events, Analytics Engine sample intervals 1..20, and rows older than the window.
+  let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const rows = [];
+  for (let i = 0; i < 2000; i++) {
+    rows.push({ timestamp: NOW - Math.floor(rnd() * 40 * DAY), blob1: pick(["entry_path_chosen", "window_selected", "provider_auth_result", "artwork_rendered"]), blob2: pick(["connect", "import", "sample", "granted", "demo", ""]), blob3: pick([null, "x"]), _sample_interval: 1 + Math.floor(rnd() * 20) });
+  }
+  const ins = db.prepare("INSERT INTO ds VALUES (?, ?, ?, ?, 1, ?)");
+  for (const r of rows) ins.run(r.timestamp, r.blob1, r.blob2, r.blob3, r._sample_interval);
+  // The only rewrites are dialect: if() is iif() in SQLite and the window bound is a parameter.
+  const sql = reportSql("ds", 30);
+  const lite = sql.replace("if(blob1", "iif(blob1").replace("NOW() - INTERVAL '30' DAY", "?");
+  assert.equal(lite.split("\n").length, sql.split("\n").length);
+  const live = shape(db.prepare(lite).all(NOW - 30 * DAY));
+  const inWindow = rows.filter((r) => r.timestamp > NOW - 30 * DAY);
+  const offline = aggregate(inWindow.map((r) => ({ blobs: [r.blob1, r.blob2, r.blob3], doubles: [1], _sample_interval: r._sample_interval })));
+  assert.deepEqual(live, offline);
+  assert.ok(live.length === 6 && live.every((r) => r.count > 20), "every measure × class present, weighted by sample interval");
+  assert.ok(rows.length - inWindow.length > 0, "older rows existed and the SQL left them out");
+  for (const r of live) assert.deepEqual(Object.keys(r), COLUMNS);
+});
