@@ -192,8 +192,37 @@ for (const [i, p] of PROJECTS.entries()) {
         }
         await page.goto(`${origin}/make/`);
         await flow.importOwn(page, FIXTURE);
+        // The window the picker selected, recorded before anything is captured.
+        const win = await page.evaluate(() => {
+          const r = document.querySelector('[data-picker-host] input[type="radio"]:checked');
+          return r ? { value: r.value, label: (r.closest("label")?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80) } : null;
+        });
+        assert.ok(win?.value, "a window is selected in the picker before capture");
+        notes.push(`window: ${win.value}${win.label ? ` (${win.label})` : ""}`);
         await page.locator('[data-next="3"]:visible').click();
         await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: CAPTURE_WAIT_MS });
+        // The import reached the maker canvas: it exists and drew more than one colour.
+        const probe = () => page.evaluate(() => {
+          const c = document.querySelector("[data-gen]");
+          if (!c) return null;
+          const o = document.createElement("canvas");
+          o.width = 32; o.height = 32;
+          const g = o.getContext("2d");
+          g.drawImage(c, 0, 0, 32, 32);
+          const d = g.getImageData(0, 0, 32, 32).data;
+          const colours = new Set();
+          for (let i = 0; i < d.length; i += 4) colours.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+          return { w: c.width, h: c.height, colours: colours.size };
+        });
+        // The first frame may still be drawing when capture enables: poll, at most 15 s.
+        let canvas = await probe();
+        for (let t = Date.now(); (!canvas || canvas.colours <= 1) && Date.now() - t < 15000; ) {
+          await page.waitForTimeout(250);
+          canvas = await probe();
+        }
+        assert.ok(canvas && canvas.w > 0 && canvas.h > 0, "the maker canvas exists");
+        assert.ok(canvas.colours > 1, `the canvas rendered the imported window (${canvas.colours} colour(s))`);
+        notes.push(`canvas: ${canvas.w}x${canvas.h}, ${canvas.colours} colours at 32x32`);
         await page.locator("[data-capture]").click();
         const keepBtn = page.locator("[data-keep-own]");
         await keepBtn.waitFor({ state: "attached", timeout: 10000 }).catch(() => assert.fail("no Keep control on /make/ ([data-keep-own], #52 via #201 + #232)"));
@@ -206,9 +235,16 @@ for (const [i, p] of PROJECTS.entries()) {
         const shown = await purposes.evaluateAll((els) => els.map((e) => `${e.getAttribute("data-keep-consent-purpose")}:${e.checked ? "ticked" : "unticked"}`));
         assert.ok(shown.some((x) => x.startsWith("keep_recipe:")), `keep_recipe offered (${shown})`);
         assert.ok(shown.every((x) => x.endsWith(":unticked")), `boxes start unticked (${shown})`);
-        for (const cb of await purposes.all()) await cb.check();
+        // Declined (purposes left unticked, only the age statement): Keep stays disabled
+        // and nothing is saved, even when the disabled control is pressed.
         await page.locator("[data-keep-consent-age]").check();
+        assert.ok(await keepBtn.isDisabled(), "Keep is disabled while the consent boxes are unticked");
+        await keepBtn.click({ force: true, timeout: 2000 }).catch(() => undefined);
+        await page.waitForTimeout(500);
+        assert.equal(apiLog.filter((l) => l.startsWith("POST /v1/pieces ")).length, 0, "no Keep request while consent is declined");
+        for (const cb of await purposes.all()) await cb.check();
         await page.locator("[data-keep-own]:not([disabled])").waitFor({ timeout: 20000 }).catch(async () => assert.fail(`Keep stays disabled: ${await keepText()}`));
+        assert.equal(apiLog.filter((l) => l.startsWith("POST /v1/pieces ")).length, 0, "no Keep request before the Keep click");
         const answered = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/v1/pieces", { timeout: 30000 });
         await keepBtn.click();
         const kr = await answered;
@@ -311,6 +347,11 @@ for (const [i, p] of PROJECTS.entries()) {
         if (await page.locator("#ga-proof-check").isVisible().catch(() => false)) await page.locator("#ga-proof-check").click().catch(() => {});
         await page.waitForTimeout(1000);
       }
+      // The generated proof is on the sheet (a loaded image) before it is approved.
+      await page.waitForFunction(() => { const i = document.querySelector("#ga-proof-art img"); return !!i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 })
+        .catch(async () => assert.fail(`no rendered proof image before approval: ${await page.locator("#ga-proof-art").innerHTML().catch(() => "?")}`.slice(0, 300)));
+      const proofImg = await page.locator("#ga-proof-art img").evaluate((i) => `${i.naturalWidth}x${i.naturalHeight}`);
+      notes.push(`proof image ${proofImg} rendered before approval`);
       await ack.check();
       await page.locator("#ga-proof-approve").click();
       const cont = page.locator('#ga-proof-continue[aria-disabled="false"]');
