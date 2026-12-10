@@ -11,7 +11,7 @@ import type { Env } from "../types";
 import { checkRateLimit } from "../lib/rateLimit";
 import { auditStatement, auditByKey, newAuditId } from "../db/audit";
 import { type AdminCtx, NO_STORE as ADMIN_NO_STORE, denied, gate, keyOk, primaryRole, readJson, reasonOk } from "../admin/handlers";
-import { certificatesEnabled, EXAMPLE_PREFIX, revokeStatement, validCertificateId } from "./issue";
+import { certificatesEnabled, EXAMPLE_PREFIX, lookupCertificateId, revokeStatement } from "./issue";
 
 type Ctx = Context<{ Bindings: Env; Variables: any }>;
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -44,7 +44,7 @@ export async function lookupHandler(c: Ctx) {
     return notFound(c);
   }
   if (typeof id === "string" && id.startsWith(EXAMPLE_PREFIX) && id.length <= 40) return c.json({ status: "example" }, 200, NO_STORE);
-  if (!certificatesEnabled(env) || !validCertificateId(id)) return notFound(c);
+  if (!certificatesEnabled(env) || !lookupCertificateId(id)) return notFound(c);
   const r = await env.CONSUMER_DB!.prepare(`SELECT id, product_name, size_label, paper, order_month, public_title, status FROM certificates WHERE id = ?`).bind(id).first<CertRow>();
   if (!r) return notFound(c);
   if (r.status === "revoked") return c.json({ status: "revoked", certificate_id: r.id }, 200, NO_STORE);
