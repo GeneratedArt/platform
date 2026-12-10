@@ -282,7 +282,7 @@ export { cleanPhoto, readCapped, MAX_PHOTO_BYTES } from ${src("support/photos")}
 export { purgeSupportPhotos } from ${src("support/purge")};
 export { drainSupportMail } from ${src("support/handlers")};
 export { supportReceived } from ${src("support/template")};
-export { newCertificateId, validCertificateId, clearTitlesStatement } from ${src("certificates/issue")};
+export { newCertificateId, validCertificateId, lookupCertificateId, certificateIdVersion, clearTitlesStatement } from ${src("certificates/issue")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
