@@ -18,6 +18,7 @@ on:
       - "workers/api/test/browser/engine.test.mjs"
       - "workers/api/test/browser/engine.probe.test.mjs"
       - "workers/api/test/browser/engine.ops.test.mjs"
+      - "workers/api/test/browser/engine.styles.test.mjs"
       - "workers/api/test/browser/harness.mjs"
       - ".github/workflows/render-compare.yml"
 
@@ -92,7 +93,7 @@ jobs:
   probe:
     name: render probe · chromium + firefox + webkit (diagnostics)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: workers/api
@@ -129,6 +130,18 @@ jobs:
           node --test --test-concurrency=1 --test-timeout=2400000 test/browser/engine.ops.test.mjs | tee "$RUNNER_TEMP/ops.tap"
           echo "::group::rel005-ops.json"; cat "$OPS_OUT"; echo; echo "::endgroup::"
           node -e 'const r=require(process.env.OPS_OUT); console.log("| browser | style | class | first commands frame | first pixels frame | first raster op (index: op) | pixels / max diff |\n|---|---|---|---|---|---|---|"); for (const x of r) console.log(`| ${x.browser} | ${x.style} | ${x.class} | ${x.first_ops_frame ?? "-"} | ${x.first_px_frame ?? "-"} | ${x.raster ? x.raster.op_index + ": " + x.raster.op : x.first_op ? "cmd " + x.first_op.op_index + ": " + x.first_op.chromium + " vs " + x.first_op.other : "-"} | ${x.raster ? x.raster.pixels_differing + " / " + x.raster.max_channel_diff : "-"} |`)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Same-dimension metrics per style, repeatability in each engine, controls, stroke micro-repros (thresholds read, not changed)
+        if: success() || failure()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,firefox,webkit
+          STYLES_OUT: ${{ runner.temp }}/rel005-styles.json
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 --test-timeout=3000000 test/browser/engine.styles.test.mjs | tee "$RUNNER_TEMP/styles.tap"
+          echo "::group::rel005-styles.json"; cat "$STYLES_OUT"; echo; echo "::endgroup::"
+          node -e 'const {rows,micro}=require(process.env.STYLES_OUT); console.log("| browser | style | repeat (page / fresh) | vs Chromium 900 native | vs Chromium 300 | vs master 300 | over same_max | 01 vs 02 300 |\n|---|---|---|---|---|---|---|---|"); for (const r of rows) console.log(`| ${r.browser} | ${r.style} | ${r.repeat_same_page} / ${r.repeat_fresh_context} | ${r.vs_chromium_900_native.diff_ratio} (${r.vs_chromium_900_native.max_diff}) | ${r.vs_chromium_300.diff_ratio} | ${r.vs_master_300.diff_ratio} | ${r.over_same_max} | ${r.positive_01_vs_02_300.diff_ratio} |`); console.log("\n| browser | micro-repro | pixels differing | max |\n|---|---|---|---|"); for (const m of micro.filter((x) => !x.browser.includes("#"))) console.log(`| ${m.browser} | ${m.variant} | ${m.pixels} | ${m.max} |`)' | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -136,4 +149,6 @@ jobs:
           path: |
             ${{ runner.temp }}/rel005-ops.json
             ${{ runner.temp }}/ops.tap
+            ${{ runner.temp }}/rel005-styles.json
+            ${{ runner.temp }}/styles.tap
           retention-days: 30

@@ -260,6 +260,24 @@ const api = {
     }
     return { cuts: out, rgba };
   },
+  /**
+   * Single-segment stroke micro-repro (REL-005 #29): one moveTo/lineTo/stroke
+   * on the paper colour per variant, on a small canvas, returning its RGBA
+   * (base64). Compared across browsers it shows which stroke parameter the
+   * backends rasterise apart. `fill` variants draw a fillRect instead.
+   */
+  strokeProbe(variants: Array<{ size: number; scale: number; lineWidth: number; cap: CanvasLineCap; alpha: number; from: [number, number]; to: [number, number]; fill?: boolean }>) {
+    return variants.map((v) => {
+      const cv = canvasFor(v.size, v.size), c = cv.getContext("2d")!;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = "#FAFAF7"; c.fillRect(0, 0, v.size, v.size);
+      c.setTransform(v.scale, 0, 0, v.scale, 0, 0);
+      const col = `hsla(117,75%,39%,${v.alpha})`;
+      if (v.fill) { c.fillStyle = col; c.fillRect(v.from[0], v.from[1], v.to[0] - v.from[0], v.to[1] - v.from[1]); }
+      else { c.strokeStyle = col; c.lineWidth = v.lineWidth; c.lineCap = v.cap; c.beginPath(); c.moveTo(v.from[0], v.from[1]); c.lineTo(v.to[0], v.to[1]); c.stroke(); }
+      return b64(c.getImageData(0, 0, v.size, v.size).data);
+    });
+  },
   /** Player capture at `captureT` with a record, then re-render the record. */
   async captureAndReplay(job: Omit<Job, "captureT">, captureT: number) {
     const cv = canvasFor(job.width, job.height);
