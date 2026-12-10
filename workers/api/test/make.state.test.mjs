@@ -112,7 +112,7 @@ test("draft snapshot (S06 REL-102 shape): path, style, step-free piece; example 
   for (const p of M.PATHS) assert.equal(M.fromDraftPath(M.toDraftPath(p)), p);
 });
 
-test("draft snapshot keeps only the provenance keys S06's LocalDraft accepts (signal_kind for Keep would fail every save)", () => {
+test("draft snapshot keeps only the provenance keys a schema 1 record accepts (signal_kind is schema 2)", () => {
   let s = M.initialState("", STYLES);
   s = M.reduce(s, { type: "path", path: "import" });
   s = M.reduce(s, { type: "window", id: "own-import", path: "import" });
@@ -122,7 +122,7 @@ test("draft snapshot keeps only the provenance keys S06's LocalDraft accepts (si
   // S06's own check accepts the record the shell builds from it.
   const rec = { ...snap, draft_id: "00000000-0000-4000-8000-000000000000", step: 2, schema_version: 1, updated_at: 1, expires_at: 2 };
   assert.doesNotThrow(() => M.validateDraft(rec));
-  assert.throws(() => M.validateDraft({ ...rec, provenance: { ...rec.provenance, signal_kind: "heart_rate" } }), /draft_unknown_provenance:signal_kind/);
+  assert.throws(() => M.validateDraft({ ...rec, provenance: { ...rec.provenance, signal_kind: "heart_rate" } }), /draft_signal_kind/);
 });
 
 test("an own capture is pinned to its window's recipe and bands (memory only); an example capture carries none", () => {

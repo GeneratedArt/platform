@@ -127,8 +127,9 @@ export function draftSnapshot(s: MakeState, recipe: number[], provenance: DraftS
     is_sample: s.path === "example",
     style_id: s.style,
     recipe: [...recipe],
-    // Only the keys the draft accepts: a wider object (e.g. with signal_kind for Keep) would make
-    // every save throw draft_unknown_provenance, and saves fail silently by design.
+    // Schema 1 records accept source_class, duration_band and coverage_band. signal_kind is
+    // schema 2 only (draft_signal_kind); any other extra key is draft_unknown_provenance.
+    // Saves fail silently by design, so the snapshot never includes a key this record cannot store.
     provenance: Object.fromEntries(DRAFT_PROVENANCE_KEYS.filter((k) => typeof provenance[k] === "string").map((k) => [k, provenance[k] as string])),
     capture_time: cap ? cap.t_ms : null,
     engine_version: engineVersion,
