@@ -313,7 +313,9 @@ jobs:
         run: |
           set -o pipefail
           node --test --test-concurrency=1 e2e/slice-a/buyer.test.mjs | tee "$RUNNER_TEMP/slice-a-2.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/slice-a-2.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/slice-a-2.tap" || { echo "::error::a Slice A project was skipped"; grep '# SKIP' "$RUNNER_TEMP/slice-a-2.tap"; exit 1; }
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-2.tap" --min-pass 6 \
+            --project chromium-1440 --project chromium-390 --project chromium-320 \
+            --project webkit-1440 --project webkit-390 --project webkit-320
 
       - name: Evidence summary
         if: always()
