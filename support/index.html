@@ -1,0 +1,99 @@
+---
+layout: ga
+title: Support — GeneratedArt
+permalink: /support/
+robots: noindex, nofollow
+surface: consumer
+styles: [/assets/css/ga-checkout.css]
+scripts: [/assets/js/ga-support.js]
+---
+{%- comment -%}
+  REL-507 (#85) support intake, client side (Session 05): design board B5
+  `problem` (default, sent). ?o=<order id> preselects an order the visitor
+  can read; without one it is a general question. Photos are redrawn in the
+  browser (long side ≤ 2400 px, JPEG) before upload, which also drops
+  location and camera metadata; the server strips again. Contract: S07,
+  see #85.
+{%- endcomment -%}
+<main id="ga-support" class="ga-wrap ga-main ga-checkout" data-view="loading">
+  <p class="ga-eyebrow"><a href="/orders/">Orders</a> / Support</p>
+  <h1 id="ga-sp-h" class="ga-h1" tabindex="-1">Report a problem</h1>
+  <p data-view-only="loading">Loading…</p>
+
+  <div data-view-only="form" hidden>
+    <div class="ga-co-layout">
+      <form id="ga-sp-form" novalidate>
+        <div id="ga-sp-summary" class="ga-notice ga-notice--err" tabindex="-1" hidden>
+          <span class="ga-label">Check the report</span>
+          <p id="ga-sp-summary-msg">Fix these and send it again:</p>
+          <ul id="ga-sp-summary-list"></ul>
+        </div>
+
+        <div id="ga-sp-order" class="ga-field" hidden>
+          <span class="ga-label">The order it is about</span>
+          <p id="ga-sp-order-text" class="ga-co-strong"></p>
+        </div>
+        <p id="ga-sp-noorder" class="ga-co-help" hidden></p>
+
+        <fieldset id="ga-sp-reason" class="ga-field" hidden aria-describedby="ga-sp-reason-error">
+          <legend class="ga-label">What went wrong?</legend>
+          <div id="ga-sp-reasons"></div>
+          <p class="ga-co-error" id="ga-sp-reason-error" hidden></p>
+        </fieldset>
+
+        <div class="ga-field">
+          <label class="ga-label" for="ga-sp-description" id="ga-sp-description-label">What happened</label>
+          <textarea id="ga-sp-description" class="ga-input" rows="6" maxlength="2000" aria-describedby="ga-sp-description-help ga-sp-count"></textarea>
+          <p id="ga-sp-description-help" class="ga-co-help">Do not include card details. Only you and our support team see this.</p>
+          <p id="ga-sp-count" class="ga-co-help" aria-live="polite"></p>
+          <p class="ga-co-error" id="ga-sp-description-error" hidden></p>
+        </div>
+
+        <div class="ga-field" id="ga-sp-photos-field" hidden>
+          <label class="ga-label" for="ga-sp-photos">Photos · optional</label>
+          <p id="ga-sp-photos-help" class="ga-co-help">Up to 4 photos, JPEG, PNG or HEIC, 10 MB each. We shrink each one in your browser and remove its location before it is sent.</p>
+          <input type="file" id="ga-sp-photos" class="ga-input" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif" multiple aria-describedby="ga-sp-photos-help ga-sp-photos-status">
+          <p id="ga-sp-photos-status" class="ga-co-help" aria-live="polite"></p>
+          <ul id="ga-sp-photo-list" class="ga-sp-photos"></ul>
+          <p class="ga-co-error" id="ga-sp-photos-error" hidden></p>
+        </div>
+
+        <div class="ga-field">
+          <span class="ga-label" id="ga-sp-reply-label">Where we reply</span>
+          <p id="ga-sp-reply" class="ga-co-strong" hidden></p>
+          <div id="ga-sp-email-wrap" hidden>
+            <label class="ga-label" for="ga-sp-email">Your email address</label>
+            <input type="email" id="ga-sp-email" class="ga-input" autocomplete="email" maxlength="254" aria-describedby="ga-sp-email-help">
+            <p id="ga-sp-email-help" class="ga-co-help">We use it only to answer this.</p>
+            <p class="ga-co-error" id="ga-sp-email-error" hidden></p>
+          </div>
+        </div>
+        <div data-ga-turnstile></div>
+
+        <div id="ga-sp-problem" class="ga-notice ga-notice--err" role="alert" hidden><span class="ga-label">Not sent</span><p id="ga-sp-problem-msg"></p></div>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--ink" id="ga-sp-send">Send report</button></p>
+        <p id="ga-sp-progress" class="ga-co-help" role="status"></p>
+      </form>
+
+      <aside class="ga-co-side" aria-labelledby="ga-sp-next-h">
+        <h2 id="ga-sp-next-h" class="ga-h3">What happens next</h2>
+        <ol id="ga-sp-next" class="ga-sp-next"></ol>
+        <p class="ga-co-help"><a href="/returns/">Returns policy</a> · <a href="/shipping/">Shipping and duties</a></p>
+      </aside>
+    </div>
+  </div>
+
+  <div data-view-only="sent" hidden>
+    <div id="ga-sp-sent" class="ga-notice ga-notice--ok" tabindex="-1">
+      <span class="ga-label">Done</span>
+      <p id="ga-sp-sent-h" class="ga-co-strong"></p>
+      <p id="ga-sp-keep">Keep the print and its packaging. Do not send anything back before we ask; we tell you if we need it.</p>
+    </div>
+    <dl class="ga-co-dl" id="ga-sp-sent-summary"></dl>
+    <section id="ga-sp-sent-next-wrap" aria-labelledby="ga-sp-sent-next-h" hidden>
+      <h2 id="ga-sp-sent-next-h" class="ga-h3">What happens next</h2>
+      <ol id="ga-sp-sent-next" class="ga-sp-next"></ol>
+    </section>
+    <p class="ga-co-actions"><a class="ga-btn" id="ga-sp-back" href="/orders/">Back to your orders</a><button type="button" class="ga-btn" id="ga-sp-another">Send another report</button></p>
+  </div>
+</main>
