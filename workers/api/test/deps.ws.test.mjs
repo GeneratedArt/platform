@@ -6,14 +6,13 @@
 //   GHSA-96hv-2xvq-fx4p memory exhaustion from tiny fragments [>=8.21.0]
 //   GHSA-37g9-w4hg-h9qr memory exhaustion via automatic pongs [>=8.23.0]
 //
-// Two parents pin an unpatched ws exactly, so package.json overrides ws
-// under those two parents and nowhere else:
-// - ethers: siwe@2 pulls in ethers@6 as a peer. ethers@6.16.0 pins ws 8.17.1,
-//   and 6.17.0 pins 8.21.0, which is still below 8.23.0. No ethers release
-//   reaches a patched ws.
-// - viem: 2.48.8 pins ws 8.18.3. 2.58.10 is the first release that pins
-//   8.23.1, but upgrading grows ga-auth/ga-mint/ga-wallet by 15-47% gzip,
-//   past the perf budget. That upgrade needs its own perf-budget review.
+// One parent pins an unpatched ws exactly, so package.json overrides ws
+// under that parent and nowhere else:
+// - ethers: an optional peer of siwe, still installed. ethers@6.16.0 pins
+//   ws 8.17.1, and 6.17.0 pins 8.21.0, which is still below 8.23.0. No
+//   ethers release reaches a patched ws.
+// viem needed the same override at 2.48.8 (ws 8.18.3). 2.58.10 declares
+// ws 8.23.1 itself, so its override was removed with that upgrade.
 // Removal condition: drop `overrides.<parent>.ws` once the resolved parent
 // declares ws >= 8.23.0 itself, or once the parent is no longer installed.
 // The last test below fails at that point, so an override cannot linger.
@@ -52,7 +51,7 @@ test("every installed ws copy is >= 8.23.0", () => {
   }
 });
 
-const OVERRIDDEN = ["ethers", "viem"];
+const OVERRIDDEN = ["ethers"];
 
 test("ws overrides are scoped to the pinning parents and pin a patched version", () => {
   assert.deepEqual(Object.keys(pkg.overrides ?? {}).sort(), OVERRIDDEN);
