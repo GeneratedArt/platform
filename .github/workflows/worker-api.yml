@@ -249,11 +249,16 @@ jobs:
         run: |
           set -o pipefail
           npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/e2e.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/e2e.tap" || { echo "::error::a consumer e2e suite was skipped"; grep '# SKIP' "$RUNNER_TEMP/e2e.tap"; exit 1; }
+          # No skip, no failure, and at least the 27 tests the suites hold today
+          # (a suite that registers nothing would otherwise pass as "1 test").
+          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/e2e.tap" --min-pass 27
 
   slice-a-commerce:
     name: slice A commerce + buyer UI (local Worker, fakes) · chromium + webkit
     runs-on: ubuntu-latest
+    # The specs time out individually (node:test, named in the TAP); this bounds
+    # a hung boot or install instead of the 6-hour default.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -284,11 +289,15 @@ jobs:
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
           SLICE_A_KEEP: api
-        # REL-003 (#24): an engine that cannot launch is a skip in projects.mjs; fail on any skip.
+        # REL-003 (#24): fail on any skip, failure or missing project (scripts/tap_guard.mjs).
         run: |
           set -o pipefail
           node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs | tee "$RUNNER_TEMP/slice-a-1.tap"
-          grep -q '^# skipped 0$' "$RUNNER_TEMP/slice-a-1.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/slice-a-1.tap" || { echo "::error::a Slice A project was skipped"; grep '# SKIP' "$RUNNER_TEMP/slice-a-1.tap"; exit 1; }
+          # Every one of the six buyer projects passed (an engine that cannot
+          # launch is a skip in projects.mjs) and the commerce specs all ran.
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-1.tap" --min-pass 15 \
+            --project chromium-1440 --project chromium-390 --project chromium-320 \
+            --project webkit-1440 --project webkit-390 --project webkit-320
 
       # The positive journey from the page: import -> consent ticked in the Keep
       # prompt -> visible Keep click -> "Kept" -> proof -> checkout -> order
