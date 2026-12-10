@@ -68,3 +68,42 @@ test("CLI: exit 1 with ::error:: lines; exit 0 when clean; exit 2 on bad args", 
   assert.equal(spawnSync(process.execPath, [guard, join(d, "good.tap"), "--min-pass", "3"], { encoding: "utf8" }).status, 0);
   assert.equal(spawnSync(process.execPath, [guard], { encoding: "utf8" }).status, 2);
 });
+
+test("--allow-skip: a known conditional skip passes; an unexplained one still fails", () => {
+  const src =
+    `import { test } from "node:test";\n` +
+    `test("built site", { skip: "SITE_DIR not set or not built" }, () => {});\n` +
+    `test("sandbox contract", { skip: "no sandbox key in this job" }, () => {});\n` +
+    `test("real", () => {});\n`;
+  const tap = tapOf(src);
+  const allowSkips = ["SITE_DIR not set or not built", "no sandbox key in this job"];
+  assert.deepEqual(checkTap(tap, { allowSkips }).errors, []);
+  assert.equal(checkTap(tap, { allowSkips }).allowedSkips, 2);
+  // Without the allow-list every skip fails, as before.
+  assert.ok(checkTap(tap).errors.some((e) => /2 test\(s\) skipped/.test(e)));
+  // Only one reason allowed: the other skip is reported by its line.
+  const one = checkTap(tap, { allowSkips: [allowSkips[0]] }).errors;
+  assert.ok(one.some((e) => /SKIP directive: .*sandbox contract/.test(e)));
+  assert.ok(!one.some((e) => /SKIP directive: .*built site/.test(e)));
+  // A skip with a new reason is unexplained even with the list.
+  const other = tapOf(`import { test } from "node:test";\ntest("x", { skip: "flaky, skip for now" }, () => {});`);
+  assert.ok(checkTap(other, { allowSkips }).errors.some((e) => /SKIP directive: .*flaky/.test(e)));
+});
+
+test("--allow-skip does not hide a skipped project", () => {
+  const r = checkTap(tapOf(projects({ "webkit-1440": "SITE_DIR not set or not built" })), {
+    projects: PROJ,
+    allowSkips: ["SITE_DIR not set or not built"],
+  });
+  assert.ok(r.errors.some((e) => /project webkit-1440 did not pass/.test(e)));
+});
+
+test("CLI --allow-skip", () => {
+  const d = mkdtempSync(join(tmpdir(), "ga-tap-"));
+  writeFileSync(join(d, "s.tap"), tapOf(`import { test } from "node:test";\ntest("a", { skip: "no sandbox key in this job" }, () => {});\ntest("b", () => {});`));
+  const run = (...a) => spawnSync(process.execPath, [guard, join(d, "s.tap"), ...a], { encoding: "utf8" });
+  assert.equal(run().status, 1);
+  const ok = run("--allow-skip", "no sandbox key in this job");
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /1 allowed/);
+});
