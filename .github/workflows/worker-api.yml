@@ -315,6 +315,10 @@ jobs:
             echo "|---|---|---|---|"
             if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`| ${e.project} | ${e.spec} | ${e.status} | ${e.ms} |`) }' "$f"; fi
           } >> "$GITHUB_STEP_SUMMARY"
+          # The same evidence, with its notes, in the job log: readable through the
+          # jobs/logs API where the artifact and the step summary are not. Synthetic
+          # data only; the notes name steps and counts, never a sentinel value.
+          if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`evidence | ${e.project} | ${e.status} | ${e.ms} ms | ${e.spec} | ${(e.notes ?? []).join(" ; ")}`) }' "$f"; fi
 
       - name: Worker log tail on failure
         if: failure()
