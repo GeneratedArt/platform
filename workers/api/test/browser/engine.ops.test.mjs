@@ -71,7 +71,8 @@ test(`classification against chromium: ${names.join(", ")} · ${STYLES.join(",")
     pages[name] = { page, version: browser.version() };
     closers.push(async () => { await close(); await browser.close(); });
   }
-  assert.ok(pages.chromium, "chromium launched");
+  // like engine.probe: no launchable Chromium (a job without the engine browsers) is a skip, not a failure
+  if (!pages.chromium) return t.skip("chromium did not launch");
   const rows = [];
   for (const style of STYLES) {
     const job = { recipe: RECIPE, style, ...SIZE };

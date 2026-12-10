@@ -62,7 +62,8 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
     open[name] = { browser, ...ref };
     closers.push(async () => { await ref.close(); await browser.close(); });
   }
-  assert.ok(open.chromium && open["chromium#control"], "chromium and its control launched");
+  // like engine.probe: no launchable Chromium (a job without the engine browsers) is a skip, not a failure
+  if (!open.chromium || !open["chromium#control"]) return t.skip("chromium did not launch");
   const ref = open.chromium.page;
   const rows = [];
   for (const style of STYLES) {
