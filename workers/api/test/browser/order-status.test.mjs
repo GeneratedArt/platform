@@ -314,6 +314,7 @@ for (const name of BROWSERS) {
     const { page: p, ctx, requests } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.isVisible("#ga-ord-rp-form"), true);
+    assert.equal(await p.getAttribute("#ga-ord-support", "href"), `/support/?o=${s.orderId}`, "photos and returns go to /support/ for this order");
     // nothing chosen: the error says so and takes focus
     await p.focus("#ga-ord-rp-send"); await p.keyboard.press("Enter");
     await p.waitForSelector("#ga-ord-rp-err:not([hidden])");
@@ -328,6 +329,8 @@ for (const name of BROWSERS) {
     assert.equal(s.db.raw.prepare("SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ?").get(s.orderId).n, 1, "a double press makes one report");
     assert.match(await p.textContent("#ga-ord-issues"), /Arrived damaged · Open, we reply by email/);
     assert.match(await p.textContent("#ga-ord-issues"), /The corner is bent\./, "the owner sees their own text");
+    // the list is drawn inside load(); focus moves to the heading right after it, so wait for that, then check
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-h", null, { timeout: 5000 }).catch(() => {});
     assert.equal(await active(p), "ga-ord-rp-h");
     assert.ok(await p.$$eval("#ga-ord-timeline li", (li) => li.some((x) => x.textContent.includes("Problem reported"))));
     assert.ok(!requests.some((r) => r.url.includes("corner")), "the text is never in a URL");
