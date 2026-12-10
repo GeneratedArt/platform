@@ -109,8 +109,8 @@ jobs:
   probe:
     name: render probe · chromium + firefox + webkit (diagnostics)
     runs-on: ubuntu-26.04
-    # budget: setup 15 + probe 10 + ops 30 + styles 35 + cost 15, plus summaries and artifacts
-    timeout-minutes: 115
+    # budget: setup 15 + probe 10 + ops 30 + styles 35 + cost 35, plus summaries and artifacts
+    timeout-minutes: 135
     defaults:
       run:
         working-directory: workers/api
@@ -167,11 +167,11 @@ jobs:
       - name: Option B cost, engine context vs before option B (advisory; live ms/frame, direct ms, browser RSS)
         id: cost
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 35
         env:
           REL005_ADVISORY: "1"
           COST_OUT: ${{ runner.temp }}/rel005-cost.json
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" cost "$RUNNER_TEMP/cost.tap" node --test --test-concurrency=1 --test-timeout=840000 test/browser/engine.cost.test.mjs
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" cost "$RUNNER_TEMP/cost.tap" node --test --test-concurrency=1 --test-timeout=1980000 test/browser/engine.cost.test.mjs
       - name: Cost table
         if: ${{ !cancelled() && steps.cost.outcome != 'skipped' }}
         timeout-minutes: 2

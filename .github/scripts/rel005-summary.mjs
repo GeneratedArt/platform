@@ -51,8 +51,8 @@ if (kind === "compare") {
 } else if (kind === "cost") {
   const rows = Array.isArray(data) ? data : [];
   out("\n### Option B cost: engine context (willReadFrequently) vs before option B (diagnostics, not gated)\n");
-  out("| browser | style | context | live ms/frame median / p95 / max (900×1200, 120 frames) | direct 900×1200 ms | direct master 3600×4800 ms | browser RSS MB before → after |\n|---|---|---|---|---|---|---|");
-  for (const x of rows) out(`| ${x.browser} | ${x.style} | ${x.context} | ${x.live_ms_median} / ${x.live_ms_p95} / ${x.live_ms_max} | ${x.direct_900_ms} | ${x.direct_master_ms} | ${x.rss_mb_before ?? "-"} → ${x.rss_mb_after ?? "-"} |`);
+  out("| browser | style | context | live ms/frame median / p95 / max (900×1200, 120 frames) | direct 900×1200 ms incl. read-back | direct master 3600×4800 ms incl. read-back (flow) | browser RSS MB before → after |\n|---|---|---|---|---|---|---|");
+  for (const x of rows) out(`| ${x.browser} | ${x.style} | ${x.context} | ${x.live_ms_median} / ${x.live_ms_p95} / ${x.live_ms_max} | ${x.direct_900_ms} | ${x.direct_master_ms ?? "-"} | ${x.rss_mb_before ?? "-"} → ${x.rss_mb_after ?? "-"} |`);
 } else {
   console.log(`::error::rel005-summary: unknown kind ${kind}`);
   process.exit(2);
