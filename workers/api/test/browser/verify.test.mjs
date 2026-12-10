@@ -27,7 +27,7 @@ const css = ["assets/css/ga-ui.css", "assets/css/ga-checkout.css"].map((p) => re
 const strip = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
 const page = (b, js) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate</title><style>${css}</style>
 <script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite" aria-atomic="true"></div><div id="ga-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>${b}<script>${js}</script></body></html>`;
-const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order), "/support/": page(strip("support/index.html"), BUNDLES.support) };
+const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order), "/support/": page(strip("support/index.html"), BUNDLES.support).replace('<body class="ga-page">', '<body class="ga-page" data-ga-turnstile-mock="1">') };
 const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; } })();
 const SIZES = { 1440: { width: 1440, height: 1000 }, 390: { width: 390, height: 844 }, 320: { width: 320, height: 640 } };
 const SENT = "SENTINEL-K3";
@@ -106,6 +106,52 @@ async function typeAndCheck(p, text) {
 }
 
 for (const name of BROWSERS) {
+  // #250: the not-found link goes to the real /support/ route (#215 on the real worker), at 320 px by
+  // keyboard; the first send is lost offline, the text is kept, focus returns to Send, and the retry
+  // replays the same key: one question on the server, the receipt names its reference.
+  test(`${name} 320: not found → Ask us a question → sent through the real support route; offline once, Retry sends it once`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await shipped({ SUPPORT_INTAKE_ENABLED: "1", TURNSTILE_MOCK: "1" });
+    const { page: p, ctx, requests, once } = await open(l.browser, s, "/verify/", { owner: false, viewport: SIZES[320] });
+    await p.waitForFunction(() => document.querySelector("#ga-vf-check") && !document.querySelector("#ga-vf-check[aria-disabled]"));
+    await typeAndCheck(p, "GA-ZZZZ-ZZZZ-ZZZZ");
+    await state(p, "notfound");
+    for (let i = 0; i < 30 && (await active(p)) !== "Ask us a question"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "Ask us a question");
+    await p.keyboard.press("Enter");
+    await p.waitForURL((u) => u.pathname === "/support/");
+    await p.waitForSelector('[data-view="form"]');
+    assert.equal(await p.textContent("#ga-sp-h"), "Ask us a question");
+    for (let i = 0; i < 30 && (await active(p)) !== "ga-sp-description"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-description", "the question box is reachable with Tab");
+    await p.keyboard.type("Is my certificate number right?");
+    for (let i = 0; i < 10 && (await active(p)) !== "ga-sp-email"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-email");
+    await p.keyboard.type("asker@example.test");
+    once("/v1/support/requests", "offline");
+    for (let i = 0; i < 20 && (await active(p)) !== "ga-sp-send"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-send");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-sp-problem:not([hidden])");
+    assert.equal(await p.inputValue("#ga-sp-description"), "Is my certificate number right?", "nothing typed is lost");
+    assert.equal(await active(p), "ga-sp-send", "focus back on Send for the retry");
+    const rows = () => s.db.raw.prepare("SELECT ref, category, order_id, contact_email FROM support_requests").all();
+    assert.equal(rows().length, 0, "the lost send reached nothing");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector('[data-view="sent"]');
+    const posts = requests.filter((r) => r.kind === "api" && r.method === "POST" && new URL(r.url).pathname === "/v1/support/requests").map((r) => JSON.parse(r.body));
+    assert.equal(posts.length, 2, "the lost send and the retry");
+    assert.equal(posts[0].idempotency_key, posts[1].idempotency_key, "the retry replays the same key");
+    const [row, ...more] = rows();
+    assert.equal(more.length, 0, "one question on the server");
+    assert.deepEqual([row.category, row.order_id, row.contact_email], ["other", null, "asker@example.test"]);
+    assert.equal(await p.textContent("#ga-sp-sent-h"), `Question ${row.ref} · received`);
+    assert.ok(!posts.some((b) => "order_id" in b), "no order is named from /verify/");
+    assert.ok(await noSideScroll(p), "320 px, no sideways scroll");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe: sent");
+    await ctx.close();
+  });
+
   for (const [w, viewport] of Object.entries(SIZES)) {
     test(`${name} ${w}: keyboard only: found (announced, focus on the heading, only registry fields), another number, not found, empty, example`, async (t) => {
       const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
