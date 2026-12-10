@@ -777,7 +777,24 @@ async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
     await d.onStep(step);
-  } catch { /* a failed save never blocks the flow */ }
+  } catch {
+    // A failed save never blocks the flow, but the visitor is told once: with storage blocked or
+    // full (some private windows), a reload or the sign-in return cannot bring this piece back.
+    showSaveOff();
+  }
+}
+function showSaveOff() {
+  const first = $<HTMLElement>('[data-step="1"]', root!);
+  if (!first?.parentElement || $("[data-save-off]", root!)) return;
+  // Above every step (the step 1 notice area is hidden once the visitor has moved on).
+  const p = document.createElement("p");
+  p.className = "ga-wrap ga-notice ga-notice--warn";
+  p.dataset.saveOff = "";
+  first.before(p);
+  p.textContent = "This browser is not saving your progress here (storage is blocked or full, as in some private windows). You can carry on and keep the piece now; reloading or leaving this page starts again.";
+  // After the step's own announcement (one status region, latest wins), not in place of it.
+  const text = p.textContent;
+  setTimeout(() => announce(text), 1500);
 }
 /**
  * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,

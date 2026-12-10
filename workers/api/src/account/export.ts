@@ -172,11 +172,13 @@ async function collectManifest(env: Env, row: ExportRow, now: number): Promise<S
     .prepare("SELECT label, device_type, backed_up, created_at, last_used_at FROM passkey_credentials WHERE account_id = ? ORDER BY created_at")
     .bind(accountId)
     .all<{ label: string | null; device_type: string | null; backed_up: number | null; created_at: number; last_used_at: number | null }>();
+  // History order: ids are random, so same-second events (given, withdrawn,
+  // given again) are ordered by insertion, as src/db/consents.ts reads them.
   const consents = await db
     .prepare(
       `SELECT e.purpose, e.event_type, e.policy_version, e.text_hash, e.locale, e.created_at
          FROM consent_events e JOIN consent_principals p ON p.id = e.principal_id
-        WHERE p.account_id = ? ORDER BY e.created_at, e.id`,
+        WHERE p.account_id = ? ORDER BY e.created_at, e.rowid`,
     )
     .bind(accountId)
     .all<Record<string, unknown>>();

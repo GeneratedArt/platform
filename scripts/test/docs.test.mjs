@@ -48,6 +48,20 @@ test("every wrangler command in the runbook names its environment", () => {
   assert.deepEqual(offenders, []);
 });
 
+// The repository root has no package.json: a bare `npx wrangler` there fetches
+// the latest wrangler, not the one pinned in workers/api/package-lock.json.
+test("every wrangler command in the runbook uses the pinned wrangler (cd workers/api, or --prefix workers/api)", () => {
+  const offenders = [];
+  for (const block of codeBlocks(read(RUNBOOK))) {
+    for (const raw of block.split("\n")) {
+      const line = raw.trim();
+      if (line.startsWith("#") || !/\bwrangler\s/.test(line)) continue;
+      if (!/^cd workers\/api &&/.test(line) && !/npx --prefix workers\/api wrangler\s/.test(line)) offenders.push(line);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
 test("GITHUB_SITE_REPO in the runbook matches workers/api/wrangler.toml", () => {
   const toml = read("workers/api/wrangler.toml").match(/^GITHUB_SITE_REPO\s*=\s*"([^"]+)"/m);
   assert.ok(toml, "GITHUB_SITE_REPO not in wrangler.toml");

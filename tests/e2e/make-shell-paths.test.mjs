@@ -185,3 +185,62 @@ test("reload never turns the example on by itself: a fresh /make/ and an own-dat
   assert.equal(await page.locator(".gk-example-tag:visible").count(), 0);
   await context.close();
 });
+
+/** Storage blocked (as in some private windows): every indexedDB.open fails, while the flag is set. */
+const BLOCK_IDB = () => {
+  if (sessionStorage.getItem("__blockIdb") !== "1") return;
+  IDBFactory.prototype.open = function () {
+    const req = { result: undefined, error: null, onsuccess: null, onerror: null, onupgradeneeded: null, addEventListener() {} };
+    setTimeout(() => { req.error = new DOMException("The operation failed for reasons unrelated to the database itself.", "UnknownError"); req.onerror?.({ target: req }); }, 0);
+    return req;
+  };
+};
+
+test("storage blocked: the flow carries on to a capture, and one notice above the steps says progress is not being saved", async () => {
+  const { context, page } = await openMake(browser, site, { routes: { guest: true }, viewport: { width: 320, height: 640 }, hasTouch: true, reducedMotion: "reduce" });
+  await context.addInitScript(BLOCK_IDB);
+  await page.evaluate(() => sessionStorage.setItem("__blockIdb", "1"));
+  await page.reload();
+  await settle(page, 200);
+  await importOwn(page, CSV());
+  const notice = page.locator("[data-save-off]");
+  await notice.waitFor({ state: "visible" });
+  assert.match(await notice.textContent(), /not saving your progress/);
+  assert.equal(await page.isVisible('[data-step="2"]'), true, "the step change is not blocked");
+  await toCapture(page);
+  assert.equal(await page.locator(".gk-cap").count(), 1, "a capture still works");
+  assert.equal(await page.locator("[data-save-off]").count(), 1, "said once, not on every step");
+  assert.equal(await notice.isVisible(), true, "visible on step 3 as well");
+  await context.close();
+});
+
+test("a draft read that fails on load does not lose the draft: the next load restores it", async () => {
+  const { context, page } = await openMake(browser, site, { routes: { guest: true }, viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+  await context.addInitScript(BLOCK_IDB);
+  await importOwn(page, CSV());
+  await page.waitForFunction(() => location.hash === "#step-2" && /[?&]d=/.test(location.search));
+  const url = page.url();
+  await page.evaluate(() => sessionStorage.setItem("__blockIdb", "1"));
+  await page.reload();
+  await settle(page, 300);
+  assert.equal(await page.locator(".gk-cap, [data-step='2']:not([hidden])").count(), 0, "nothing invented while the draft cannot be read");
+  assert.equal(new URL(page.url()).searchParams.get("d"), new URL(url).searchParams.get("d"), "the draft address is kept");
+  await page.evaluate(() => sessionStorage.removeItem("__blockIdb"));
+  await page.reload();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  await page.waitForSelector("[data-own-chosen]", { state: "attached" });
+  assert.equal(await page.evaluate(() => location.hash), "#step-2", "the draft comes back at its step");
+  await context.close();
+});
+
+test("the example path with no consent given: a capture of the example records no consent and keeps nothing", async () => {
+  const { context, page, log } = await openMake(browser, site, { routes: { guest: true, consentGiven: false }, viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+  await chooseExample(page);
+  await page.click('[data-next="2"]');
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  await toCapture(page);
+  await settle(page, 300);
+  const writes = log.filter((r) => r.method !== "GET" && /^\/v1\/(consents|pieces)/.test(r.path));
+  assert.deepEqual(writes.map((r) => `${r.method} ${r.path}`), [], "no consent or piece write for an example");
+  await context.close();
+});
