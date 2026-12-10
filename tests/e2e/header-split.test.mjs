@@ -72,9 +72,8 @@ for (const width of [1440, 390, 320]) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
     }
     assert.equal(log.filter((r) => r.path === "/v1/me").length, 0);
-    // The header reads the session once; on /make/ S06's draft (#243) reads it once more to bind
-    // Keep keys to their owner. Two reads at most; never /v1/me.
-    assert.ok(log.filter((r) => r.path === "/v1/session").length <= 2, "at most the header's and the draft's session reads");
+    // One read on load: the header and S06's draft (#243, Keep key binding) share it (lib/sessionRead.ts).
+    assert.equal(log.filter((r) => r.path === "/v1/session").length, 1);
     await context.close();
   });
 }

@@ -4,6 +4,8 @@
 // API base: window.GA_API_BASE (REL-001 resolver, #106) when present,
 // otherwise the layout's data-ga-api-base.
 
+import { takeFirstSessionRead } from "../lib/sessionRead";
+
 export interface ApiResult<T = Record<string, unknown>> {
   status: number;
   ok: boolean;
@@ -51,6 +53,14 @@ export interface SessionView {
 }
 
 export async function getSession(): Promise<SessionView | null> {
+  // The first call on a page reuses the page-load read the header also uses (lib/sessionRead.ts):
+  // one GET /v1/session on load. Later calls, and a read that failed in transport, ask afresh.
+  const first = takeFirstSessionRead(apiBase());
+  if (first) {
+    const r = await first;
+    if (r.status === 200 && r.body) return r.body as SessionView;
+    if (r.status !== 0) return null;
+  }
   const r = await api<SessionView>("GET", "/v1/session");
   return r.ok ? r.data : null;
 }
