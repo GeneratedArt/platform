@@ -9,10 +9,18 @@ export const CERT_RE = /^GA-C-[0-9A-HJKMNP-TV-Z]{17}$/;
 
 export const certificatesEnabled = (env: Env) => env.CERTIFICATES_ENABLED === "1";
 
+// The check character is a Damm-style check over GF(32) (field polynomial
+// x^5 + x^2 + 1): s -> 2*s XOR v for each character, check = 2*s, so that one
+// more step over the whole id gives 0. Multiplying by 2 is a bijection and
+// 2 XOR 1 = 3 is non-zero, so every single-character substitution and every
+// swap of two adjacent different characters (check character included) is
+// rejected. It stays in the 32-symbol alphabet. (#86; the earlier
+// (s*32 + v) % 31 was a plain digit sum, since 32 = 1 mod 31.)
+const times2 = (s: number) => (s & 16 ? ((s << 1) ^ 0b100101) & 31 : s << 1);
 function check(body: string): string {
   let s = 0;
-  for (const ch of body) s = (s * 32 + CROCK.indexOf(ch)) % 31;
-  return CROCK[s];
+  for (const ch of body) s = times2(s) ^ CROCK.indexOf(ch);
+  return CROCK[times2(s)];
 }
 
 export function newCertificateId(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {

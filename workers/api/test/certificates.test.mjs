@@ -68,6 +68,30 @@ test("ids: random bytes only; a stubbed source gives a fixed id; two orders from
   assert.ok(W.validCertificateId(a));
   const typo = a.slice(0, 10) + (a[10] === "0" ? "1" : "0") + a.slice(11);
   assert.equal(W.validCertificateId(typo), false);
+  // Exhaustive over 200 random ids (#86 "check character rejects a typo"):
+  // every substitution of every one of the 17 characters (check character
+  // included) and every swap of two adjacent different characters is
+  // rejected. The old (s*32 + v) % 31 accepted 0<->Z and every swap.
+  const CROCK = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let subs = 0;
+  let swaps = 0;
+  for (let n = 0; n < 200; n++) {
+    const id = W.newCertificateId();
+    assert.ok(W.validCertificateId(id), id);
+    for (let i = 5; i < 22; i++) {
+      for (const ch of CROCK) {
+        if (ch === id[i]) continue;
+        subs++;
+        assert.equal(W.validCertificateId(id.slice(0, i) + ch + id.slice(i + 1)), false, `substitution at ${i}`);
+      }
+      if (i < 21 && id[i] !== id[i + 1]) {
+        swaps++;
+        assert.equal(W.validCertificateId(id.slice(0, i) + id[i + 1] + id[i] + id.slice(i + 2)), false, `swap at ${i}`);
+      }
+    }
+  }
+  assert.equal(subs, 200 * 17 * 31);
+  assert.ok(swaps > 200 * 15);
   // Same proof and recipe twice (paidOrder seeds the same synthetic recipe).
   const t1 = await shipped();
   const t2 = await shipped();
