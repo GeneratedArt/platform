@@ -22,6 +22,7 @@ on:
       - "workers/api/test/connect.*.test.mjs"
       - "workers/api/test/e2e/connections.e2e.mjs"
       - "workers/api/test/e2e/connect-make.e2e.mjs"
+      - "workers/api/test/e2e/connect-disconnect-stale.e2e.mjs"
       - "workers/api/test/browser/connect-harness.ts"
       - "workers/api/test/helpers/connect-browser.mjs"
       - "workers/api/test/e2e/slice-b.e2e.mjs"
@@ -115,6 +116,9 @@ jobs:
       - name: Connect panel e2e (REL-205, harness shell, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/connect-make.e2e.mjs
+      - name: Disconnect leaves no provider data in the browser (REL-207, REL-608b)
+        working-directory: workers/api
+        run: node --test test/e2e/connect-disconnect-stale.e2e.mjs
       - name: Slice B connect acceptance e2e (REL-608b, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/slice-b.e2e.mjs
