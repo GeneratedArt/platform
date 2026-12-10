@@ -22,8 +22,8 @@ import { CSV, HR_CSV, draftId, storedDraft, posts, loadKeepParser, accepted, BOT
 
 let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" };
 // Each case opens its own browser context (own storage, routes and IndexedDB), so cases run three
-// at a time per engine and the two engines side by side: the file stays inside the CI step's
-// per-file --test-timeout (120 s) with both engines.
+// at a time per engine and the two engines side by side. The Slice A step runs this file alone
+// and allows 240 s; both engines together do not fit in 120 s on the runner.
 describe("make-keep", { concurrency: true }, () => {
 for (const engine of ["chromium", "webkit"]) {
   const skip = engineUnavailable(engine);

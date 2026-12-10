@@ -131,9 +131,10 @@ jobs:
       # /make/ connect window choice at 320 px, keyboard only, in both engines (REL-106 #48).
       - name: /make/ connect window and Keep · chromium + webkit · 320
         working-directory: tests
-        timeout-minutes: 15
+        timeout-minutes: 20
         # A describe-level skip (an engine that did not launch) would still pass: fail unless nothing was skipped.
-        # One file at a time: each already runs both engines and several contexts side by side.
+        # One file at a time: the three suites each launch Chromium and WebKit, and make-keep
+        # exceeds a 120 s file timeout when they share the runner.
         run: |
           set -o pipefail
           node --test --test-concurrency=1 --test-timeout=240000 e2e/make-connect-window.test.mjs e2e/make-keep.test.mjs e2e/make-keep-journeys.test.mjs | tee "$RUNNER_TEMP/make.tap"
