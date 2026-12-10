@@ -76,7 +76,7 @@
     "@anthropic-ai/sdk": "^0.117.1",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
-    "hono": "^4.13.16",
+    "hono": "^4.13.23",
     "siwe": "^2.3.2",
     "viem": "^2.48.8"
   },
