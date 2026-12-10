@@ -133,8 +133,29 @@ test("built site: /privacy/ renders Not open yet for each not_open row", { skip:
   }
 });
 
-test("built site: /verify/ says certificates are not issued and has no lookup form", { skip: !built && "SITE_DIR not set or not built" }, () => {
+// REL-508 (#86): /verify/ is the lookup on S07's registry (#219). The old
+// example rows and the "anyone with the ID can verify" sentence are gone; the
+// example carries title, edition, print specification and order month only.
+const verifyChecks = (html, where) => {
+  for (const row of ["Number", "Window", "Rendered by", "Artwork", "Token", "Made by", "Object"]) assert.doesNotMatch(html, new RegExp(`<span>${row}</span>`), `${where}: row ${row}`);
+  assert.doesNotMatch(html, /go-cert-row|content address/i, where);
+  assert.doesNotMatch(html, /anyone with (the|a) certificate (id|number) can verify/i, where);
+  assert.doesNotMatch(html, /\son[a-z]+=/i, `${where}: inline handler`);
+  assert.doesNotMatch(html, /<input[^>]*\sname=/i, `${where}: a named field would put the number in a URL without JavaScript`);
+  assert.match(html, /<form id="ga-vf-form"[^>]*novalidate/, where);
+  assert.match(html, /Check certificate/, where);
+  const ex = html.slice(html.indexOf('id="ga-vf-example"'));
+  const dts = [...ex.slice(0, ex.indexOf("</section>")).matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]);
+  assert.deepEqual(dts, ["edition", "print", "size", "paper", "order month"], `${where}: example rows`);
+  assert.match(ex, /data-label="Example · not a certificate"/, where);
+  assert.doesNotMatch(html, /\bValid\b|is valid\b/, `${where}: no validity claim before a lookup`);
+};
+test("/verify/ source: retired example rows gone, no inline handler, example limited to the allowed fields", () => {
+  verifyChecks(readFileSync(join(ROOT, "verify/index.html"), "utf8"), "verify/index.html");
+  assert.match(readFileSync(join(ROOT, "_layouts/ga.html"), "utf8"), /id="ga-status"[^>]*role="status"[^>]*aria-live="polite"/, "the layout's live region");
+});
+test("built site: /verify/ has the lookup form and the bundle, and the same checks hold", { skip: !built && "SITE_DIR not set or not built" }, () => {
   const html = readFileSync(join(SITE, "verify/index.html"), "utf8");
-  assert.match(html, /Certificates are not issued yet/);
-  assert.doesNotMatch(html, /onsubmit=|<form/);
+  verifyChecks(html, "_site/verify/index.html");
+  assert.match(html, /src="\/assets\/js\/ga-verify\.js"/);
 });

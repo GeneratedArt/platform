@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "issue": "REL-211 (#93)",
+  "candidates": [
+    "oura",
+    "whoop",
+    "garmin",
+    "strava",
+    "polar",
+    "withings",
+    "suunto",
+    "coros",
+    "junction",
+    "terra",
+    "other-aggregators"
+  ],
+  "decision_fields": [
+    "access_model",
+    "web_flow",
+    "approvals",
+    "signals",
+    "raw_data_path",
+    "terms"
+  ],
+  "eligibility_rule": "A candidate can be chosen only when every decision field of its matrix row is grade A and the row lists invite_only or verified_live among the paths possible under D3. An aggregator also needs an owner change to D3 first.",
+  "recheck": [
+    {
+      "date": "2026-12-09",
+      "by": "S04 (Claude Code session)",
+      "result": "First-party developer and terms pages of every direct candidate and both aggregators could not be reached from the session network (no response); no cell was re-graded. The Junction and Terra documentation repositories behind the grade A aggregator cells were also unreachable, so those grades rest on the 2026-12-08 reading.",
+      "hosts_attempted": [
+        "cloud.ouraring.com",
+        "developer.whoop.com",
+        "developer.garmin.com",
+        "developers.strava.com",
+        "www.polar.com",
+        "developer.withings.com",
+        "apizone.suunto.com",
+        "docs.junction.com",
+        "docs.tryterra.co"
+      ]
+    }
+  ],
+  "terms_questions": [
+    {
+      "id": "paid_print",
+      "question": "Do the provider's terms allow a paid print of the artwork for the same user whose data made it?",
+      "answer": null,
+      "answered_in_writing_by": null,
+      "evidence": null
+    },
+    {
+      "id": "printer",
+      "question": "Do they allow sending the rendered image (not the data) to a print vendor?",
+      "answer": null,
+      "answered_in_writing_by": null,
+      "evidence": null
+    },
+    {
+      "id": "staff_view",
+      "question": "Do they allow staff to view the artwork for support and fulfilment?",
+      "answer": null,
+      "answered_in_writing_by": null,
+      "evidence": null
+    },
+    {
+      "id": "keep_after_revoke",
+      "question": "Do they allow keeping pieces after the user revokes access?",
+      "answer": null,
+      "answered_in_writing_by": null,
+      "evidence": null
+    }
+  ],
+  "d3_relaxation": {
+    "status": "not_requested",
+    "decided_by": null,
+    "note": "Default in the plan is no: no pass-through route and no aggregator unless OWNER changes D3."
+  },
+  "decision": {
+    "status": "none_recorded",
+    "chosen": null,
+    "decided_by": null,
+    "decided_on": null,
+    "owners": [
+      "OWNER",
+      "COUNSEL"
+    ],
+    "rationale": null,
+    "matrix_version": null
+  }
+}
