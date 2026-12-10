@@ -1,0 +1,100 @@
+# Dependabot version updates. Security updates and alerts are enabled in the
+# repository settings and keep running independently of this file.
+#
+# Grouping policy:
+# - Every group below sets `applies-to: version-updates`, so security updates
+#   are never grouped. Each vulnerable package gets its own PR, and a pinned
+#   transitive that cannot be fixed (as ethers -> ws was, see
+#   workers/api/test/deps.ws.test.mjs) cannot hide other fixes.
+# - Groups take only minor and patch updates, and only for packages released
+#   together. Major updates and everything ungrouped open one PR each.
+#
+# Not covered by any manifest here, so updated by hand:
+# - workers/render-spike (npm): REL-005 staging spike with no committed
+#   lockfile. It is deleted when D10 is signed. The render audit owns it:
+#   bump @cloudflare/puppeteer there, and add an entry here only if the
+#   spike survives D10 with a lockfile.
+# - workers/api/vendor/p5.min.js and three.min.js: pinned in
+#   workers/api/scripts/vendor_sync.sh (P5_VERSION, THREE_VERSION). Edit the
+#   versions, run `npm run vendor:sync`, and commit. Worker API asserts that
+#   the files are committed. studio/preview/index.html loads p5 1.9.4 from
+#   jsdelivr and should move in step with P5_VERSION.
+# - playwright@1.63.0 and axe-core@4.14.1 are installed by version in
+#   apple-inspector.yml, picker-import.yml, pieces-proof.yml and
+#   worker-api.yml. When Dependabot bumps them in tests/package.json, change
+#   those workflow lines in the same PR.
+# - Node "22" (setup-node) and Ruby "3.3" (setup-ruby) in the workflows:
+#   change them by hand.
+version: 2
+updates:
+  - package-ecosystem: "bundler"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(bundler)"
+    groups:
+      jekyll:
+        applies-to: version-updates
+        patterns:
+          - "jekyll*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "/workers/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(api)"
+    groups:
+      cloudflare:
+        applies-to: version-updates
+        patterns:
+          - "wrangler"
+          - "@cloudflare/*"
+        update-types:
+          - "minor"
+          - "patch"
+      codemirror:
+        applies-to: version-updates
+        patterns:
+          - "codemirror"
+          - "@codemirror/*"
+        update-types:
+          - "minor"
+          - "patch"
+      simplewebauthn:
+        applies-to: version-updates
+        patterns:
+          - "@simplewebauthn/*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "/tests"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(tests)"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
