@@ -319,6 +319,10 @@ for (const engine of ["chromium", "webkit"]) {
       await capture(page);
       await page.waitForFunction(() => location.hash === "#step-3");
       const id = draftId(page);
+      // The capture's own save (same address) must land first, or it can write capture_id back
+      // after the rewrite below (seen in WebKit in CI).
+      for (let i = 0; i < 50 && !(await storedDraft(page, id))?.capture_id; i++) await page.waitForTimeout(100);
+      assert.ok((await storedDraft(page, id))?.capture_id, "the capture is saved before the record is rewritten");
       // Rewrite the stored record as the v1 schema wrote it: no capture_id, no signal_kind.
       const ok = await page.evaluate((id) => new Promise((res) => {
         const r = indexedDB.open("ga-make");
