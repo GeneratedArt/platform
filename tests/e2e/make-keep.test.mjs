@@ -148,6 +148,33 @@ for (const engine of ["chromium", "webkit"]) {
       await context.close();
     });
 
+    test("consent withdrawn after load: no prompt at first; the server refuses Keep with consent_required; the prompt comes back with focus on its first box; ticking it keeps the piece", async () => {
+      const { context, page, log, routes } = await open(keepRoutes({ given: BOTH }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      assert.equal(await page.locator("[data-keep-consent-purpose]").count(), 0, "both purposes given at load: no prompt");
+      await page.waitForFunction(() => !document.querySelector("[data-keep-own-host] [data-keep-own]")?.disabled);
+      // Withdrawn in another tab since: the server now refuses, and the texts reload without keep_recipe.
+      routes["GET /v1/consents"] = keepRoutes({ given: ["make_artwork"] })["GET /v1/consents"];
+      routes["POST /v1/pieces"] = { status: 403, json: { error: "consent_required" } };
+      await ownKeep(page).click();
+      await page.waitForSelector('[data-keep-consent-purpose="keep_recipe"]');
+      await page.waitForFunction(() => document.activeElement?.matches?.('[data-keep-consent-purpose="keep_recipe"]'), null, { timeout: 5000 });
+      assert.equal(await page.isChecked('[data-keep-consent-purpose="keep_recipe"]'), false);
+      routes["POST /v1/pieces"] = PIECE;
+      await page.check('[data-keep-consent-purpose="keep_recipe"]');
+      await page.check("[data-keep-consent-age]");
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\/\?id=pc-synthetic-1$/);
+      assert.deepEqual(posts(log, "/v1/consents").map((r) => JSON.parse(r.body).purpose), ["keep_recipe"]);
+      const kept = posts(log, "/v1/pieces");
+      assert.equal(kept.length, 2, "the refused attempt and the kept one");
+      assert.equal(kept[0].headers["idempotency-key"], kept[1].headers["idempotency-key"], "the same capture keeps the same key");
+      accepted(kept[1].body);
+      await context.close();
+    });
+
     test("switching: an example hides Keep (only the refused control); back on own data an example capture is refused with the reason; the own capture keeps its own window, never the example", async () => {
       const { context, page, log } = await open(keepRoutes({ given: ["make_artwork", "keep_recipe"] }));
       await chooseExample(page);
