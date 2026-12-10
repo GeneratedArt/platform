@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { loadWorker, makeCtx, ORIGIN } from "../helpers/app.mjs";
-import { makeEnv } from "../helpers/env.mjs";
+import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
 import { apiDir } from "../helpers/d1.mjs";
 
 const API = "https://api.generatedart.com";
@@ -114,6 +114,28 @@ if (!chromium) {
     await page.waitForFunction(() => document.body.dataset.step === "2");
     await page.goForward();
     await page.waitForFunction(() => document.body.dataset.step === "3");
+    await ctx.close();
+  });
+
+  test("signed in at /account/ first, then /make/: the steps save to the member's account; no guest session, cookie unchanged", async () => {
+    const env = envFor();
+    const acct = seedMember(env.CONSUMER_DB, "maker-member@example.com");
+    const s = seedSession(env.CONSUMER_DB, acct);
+    const { ctx, calls } = await newContext(env);
+    await ctx.addCookies([{ name: "__Host-ga_c", value: s.token, url: API, secure: true, httpOnly: true, sameSite: "Lax" }]);
+    const page = await ctx.newPage();
+    await page.goto("/make/");
+    await page.waitForFunction(() => document.body.dataset.draftState);
+    await page.click('[data-go="2"]');
+    await saved(page, 2);
+    await page.click('[data-go="3"]');
+    await saved(page, 3);
+    assert.equal(calls.filter((c) => c === "POST /v1/session/guest").length, 0, "no guest session for a member");
+    assert.deepEqual(env.CONSUMER_DB.q("SELECT id, kind FROM accounts").map((r) => [r.id, r.kind]), [[acct, "member"]], "no guest account");
+    assert.deepEqual(env.CONSUMER_DB.q("SELECT account_id, step FROM drafts").map((r) => [r.account_id, r.step]), [[acct, 3]]);
+    const cookie = (await ctx.cookies(API)).find((c) => c.name === "__Host-ga_c");
+    assert.equal(cookie?.value, s.token, "the member cookie is kept");
+    assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions")[0].n, 1);
     await ctx.close();
   });
 
