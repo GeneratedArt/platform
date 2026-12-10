@@ -165,7 +165,20 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     provider =
       list.find((p) => p.key === opts.provider) ??
       (opts.provider ? null : list.find((p) => p.key === "google_health" && p.configured) ?? list.find((p) => p.configured) ?? null);
+    publishAccess();
     return "ok";
+  }
+
+  /**
+   * REL-213 (#87): tells the shell which access mode the server reported, so the Connect card's
+   * tag can follow it. "closed" unless the provider is configured; "invite_only" unless the
+   * server says "open". The shell owns the card; the panel only reports.
+   */
+  function publishAccess() {
+    const access = !provider?.configured ? "closed" : provider.access === "open" ? "open" : "invite_only";
+    if (root.dataset.connectAccess === access) return;
+    root.dataset.connectAccess = access;
+    root.dispatchEvent(new CustomEvent("ga:connect-access", { bubbles: true, detail: { provider: provider?.key ?? null, access } }));
   }
 
   async function consentGiven(): Promise<boolean> {

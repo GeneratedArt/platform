@@ -1,0 +1,267 @@
+// REL-402 (#57) / REL-403 (#59): /checkout/ against the REAL worker in-process
+// on the assembled tree: real consent, quotes, orders and payment-attempt
+// code; D1 shim; S07's scriptable fake payment client. The payment page is a
+// stub at https://pay.example.test. Synthetic member and address only.
+// Run with `npm run test:browser` (ENGINE_BROWSERS=chromium,webkit).
+import assert from "node:assert/strict";
+import { test, after, beforeEach } from "node:test";
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
+import { makeCtx, ORIGIN } from "../helpers/app.mjs";
+import { makeEnv, seedMember, seedSession, seedAccount } from "../helpers/env.mjs";
+import { commerceDb, seedOrderableProof, loadCommerceWorker, ADDRESSES } from "../fixtures/commerce/builders.mjs";
+
+const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const site = resolve(api, "..", "..");
+const API = "https://api.generatedart.com";
+const PAY = "https://pay.example.test";
+const pw = await loadPlaywright();
+const W = await loadCommerceWorker();
+const bundle = (await build({ entryPoints: [join(api, "client", "checkout.ts")], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
+const css = ["assets/css/ga-ui.css", "assets/css/ga-checkout.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
+const body = readFileSync(join(site, "checkout/index.html"), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
+const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkout</title><style>${css}</style>
+<script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body}<script>${bundle}</script></body></html>`;
+
+// axe-core from NODE_PATH (CI installs it beside Playwright) or AXE_CORE; absent → the axe test is skipped with the reason.
+const AXE = (() => {
+  try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; }
+})();
+async function axe(page) {
+  await page.addScriptTag({ content: AXE });
+  return page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })
+    .then((r) => r.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))));
+}
+
+const browsers = [];
+after(async () => { for (const b of browsers) await b.close(); });
+let pay;
+beforeEach(() => { pay = new W.FakePayments(); W.resetFakePayments(pay); W.resetMockSupplier(new W.MockSupplier()); });
+
+let n = 0;
+function setup({ consent = false, sample = false, guest = false, env = {} } = {}) {
+  const db = commerceDb();
+  const e = makeEnv({ CONSUMER_DB: db, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1", TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: ORIGIN, ...env });
+  const account = guest ? seedAccount(db, "guest") : seedMember(db, `buyer${++n}@example.test`);
+  const { cookie } = seedSession(db, account);
+  const proof = seedOrderableProof(db, account, { consent, sample });
+  return { db, env: e, cookie, ctx: makeCtx(), proof, account };
+}
+
+async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasTouch = false, clock = false, seed = null } = {}) {
+  const ctx = await browser.newContext({ viewport, hasTouch });
+  if (seed) await ctx.addInitScript((kv) => { if (!sessionStorage.length) for (const [k, v] of JSON.parse(kv)) sessionStorage.setItem(k, v); }, seed);
+  await ctx.addInitScript(() => {
+    window.__said = [];
+    new MutationObserver(() => {
+      for (const id of ["ga-status", "ga-alert"]) { const t = document.getElementById(id)?.textContent; if (t && window.__said.at(-1) !== t) window.__said.push(t); }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const requests = [];
+  await ctx.route(ORIGIN + "/**", (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
+  await ctx.route(PAY + "/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>Pay</title><h1>Payment page (stub)</h1>" }));
+  await ctx.route(API + "/**", async (r) => {
+    const req = r.request();
+    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, DELETE" };
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    requests.push({ method: req.method(), url: req.url(), body: req.postData() ?? null, headers: req.headers() });
+    const h = { Origin: ORIGIN, Cookie: s.cookie, "content-type": "application/json" };
+    if (req.headers()["idempotency-key"]) h["Idempotency-Key"] = req.headers()["idempotency-key"];
+    const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: h, body: req.postData() ?? undefined }), s.env, s.ctx);
+    await s.ctx.flush();
+    r.fulfill({ status: res.status, headers: { ...Object.fromEntries(res.headers), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
+  });
+  const page = await ctx.newPage();
+  if (clock) await page.clock.install();
+  await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+  return { page, ctx, requests };
+}
+const active = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim());
+const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const said = (page) => page.evaluate(() => window.__said);
+
+async function typeAddress(page, a) {
+  for (const f of ["name", "line1", "line2", "postal_code", "city", "region"]) {
+    await page.focus(`#ga-co-${f}`);
+    await page.fill(`#ga-co-${f}`, "");
+    if (a[f]) await page.keyboard.type(a[f]);
+  }
+  await page.selectOption("#ga-co-country", a.country);
+}
+
+for (const name of BROWSERS) {
+  test(`${name}: keyboard: details → errors summary → consent → server quote → handoff → one order, one payment page`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup();
+    const { page, ctx, requests } = await open(l.browser, s);
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    assert.equal(await active(page), "ga-co-details-h");
+    assert.match(await page.textContent("#ga-co-email"), /^buyer\d+@example\.test$/);
+    assert.equal(await page.isVisible("#ga-co-consent"), true, "print consent is asked: none given yet");
+
+    // empty submit: the summary takes focus and each item moves focus to its field
+    await page.focus("#ga-co-price"); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-co-summary");
+    const items = await page.$$eval("#ga-co-summary-list a", (as) => as.map((a) => a.textContent));
+    assert.deepEqual(items.map((x) => x.split(":")[0]), ["Full name", "Street and number", "Postal code", "Town or city", "Country"]);
+    await page.focus("#ga-co-summary-list a >> nth=2"); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-co-postal_code");
+    assert.equal(await page.getAttribute("#ga-co-postal_code", "aria-invalid"), "true");
+    assert.match(await page.getAttribute("#ga-co-postal_code", "aria-describedby"), /ga-co-postal_code-error/);
+
+    // the server's own field check (DE postal pattern) arrives through the same summary
+    await typeAddress(page, { ...ADDRESSES.DE, postal_code: "ABC" });
+    await page.check("#ga-co-consent-box");
+    await page.focus("#ga-co-price"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "ga-co-summary");
+    assert.match(await page.textContent("#ga-co-summary-list"), /Postal code: This postal code does not match the country\./);
+
+    await typeAddress(page, ADDRESSES.DE);
+    await page.focus("#ga-co-price"); await page.keyboard.press("Enter");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    assert.equal(await active(page), "ga-co-quote-h");
+    const q = s.db.raw.prepare("SELECT * FROM quotes WHERE state = 'open'").get();
+    const money = (m) => new Intl.NumberFormat("en", { style: "currency", currency: q.currency }).format(m / 100);
+    assert.equal(await page.textContent("#ga-co-total"), money(q.total_minor), "the total is the server's");
+    assert.ok((await page.textContent("#ga-co-rows")).includes(money(q.item_minor)), "the item price is the server's");
+    assert.match(await page.textContent("#ga-co-valid"), /^\d\d:\d\d \S+ \(UTC[+−]\d\d:\d\d\)$/);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM consent_events WHERE purpose = 'print_and_send_to_printer'").get().n, 1);
+
+    await page.focus("#ga-co-continue"); await page.keyboard.press("Enter");
+    await page.waitForSelector('[data-screen="handoff"]:not([hidden])');
+    assert.equal(await active(page), "ga-co-handoff-h");
+    assert.equal(await page.textContent("#ga-co-amount"), money(q.total_minor));
+    // "Stay here" goes back to the summary
+    await page.focus("#ga-co-stay"); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-co-quote-h");
+    await page.focus("#ga-co-continue"); await page.keyboard.press("Enter");
+
+    // double press: one order, one session, the same key both times
+    await page.focus("#ga-co-go");
+    await Promise.all([page.waitForURL(PAY + "/**"), page.keyboard.press("Enter"), page.keyboard.press("Enter").catch(() => {})]);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM orders").get().n, 1);
+    assert.equal(pay.sessions.size, 1);
+    const posts = requests.filter((r) => r.method === "POST" && r.url.endsWith("/v1/orders"));
+    assert.equal(new Set(posts.map((p) => p.headers["idempotency-key"])).size, 1);
+    // nothing priced by the client: the order request carries the quote id only
+    for (const p of posts) assert.deepEqual(Object.keys(JSON.parse(p.body)), ["quote_id"]);
+    // no address in any URL
+    for (const r of requests) assert.ok(!r.url.includes("Musterstra") && !r.url.includes("10115"), r.url);
+
+    // back from the provider without paying: re-entry reopens the same order's page, never a second order
+    await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+    const oid = s.db.raw.prepare("SELECT id FROM orders").get().id;
+    await page.waitForURL(`${ORIGIN}/checkout/return/?o=${oid}`);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM orders").get().n, 1);
+    await ctx.close();
+  });
+
+  test(`${name}: an expired price keeps the address; Continue is dashed and focuses "Get a new price"; renewing makes a new price`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    let { page, ctx } = await open(l.browser, s, { clock: true });
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    assert.equal(await page.isVisible("#ga-co-consent"), false, "consent already given: not asked again");
+    await typeAddress(page, ADDRESSES.DE);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    const first = s.db.raw.prepare("SELECT id, expires_at FROM quotes").get();
+
+    // the page's own timer flips the summary when the price lapses
+    await page.clock.fastForward((first.expires_at - Math.floor(Date.now() / 1000) + 5) * 1000);
+    await page.waitForSelector("#ga-co-expired:not([hidden])");
+    assert.equal(await active(page), "ga-co-expired");
+    assert.equal(await page.getAttribute("#ga-co-continue", "aria-disabled"), "true");
+    assert.match(await page.textContent("#ga-co-continue-reason"), /Get a new price first/);
+    await page.focus("#ga-co-continue"); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-co-renew");
+
+    // the server agrees after a reload (state from GET /v1/quotes/:id), address kept
+    s.db.raw.prepare("UPDATE quotes SET expires_at = ? WHERE id = ?").run(Math.floor(Date.now() / 1000) - 1, first.id);
+    // A real clock from here: sessionStorage is per tab, so carry this tab's saved state over.
+    const state = await page.evaluate(() => JSON.stringify(Object.entries(sessionStorage)));
+    await ctx.close();
+    ({ page, ctx } = await open(l.browser, s, { seed: state }));
+    await page.waitForSelector("#ga-co-expired:not([hidden])");
+    await page.click("#ga-co-renew");
+    await page.waitForSelector("#ga-co-renewed:not([hidden])");
+    assert.equal(await active(page), "ga-co-renewed");
+    assert.equal(await page.getAttribute("#ga-co-continue", "aria-disabled"), "false");
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM quotes").get().n, 2);
+    await page.click("#ga-co-change");
+    assert.equal(await page.inputValue("#ga-co-line1"), ADDRESSES.DE.line1, "the address survives an expired price");
+    await ctx.close();
+  });
+
+  test(`${name}: refusals: sample proof, unconfirmed email, checkout closed`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const a = setup({ consent: true, sample: true });
+    const one = await open(l.browser, a);
+    await one.page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await typeAddress(one.page, ADDRESSES.DE);
+    await one.page.click("#ga-co-price");
+    await one.page.waitForSelector('[data-screen="sample"]:not([hidden])');
+    assert.equal(await active(one.page), "ga-co-sample-h");
+    assert.equal(a.db.raw.prepare("SELECT COUNT(*) n FROM quotes").get().n, 0);
+    await one.ctx.close();
+
+    const b = setup({ guest: true });
+    const two = await open(l.browser, b);
+    await two.page.waitForSelector('[data-screen="email"]:not([hidden])');
+    await two.ctx.close();
+
+    const c = setup({ consent: true, env: { CHECKOUT_ENABLED: "0" } });
+    const three = await open(l.browser, c);
+    await three.page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await typeAddress(three.page, ADDRESSES.DE);
+    await three.page.click("#ga-co-price");
+    await three.page.waitForSelector('[data-screen="closed"]:not([hidden])');
+    await three.ctx.close();
+  });
+
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    test(`${name}: ${w} px with touch: no sideways scroll on details, errors, quote and handoff; 44 px targets`, async (t) => {
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const s = setup({ consent: true });
+      const { page, ctx } = await open(l.browser, s, { viewport: { width: w, height: h }, hasTouch: true });
+      await page.waitForSelector('[data-screen="details"]:not([hidden])');
+      assert.ok(await noSideScroll(page), "details");
+      await page.tap("#ga-co-price");
+      await page.waitForSelector("#ga-co-summary:not([hidden])");
+      assert.ok(await noSideScroll(page), "errors");
+      await typeAddress(page, ADDRESSES.GB);
+      await page.tap("#ga-co-price");
+      await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+      assert.ok(await noSideScroll(page), "quote");
+      await page.tap("#ga-co-continue");
+      await page.waitForSelector('[data-screen="handoff"]:not([hidden])');
+      assert.ok(await noSideScroll(page), "handoff");
+      const small = await page.$$eval("[data-screen='handoff'] button", (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height < 44; }).map((b) => b.textContent));
+      assert.deepEqual(small, []);
+      await ctx.close();
+    });
+  }
+
+  test(`${name}: axe (WCAG 2.1 A/AA) on details with errors, quote and handoff`, { skip: AXE ? false : "axe-core not found (NODE_PATH or AXE_CORE)" }, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup();
+    const { page, ctx } = await open(l.browser, s);
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await page.click("#ga-co-price");
+    await page.waitForSelector("#ga-co-summary:not([hidden])");
+    assert.deepEqual(await axe(page), [], "details with errors");
+    await typeAddress(page, ADDRESSES.DE);
+    await page.check("#ga-co-consent-box");
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    assert.deepEqual(await axe(page), [], "quote");
+    await page.click("#ga-co-continue");
+    await page.waitForSelector('[data-screen="handoff"]:not([hidden])');
+    assert.deepEqual(await axe(page), [], "handoff");
+    await ctx.close();
+  });
+}

@@ -182,11 +182,11 @@ test("authorisation: guest, another member, status-link cookie only and a foreig
 test("GET /v1/orders/:id: actions.can_cancel only for the owner while queued; cancellation state shown", async () => {
   const t = await paidOrder();
   const g = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie: t.cookie }));
-  assert.deepEqual(g.json.order.actions, { can_cancel: true, cancel_until: holdUntil(t), can_fix_address: false });
+  assert.deepEqual(g.json.order.actions, { can_cancel: true, cancel_until: holdUntil(t), can_fix_address: false, can_report: true });
   assert.equal(g.json.order.cancellation, null);
   await cancel(t);
   const g2 = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie: t.cookie }));
-  assert.deepEqual(g2.json.order.actions, { can_cancel: false, cancel_until: null, can_fix_address: false });
+  assert.deepEqual(g2.json.order.actions, { can_cancel: false, cancel_until: null, can_fix_address: false, can_report: true });
   assert.deepEqual(g2.json.order.cancellation, { state: "confirmed", refusal_reason: null });
 });
 

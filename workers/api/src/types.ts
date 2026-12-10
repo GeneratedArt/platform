@@ -1,4 +1,14 @@
 export interface Env {
+  // REL-508 (#86): issue certificates at first shipment; lookup is 404 when off.
+  CERTIFICATES_ENABLED?: string;
+  // REL-507 (#85) support intake. Owner values from the #56 policy; unset
+  // means "not applicable" on the confirmation.
+  SUPPORT_INTAKE_ENABLED?: string;
+  SUPPORT_CLAIM_WINDOW_DAYS?: string;
+  SUPPORT_RETURNS_ACCEPTED?: string;
+  SUPPORT_REPLY_DAYS?: string;
+  SUPPORT_PHOTO_RETENTION_DAYS?: string;
+  // Turnstile vars are declared below with REL-102 (#42); support shares them.
   DB: D1Database;
   SESSIONS: KVNamespace;
   RATE_LIMIT: KVNamespace;
@@ -249,6 +259,8 @@ export interface Env {
   GOOGLE_HEALTH_CLIENT_SECRET?: string;
   // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
   CONNECT_GOOGLE_HEALTH_MODE?: string;
+  // REL-213 (#87): last day (YYYY-MM-DD) the security assessment is valid; drives the renewal alert.
+  GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------
@@ -328,6 +340,21 @@ export interface Env {
   // /v1/internal/orders/*; unset, those routes answer 503.
   ATTENTION_AUTO_REFUND_HOURS?: string;
   OPS_ACTION_TOKEN?: string;
+  // REL-509 (#76) operations workbench. ADMIN_WORKBENCH_ENABLED="1" opens
+  // /v1/admin/*; unset, every admin route answers 404. Operators sign in
+  // through Cloudflare Access: CF_ACCESS_TEAM_DOMAIN (e.g.
+  // "team.cloudflareaccess.com") and CF_ACCESS_AUD (the application's
+  // audience tag). No secret.
+  ADMIN_WORKBENCH_ENABLED?: string;
+  // REL-407b (#79): "1" runs the daily ledger match (read-only).
+  LEDGER_MATCH_ENABLED?: string;
+  // REL-505 (#84): order notices. NOTIFY_KINDS_DISABLED is a comma list of
+  // notice kinds the drain marks suppressed; DELIVERY_CHECK_DELAY_DAYS
+  // (default 3) is added to the latest delivery estimate.
+  NOTIFY_KINDS_DISABLED?: string;
+  DELIVERY_CHECK_DELAY_DAYS?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
   // --- Receipt and status links (REL-405 #65) -------------------------------
   // ORDER_LINK_TTL_DAYS: status link lifetime, default 120 (owner, #26).
   // SELLER_*: printed on the receipt; values from REL-004b (#26). Unset
