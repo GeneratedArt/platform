@@ -18,7 +18,9 @@ const CRAWL_ALLOW = new Set(existsSync(ALLOW_FILE) ? readFileSync(ALLOW_FILE, "u
 // tooling behind Access, or error pages.
 const UNLINKED = new Set(["/404.html", "/studio/preview/", "/embed/view/", "/admin/stats/", "/u/",
   // REL-304 (#35) engine reference harness: noindex, driven by a script call, not a page anyone navigates to.
-  "/engine/ref/"]);
+  "/engine/ref/",
+  // REL-509 (#76) operations workbench behind Cloudflare Access: noindex, reached by operators directly.
+  "/admin/", "/admin/orders/", "/admin/orders/view/", "/admin/audit/"]);
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });

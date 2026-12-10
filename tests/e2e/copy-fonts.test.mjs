@@ -3,7 +3,7 @@
 // offers no wearable brand it cannot connect. All network mocked.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { launch, mockApi, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
 import { importOwn, openMake, SYNTHETIC_PROVIDER } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
@@ -44,11 +44,14 @@ for (const path of ["/", "/make/", "/privacy/", "/privacy/health-data/", "/verif
   });
 }
 
-test("/verify/ says certificates are not issued yet and offers no lookup", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin() });
+test("/verify/ says certificates are not issued yet and offers no lookup while the registry is closed", async () => {
+  const { context, page, log } = await openPage(browser, { siteOrigin: origin(), api: mockApi({ "/v1/certificates/status": { json: { issuing: false } } }) });
   await page.goto(origin() + "/verify/");
-  await assert.doesNotReject(page.getByText("Certificates are not issued yet").waitFor());
-  assert.equal(await page.locator("form, [onsubmit], input").count(), 0);
+  await assert.doesNotReject(page.getByText("Certificates are not issued yet").first().waitFor());
+  assert.equal(await page.isDisabled("#ga-vf-id"), true);
+  await page.focus("#ga-vf-check");
+  await page.keyboard.press("Enter");
+  assert.equal(log.filter((r) => r.path === "/v1/certificates/lookup").length, 0, "no lookup is sent");
   assert.match(await page.locator(".ga-example").getAttribute("data-label"), /^Example/);
   await context.close();
 });
