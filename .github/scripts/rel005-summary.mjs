@@ -42,12 +42,17 @@ if (kind === "compare") {
 } else if (kind === "styles") {
   const { rows = [], micro = [] } = data;
   out(`\n### Same-dimension metrics per style (diagnostics; gate thresholds read, not changed)\n`);
-  out(`| browser | style | repeat (page / fresh) | same at DPR 2 / phone 390 DPR 3 | vs Chromium 900 native ratio (max) | vs Chromium ${T.compare_w} | vs master ${T.compare_w}×${T.compare_h} ratio / max / mean | over same_max | 01 vs 02 ${T.compare_w} | software canvas vs master ${T.compare_w} (same as default?) |\n|---|---|---|---|---|---|---|---|---|---|`);
-  for (const x of rows) out(`| ${x.browser} | ${x.style} | ${x.repeat_same_page} / ${x.repeat_fresh_context} | ${x.same_at_dpr2} / ${x.same_on_phone_390_dpr3} | ${r(x.vs_chromium_900_native, "diff_ratio")} (${r(x.vs_chromium_900_native, "max_diff")}) | ${r(x.vs_chromium_300, "diff_ratio")} | ${metric(x.vs_master_300)} | ${x.over_same_max} | ${r(x.positive_01_vs_02_300, "diff_ratio")} | ${r(x.software_canvas_vs_master_300, "diff_ratio")} (${x.software_canvas_same_as_default ?? "-"}) |`);
+  out(`| browser | style | repeat (page / fresh) | same at DPR 2 / phone 390 DPR 3 | vs Chromium 900 native ratio (max) | vs Chromium ${T.compare_w} | vs master ${T.compare_w}×${T.compare_h} ratio / max / mean | over same_max | 01 vs 02 ${T.compare_w} | context before option B vs master ${T.compare_w} (same as default?) |\n|---|---|---|---|---|---|---|---|---|---|`);
+  for (const x of rows) out(`| ${x.browser} | ${x.style} | ${x.repeat_same_page} / ${x.repeat_fresh_context} | ${x.same_at_dpr2} / ${x.same_on_phone_390_dpr3} | ${r(x.vs_chromium_900_native, "diff_ratio")} (${r(x.vs_chromium_900_native, "max_diff")}) | ${r(x.vs_chromium_300, "diff_ratio")} | ${metric(x.vs_master_300)} | ${x.over_same_max} | ${r(x.positive_01_vs_02_300, "diff_ratio")} | ${r(x.legacy_context_vs_master_300 ?? x.software_canvas_vs_master_300, "diff_ratio")} (${x.legacy_context_same_as_default ?? x.software_canvas_same_as_default ?? "-"}) |`);
   if (micro.length) {
     out("\n| browser | micro-repro | pixels differing | max |\n|---|---|---|---|");
     for (const m of micro.filter((x) => !String(x.browser).includes("#"))) out(`| ${m.browser} | ${m.variant} | ${m.pixels} | ${m.max} |`);
   }
+} else if (kind === "cost") {
+  const rows = Array.isArray(data) ? data : [];
+  out("\n### Option B cost: engine context (willReadFrequently) vs before option B (diagnostics, not gated)\n");
+  out("| browser | style | context | live ms/frame median / p95 / max (900×1200, 120 frames) | direct 900×1200 ms incl. read-back | direct master 3600×4800 ms incl. read-back (flow) | browser RSS MB before → after |\n|---|---|---|---|---|---|---|");
+  for (const x of rows) out(`| ${x.browser} | ${x.style} | ${x.context} | ${x.live_ms_median} / ${x.live_ms_p95} / ${x.live_ms_max} | ${x.direct_900_ms} | ${x.direct_master_ms ?? "-"} | ${x.rss_mb_before ?? "-"} → ${x.rss_mb_after ?? "-"} |`);
 } else {
   console.log(`::error::rel005-summary: unknown kind ${kind}`);
   process.exit(2);

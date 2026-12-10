@@ -3,10 +3,10 @@
  * Input only through a script call, never through the URL. Exposes
  * `window.__engineRef` for Playwright and the render spike.
  */
-import { ENGINE_VERSION, advance, createPlayer, createScene, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
+import { ENGINE_VERSION, advance, context2d, createPlayer, createScene, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
 import { boxDownscale, diffMetrics, type Rgba } from "./engine/compare";
 
-interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number; /** diagnostic: ask for a software canvas (willReadFrequently) */ software?: boolean }
+interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number; /** diagnostic only: the context as acquired before option B (getContext("2d") with no settings) */ legacyContext?: boolean }
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 const b64 = (u8: Uint8Array | Uint8ClampedArray) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u8.subarray(i, i + 0x8000))); return btoa(s); };
@@ -97,7 +97,7 @@ const api = {
   async render(job: Job) {
     const t0 = performance.now();
     const cv = canvasFor(job.width, job.height);
-    render((job.software ? cv.getContext("2d", { willReadFrequently: true }) : cv.getContext("2d"))!, job, job);
+    render((job.legacyContext ? cv.getContext("2d") : context2d(cv))!, job, job);
     const t1 = performance.now();
     const px = pixels(cv);
     const sha256_pixels = await sha256(px.data);
@@ -151,6 +151,32 @@ const api = {
     });
   },
   /**
+   * Live preview cost (REL-005 #29 option B): the player's pattern on an attached canvas (draw on
+   * a detached canvas, copy each frame to the visible one), one frame per animation frame, timing
+   * each frame's draw and copy. `legacyContext` acquires both contexts as before option B.
+   */
+  async liveCost(job: Omit<Job, "captureT">, frames: number, opts: { legacyContext?: boolean } = {}) {
+    const size = { width: job.width, height: job.height };
+    const vis = canvasFor(job.width, job.height), back = canvasFor(job.width, job.height);
+    document.body.appendChild(vis);
+    const get = (cv: HTMLCanvasElement) => (opts.legacyContext ? cv.getContext("2d") : context2d(cv))! as CanvasRenderingContext2D;
+    const out = get(vis), c = get(back);
+    const scene = createScene({ ...job, captureT: 0 });
+    advance(c, scene, 0, size);
+    const per: number[] = [];
+    for (let f = 1; f <= frames; f++) {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const t = performance.now();
+      advance(c, scene, f, size);
+      out.save(); out.setTransform(1, 0, 0, 1, 0, 0); out.globalCompositeOperation = "copy"; out.drawImage(back, 0, 0); out.restore();
+      per.push(performance.now() - t);
+    }
+    const sha = await sha256(out.getImageData(0, 0, job.width, job.height).data);
+    vis.remove();
+    const s = [...per].sort((a, b) => a - b), q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+    return { frames, ms_median: q(0.5), ms_p95: q(0.95), ms_max: s[s.length - 1], ms_total: per.reduce((a, b) => a + b, 0), sha256_pixels: sha };
+  },
+  /**
    * Divergence probe (REL-005 #29). Hashes the canvas at each checkpoint
    * frame for one drawing pattern, so live and direct can be compared frame
    * by frame with identical input and canvas size:
@@ -165,14 +191,14 @@ const api = {
     if (mode === "direct") {
       for (const f of checkpoints) {
         const cv = canvasFor(job.width, job.height);
-        render(cv.getContext("2d")!, { ...job, captureT: Math.round((f * 1000) / 30) }, size);
+        render(context2d(cv)!, { ...job, captureT: Math.round((f * 1000) / 30) }, size);
         out.push({ frame: f, sha: await sha256(pixels(cv).data) });
       }
       return out;
     }
     const cv = canvasFor(job.width, job.height);
     if (opts.attach) document.body.appendChild(cv);
-    const c = cv.getContext("2d")!;
+    const c = context2d(cv)!;
     const scene = createScene({ ...job, captureT: 0 });
     // the player paints the ground in createPlayer and again on its first advance (scene.frame is still 0)
     advance(c, scene, 0, size);
@@ -215,7 +241,7 @@ const api = {
    * the context state, for opsSlice / rasterCuts.
    */
   async opsFrames(job: Omit<Job, "captureT">, last: number, keep = 0) {
-    const cv = canvasFor(job.width, job.height), real = cv.getContext("2d")!;
+    const cv = canvasFor(job.width, job.height), real = context2d(cv)! as CanvasRenderingContext2D;
     let ops: Op[] = [];
     const c = recorder(real, { push: (...o: Op[]) => ops.push(...o) } as unknown as Op[]);
     const size = { width: job.width, height: job.height };
@@ -250,7 +276,7 @@ const api = {
     const out: Array<{ n: number; sha: string }> = [];
     let rgba: string | undefined;
     for (const n of cuts) {
-      const cv = canvasFor(k.before.width, k.before.height), c = cv.getContext("2d")!;
+      const cv = canvasFor(k.before.width, k.before.height), c = context2d(cv)! as CanvasRenderingContext2D;
       c.putImageData(k.before, 0, 0);
       setState(c, k.state);
       replay(c, k.ops, n);

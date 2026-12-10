@@ -25,6 +25,7 @@ on:
       - "workers/api/test/browser/engine.probe.test.mjs"
       - "workers/api/test/browser/engine.ops.test.mjs"
       - "workers/api/test/browser/engine.styles.test.mjs"
+      - "workers/api/test/browser/engine.cost.test.mjs"
       - "workers/api/test/browser/harness.mjs"
       - "workers/api/test/fixtures/engine/**"
       - "workers/api/package.json"
@@ -108,8 +109,8 @@ jobs:
   probe:
     name: render probe · chromium + firefox + webkit (diagnostics)
     runs-on: ubuntu-26.04
-    # budget: setup 15 + probe 10 + ops 30 + styles 35, plus summaries and artifacts
-    timeout-minutes: 100
+    # budget: setup 15 + probe 10 + ops 30 + styles 35 + cost 35, plus summaries and artifacts
+    timeout-minutes: 135
     defaults:
       run:
         working-directory: workers/api
@@ -163,6 +164,18 @@ jobs:
         if: ${{ !cancelled() && steps.styles.outcome != 'skipped' }}
         timeout-minutes: 2
         run: node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" styles "$RUNNER_TEMP/rel005-styles.json"
+      - name: Option B cost, engine context vs before option B (advisory; live ms/frame, direct ms, browser RSS)
+        id: cost
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 35
+        env:
+          REL005_ADVISORY: "1"
+          COST_OUT: ${{ runner.temp }}/rel005-cost.json
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" cost "$RUNNER_TEMP/cost.tap" node --test --test-concurrency=1 --test-timeout=1980000 test/browser/engine.cost.test.mjs
+      - name: Cost table
+        if: ${{ !cancelled() && steps.cost.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" cost "$RUNNER_TEMP/rel005-cost.json"
       - uses: actions/upload-artifact@v4
         if: always()
         timeout-minutes: 5
@@ -174,5 +187,7 @@ jobs:
             ${{ runner.temp }}/ops.tap
             ${{ runner.temp }}/rel005-styles.json
             ${{ runner.temp }}/styles.tap
+            ${{ runner.temp }}/rel005-cost.json
+            ${{ runner.temp }}/cost.tap
           if-no-files-found: warn
           retention-days: 30
