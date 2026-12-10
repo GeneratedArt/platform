@@ -87,7 +87,8 @@ export function disclosureText(html, block) {
   if (end < 0) return null;
   return html.slice(open.index + open[0].length, end)
     .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'")
+    // One pass, so "&amp;quot;" stays the literal text "&quot;" (not decoded twice into a quote).
+    .replace(/&(amp|quot|#39|rsquo);/g, (_, e) => (e === "amp" ? "&" : e === "quot" ? '"' : "'"))
     .replace(/\s+/g, " ").trim();
 }
 

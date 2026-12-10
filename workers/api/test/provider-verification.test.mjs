@@ -95,6 +95,10 @@ test("disclosureText reads the whole block (nested elements, entities) and nothi
   assert.equal(disclosureText(PLACEHOLDER, "google-limited-use"), "Placeholder heading SYNTHETIC placeholder text for the check & nothing else. Nested part.");
   assert.equal(disclosureText("<p>no block</p>", "google-limited-use"), null);
   assert.equal(disclosureText(null, "google-limited-use"), null);
+  // Each entity is decoded once: an escaped entity stays literal text.
+  const esc = (t) => disclosureText(`<section data-disclosure="b">${t}</section>`, "b");
+  assert.equal(esc("A &amp;quot;B&amp;quot; &amp;amp; C"), "A &quot;B&quot; &amp; C");
+  assert.equal(esc("&quot;x&quot; &#39;y&rsquo; &amp; z"), `"x" 'y' & z`);
 });
 
 test("disclosure, invite_only or unset (the default): passes without a block and says it is still needed", () => {
