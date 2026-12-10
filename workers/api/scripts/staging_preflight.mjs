@@ -15,9 +15,11 @@
 // its rule, whether the rule has a source on this tree, and what can induce it
 // locally and in staging.
 //
-//   node scripts/staging_preflight.mjs [--json] [--strict]
+//   node scripts/staging_preflight.mjs [--json] [--strict] [--config PATH]
 //
-// Exit 0 unless --strict, which exits 1 when anything is not `ok`.
+// Exit 0 unless --strict, which exits 1 when anything is not `ok`. Exit 2,
+// with one ::error:: line, when the config cannot be read or has no
+// [env.staging] or [env.production] section: nothing to check is a failure.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -154,7 +156,16 @@ function fileProbe() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const out = preflight(await readEnvs(), fileProbe());
+  const ci = args.indexOf("--config");
+  let envs;
+  try {
+    envs = await readEnvs(ci >= 0 ? resolve(args[ci + 1] ?? "") : undefined);
+  } catch (e) {
+    const why = String(e?.message ?? e).split("\n").map((l) => l.trim()).find((l) => l.startsWith("- ")) ?? String(e?.message ?? e).split("\n")[0];
+    console.error(`::error::staging preflight: cannot read the staging config: ${why.replace(/^- /, "")}`);
+    process.exit(2);
+  }
+  const out = preflight(envs, fileProbe());
   if (args.includes("--json")) console.log(JSON.stringify(out, null, 2));
   else {
     for (const r of out.rows) console.log(`${r.status.padEnd(8)} ${r.issue}  ${r.item}${r.detail ? ` — ${r.detail}` : ""}${r.owner ? ` [${r.owner}]` : ""}`);

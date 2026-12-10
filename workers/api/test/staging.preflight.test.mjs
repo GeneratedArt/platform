@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { preflight, parseAlertRules, G7 } from "../scripts/staging_preflight.mjs";
@@ -68,4 +69,27 @@ test("CLI on this checkout: read-only report, exit 0; --strict fails while anyth
   assert.equal(out.drill.length, G7.length);
   const s = spawnSync(process.execPath, ["scripts/staging_preflight.mjs", "--strict"], { cwd: API, encoding: "utf8" });
   assert.equal(s.status, out.rows.every((x) => x.status === "ok") ? 0 : 1);
+});
+
+test("absent config fails by name: no [env.staging] exits 2 with one ::error:: line, before any report", () => {
+  const dir = mkdtempSync(join(tmpdir(), "preflight-"));
+  const cfg = join(dir, "wrangler.toml");
+  writeFileSync(cfg, 'name = "synthetic"\nmain = "src/index.ts"\ncompatibility_date = "2025-01-01"\n\n[env.production]\nname = "synthetic-production"\n');
+  const r = spawnSync(process.execPath, ["scripts/staging_preflight.mjs", "--config", cfg], { cwd: API, encoding: "utf8" });
+  assert.equal(r.status, 2, r.stderr);
+  assert.equal(r.stdout, "", "no partial report");
+  const errs = r.stderr.split("\n").filter((l) => l.startsWith("::error::"));
+  assert.equal(errs.length, 1, r.stderr);
+  assert.match(errs[0], /No environment found in configuration with name "staging"/);
+  const m = spawnSync(process.execPath, ["scripts/staging_preflight.mjs", "--config", join(dir, "missing.toml")], { cwd: API, encoding: "utf8" });
+  assert.equal(m.status, 2, m.stderr);
+  assert.match(m.stderr, /::error::staging preflight: cannot read the staging config/);
+});
+
+test("read-only: a run leaves the checkout byte-identical (git status and tracked file hashes)", () => {
+  const git = (...a) => spawnSync("git", a, { cwd: API, encoding: "utf8" }).stdout;
+  const before = [git("status", "--porcelain", "--untracked-files=all"), git("ls-files", "-s"), git("diff")].join("\0");
+  for (const a of [["--json"], ["--strict"], []]) spawnSync(process.execPath, ["scripts/staging_preflight.mjs", ...a], { cwd: API, encoding: "utf8" });
+  const after = [git("status", "--porcelain", "--untracked-files=all"), git("ls-files", "-s"), git("diff")].join("\0");
+  assert.equal(after, before);
 });
