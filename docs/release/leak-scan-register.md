@@ -22,6 +22,10 @@ Sentinel classes are defined in `workers/api/test/leak/scan.mjs` (`SENTINEL_CLAS
 | 7 | Client error-sink payloads | #40, #132 | as 2f | captured | none |
 | 8 | Browser: address bar history, referrer at payment and carrier hops, download names, titles, alt text, storage after Keep | #69 | Playwright page state | pending (#69 part 2) | none; kept number on the owner's piece page only |
 | 9 | Admin, order lookup, certificate and `/verify/`, support intake, notices | #76, #78, #86, #85, #84 | added by each issue when it ships | pending | per issue, added here by that issue |
+| 9a | Certificate lookup response and logs (`POST /v1/certificates/lookup`) | #86 | `test/certificates.test.mjs` leak test: the keys are exactly status, certificate_id, title, edition, product, order_month; a sentinel ship name and the order number, piece, email, country, master sha and proof id are absent; no certificate id in log lines or analytics | captured (server); `/verify/` page pending (S05) | none |
+| 9b | Support intake: logs, alerts, analytics, `support_received` mail, stored photos | #85 | `test/support.intake.test.mjs`: a sentinel description and email in no log, alert or analytics; the mail params are exactly request_ref, reply_within_days, support_url; JPEG and PNG metadata sentinels absent from the stored bytes | captured (server); `/support/` page pending (S05) | contact email stored in `support_requests` only |
+| 9c | Order notices (5 kinds) | #84 | `test/notify.outbox.test.mjs` template test: no address, postal code, name, email or tracking host; the status link carries no token | captured | none |
+| 9d | Ops workbench responses and audit rows | #76 | `test/admin.orders.test.mjs` and `admin.separation.test.mjs`: support sees masked contact; audit rows carry no email | captured | admin sees the full contact on the order detail |
 
 ## Quarantine
 

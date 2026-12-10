@@ -23,6 +23,7 @@ import type { AuthVariables } from "./middleware";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { logEvent, routeTemplate } from "../lib/log";
 import { isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
+import { MAX_KEEP_BYTES } from "../consumer/recipe";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 
@@ -66,6 +67,8 @@ const UPLOAD_LIMITS: Array<[RegExp, number]> = [
   [/^\/v1\/datasets\/[a-z0-9-]+\/items$/, 72 * 1024 * 1024], // 50 MB video as base64
   [/^\/v1\/projects\/[0-9]+\/captures$/, 8 * 1024 * 1024], // 5 MB PNG as base64
   [/^\/v1\/galleries\/cover$/, 8 * 1024 * 1024],
+  // REL-305 Keep: a base64 preview up to 2 MB; the handler enforces MAX_KEEP_BYTES itself
+  [/^\/v1\/pieces$/, MAX_KEEP_BYTES],
 ];
 
 const limiters = new Map<number, MiddlewareHandler>();

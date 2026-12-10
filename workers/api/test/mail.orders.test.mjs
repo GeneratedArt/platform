@@ -70,3 +70,36 @@ test("order_shipped: registered, closed params, fragment-only status link, HTML 
 test("adapter: no env is a code, not a throw (a one-argument caller)", async () => {
   assert.deepEqual(await A.orderMailAdapter({ template: "order_shipped", idempotencyKey: "k", to: "a@example.test", params: {} }), { ok: false, code: "no_env" });
 });
+
+// The adapter's contract for a suppressed address, for S07's three order
+// mails: `{ ok: false, code: "suppressed" }`, on the first call and on every
+// replay under the same key; nothing reaches the transport. "suppressed" is
+// final: retrying under the same key can only answer the same.
+test("suppressed address: the adapter answers code 'suppressed' for shipped and cancelled, first call and every replay; the receipt drain records it and stops at the cap; nothing is sent", async () => {
+  const M = await loadModule("src/mail/index.ts", "mail-index");
+  const { makeEnv } = await import("./helpers/env.mjs");
+  const env = makeEnv(MAIL_ENV);
+  const to = "held@example.test";
+  env.CONSUMER_DB.raw.prepare("INSERT INTO mail_suppressions (address_hmac, reason, created_at) VALUES (?, 'bounce', 1)").run(await M.addressHmac(env, to));
+  const params = {
+    order_shipped: { order_number: "GA-SUPPRESS1", carrier: "DHL", tracking_url: "https://track.example.test/1", status_url: "https://generatedart.com/orders/view/#t=x" },
+    order_cancelled: { order_number: "GA-SUPPRESS1", refund_minor: 1345, currency: "EUR", status_url: "https://generatedart.com/orders/view/#t=x" },
+  };
+  for (const [template, p] of Object.entries(params)) {
+    for (let i = 0; i < 3; i++) {
+      const r = await A.orderMailAdapter({ template, idempotencyKey: `${template}:sup`, to, params: p }, env);
+      assert.deepEqual(r, { ok: false, code: "suppressed" }, `${template} call ${i + 1}`);
+    }
+  }
+  // S07's receipt drain today: the first send is refused (recipient guard),
+  // then the address is suppressed. Each drain gets "suppressed", the row
+  // stays 'failed' with that code, attempts stop at the cap, nothing is sent.
+  const t = await paidOrder({ env: { ...MAIL_ENV, MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.com" } });
+  t.env.MAIL_ALLOWED_RECIPIENT_DOMAINS = "example.test";
+  t.db.raw.prepare("INSERT INTO mail_suppressions (address_hmac, reason, created_at) VALUES (?, 'complaint', 1)").run(await M.addressHmac(t.env, t.email));
+  for (let i = 0; i < 8; i++) await W.drainReceiptMail(t.env, Math.floor(Date.now() / 1000) + 600 * (i + 1));
+  const row = receiptRow(t.db, t.orderId);
+  assert.deepEqual({ ...row }, { state: "failed", attempts: 5, last_error_code: "suppressed" });
+  assert.equal(outbox(t.db, "order_receipt").length, 0);
+  assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox")[0].n, 0);
+});

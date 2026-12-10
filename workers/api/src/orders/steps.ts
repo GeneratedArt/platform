@@ -4,6 +4,8 @@
 // toolchain bump in REL-002 #23) and the inline driver call the same steps.
 // Params and results hold ids, keys, state names and timestamps only.
 
+import { notificationStatement } from "../notify/outbox";
+import { dedupeKey, deliveryCheckDelayS } from "../notify/kinds";
 import type { Env } from "../types";
 import { findOrder, findSnapshot, type ProductionJobRow } from "../db/orders";
 import { advanceOrderStatus } from "./status";
@@ -178,7 +180,12 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
     const snap = (await findSnapshot(db, p.order_id))!;
     const shipped = await db.prepare(`SELECT MIN(shipped_at) s FROM shipments WHERE job_id = ?`).bind(p.job_id).first<{ s: number | null }>();
     const est = (shipped?.s ?? now) + (snap.delivery_days_max ?? 10) * 86400;
-    await db.prepare(`UPDATE job_fulfilment SET estimated_delivery_at = COALESCE(estimated_delivery_at, ?), updated_at = ? WHERE job_id = ?`).bind(est, now, p.job_id).run();
+    // #84: one delivery check after the latest estimate plus the delay; the
+    // drain drops it if a delivered status arrives first.
+    await db.batch([
+      db.prepare(`UPDATE job_fulfilment SET estimated_delivery_at = COALESCE(estimated_delivery_at, ?), updated_at = ? WHERE job_id = ?`).bind(est, now, p.job_id),
+      notificationStatement(db, { orderId: p.order_id, kind: "order_delivery_check", dedupeKey: dedupeKey.delivery_check(p.order_id), now, sendAfter: est + deliveryCheckDelayS(env.DELIVERY_CHECK_DELAY_DAYS) }),
+    ]);
   }
   if (r.stage === "delivered") {
     await markDelivered(env, p, "supplier", now);
