@@ -326,6 +326,13 @@ evidence("leak scan (#82 rows 2a-2e): payment, supplier, mail and exception arti
   const r = await call("GET", "/v1/internal/test/captures", { headers: { "x-test-key": KEY } });
   assert.equal(r.status, 200, r.text);
   notes.push(`mail transport: ${r.json.mail_transport}`);
+  // Through the real adapter every captured order mail must have been sent.
+  const unsent = (r.json.mail_results ?? []).filter((m) => !m.ok);
+  const byTemplate = {};
+  for (const m of r.json.mail_results ?? []) byTemplate[`${m.template}:${m.ok ? "ok" : m.code}`] = (byTemplate[`${m.template}:${m.ok ? "ok" : m.code}`] ?? 0) + 1;
+  notes.push(`mail results: ${JSON.stringify(byTemplate)}`);
+  const resultsCopy = r.json.mail_results;
+  delete r.json.mail_results; // not a scanner surface
   // Exception artifacts: the ops queue seen during the attention spec and
   // the Worker's own log for the whole run (wrangler dev stdout).
   const logFile = join(STATE, "wrangler-dev.log");
@@ -345,4 +352,5 @@ evidence("leak scan (#82 rows 2a-2e): payment, supplier, mail and exception arti
   assert.ok(r.json.exceptions.log.length > 0, "the worker log was captured");
   assert.deepEqual(out.problems, []);
   assert.deepEqual(out.report.hits, []);
+  assert.deepEqual(unsent.map((m) => `${m.template}:${m.code}`), [], `order mail the adapter did not send (${resultsCopy?.length ?? 0} sent through it)`);
 });
