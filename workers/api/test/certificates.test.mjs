@@ -160,6 +160,54 @@ test("#259 back-compat: version 1 ids already persisted still resolve (valid and
   assert.equal(probed, 5);
 });
 
+test("#259 boundaries: an id whose version 1 and 2 checks agree is version 2 and resolves; a check matching neither is 0 and 404s; final-position swaps and check substitutions fail; null clears the title", async () => {
+  const CROCK = CROCK_V1;
+  // Overlap: synthetic bodies whose two checks coincide dispatch to version 2,
+  // are valid new ids and resolve when persisted.
+  const both = [];
+  const neither = [];
+  for (let seed = 1; (both.length < 8 || neither.length < 8) && seed < 20000; seed++) {
+    const b = new Uint8Array(16).map((_, i) => (seed * 197 + i * 23 + ((seed * (i + 3)) % 31)) & 255);
+    const v1 = legacyV1Id(b);
+    if (W.certificateIdVersion(v1) === 2 && both.length < 8) both.push(v1);
+    if (W.certificateIdVersion(v1) === 1 && neither.length < 8) {
+      const bad = [...CROCK].map((ch) => v1.slice(0, 21) + ch).find((x) => W.certificateIdVersion(x) === 0);
+      if (bad) neither.push(bad);
+    }
+  }
+  assert.equal(both.length, 8);
+  assert.equal(neither.length, 8);
+  for (const id of both) assert.ok(W.validCertificateId(id) && W.lookupCertificateId(id));
+  for (const id of neither) assert.equal(W.lookupCertificateId(id), false);
+  const t = await shipped();
+  t.db.raw.prepare("UPDATE certificates SET id = ? WHERE order_id = ?").run(both[0], t.orderId);
+  const ok = await quiet(() => lookup(t, both[0]));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.certificate_id, both[0]);
+  const body = (r) => JSON.stringify({ ...r.json, request_id: undefined });
+  const malformed = await quiet(() => lookup(t, "not-an-id"));
+  const miss = await quiet(() => lookup(t, neither[0]));
+  assert.equal(miss.status, 404);
+  assert.equal(body(miss), body(malformed));
+  // The last body character next to the check character, and the check
+  // character itself, for 300 new ids.
+  for (let n = 0; n < 300; n++) {
+    const id = W.newCertificateId();
+    if (id[20] !== id[21]) assert.equal(W.validCertificateId(id.slice(0, 20) + id[21] + id[20]), false, `final swap ${id}`);
+    for (const ch of CROCK) if (ch !== id[21]) assert.equal(W.validCertificateId(id.slice(0, 21) + ch), false, `check substitution ${id}`);
+  }
+  // The owner clears a title with null; lookup then shows none.
+  const own = certs(t)[0].id;
+  const patch = (body) => quiet(() => t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, body }));
+  assert.equal((await patch({ public_title: "Evening 3" })).status, 200);
+  assert.equal((await quiet(() => lookup(t, own))).json.title, "Evening 3");
+  const cleared = await patch({ public_title: null });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.json.public_title, null);
+  assert.equal(certs(t)[0].public_title, null);
+  assert.equal((await quiet(() => lookup(t, own))).json.title, null);
+});
+
 test("lookup leak test: exactly the allowed keys; no sentinel, order number, piece, email, name, country, sha or kept number", async () => {
   const SENT = "SENTINEL-7Q2";
   const t = await shipped(ENV, { ...ADDRESSES.DE, name: `Käuferin ${SENT}` });
