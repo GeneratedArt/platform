@@ -39,7 +39,9 @@ The person's own account row can then be deleted. Their unordered quotes cascade
 
 ## Rollback (staging only)
 
-`down/0047…` keeps erased contacts erased. Once any order has been unlinked, it refuses before changing anything: its first statement fails a CHECK. That is because the reserved account then holds orders. It runs only while no order is unlinked. `scripts/consumer_updown_local.sh` runs up → down → up on wrangler's local D1.
+`down/0047…` keeps erased contacts erased. Once any order has been unlinked, it refuses before changing anything: its first statement fails a CHECK. That is because the reserved account then holds orders. It runs only while no order is unlinked. After a rollback, delete the `0047_order_contact_erasure.sql` row from `d1_migrations`, so that the next `wrangler d1 migrations apply` runs it again exactly once. `scripts/consumer_updown_local.sh` runs up → down → up on wrangler's local D1.
+
+The migration tests build their database through that same ledger (`test/helpers/migrationLedger.mjs`): 0001–0046 are applied and recorded, real piece, master and proof rows are seeded, and then only the pending 0047 is applied.
 
 ## Acceptance (no staging)
 
