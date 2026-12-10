@@ -389,9 +389,24 @@ test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds on
   const ea = await exportOf(a);
   assert.ok(ea.json.orders.some((o) => o.ref === aRef));
   assert.ok(!ea.text.includes(bRef) && !ea.text.includes(b.email), "A's export holds nothing of B");
+  const bPieceIds = a.db.q("SELECT id FROM pieces WHERE account_id = ?", b.account).map((r) => r.id);
+  const bProofIds = a.db.q("SELECT id FROM proofs WHERE account_id = ?", b.account).map((r) => r.id);
+  for (const id of [...bPieceIds, ...bProofIds]) assert.ok(!ea.text.includes(id), "A's export holds none of B's pieces or proofs");
   const eb0 = await exportOf(b);
   assert.deepEqual(eb0.json.orders.map((o) => o.ref), [bRef]);
   assert.ok(!eb0.text.includes(aRef) && !eb0.text.includes(a.email), "B's export holds nothing of A");
+  assert.deepEqual(eb0.json.pieces.map((p) => p.id), [b.keptId]);
+  for (const p of eb0.json.proofs) assert.ok(bProofIds.includes(p.id), "B's export lists only B's proofs");
+
+  // B's piece-bound rows, whole, before A is deleted: proofs and master
+  // renders cascade from pieces, so a wrong cascade would show here.
+  const bRows = () => ({
+    pieces: a.db.q("SELECT * FROM pieces WHERE account_id = ? ORDER BY id", b.account),
+    proofs: a.db.q("SELECT * FROM proofs WHERE account_id = ? ORDER BY id", b.account),
+    masters: a.db.q("SELECT * FROM master_renders WHERE account_id = ? ORDER BY id", b.account),
+  });
+  const bBefore = bRows();
+  assert.ok(bBefore.proofs.length >= 1 && bBefore.masters.length >= 1, "B has a proof and a master to keep");
 
   // Delete A.
   reauth(a);
@@ -438,6 +453,11 @@ test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds on
   for (const secret of [a.email, addr.line1, addr.postal_code, addr.name].filter(Boolean)) {
     assert.ok(!surfaces.includes(secret), `A's contact not exposed: ${secret.slice(0, 3)}…`);
   }
+
+  // Only A's piece-bound rows went; B's are byte-for-byte what they were.
+  assert.equal(n(a, "SELECT COUNT(*) n FROM proofs WHERE account_id = ?", a.account), 0, "A's proofs went with A's pieces");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM master_renders WHERE account_id = ?", a.account), 0, "A's master renders went with A's pieces");
+  assert.deepEqual(bRows(), bBefore, "B's pieces, proofs and master renders unchanged");
 
   // B is untouched.
   assert.equal(a.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(b.orderId).status, "paid");

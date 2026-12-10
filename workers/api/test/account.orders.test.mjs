@@ -149,6 +149,48 @@ test("delete when requestCancel refuses (no job left to cancel): the order is ke
   assert.equal(W.fakePayments().count("createRefund"), 0);
 });
 
+for (const kind of ["provider", "unexpected"]) {
+  test(`delete when the refund call fails (${kind} error): one cancellation and one refund row, no state half-applied; the retry finishes with one refund`, async () => {
+    const t = await paidOrder({ env: DELETE_ENV });
+    const pay = W.fakePayments();
+    let failures = 1;
+    pay.script.createRefund = () => {
+      if (failures-- > 0) throw kind === "provider" ? new W.PaymentError("unavailable") : new Error("socket hang up");
+    };
+    reauth(t.db, t.account);
+    const { result: r, lines } = await captureLogs(() => del(t, t.cookie));
+    assert.equal(r.status, 202, r.text);
+    const snap = () => ({
+      status: status(t.db, t.orderId),
+      job: t.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(t.jobId).state,
+      cancellations: t.db.q("SELECT 1 FROM order_cancellations WHERE order_id = ?", t.orderId).length,
+      refunds: t.db.q("SELECT state FROM refunds WHERE order_id = ?", t.orderId).map((x) => x.state),
+    });
+    // Nothing half-applied: the order and job are cancelled once, the refund
+    // row is recorded and left `created` for the retry (same idempotency key),
+    // the account's deletion is not marked failed, and the operator is alerted.
+    assert.deepEqual(snap(), { status: "cancelled", job: "cancelled", cancellations: 1, refunds: ["created"] });
+    assert.notEqual(t.db.raw.prepare("SELECT state FROM deletion_requests").get().state, "failed");
+    assert.ok(lines.some((l) => l.includes(kind === "provider" ? "alert_refund_create_failed" : "alert_cancel_refund_failed")), lines.join("\n"));
+    // A rerun of the participant (the deletion job's retry) adds nothing.
+    await captureLogs(() => P.ordersDeletionParticipant.immediate(t.env, { accountId: t.account, now: now() }));
+    assert.deepEqual(snap(), { status: "cancelled", job: "cancelled", cancellations: 1, refunds: ["created"] });
+    // S07's sweeper (#64) retries the `created` refund once, with the same key;
+    // a second sweep changes nothing.
+    const s1 = (await captureLogs(() => W.runSweeper(t.env, { now: now() + 3700 }))).result;
+    assert.equal(s1.refunds.repaired, 1, JSON.stringify(s1));
+    await captureLogs(() => W.runSweeper(t.env, { now: now() + 3800 }));
+    const after = snap();
+    assert.equal(after.cancellations, 1);
+    assert.equal(after.refunds.length, 1, "one refund row");
+    assert.notEqual(after.refunds[0], "created", "the retry reached the provider");
+    const keys = pay.calls.filter((c) => c.op === "createRefund").map((c) => c.input.idempotencyKey);
+    assert.equal(new Set(keys).size, 1, "every attempt reuses one key");
+    assert.equal(pay.refunds.size, 1, "one refund at the provider");
+    assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
+  });
+}
+
 test("grants the deleted account holds are removed; the order owner's data is untouched", async () => {
   const t = await paidOrder({ env: DELETE_ENV });
   const guest = seedAccount(t.db, "guest");
