@@ -91,5 +91,13 @@
     "esbuild": "^0.28.2",
     "typescript": "^5.6.2",
     "wrangler": "^4.172.1"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.1"
+    },
+    "viem": {
+      "ws": "8.23.1"
+    }
   }
 }
