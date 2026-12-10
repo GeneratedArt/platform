@@ -51,10 +51,10 @@ jobs:
     defaults:
       run:
         working-directory: workers/api
-      env:
-        PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
-        NODE_PATH: ${{ github.workspace }}/tests/node_modules
-        ENGINE_BROWSERS: chromium,firefox,webkit
+    env:
+      PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
+      NODE_PATH: ${{ github.workspace }}/tests/node_modules
+      ENGINE_BROWSERS: chromium,firefox,webkit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,10 +113,10 @@ jobs:
     defaults:
       run:
         working-directory: workers/api
-      env:
-        PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
-        NODE_PATH: ${{ github.workspace }}/tests/node_modules
-        ENGINE_BROWSERS: chromium,firefox,webkit
+    env:
+      PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
+      NODE_PATH: ${{ github.workspace }}/tests/node_modules
+      ENGINE_BROWSERS: chromium,firefox,webkit
     steps:
       - uses: actions/checkout@v4
         with:
