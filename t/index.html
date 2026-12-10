@@ -33,6 +33,7 @@ meta_description: |
             · owner <code class="ga-token-owner"></code>
           </p>
           <h1 class="ga-token-title h2 mb-2">Token</h1>
+          <p class="small mb-2"><a href="/claim/">Claiming a physical object for a token</a> · not open yet</p>
         </header>
 
         <div class="ga-token-cover-wrap">
@@ -69,14 +70,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-token-detail.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GATokenDetail) return setTimeout(tryMount, 50);
-    window.GATokenDetail.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-token-root") });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GATokenDetail" data-ga-mount-target="ga-token-root"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

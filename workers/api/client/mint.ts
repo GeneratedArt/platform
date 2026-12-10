@@ -13,6 +13,7 @@ import {
   type WalletClient,
 } from "viem";
 import { resolveApiBase } from "./lib/apiBase";
+import { profileUrl } from "./lib/links";
 
 declare global {
   interface Window {
@@ -200,7 +201,7 @@ class MintController {
     status.textContent = this.project.status.toUpperCase();
     title.textContent = this.project.title;
     desc.textContent = this.project.description ?? "";
-    ownerLink.href = `/@${this.owner.handle}/`;
+    ownerLink.href = profileUrl(this.owner.handle);
     ownerHandle.textContent = `@${this.owner.handle}`;
 
     const chainId = this.project.chain_id ?? 84532;

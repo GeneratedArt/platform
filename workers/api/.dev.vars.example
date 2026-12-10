@@ -103,3 +103,20 @@ ADMIN_HANDLES=""
 SENTRY_DSN=""
 SENTRY_DSN_PUBLIC=""
 SLACK_WEBHOOK_URL=""
+
+# --- REL-303 (#45) kept number ----------------------------------------------
+# HMAC key for the number shown on a kept piece; at least 32 characters.
+# Keep fails closed (503 derivation_unconfigured) without it.
+#   openssl rand -hex 32
+SIGNAL_SALT="replace-me-with-openssl-rand-hex-32"
+
+# --- Wearable connection, one-shot (REL-203 #70) --------------------------
+# Local and CI only. CONNECT_MOCK="1" lists the built-in mock provider; it is
+# refused in production (check_prod_config, and 503 connect_misconfigured).
+# CONNECT_STATE_KEY: 32 random bytes, e.g. `openssl rand -base64 32`.
+CONNECT_MOCK="1"
+CONNECT_STATE_KEY=""
+CONNECT_RETURN_ORIGIN="http://localhost:4000"
+CONNECT_CALLBACK_BASE="http://localhost:8787"
+# GOOGLE_HEALTH_CLIENT_ID / GOOGLE_HEALTH_CLIENT_SECRET: unset locally, so
+# google_health answers 503 connect_unconfigured (REL-212 #31 runbook for staging).

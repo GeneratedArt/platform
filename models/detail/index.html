@@ -105,14 +105,6 @@ meta_description: |
 </style>
 
 <script type="module" src="{{ '/assets/js/ga-models.js' | relative_url }}"></script>
-<script>
-(function () {
-  var apiBase = window.GA_API_BASE;
-  function tryMount() {
-    if (!window.GAModels) { setTimeout(tryMount, 50); return; }
-    window.GAModels.mount({ apiBase: apiBase, rootEl: document.getElementById("ga-model-detail-root"), mode: "detail" });
-  }
-  tryMount();
-})();
-</script>
+<div hidden data-ga-mount="GAModels" data-ga-mount-target="ga-model-detail-root" data-ga-mount-mode="detail"></div>
+<script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
 

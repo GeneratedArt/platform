@@ -1,0 +1,316 @@
+// submitJob and refreshJob (REL-502b #62).
+//
+// submitJob is the only path that may call the supplier's create. Write-ahead:
+// queued -> submitting (one conditional UPDATE) before any supplier call;
+// every attempt looks the job up by reference before it creates; the
+// supplier id is persisted with submitting -> submitted. A Worker killed
+// between the supplier's answer and the persist leaves `submitting`, and the
+// next attempt finds the order by reference instead of creating a second.
+//
+// refreshJob is the only path that writes supplier-observed progress. It
+// never trusts a callback body: it re-fetches the order.
+//
+// Job states use the REL-400 (#58) set: `held` stands for the issue's
+// `on_hold` and `delivered` for `complete`.
+//
+// Never logged: tokens, asset URL, recipient, supplier bodies.
+
+import type { Env } from "../types";
+import { getSupplierClient } from "./index";
+import { SupplierError, type SupplierClient, type SupplierOrder, type SupplierStage } from "./types";
+import { buildOrderPayload } from "./payload";
+import { jobTokens } from "./tokens";
+import { faultPoint } from "../lib/faults";
+import { findSnapshot, newId, type ProductionJobRow } from "../db/orders";
+import type { ShipTo } from "../quotes/address";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
+
+export const STAGE_RANK: Record<SupplierStage, number> = { none: 0, accepted: 10, in_production: 20, shipped: 30, delivered: 40 };
+const JOB_STATE_FOR_STAGE: Partial<Record<SupplierStage, ProductionJobRow["state"]>> = {
+  accepted: "submitted",
+  in_production: "in_production",
+  shipped: "shipped",
+  delivered: "delivered",
+};
+const JOB_RANK: Record<string, number> = { submitted: 10, in_production: 20, shipped: 30, delivered: 40 };
+
+export class SubmitError extends Error {
+  constructor(readonly code: "supplier_unavailable" | "master_unavailable" | "supplier_submit_disabled" | "job_not_found") {
+    super(code);
+    this.name = "SubmitError";
+  }
+}
+
+export type SubmitResult =
+  | { state: "submitted"; supplier_order_id: string }
+  | { state: "cancelled" }
+  | { state: "on_hold" | "failed"; failure_class: string | null; failure_code?: string };
+
+export interface SupplierJobRow {
+  job_id: string;
+  supplier: string;
+  api_version: string;
+  reference: string;
+  supplier_order_id: string | null;
+  submit_attempts: number;
+  master_key: string;
+  master_sha256: string;
+  token_version: number;
+  stage: SupplierStage;
+  stage_rank: number;
+  supplier_cancelled: number;
+  has_issue: number;
+  failure_class: string | null;
+  failure_code: string | null;
+}
+
+const log = commerceLog;
+const alert = commerceAlert;
+const nowS = () => Math.floor(Date.now() / 1000);
+
+async function readJob(db: D1Database, jobId: string) {
+  return db.prepare(`SELECT * FROM production_jobs WHERE id = ?`).bind(jobId).first<ProductionJobRow>();
+}
+export async function readSupplierJob(db: D1Database, jobId: string) {
+  return db.prepare(`SELECT * FROM supplier_jobs WHERE job_id = ?`).bind(jobId).first<SupplierJobRow>();
+}
+
+function hex(buf: ArrayBuffer): string {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The stored object's SHA-256, from the R2 checksum or the custom metadata
+// the copy step (#63) writes.
+export function objectSha256(obj: { checksums?: { sha256?: ArrayBuffer }; customMetadata?: Record<string, string> }): string | null {
+  if (obj.checksums?.sha256) return hex(obj.checksums.sha256);
+  return obj.customMetadata?.sha256 ?? null;
+}
+
+async function masterReady(env: Env, key: string, sha: string): Promise<boolean> {
+  if (!env.CONSUMER_BUCKET || !key.startsWith("masters/ordered/")) return false;
+  const head = await env.CONSUMER_BUCKET.head(key);
+  return !!head && objectSha256(head as never) === sha;
+}
+
+function followStored(job: ProductionJobRow, sj: SupplierJobRow | null): SubmitResult | null {
+  if (["submitted", "in_production", "shipped", "delivered"].includes(job.state) && sj?.supplier_order_id) {
+    return { state: "submitted", supplier_order_id: sj.supplier_order_id };
+  }
+  if (job.state === "cancel_requested" || job.state === "cancelled") return { state: "cancelled" };
+  if (job.state === "held") return { state: "on_hold", failure_class: sj?.failure_class ?? null };
+  if (job.state === "failed") return { state: "failed", failure_class: sj?.failure_class ?? null };
+  return null;
+}
+
+export interface SubmitHooks {
+  // Extra statements for the queued -> submitting batch (e.g. the order's
+  // in_hold -> submitting transition, #63). They run only with this batch.
+  onSubmitting?: (db: D1Database, job: ProductionJobRow) => Promise<D1PreparedStatement[]>;
+  // A job already in `submitting` is resumed only when its lease is older
+  // than this (default 120 s), so two live actors never both create.
+  leaseSeconds?: number;
+  // Clock seam (#62/#69): epoch seconds used for the lease and the
+  // write-ahead timestamps. Defaults to the wall clock; the inline driver
+  // and the sweeper pass their own `now` so a test can age the lease.
+  now?: number;
+}
+
+export const SUBMIT_LEASE_S = 120;
+
+export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}, client?: SupplierClient): Promise<SubmitResult> {
+  const db = env.CONSUMER_DB!;
+  let job = await readJob(db, jobId);
+  if (!job) throw new SubmitError("job_not_found");
+  let sj = await readSupplierJob(db, jobId);
+  const stored = followStored(job, sj);
+  if (stored) return stored;
+  if (env.SUPPLIER_SUBMIT_ENABLED === "0") throw new SubmitError("supplier_submit_disabled");
+
+  const snap = (await findSnapshot(db, job.order_id))!;
+  const masterKey = snap.ordered_master_key ?? "";
+  const masterSha = snap.master_sha256 ?? "";
+  if (!(await masterReady(env, masterKey, masterSha))) {
+    alert("master_unavailable", { job_id: jobId });
+    throw new SubmitError("master_unavailable");
+  }
+  let supplier: SupplierClient;
+  try {
+    supplier = client ?? getSupplierClient(env);
+  } catch {
+    throw new SubmitError("supplier_unavailable");
+  }
+  const tokens = await jobTokens(env, jobId, sj?.token_version ?? 1);
+  const clock = hooks.now === undefined ? nowS : () => hooks.now!;
+  const now = clock();
+
+  if (job.state === "queued") {
+    const extra = hooks.onSubmitting ? await hooks.onSubmitting(db, job) : [];
+    const res = await db.batch([
+      db.prepare(`UPDATE production_jobs SET state = 'submitting', attempt = attempt + 1, updated_at = ? WHERE id = ? AND state = 'queued'`).bind(now, jobId),
+      db
+        .prepare(
+          `INSERT INTO supplier_jobs (job_id, supplier, api_version, reference, master_key, master_sha256, asset_token_hash, callback_token_hash, submit_attempts, submitting_at, created_at, updated_at)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM production_jobs WHERE id = ? AND state = 'submitting')
+           ON CONFLICT (job_id) DO UPDATE SET submit_attempts = submit_attempts + 1, submitting_at = excluded.submitting_at, updated_at = excluded.updated_at`,
+        )
+        .bind(jobId, supplier.name, supplier.apiVersion, jobId, masterKey, masterSha, tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
+      ...extra,
+    ]);
+    if (res[0].meta.changes === 0) {
+      // Another actor moved the job: follow what it did; if it is still
+      // submitting, it holds the lease.
+      job = (await readJob(db, jobId))!;
+      sj = await readSupplierJob(db, jobId);
+      const s = followStored(job, sj);
+      if (s) return s;
+      throw new SubmitError("supplier_unavailable");
+    }
+  } else if (job.state === "submitting") {
+    // Resume a write-ahead job (crash, timeout): take the lease only when stale.
+    const lease = hooks.leaseSeconds ?? SUBMIT_LEASE_S;
+    const r = await db
+      .prepare(
+        `UPDATE supplier_jobs SET submit_attempts = submit_attempts + 1, submitting_at = ?, updated_at = ?
+          WHERE job_id = ? AND (submitting_at IS NULL OR submitting_at <= ?)`,
+      )
+      .bind(now, now, jobId, now - lease)
+      .run();
+    if ((r.meta.changes ?? 0) === 0) throw new SubmitError("supplier_unavailable");
+  } else {
+    throw new SubmitError("supplier_unavailable");
+  }
+
+  let order: SupplierOrder;
+  try {
+    faultPoint(env, "supplier_lookup_error");
+    const found = await supplier.findOrdersByReference(jobId);
+    if (found.length > 1) {
+      alert("supplier_duplicate_order", { job_id: jobId, count: found.length });
+      return { state: "failed", failure_class: "other", failure_code: "supplier_duplicate_order" };
+    }
+    if (found.length === 1) {
+      order = found[0];
+    } else {
+      const addr = await db
+        .prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`)
+        .bind(job.order_id, job.address_seq)
+        .first<{ ship_to_json: string }>();
+      const payload = buildOrderPayload(job, snap, JSON.parse(addr!.ship_to_json) as ShipTo, { asset: tokens.assetUrl, callback: tokens.callbackUrl });
+      faultPoint(env, "supplier_create_timeout");
+      try {
+        order = await supplier.createOrder(payload, { idempotencyKey: jobId });
+      } catch (e) {
+        if (e instanceof SupplierError && e.code === "already_exists") {
+          const again = await supplier.findOrdersByReference(jobId);
+          if (again.length !== 1) throw new SupplierError("unavailable", "reference lookup after conflict");
+          order = again[0];
+        } else if (e instanceof SupplierError && e.code === "rejected") {
+          const cls = ["address", "asset", "sku"].includes(e.message) ? e.message : "other";
+          // An address or asset problem can be fixed and resubmitted (#67):
+          // the job is held; a SKU or other refusal is failed for good.
+          const to = cls === "address" || cls === "asset" ? "held" : "failed";
+          await db.batch([
+            db.prepare(`UPDATE production_jobs SET state = ?, last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(to, `rejected_${cls}`, clock(), jobId),
+            db.prepare(`UPDATE supplier_jobs SET failure_class = ?, failure_code = 'rejected', updated_at = ? WHERE job_id = ?`).bind(cls, clock(), jobId),
+          ]);
+          log("supplier_job_rejected", { job_id: jobId, failure_class: cls });
+          return { state: to === "held" ? "on_hold" : "failed", failure_class: cls };
+        } else throw e;
+      }
+      faultPoint(env, "after_supplier_create_before_persist");
+    }
+  } catch (e) {
+    if (e instanceof SupplierError || (e as Error)?.name === "InjectedFault") {
+      log("supplier_job_submit_error", { job_id: jobId, state: "submitting", code: (e as SupplierError).code ?? (e as Error).message });
+      throw new SubmitError("supplier_unavailable");
+    }
+    throw e;
+  }
+
+  const t = clock();
+  await db.batch([
+    db.prepare(`UPDATE production_jobs SET state = 'submitted', supplier_order_id = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(order.id, t, jobId),
+    db.prepare(`UPDATE supplier_jobs SET supplier_order_id = ?, submitted_at = COALESCE(submitted_at, ?), stage = CASE WHEN stage_rank < 10 THEN 'accepted' ELSE stage END, stage_rank = MAX(stage_rank, 10), updated_at = ? WHERE job_id = ?`).bind(order.id, t, t, jobId),
+    db.prepare(`INSERT OR IGNORE INTO supplier_events (job_id, stage, shipment_id, source, observed_at, applied) VALUES (?, 'accepted', '', 'submit', ?, 1)`).bind(jobId, t),
+  ]);
+  log("supplier_job_submitted", { job_id: jobId, state: "submitted" });
+  return { state: "submitted", supplier_order_id: order.id };
+}
+
+export interface RefreshResult {
+  stage: SupplierStage;
+  changed: boolean;
+  shipments: number;
+  supplier_cancelled: boolean;
+  has_issue: boolean;
+}
+
+export async function refreshJob(env: Env, jobId: string, source: "callback" | "poll" | "sweeper", client?: SupplierClient): Promise<RefreshResult> {
+  const db = env.CONSUMER_DB!;
+  const sj = await readSupplierJob(db, jobId);
+  if (!sj?.supplier_order_id) return { stage: sj?.stage ?? "none", changed: false, shipments: 0, supplier_cancelled: false, has_issue: false };
+  let order: SupplierOrder;
+  try {
+    order = await (client ?? getSupplierClient(env)).getOrder(sj.supplier_order_id);
+  } catch (e) {
+    if (e instanceof SupplierError) {
+      log("supplier_job_refresh_error", { job_id: jobId, code: e.code });
+      throw new SubmitError("supplier_unavailable");
+    }
+    throw e;
+  }
+  const now = nowS();
+  const rank = STAGE_RANK[order.stage];
+  const stmts: D1PreparedStatement[] = [];
+  const applied = rank > sj.stage_rank ? 1 : 0;
+  stmts.push(
+    db.prepare(`INSERT OR IGNORE INTO supplier_events (job_id, stage, shipment_id, source, observed_at, applied) VALUES (?, ?, '', ?, ?, ?)`).bind(jobId, order.stage, source, now, applied),
+    db
+      .prepare(`UPDATE supplier_jobs SET stage = ?, stage_rank = ?, updated_at = ? WHERE job_id = ? AND stage_rank < ?`)
+      .bind(order.stage, rank, now, jobId, rank),
+    db
+      .prepare(`UPDATE supplier_jobs SET supplier_cancelled = ?, has_issue = ?, last_refreshed_at = ?, updated_at = ? WHERE job_id = ?`)
+      .bind(order.cancelled ? 1 : 0, order.has_issue ? 1 : 0, now, now, jobId),
+  );
+  const jobState = JOB_STATE_FOR_STAGE[order.stage];
+  if (jobState && JOB_RANK[jobState]) {
+    // The job moves forward only, and never out of a cancel or a failure.
+    stmts.push(
+      db
+        .prepare(
+          `UPDATE production_jobs SET state = ?, updated_at = ? WHERE id = ?
+             AND state IN ('submitted', 'in_production', 'shipped')
+             AND (CASE state WHEN 'submitted' THEN 10 WHEN 'in_production' THEN 20 WHEN 'shipped' THEN 30 ELSE 40 END) < ?`,
+        )
+        .bind(jobState, now, jobId, JOB_RANK[jobState]),
+    );
+  }
+  for (const sh of order.shipments) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO shipments (id, job_id, supplier_shipment_id, carrier, tracking_number, tracking_url, shipped_at, delivered_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (job_id, supplier_shipment_id) DO UPDATE SET
+             carrier = COALESCE(excluded.carrier, carrier), tracking_number = COALESCE(excluded.tracking_number, tracking_number),
+             tracking_url = COALESCE(excluded.tracking_url, tracking_url), shipped_at = COALESCE(shipped_at, excluded.shipped_at),
+             delivered_at = COALESCE(delivered_at, excluded.delivered_at)`,
+        )
+        .bind(newId("shp"), jobId, sh.id, sh.carrier, sh.tracking_number, sh.tracking_url, sh.shipped_at, sh.delivered_at, now),
+      db
+        .prepare(`INSERT OR IGNORE INTO supplier_events (job_id, stage, shipment_id, source, observed_at, applied) VALUES (?, 'shipped', ?, ?, ?, 1)`)
+        .bind(jobId, sh.id, source, now),
+    );
+  }
+  if (order.shipments.length) {
+    const first = order.shipments[0];
+    stmts.push(
+      db
+        .prepare(`UPDATE production_jobs SET tracking_json = ? WHERE id = ?`)
+        .bind(JSON.stringify({ carrier: first.carrier, number: first.tracking_number, url: first.tracking_url, shipped_at: first.shipped_at }), jobId),
+    );
+  }
+  const res = await db.batch(stmts);
+  const changed = (res[1].meta.changes ?? 0) > 0;
+  return { stage: changed ? order.stage : (await readSupplierJob(db, jobId))!.stage, changed, shipments: order.shipments.length, supplier_cancelled: order.cancelled, has_issue: order.has_issue };
+}

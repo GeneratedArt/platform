@@ -80,7 +80,7 @@ for (const p of PROJECTS) {
       await page.goto(`${origin}/make/`);
       await page.locator('[data-entry="file"]').click();
       await page.setInputFiles("[data-file]", FIXTURE);
-      await page.locator("[data-file-result]").getByText(/nothing uploaded/i).waitFor({ timeout: 15000 });
+      await page.locator("[data-file-result]").getByText(/your data stays in this browser/i).waitFor({ timeout: 15000 });
       // The imported file becomes the selected window (step 1 lists it with
       // the examples); no example is selected instead of it.
       await page.locator('[data-win="file"][aria-selected="true"]:visible').first().waitFor({ timeout: 10000 });
@@ -103,7 +103,15 @@ for (const p of PROJECTS) {
       if (blank === "no 2d canvas") notes.push("render canvas is not 2d-readable; blank check skipped");
       else assert.equal(blank, false, "the rendered frame is a single flat colour");
 
-      await page.locator('[data-next="4"]:not([disabled])').click();
+      const next4 = page.locator('[data-next="4"]:not([disabled])');
+      try {
+        await next4.waitFor({ timeout: 5000 });
+      } catch {
+        // A click that lands while the button label is rewritten can be dropped.
+        await page.locator("[data-capture]:not([disabled])").click();
+        await next4.waitFor({ timeout: 15000 });
+      }
+      await next4.click();
       await page.locator("[data-form-toggle]:not([disabled])").first().click();
       await page.locator('[data-next="5"]:not([disabled])').click();
       await page.locator('[data-step="5"]').waitFor({ state: "visible" });

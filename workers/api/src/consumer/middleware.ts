@@ -66,6 +66,17 @@ export const requireAllowedOrigin: MiddlewareHandler<Ctx> = async (c, next) => {
   await next();
 };
 
+// Looks up a live session for a cookie value without side effects.
+// Used by routes that behave differently when a session is presented
+// (POST /v1/session/guest, POST /v1/auth/email/start).
+export async function lookupLiveSession(env: Env, token: string | undefined) {
+  if (!env.CONSUMER_DB || !isWellFormedToken(token)) return null;
+  const idHash = await hashSessionToken(token);
+  const row = await findSession(env.CONSUMER_DB, idHash);
+  if (!row || row.revoked_at !== null || row.expires_at <= nowSeconds()) return null;
+  return row;
+}
+
 export const requireConsumer: MiddlewareHandler<Ctx> = async (c, next) => {
   const db = c.env.CONSUMER_DB;
   if (!db) {
