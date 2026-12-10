@@ -27,10 +27,10 @@ import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
+import { requestCancel } from "../orders/cancel";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
-import { requestCancel } from "../orders/cancel";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
