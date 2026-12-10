@@ -152,6 +152,36 @@ if (!chromium) {
     await ctx.close();
   });
 
+  test("five wrong codes: the locked state says so, offers no Verify, focus moves to the message; nothing signs in", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    const code = await signIn(page, env, "locked@example.com");
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+    const verifyOnce = async () => {
+      const answered = page.waitForResponse((r) => new URL(r.url()).pathname === "/v1/auth/email/verify");
+      await page.getByLabel("6-digit code").fill(wrong);
+      await page.getByRole("button", { name: "Verify" }).click();
+      return (await answered).status();
+    };
+    const statuses = [];
+    for (let i = 0; i < 4; i++) {
+      statuses.push(await verifyOnce());
+      await page.getByRole("alert").filter({ hasText: "not right" }).waitFor();
+    }
+    statuses.push(await verifyOnce());
+    assert.deepEqual(statuses, [400, 400, 400, 400, 429]);
+    await page.getByRole("alert").filter({ hasText: "after 5 tries" }).waitFor();
+    assert.equal(await focusedText(page), "This code no longer works after 5 tries. Send a new one.", "focus on the message: the field is disabled");
+    await page.getByRole("heading", { name: "Too many tries for this code." }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Verify" }).count(), 0, "no Verify on a locked code");
+    assert.ok(await page.getByLabel("6-digit code").isDisabled(), "the field is disabled");
+    assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions")[0].n, 0);
+    const html = await page.content();
+    assert.ok(!html.includes(code) && !page.url().includes("locked%40") && !page.url().includes("locked@"), "no code or address in the page or URL");
+    await ctx.close();
+  });
+
   test("privacy: consent listed, withdraw announces and keeps focus in the status region; clear this device", async () => {
     const env = envFor();
     const { ctx } = await newContext(env);

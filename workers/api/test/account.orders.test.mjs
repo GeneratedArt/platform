@@ -95,17 +95,101 @@ test("delete with an unpaid order: session expired and read back first, order ca
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
 });
 
-test("delete while the buyer paid in another tab: the paid session is claimed, not cancelled; the operator is alerted", async () => {
+test("delete while the buyer paid in another tab: the paid session is claimed, then cancelled and refunded through requestCancel", async () => {
   const t = await unpaidOrder();
   W.fakePayments().complete(t.sid);
   reauth(t.db, t.account);
   const { result: r, lines } = await captureLogs(() => del(t, t.cookie));
   assert.equal(r.status, 202, r.text);
-  assert.equal(status(t.db, t.orderId), "paid");
-  assert.ok(lines.some((l) => l.includes("deletion_order_cancel_pending") && l.includes(t.orderId)));
+  assert.equal(status(t.db, t.orderId), "refund_pending", "claimed as paid, then cancelled before production");
+  const [cx] = t.db.q("SELECT requested_by, reason_code, state FROM order_cancellations WHERE order_id = ?", t.orderId);
+  assert.deepEqual({ ...cx }, { requested_by: "system", reason_code: "account_deleted", state: "confirmed" });
+  assert.equal(t.db.q("SELECT reason FROM refunds WHERE order_id = ?", t.orderId).map((x) => x.reason).join(), "cancelled");
+  assert.ok(lines.some((l) => l.includes('"deletion_order_cancel"') && l.includes(t.orderId) && l.includes('"cancelled"')), lines.join("\n"));
+  assert.ok(!lines.some((l) => l.includes("deletion_order_cancel_pending")), "no operator alert when the cancel went through");
   assert.ok(!lines.join("\n").includes(t.email), "no address in logs");
   assert.equal(r.json.state, "deferred");
 });
+
+test("delete with a paid order in the hold and one in production: the first is cancelled once and refunded once, even when the step reruns; the second finishes", async () => {
+  const t = await paidOrder({ env: DELETE_ENV });
+  const inProd = await seedOrder(t.db, t.account);
+  await driveTo(t.db, inProd.orderId, "in_production");
+  reauth(t.db, t.account);
+  const r = await captureLogs(() => del(t, t.cookie)).then((x) => x.result);
+  assert.equal(r.status, 202, r.text);
+  assert.equal(r.json.state, "deferred");
+  assert.equal(status(t.db, t.orderId), "refund_pending");
+  assert.equal(t.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(t.jobId).state, "cancelled");
+  assert.equal(status(t.db, inProd.orderId), "in_production", "printing already: kept and finished");
+  assert.equal(t.db.q("SELECT 1 FROM order_cancellations WHERE order_id = ?", inProd.orderId).length, 0);
+  const pay = W.fakePayments();
+  const refundsBefore = pay.count("createRefund");
+  assert.equal(refundsBefore, 1);
+  // The deletion job may run the participant again (a retry after a crash).
+  await captureLogs(() => P.ordersDeletionParticipant.immediate(t.env, { accountId: t.account, now: now() }));
+  assert.equal(t.db.q("SELECT 1 FROM order_cancellations WHERE order_id = ?", t.orderId).length, 1);
+  assert.equal(t.db.q("SELECT 1 FROM refunds WHERE order_id = ?", t.orderId).length, 1);
+  assert.equal(pay.count("createRefund"), refundsBefore);
+  assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
+});
+
+test("delete when requestCancel refuses (no job left to cancel): the order is kept and the operator is alerted with the reason", async () => {
+  const t = await paidOrder({ env: DELETE_ENV });
+  t.db.raw.exec("PRAGMA foreign_keys = OFF");
+  t.db.raw.prepare("DELETE FROM job_fulfilment WHERE job_id = ?").run(t.jobId);
+  t.db.raw.prepare("DELETE FROM production_jobs WHERE id = ?").run(t.jobId);
+  t.db.raw.exec("PRAGMA foreign_keys = ON");
+  reauth(t.db, t.account);
+  const { result: r, lines } = await captureLogs(() => del(t, t.cookie));
+  assert.equal(r.status, 202, r.text);
+  assert.equal(status(t.db, t.orderId), "paid");
+  const alert = lines.find((l) => l.includes("deletion_order_cancel_pending"));
+  assert.ok(alert && alert.includes(t.orderId) && alert.includes('"already_cancelled_or_refunded"'), lines.join("\n"));
+  assert.equal(W.fakePayments().count("createRefund"), 0);
+});
+
+for (const kind of ["provider", "unexpected"]) {
+  test(`delete when the refund call fails (${kind} error): one cancellation and one refund row, no state half-applied; the retry finishes with one refund`, async () => {
+    const t = await paidOrder({ env: DELETE_ENV });
+    const pay = W.fakePayments();
+    let failures = 1;
+    pay.script.createRefund = () => {
+      if (failures-- > 0) throw kind === "provider" ? new W.PaymentError("unavailable") : new Error("socket hang up");
+    };
+    reauth(t.db, t.account);
+    const { result: r, lines } = await captureLogs(() => del(t, t.cookie));
+    assert.equal(r.status, 202, r.text);
+    const snap = () => ({
+      status: status(t.db, t.orderId),
+      job: t.db.raw.prepare("SELECT state FROM production_jobs WHERE id = ?").get(t.jobId).state,
+      cancellations: t.db.q("SELECT 1 FROM order_cancellations WHERE order_id = ?", t.orderId).length,
+      refunds: t.db.q("SELECT state FROM refunds WHERE order_id = ?", t.orderId).map((x) => x.state),
+    });
+    // Nothing half-applied: the order and job are cancelled once, the refund
+    // row is recorded and left `created` for the retry (same idempotency key),
+    // the account's deletion is not marked failed, and the operator is alerted.
+    assert.deepEqual(snap(), { status: "cancelled", job: "cancelled", cancellations: 1, refunds: ["created"] });
+    assert.notEqual(t.db.raw.prepare("SELECT state FROM deletion_requests").get().state, "failed");
+    assert.ok(lines.some((l) => l.includes(kind === "provider" ? "alert_refund_create_failed" : "alert_cancel_refund_failed")), lines.join("\n"));
+    // A rerun of the participant (the deletion job's retry) adds nothing.
+    await captureLogs(() => P.ordersDeletionParticipant.immediate(t.env, { accountId: t.account, now: now() }));
+    assert.deepEqual(snap(), { status: "cancelled", job: "cancelled", cancellations: 1, refunds: ["created"] });
+    // S07's sweeper (#64) retries the `created` refund once, with the same key;
+    // a second sweep changes nothing.
+    const s1 = (await captureLogs(() => W.runSweeper(t.env, { now: now() + 3700 }))).result;
+    assert.equal(s1.refunds.repaired, 1, JSON.stringify(s1));
+    await captureLogs(() => W.runSweeper(t.env, { now: now() + 3800 }));
+    const after = snap();
+    assert.equal(after.cancellations, 1);
+    assert.equal(after.refunds.length, 1, "one refund row");
+    assert.notEqual(after.refunds[0], "created", "the retry reached the provider");
+    const keys = pay.calls.filter((c) => c.op === "createRefund").map((c) => c.input.idempotencyKey);
+    assert.equal(new Set(keys).size, 1, "every attempt reuses one key");
+    assert.equal(pay.refunds.size, 1, "one refund at the provider");
+    assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
+  });
+}
 
 test("grants the deleted account holds are removed; the order owner's data is untouched", async () => {
   const t = await paidOrder({ env: DELETE_ENV });
@@ -162,7 +246,8 @@ test("master safety: deletion copies a paid order's draft master to masters/orde
   assert.equal(r.status, 202, r.text);
   assert.ok(await t.bucket.head(t.snap.ordered_master_key), "copied before any piece deletion can run");
   assert.ok(copied());
-  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "paid");
+  // Secured first, then cancelled before production (requestCancel).
+  assert.equal(t.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status, "refund_pending");
   assert.deepEqual(await P.secureOrderedMasters(t.env, { pieceId: t.proof.pieceId }), { secured: [], unsecured: [] });
 
   const u = await paidOrder({ env: DELETE_ENV, masterAt: "draft", masterInBucket: false });

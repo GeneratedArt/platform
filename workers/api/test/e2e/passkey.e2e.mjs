@@ -54,35 +54,67 @@ if (!pw) {
     await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
   }
 
-  test("email code → accept the prompt → sign out → sign in with the passkey", async () => {
-    const env = envFor();
-    const { ctx, stray } = await routedContext(browser, { worker, env });
-    const page = await ctx.newPage();
-    const { cdp, authenticatorId } = await withAuthenticator(page);
-    await emailSignIn(page, env, "visitor@example.com");
-    await page.locator("[data-passkey-prompt]").waitFor();
-    await press(page, page.getByRole("button", { name: "Add a passkey" }).first());
-    await page.locator("[data-passkey-prompt]").waitFor({ state: "detached" });
-    await page.locator("[data-passkeys] li").waitFor();
-    const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
-    assert.equal(credentials.length, 1);
-    assert.equal(credentials[0].isResidentCredential, true);
-    assert.equal(env.CONSUMER_DB.count("passkey_credentials"), 1);
+  // Two ways back in after sign-out, each the only ceremony in its run (#88):
+  //  - "button": the page is told conditional mediation is unavailable, so
+  //    autofill is never armed and only the explicit button can sign in;
+  //  - "autofill": nothing is pressed; the virtual authenticator answers the
+  //    conditional request on the email field.
+  // Racing the two (press the button if it is still visible) let both
+  // ceremonies finish under load and issued two sessions.
+  for (const path of ["button", "autofill"]) {
+    test(`email code → accept the prompt → sign out → sign in with the passkey (${path})`, async () => {
+      const env = envFor();
+      const { ctx, stray } = await routedContext(browser, { worker, env });
+      const page = await ctx.newPage();
+      if (path === "button") {
+        await page.addInitScript(() => {
+          if (window.PublicKeyCredential) PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+        });
+      }
+      let verifies = 0;
+      page.on("request", (r) => { if (r.method() === "POST" && new URL(r.url()).pathname === "/v1/auth/passkey/login/verify") verifies += 1; });
+      const { cdp, authenticatorId } = await withAuthenticator(page);
+      await emailSignIn(page, env, "visitor@example.com");
+      await page.locator("[data-passkey-prompt]").waitFor();
+      await press(page, page.getByRole("button", { name: "Add a passkey" }).first());
+      await page.locator("[data-passkey-prompt]").waitFor({ state: "detached" });
+      await page.locator("[data-passkeys] li").waitFor();
+      const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+      assert.equal(credentials.length, 1);
+      assert.equal(credentials[0].isResidentCredential, true);
+      assert.equal(env.CONSUMER_DB.count("passkey_credentials"), 1);
+      assert.equal(verifies, 0, "no passkey sign-in before sign-out");
 
-    await press(page, page.getByRole("button", { name: "Sign out" }));
-    await page.getByLabel("Email address").waitFor();
-    const before = env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n;
-    // Autofill may sign in by itself in a virtual authenticator; the
-    // explicit button is the path asserted here.
-    const btn = page.getByRole("button", { name: "Sign in with a passkey" });
-    if (await btn.isVisible().catch(() => false)) await press(page, btn).catch(() => undefined);
-    await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
-    assert.ok(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n > before, "a new session");
-    assert.ok(env.CONSUMER_DB.q("SELECT last_used_at FROM passkey_credentials")[0].last_used_at, "credential used");
-    assert.equal(await page.locator("[data-passkey-prompt]").count(), 0, "no prompt after a passkey sign-in");
-    assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
-    await ctx.close();
-  });
+      // Baseline before signing out: every session row that exists now. The
+      // autofill sign-in can finish as soon as the form appears, so a count
+      // read after "Sign out" may already include the new session.
+      const prior = new Set(env.CONSUMER_DB.q("SELECT id_hash FROM sessions").map((r) => r.id_hash));
+      const signedOutAt = Math.floor(Date.now() / 1000);
+      // The heading is on the page before sign-out too: wait for the verify
+      // answer, not only the heading. Registered before the click, so an
+      // autofill that finishes at once is not missed.
+      const verified = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/v1/auth/passkey/login/verify");
+      await press(page, page.getByRole("button", { name: "Sign out" }));
+      if (path === "button") {
+        await page.getByLabel("Email address").waitFor();
+        await press(page, page.getByRole("button", { name: "Sign in with a passkey" }));
+      }
+      assert.equal((await verified).status(), 200, "the passkey sign-in was accepted");
+      await page.locator("[data-passkeys] li").waitFor();
+      await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
+      const rows = env.CONSUMER_DB.q("SELECT id_hash, revoked_at FROM sessions");
+      assert.ok(rows.some((r) => prior.has(r.id_hash)), "the baseline held the email session");
+      assert.ok(rows.filter((r) => prior.has(r.id_hash)).every((r) => r.revoked_at !== null), "the email session was revoked by sign-out");
+      assert.equal(rows.filter((r) => !prior.has(r.id_hash) && r.revoked_at === null).length, 1, "exactly one new session");
+      assert.equal(verifies, 1, "exactly one passkey ceremony was verified");
+      const used = env.CONSUMER_DB.q("SELECT last_used_at FROM passkey_credentials")[0].last_used_at;
+      assert.ok(used && used >= signedOutAt, "the new session came from the passkey, used after sign-out");
+      assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox WHERE to_address = 'visitor@example.com'")[0].n, 1, "no second email code: not an email sign-in");
+      assert.equal(await page.locator("[data-passkey-prompt]").count(), 0, "no prompt after a passkey sign-in");
+      assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
+      await ctx.close();
+    });
+  }
 
   for (const width of [390, 320]) {
     test(`${width}px keyboard only: 'Not now' returns focus to the account heading; the prompt stays away; email sign-in still works`, async () => {

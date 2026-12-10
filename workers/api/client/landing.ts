@@ -100,7 +100,7 @@ function band(c: CanvasRenderingContext2D, cx: number, cy: number, mm: number, w
 
 // ── objects at real size ────────────────────────────────────────────────
 function paintObjects() {
-  if (!root) return;
+  if (!root || !objectsReady) return;
   const heroArt = artFor("hero", S.night, 420, 220);
   const dense = artFor("dense", S.night, 420, 300); // metal and yarn need fuller coverage
   root.querySelectorAll<HTMLCanvasElement>("canvas[data-object]").forEach((cv) => {
@@ -139,20 +139,59 @@ function paintObjects() {
   });
 }
 
+// ── still art, in short tasks (#254) ─────────────────────────────────────
+// BioArt draws a still canvas as N frames in one call (prerun, run(n)). Here the same N frames run
+// offscreen at the canvas's own size, a few at a time, in tasks of at most BUDGET ms, and the result
+// is handed back once complete. run(n) in pieces draws the same frames as one run(n): the art is
+// f(sig, frame), so the pixels are unchanged; only the main thread gets breaks in between. The job
+// whose canvas is nearest the viewport goes first, so what the visitor is looking at fills in first.
+const BUDGET = 12;
+type Offscreen = ReturnType<typeof BioArt.offscreen>;
+interface Job { left: number; step: number; make: () => Offscreen; a: Offscreen | null; done: (a: Offscreen) => void; near?: Element }
+const jobs: Job[] = [];
+let pumping = false;
+function distance(el?: Element) {
+  if (!el) return -1; // no canvas to look at (object art, turn): as soon as possible
+  const b = el.getBoundingClientRect();
+  return b.bottom < 0 ? -b.bottom : b.top > innerHeight ? b.top - innerHeight : 0;
+}
+function pump() {
+  const t0 = performance.now();
+  while (jobs.length && performance.now() - t0 < BUDGET) {
+    let i = 0, best = Infinity;
+    jobs.forEach((j, k) => { const d = distance(j.near); if (d < best) { best = d; i = k; } });
+    const j = jobs[i];
+    j.a ??= j.make();
+    while (j.left > 0 && performance.now() - t0 < BUDGET) { const n = Math.min(j.step, j.left); j.a.run(n); j.left -= n; }
+    if (j.left === 0) { jobs.splice(i, 1); j.done(j.a); }
+  }
+  if (jobs.length) setTimeout(pump, 0); else pumping = false;
+}
+function stillArt(w: number, h: number, spec: Parameters<typeof BioArt.offscreen>[2], frames: number, done: (a: Offscreen) => void, near?: Element, step = 2) {
+  jobs.push({ left: frames, step, make: () => BioArt.offscreen(w, h, spec), a: null, done, near });
+  if (!pumping) { pumping = true; setTimeout(pump, 0); }
+}
+/** Copies a finished offscreen canvas 1:1 onto a visible one. */
+function blit(cv: HTMLCanvasElement, a: Offscreen) { cv.width = a.cv.width; cv.height = a.cv.height; cv.getContext("2d")!.drawImage(a.cv, 0, 0); }
+
 // ── the turn ─────────────────────────────────────────────────────────────
 let turnArt: ReturnType<typeof BioArt.offscreen> | null = null;
+let turnPending: "night" | "run" | null = null;
 function paintTurn(dt: number) {
   if (!root) return;
   const cv = root.querySelector<HTMLCanvasElement>('canvas[data-art="turn"]');
   if (!cv) return;
   const spec = SOURCES[src], sig = S[src], p = still ? 1 : progress();
-  if (!turnArt) {
-    turnArt = BioArt.offscreen(400, 400, { kind: "flow", sig, margin: 0.03, key: "turn" + src, prog: () => (still ? 1 : progress()) });
-    if (still) turnArt.run(150);
-  }
-  if (!still) turnArt.step(dt);
   const vertical = cv.clientWidth < 680, wantH = vertical ? 980 : 520;
   if (cv.style.height !== wantH + "px") cv.style.height = wantH + "px";
+  const turnSpec = { kind: "flow", sig, margin: 0.03, key: "turn" + src, prog: () => (still ? 1 : progress()) };
+  if (!turnArt && still) {
+    // Still: the same 150 frames, a few per task; painted once they are all drawn.
+    if (turnPending !== src) { turnPending = src; const want = src; stillArt(400, 400, turnSpec, 150, (a) => { if (src === want) { turnArt = a; turnPending = null; paintTurn(0); } }); }
+    return;
+  }
+  if (!turnArt) turnArt = BioArt.offscreen(400, 400, turnSpec);
+  if (!still) turnArt.step(dt);
   const { c, w, h } = ctx(cv), nb = sig.bins.length, hi = p >= 1 ? -1 : Math.min(nb - 1, Math.floor(p * nb)), art = turnArt.cv;
   const drawArt = (x: number, y: number, s: number) => { c.drawImage(art, x, y, s, s); c.strokeStyle = RULE; c.strokeRect(x, y, s, s); };
   const drawObj = (cx: number, cy: number) => {
@@ -204,13 +243,27 @@ function mountArt() {
   if (!root) return;
   BioArt.setMotion(still ? "still" : "live");
   const field = root.querySelector<HTMLCanvasElement>('canvas[data-art="field"]');
-  if (field) BioArt.mount(field, { key: "field", kind: "flow", sig: S.night, fps: 24, margin: 0.06, warm: 60, prog: () => (still ? 1 : progress()) });
+  if (field && still) stillArt(field.clientWidth || 300, field.clientHeight || 300, { key: "field", kind: "flow", sig: S.night, margin: 0.06, prog: () => 1 }, 120, (a) => blit(field, a), field);
+  else if (field) BioArt.mount(field, { key: "field", kind: "flow", sig: S.night, fps: 24, margin: 0.06, warm: 60, prog: () => (still ? 1 : progress()) });
+  // #254: the still pieces (120 frames each), the object art (220 + 300 frames) and, in reduced
+  // motion, the field and the turn used to render in the load task. They now all queue through
+  // stillArt right after load, and the queue always takes the job nearest the viewport next, so
+  // what the visitor is looking at fills in first and every artwork is drawn however they scroll
+  // (keyboard jumps and horizontal strips included).
+  // A still piece is BioArt's 120-frame prerun, drawn offscreen at the canvas's own size. Still
+  // pieces have fps 0, so BioArt's loop never repainted or resized them; nothing else changes.
   root.querySelectorAll<HTMLCanvasElement>('canvas[data-art="piece"]').forEach((cv) => {
     const k = cv.dataset.key!, sig = S.pieces[k];
-    if (sig) BioArt.mount(cv, { key: "piece" + k, kind: k.startsWith("year") ? "flow" : "geo", sig, fps: 0, still: true, margin: 0.1, salt: k.startsWith("year") ? 0 : 3 });
+    if (!sig) return;
+    stillArt(cv.clientWidth || 300, cv.clientHeight || 300, { key: "piece" + k, kind: k.startsWith("year") ? "flow" : "geo", sig, margin: 0.1, salt: k.startsWith("year") ? 0 : 3 }, 120, (a) => blit(cv, a), cv);
   });
-  paintObjects();
+  const firstObject = root.querySelector("canvas[data-object]") ?? undefined;
+  let left = 2;
+  for (const [key, frames] of [["hero", 220], ["dense", 300]] as const) {
+    stillArt(420, 420, { kind: "flow", sig: S.night, margin: 0.0, key }, frames, (a) => { artCache[key] = a.cv; if (--left === 0) { objectsReady = true; paintObjects(); } }, firstObject);
+  }
 }
+let objectsReady = false;
 
 function wire() {
   if (!root) return;
