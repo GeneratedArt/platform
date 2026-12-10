@@ -115,7 +115,9 @@ for (const engine of ["chromium", "webkit"]) {
       // Sign-in return: the link carries ?d= and #step-N only; coming back signed in restores it.
       await page.goto(`${siteOrigin}/make/?d=${id}#step-1`);
       await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored");
-      const href = await page.locator("[data-make-signin]").evaluate((a) => { a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return a.getAttribute("href"); });
+      // The page's own click handler fixes the href; the test then follows it itself, so the
+      // link's navigation is cancelled (it would race the page.goto below).
+      const href = await page.locator("[data-make-signin]").evaluate((a) => { a.addEventListener("click", (e) => e.preventDefault(), { once: true }); a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return a.getAttribute("href"); });
       assert.equal(decodeURIComponent(new URL(href, siteOrigin).searchParams.get("return_to")), `/make/?d=${id}#step-1`);
       // The email link opens /account/ and S06 sends the visitor to return_to, in this same browser.
       await page.goto(`${siteOrigin}/account/`);
@@ -171,6 +173,22 @@ for (const engine of ["chromium", "webkit"]) {
       await tabTo(page, "[data-another-source]");
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.activeElement?.matches('button[data-path="connect"]'));
+      assert.ok(await noHScroll(page));
+      await context.close();
+    });
+
+    test("consent withdrawn while at the provider: the exchange is refused (consent_required); the panel asks again, nothing is read or chosen", async () => {
+      const night = syntheticNight({ id: "night-withdrawn" });
+      const routes = connectRoutes([night], {
+        "POST /v1/connect/mock/token": { status: 403, json: { error: "consent_required" } },
+        "GET /v1/consents/texts": { status: 200, json: { policy_version: "synthetic-1", age_statement: { text: "I am 18 or older.", text_hash: "h-age" }, texts: [{ purpose: "make_artwork", title: "Make artwork from my data (synthetic)", body: "Synthetic consent text.", text_hash: "h-make" }] } },
+      });
+      const { context, page, log } = await openMake(browser, site, { ...PHONE, routes, query: "?connect=granted" });
+      await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "consent");
+      assert.match(await page.textContent("#gk-panel-wear"), /consent was withdrawn, so nothing was read/);
+      assert.equal(log.filter((r) => r.path.includes("/mock/provider/windows")).length, 0, "no provider data is read");
+      assert.equal(await page.locator('[data-next="2"]').isDisabled(), true);
+      assert.equal(await page.locator("[data-own-chosen]").isVisible(), false);
       assert.ok(await noHScroll(page));
       await context.close();
     });

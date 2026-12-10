@@ -187,3 +187,52 @@ test("export: a linked wallet is listed under identities with its full address (
   const wallet = man.json.identities.find((i) => i.type === "wallet");
   assert.equal(wallet?.value, w.address.toLowerCase());
 });
+
+test("association only, and unlink is safe: linking issues no session and changes no sign-in; a refused or failed unlink keeps the wallet; a removed wallet leaves the member signed in", async () => {
+  const env = makeEnv({ ...ON, CONSUMER_BUCKET: new R2Mem() });
+  const call = caller(worker, env);
+  const m = member(env);
+  const w = key();
+  const db = env.CONSUMER_DB;
+  const sessions = () => db.q("SELECT id_hash, account_id, revoked_at FROM sessions ORDER BY id_hash");
+  const identities = () => db.q("SELECT type FROM identities WHERE account_id = ? ORDER BY type", m.acct).map((r) => r.type);
+  const s0 = sessions();
+  const { res } = await link(call, m, w);
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(sessions(), s0, "no session created, none revoked");
+  assert.ok(!(res.setCookies ?? []).length, "no cookie set by linking");
+  assert.deepEqual(identities(), ["email", "wallet"]);
+  // The consumer sign-in routes are email and passkey only (src/index.ts);
+  // the maker's /v1/auth/siwe/* stays separate (see the isolation test).
+  assert.equal(count(db, "SELECT COUNT(*) n FROM identities WHERE type = 'wallet' AND account_id <> ?", m.acct), 0);
+  const linked = (await call("GET", "/v1/session", { cookie: m.cookie, origin: null })).json.wallet;
+  assert.ok(linked?.address_masked);
+
+  // Refused (no recent code): the wallet stays.
+  assert.equal((await call("DELETE", "/v1/account/wallet", { cookie: m.cookie })).status, 403);
+  assert.deepEqual((await call("GET", "/v1/session", { cookie: m.cookie, origin: null })).json.wallet, linked);
+
+  // Failed (the delete statement errors): 500, the wallet stays, nothing logged about it.
+  db.raw.prepare("UPDATE sessions SET reauth_at = ? WHERE account_id = ?").run(now(), m.acct);
+  const realPrepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    if (sql.startsWith("DELETE FROM identities")) throw new Error("D1_ERROR: synthetic");
+    return realPrepare(sql);
+  };
+  const { result: failed, lines } = await captureLogs(() => call("DELETE", "/v1/account/wallet", { cookie: m.cookie }));
+  db.prepare = realPrepare;
+  assert.equal(failed.status, 500);
+  assert.deepEqual(identities(), ["email", "wallet"]);
+  assert.deepEqual((await call("GET", "/v1/session", { cookie: m.cookie, origin: null })).json.wallet, linked);
+  assert.ok(!lines.join("\n").toLowerCase().includes(w.address.toLowerCase().slice(2)), "the address is never logged");
+  assert.ok(!lines.some((l) => l.includes('"outcome":"removed"')));
+
+  // Removed: 204, and the same cookie is still a signed-in member.
+  assert.equal((await call("DELETE", "/v1/account/wallet", { cookie: m.cookie })).status, 204);
+  const after = await call("GET", "/v1/session", { cookie: m.cookie, origin: null });
+  assert.equal(after.status, 200);
+  assert.equal(after.json.wallet, null);
+  assert.equal(after.json.kind ?? after.json.account?.kind, "member", after.text);
+  assert.deepEqual(identities(), ["email"]);
+  assert.deepEqual(sessions(), s0, "unlinking revokes no session");
+});

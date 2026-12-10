@@ -31,9 +31,10 @@ import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountEntry, type Entry } from "./make/entry";
-import { continueBlocker, draftSnapshot, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
-import { attachMakeDraft, type MakeDraft } from "./consumer/make-draft";
-import type { LocalDraft } from "./consumer/draft-store";
+import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
+import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -112,6 +113,19 @@ const COPY = {
 const still = prefersStill();
 /** Engine label stored with each capture; bumps when the painters change. */
 const ENGINE_VERSION = "make-preview-1";
+/**
+ * An own-data capture is the engine v1 image of (recipe, style, capture time) at 600×800 (REL-304
+ * #35; patch from S05's e0e2c3d on #247): the image Keep sends is the one the master reproduces,
+ * and a draft can rebuild the same capture after a reload. The live preview in steps 2 and 3 is
+ * still the shell's renderer (#35's open row). Null when the style or recipe is not engine v1's.
+ */
+const V1_SIZE = { width: 600, height: 800 };
+function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
+  if (recipe.length < 2 || !isStyleId(style)) return null;
+  const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
+  renderV1(cv.getContext("2d")!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
+  return cv.toDataURL("image/png");
+}
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
 function dispatch(a: Action) { M = reduce(M, a); }
 /**
@@ -257,6 +271,9 @@ function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
     }
     if (candidates.length === 0) { showTooFew(host); return; }
   }
+  // New data was read: a window chosen from the previous file or account would be stale (its
+  // "Adjust this window" would open this data's picker). The visitor chooses again here.
+  if (M.windowPath === path) { dispatch({ type: "clearWindow" }); syncStep1(); }
   openPicker(host);
 }
 
@@ -394,11 +411,60 @@ function renderStyles() {
     syncLabels();
     announce(`${curStyle().name} chosen.`);
   }));
-  requestAnimationFrame(() => $$<HTMLCanvasElement>("canvas[data-example]", host).forEach((cv) => {
-    const { c, w: cw, h } = sizeCanvas(cv), id = cv.dataset.example!;
-    if (w.example) (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[id](c, cw, h, 0, true);
-    else { const a = BioArt.offscreen(Math.round(cw), Math.round(h), { kind: id, sig: dataSig(w), margin: 0.08, key: "ex" + id }); a.run(110); c.drawImage(a.cv, 0, 0, cw, h); }
-  }));
+  const gen = ++previewGen;
+  requestAnimationFrame(() => {
+    const cvs = $$<HTMLCanvasElement>("canvas[data-example]", host);
+    if (w.example) {
+      cvs.forEach((cv) => { const { c, w: cw, h } = sizeCanvas(cv); (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[cv.dataset.example!](c, cw, h, 0, true); });
+      return;
+    }
+    paintOwnPreviews(cvs, w, gen);
+  });
+}
+
+/** Bumped on every step 2 render, so a superseded preview job stops. */
+let previewGen = 0;
+const PREVIEW_STEPS = 110, SLICE_MS = 16;
+/**
+ * Own-data style previews, painted in slices with a yield between them (REL-603 #96): the same
+ * PREVIEW_STEPS draws per preview as one run would make, in the same order, so the pictures are
+ * unchanged, but no single task blocks input on a slow phone. Painting all previews in one frame
+ * took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ *
+ * A canvas records draws and rasterises them when its picture is copied out (show), so a slice
+ * is sized by steps, not by script time: each slice times its steps and the copy together and
+ * sets the next slice's step count to fit SLICE_MS. Timing the script alone left 140–310 ms
+ * copy tasks at 4× CPU.
+ */
+function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
+  type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
+  const queue = cvs.slice();
+  let job: Job | null = null;
+  let perSlice = 1;
+  const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
+  const tick = () => {
+    if (gen !== previewGen) return;
+    if (!job) {
+      let cv: HTMLCanvasElement | undefined;
+      while ((cv = queue.shift()) && !cv.isConnected) { /* skip a canvas that left the page */ }
+      if (!cv) return;
+      const { c, w: cw, h } = sizeCanvas(cv);
+      job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
+      // Setting a preview up is a task of its own; its first steps start in the next one.
+      setTimeout(tick, 0);
+      return;
+    }
+    const t0 = performance.now();
+    const n = Math.min(perSlice, job.left);
+    for (let i = 0; i < n; i++) job.a.step(0.033);
+    job.left -= n;
+    show(job);
+    const took = performance.now() - t0;
+    perSlice = Math.max(1, Math.min(PREVIEW_STEPS, Math.round(n * SLICE_MS / Math.max(1, took))));
+    if (!job.left) job = null;
+    setTimeout(tick, 0);
+  };
+  tick();
 }
 
 // ── step 3 ────────────────────────────────────────────────────────────────
@@ -478,10 +544,14 @@ function wireGen() {
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    const w = curWin();
+    const w = curWin(), style = curStyle().id;
     const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style: curStyle().id, engineVersion: ENGINE_VERSION, tSeconds: t, src, preview: seed, desc: describeFor(curStyle().id, w), own }) });
+    let engineVersion = ENGINE_VERSION;
+    const v1 = own ? ownCaptureImage(own.recipe, style, Math.max(0, Math.round(t * 1000))) : null;
+    if (v1) { src = v1; engineVersion = ENGINE_V1; }
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
     renderCaptures();
+    saveInPlace();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
   });
@@ -494,7 +564,7 @@ function renderCaptures() {
       <div class="ga-mono" style="font-size:11px"><div>preview ${esc(c.preview)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(fmt(c.t_ms / 1000))}${c.is_example ? " · example · not real data" : ""}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
       <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}" data-focus-key="use:${i}" aria-pressed="${S.useCap === i}" aria-label="${S.useCap === i ? "Using" : "Use"} capture ${i + 1}">${S.useCap === i ? "using" : "use"}</button>
     </div>`).join(""); }, $<HTMLButtonElement>("[data-capture]", root!));
-  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
+  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); saveInPlace(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
   setText("[data-cap-count]", String(S.captures.length));
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
@@ -639,7 +709,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   if (why) announce(why, "alert");
   // A step change is a history entry and a draft save (REL-102 #42), except when it came from
   // Back/Forward or a restore. A failed save never blocks the flow.
-  if (!opts.history && !restoring && draft) void saveStep(draft, step);
+  if (!opts.history && !restoring && draft) queueSave(draft, step);
 }
 
 // ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
@@ -649,18 +719,75 @@ let restoring = false;
  * S06's first save replaces the current history entry. Moving past step 1 for the first time,
  * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
  */
+/**
+ * Saves run one after another, in the order the steps changed. Run side by side, a later step's
+ * save could finish first, and the earlier one would then push its own URL last: the address
+ * would say #step-2 while step 3 is shown, and a reload or the sign-in return would go back.
+ */
+let saveChain: Promise<void> = Promise.resolve();
+function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
+/** The capture in use changed: save the draft at the current step (same address, no new history entry). */
+function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }
+
+/** Optional draft fields S06's store accepts today (#243: capture_id; signal_kind once approved). */
+function draftAccepts(extra: Partial<LocalDraft> & Record<string, unknown>): boolean {
+  try {
+    validateDraft({ draft_id: "probe", schema_version: 2, entry_path: "import", is_sample: false, style_id: "flow", step: 3, recipe: [0, 1], provenance: {}, capture_time: 0, engine_version: ENGINE_V1, updated_at: 0, expires_at: 0, ...extra } as unknown as LocalDraft);
+    return true;
+  } catch { return false; }
+}
+const DRAFT_FIELDS: DraftFields = {
+  captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
+  signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
+};
 async function saveStep(d: MakeDraft, step: number) {
   try {
     if (!d.draftId() && step > 1) await d.onStep(1);
     await d.onStep(step);
-  } catch { /* a failed save never blocks the flow */ }
+  } catch {
+    // A failed save never blocks the flow, but the visitor is told once: with storage blocked or
+    // full (some private windows), a reload or the sign-in return cannot bring this piece back.
+    showSaveOff();
+  }
+}
+function showSaveOff() {
+  const first = $<HTMLElement>('[data-step="1"]', root!);
+  if (!first?.parentElement || $("[data-save-off]", root!)) return;
+  // Above every step (the step 1 notice area is hidden once the visitor has moved on).
+  const p = document.createElement("p");
+  p.className = "ga-wrap ga-notice ga-notice--warn";
+  p.dataset.saveOff = "";
+  first.before(p);
+  p.textContent = "This browser is not saving your progress here (storage is blocked or full, as in some private windows). You can carry on and keep the piece now; reloading or leaving this page starts again.";
+  // After the step's own announcement (one status region, latest wins), not in place of it.
+  const text = p.textContent;
+  setTimeout(() => announce(text), 1500);
+}
+/**
+ * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,
+ * style and capture time by engine v1, so Keep after a reload or the sign-in return replays the
+ * same Idempotency-Key instead of keeping a second piece. Nothing is rebuilt for a draft without
+ * a capture_id (schema 1, or a capture taken before the window changed).
+ */
+function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: Win) {
+  if (!d.capture_id || d.capture_time === null || d.engine_version !== ENGINE_V1) return;
+  const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
+  if (!src) return;
+  const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  dispatch({ type: "capture", capture: newCapture({
+    path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
+    preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
+    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    capture_id: d.capture_id,
+  }) });
 }
 function draftHooks() {
   return {
-    snapshot: () => {
+    // The store validates every record at runtime (validateDraft); the shell's shape is checked there.
+    snapshot: (): DraftSnapshot | null => {
       if (!hasWin() || !M.windowPath) return null;
       const w = curWin();
-      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION);
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
     },
     restore: (d: LocalDraft, step: number) => {
       restoring = true;
@@ -676,13 +803,16 @@ function draftHooks() {
           const w = ownWin(path, d.recipe, words);
           S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
           dispatch({ type: "window", id: w.id, path });
+          dispatch({ type: "style", id: d.style_id });
+          restoreCapture(d, path, w);
         }
         dispatch({ type: "style", id: d.style_id });
         entry?.set(M.path);
         renderWindows(); syncStep1();
         // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
         go(Math.min(step, 3), { history: true });
-        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}.`);
+        renderCaptures();
+        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}${S.captures.length ? ", with the capture you were using" : ""}.`);
       } finally { restoring = false; }
     },
     goStep: (step: number) => go(step, { history: true }),

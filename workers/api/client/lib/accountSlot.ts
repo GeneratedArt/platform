@@ -13,6 +13,8 @@
  * Nothing is cached in browser storage, so a sign-out elsewhere cannot leave
  * stale member links. The email is never put in a URL or an attribute.
  */
+import { dropSessionRead, sessionRead } from "./sessionRead";
+
 export type Section = "consumer" | "maker" | "shared";
 export type ConsumerState = "none" | "guest" | "member";
 export type MakerState = { handle: string } | null;
@@ -74,9 +76,10 @@ export function accountSlotState(
 export async function readConsumer(api: string): Promise<ConsumerState> {
   if (!api) return "none";
   try {
-    const r = await fetch(`${api}/v1/session`, { credentials: "include" });
-    if (!r.ok) return "none";
-    const j = (await r.json()) as { account?: { kind?: string } };
+    // One read per page load, shared with /make/'s draft (lib/sessionRead.ts).
+    const r = await sessionRead(api);
+    if (r.status !== 200 || !r.body) return "none";
+    const j = r.body as { account?: { kind?: string } };
     return j.account?.kind === "member" ? "member" : j.account?.kind === "guest" ? "guest" : "none";
   } catch { return "none"; }
 }
@@ -147,9 +150,22 @@ export function renderSlot(state: SlotState, onSignOut?: () => void): void {
   document.body.dataset.gaSignedIn = "member";
 }
 
+/** Fired on window when the consumer session ends outside the header (e.g. /account/'s own Sign out). */
+export const SIGNED_OUT_EVENT = "ga:signed-out";
+/**
+ * Tells the page the consumer session has ended: the shared page-load read is dropped and the header
+ * redraws signed out. A page that signs out with its own control (client/account.ts) calls this after
+ * its POST /v1/session/logout succeeds (#49).
+ */
+export function signedOut(): void {
+  dropSessionRead();
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+}
+
 /** POST /v1/session/logout (contract §3); 204 then the signed-out header. */
 export async function signOutConsumer(api: string): Promise<boolean> {
   try {
+    dropSessionRead();
     const r = await fetch(`${api}/v1/session/logout`, { method: "POST", credentials: "include" });
     return r.ok;
   } catch { return false; }

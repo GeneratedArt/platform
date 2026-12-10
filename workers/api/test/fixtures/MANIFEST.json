@@ -1,0 +1,10 @@
+[
+  {
+    "file": "entry-path-synthetic.json",
+    "generator": "workers/api/test/entry-path-report.test.mjs",
+    "seed": 2101,
+    "sha256": "f3bf58732d5d68f45cd951bdc321ed7abea9533d12644a3a512b787389110cd1",
+    "synthetic": true,
+    "note": "Datapoints the real emit() writes for 200 seeded synthetic visits. The generator compiles src/ with esbuild, so it is not run by the fixture guard; its own test fails when the committed file drifts. Regenerate: GA_WRITE_FIXTURES=1 node --test test/entry-path-report.test.mjs (in workers/api)."
+  }
+]

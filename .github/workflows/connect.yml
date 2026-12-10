@@ -3,10 +3,6 @@ name: Wearable connection (one-shot)
 # REL-203 (#70): unit tests run in worker-api.yml (npm test). This job adds the real-D1
 # migration check and the wrangler dev smoke with the built-in mock provider. Both use a
 # temporary wrangler config and local state; no Cloudflare account is touched.
-# REL-207 (#73): the connections page in real Chromium (keyboard only, 1440 and 320 px)
-# against the built Jekyll page and the Worker bundle in-process; synthetic data only.
-# REL-608b (#74): the Slice B connect specs (slice-b.e2e.mjs) and the matrix and live-run
-# record checks; the unit parts also run in worker-api.yml.
 
 on:
   pull_request:
@@ -94,12 +90,12 @@ jobs:
     name: connections page and connect panel · Playwright
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -155,12 +151,12 @@ jobs:
     env:
       GA_BROWSER: webkit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -202,12 +198,12 @@ jobs:
     env:
       GA_BROWSER: webkit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm

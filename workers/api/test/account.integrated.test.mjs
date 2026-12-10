@@ -22,6 +22,9 @@ import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
 import { loadCommerceWorker, paidOrder, seedOrder, seedProof, seedOrderableProof, driveTo, signWebhook, MASTER_BYTES, ADDRESSES } from "./fixtures/commerce/builders.mjs";
 import { seedMember, seedSession } from "./helpers/env.mjs";
 import { sha256hex } from "./fixtures/commerce/r2.mjs";
+import { readFileSync } from "node:fs";
+import { validate } from "./helpers/jsonschema.mjs";
+const exportSchema = JSON.parse(readFileSync(new URL("../schemas/export.schema.json", import.meta.url), "utf8"));
 
 const W = await loadCommerceWorker();
 const OP = await loadModule("src/account/orderParticipant.ts", "order-participant-int");
@@ -242,6 +245,18 @@ test("guest lookup with an expired code: refused like any wrong code, no grant; 
   assert.equal(n(t, "SELECT COUNT(*) n FROM order_grants WHERE order_id = ? AND source = 'lookup'", t.orderId), 1);
   const o = await t.call("GET", `/v1/orders/${t.orderId}`, { cookie: `__Host-ga_c=${guest}`, origin: null });
   assert.equal(o.status, 200);
+  // A limited view: the lookup grant shows this order's state, not the
+  // buyer's details or the owner's actions; nothing else opens with it.
+  const view = o.json.order;
+  assert.deepEqual([view.destination.name, view.destination.postal_code], [null, null], "no name or full postcode");
+  assert.equal(view.actions.can_cancel, false);
+  assert.equal(view.actions.can_fix_address, false);
+  const full = t.db.raw.prepare("SELECT ship_to_json FROM order_snapshots WHERE order_id = ?").get(t.orderId).ship_to_json;
+  const addr = JSON.parse(full);
+  for (const v of [addr.name, addr.line1, addr.postal_code, t.email].filter(Boolean)) assert.ok(!o.text.includes(v), `guest view hides ${String(v).slice(0, 2)}…`);
+  const other = await seedOrder(t.db, t.account);
+  assert.equal((await t.call("GET", `/v1/orders/${other.orderId}`, { cookie: `__Host-ga_c=${guest}`, origin: null })).status, 404, "another order of the same buyer stays closed");
+  assert.equal((await t.call("GET", "/v1/account/exports", { cookie: `__Host-ga_c=${guest}`, origin: null })).status, 403, "no member surfaces");
   // The first, expired code still does nothing after a later success.
   assert.equal((await verify(t, s1.json.lookup_id, c1)).status, 400);
 });
@@ -389,9 +404,24 @@ test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds on
   const ea = await exportOf(a);
   assert.ok(ea.json.orders.some((o) => o.ref === aRef));
   assert.ok(!ea.text.includes(bRef) && !ea.text.includes(b.email), "A's export holds nothing of B");
+  const bPieceIds = a.db.q("SELECT id FROM pieces WHERE account_id = ?", b.account).map((r) => r.id);
+  const bProofIds = a.db.q("SELECT id FROM proofs WHERE account_id = ?", b.account).map((r) => r.id);
+  for (const id of [...bPieceIds, ...bProofIds]) assert.ok(!ea.text.includes(id), "A's export holds none of B's pieces or proofs");
   const eb0 = await exportOf(b);
   assert.deepEqual(eb0.json.orders.map((o) => o.ref), [bRef]);
   assert.ok(!eb0.text.includes(aRef) && !eb0.text.includes(a.email), "B's export holds nothing of A");
+  assert.deepEqual(eb0.json.pieces.map((p) => p.id), [b.keptId]);
+  for (const p of eb0.json.proofs) assert.ok(bProofIds.includes(p.id), "B's export lists only B's proofs");
+
+  // B's piece-bound rows, whole, before A is deleted: proofs and master
+  // renders cascade from pieces, so a wrong cascade would show here.
+  const bRows = () => ({
+    pieces: a.db.q("SELECT * FROM pieces WHERE account_id = ? ORDER BY id", b.account),
+    proofs: a.db.q("SELECT * FROM proofs WHERE account_id = ? ORDER BY id", b.account),
+    masters: a.db.q("SELECT * FROM master_renders WHERE account_id = ? ORDER BY id", b.account),
+  });
+  const bBefore = bRows();
+  assert.ok(bBefore.proofs.length >= 1 && bBefore.masters.length >= 1, "B has a proof and a master to keep");
 
   // Delete A.
   reauth(a);
@@ -439,6 +469,11 @@ test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds on
     assert.ok(!surfaces.includes(secret), `A's contact not exposed: ${secret.slice(0, 3)}…`);
   }
 
+  // Only A's piece-bound rows went; B's are byte-for-byte what they were.
+  assert.equal(n(a, "SELECT COUNT(*) n FROM proofs WHERE account_id = ?", a.account), 0, "A's proofs went with A's pieces");
+  assert.equal(n(a, "SELECT COUNT(*) n FROM master_renders WHERE account_id = ?", a.account), 0, "A's master renders went with A's pieces");
+  assert.deepEqual(bRows(), bBefore, "B's pieces, proofs and master renders unchanged");
+
   // B is untouched.
   assert.equal(a.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(b.orderId).status, "paid");
   assert.equal(n(a, "SELECT COUNT(*) n FROM refunds WHERE order_id = ?", b.orderId), 0);
@@ -453,4 +488,56 @@ test("joined #77/#94: deleting A (paid order in the hold) cancels and refunds on
   assert.deepEqual(eb1.json.pieces.map((p) => p.id), [b.keptId]);
   assert.ok(!eb1.text.includes(aRef) && !eb1.text.includes(a.email));
   assert.deepEqual(a.db.q("PRAGMA foreign_key_check"), []);
+});
+
+test("#94 two members export in the same job run: nothing before a request; each manifest is schema-valid and holds only its own rows; proofs carry the promised hash fields only when approved; a re-download returns the same bytes; job logs carry no ids", async () => {
+  const a = await memberWithEverything();
+  const b = await otherMember(a);
+  reauth(a);
+  reauth(b);
+  for (const u of [a, b]) {
+    const none = await u.call("GET", "/v1/account/exports", { cookie: u.cookie, origin: null });
+    assert.deepEqual(none.json.exports, [], "no export before a request");
+  }
+  const ra = await a.call("POST", "/v1/account/exports", { cookie: a.cookie });
+  const rb = await b.call("POST", "/v1/account/exports", { cookie: b.cookie });
+  assert.deepEqual([ra.status, rb.status], [202, 202]);
+  // Both queued, one job run builds both.
+  const job = await captureLogs(() => W.JOBS["* * * * *"].consumer_exports(a.env));
+  const secrets = [a.account, b.account, a.email, b.email, a.keptId, b.keptId, a.orderId, b.orderId];
+  for (const s of secrets) assert.ok(!job.lines.join("\n").includes(s), `job logs carry no ${s.slice(0, 4)}…`);
+
+  const own = (u) => ({
+    // Kept pieces with stored inputs (the builder's stand-in pieces have none).
+    pieces: u.db.q("SELECT p.id FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id WHERE p.account_id = ? AND p.status = 'kept' ORDER BY p.id", u.account).map((r) => r.id),
+    proofs: u.db.q("SELECT id FROM proofs WHERE account_id = ? ORDER BY id", u.account).map((r) => r.id),
+    orders: u.db.q("SELECT public_number p FROM orders WHERE account_id = ? ORDER BY 1", u.account).map((r) => r.p),
+  });
+  for (const [u, r, other] of [[a, ra, b], [b, rb, a]]) {
+    const man = await u.call("GET", `/v1/account/exports/${r.json.id}/manifest`, { cookie: u.cookie, origin: null });
+    assert.equal(man.status, 200, man.text);
+    assert.deepEqual(validate(exportSchema, man.json), [], "real sections match the published schema");
+    const mine = own(u);
+    assert.deepEqual(man.json.pieces.map((p) => p.id).sort(), mine.pieces);
+    assert.deepEqual(man.json.proofs.map((p) => p.id).sort(), mine.proofs);
+    assert.deepEqual(man.json.orders.map((o) => o.ref).sort(), mine.orders);
+    const theirs = own(other);
+    for (const id of [...theirs.pieces, ...theirs.proofs, ...theirs.orders, other.email]) assert.ok(!man.text.includes(id), "nothing of the other member");
+    for (const p of man.json.proofs) {
+      // Hash fields are promised only for an approved proof (REL-308).
+      if (p.approved) assert.ok(/^[0-9a-f]{64}$/.test(p.master_sha256) && typeof p.renderer_version === "string", JSON.stringify(p));
+      else assert.deepEqual([p.master_sha256, p.renderer_version, p.file_n], [null, null, null]);
+    }
+    assert.doesNotMatch(man.text, /masters\/|previews\/|recipes\/|exports\//);
+    // An interrupted download is simply asked for again: the same bytes.
+    const n = man.json.files[0].n;
+    const f1 = await u.call("GET", `/v1/account/exports/${r.json.id}/files/${n}`, { cookie: u.cookie, origin: null });
+    const f2 = await u.call("GET", `/v1/account/exports/${r.json.id}/files/${n}`, { cookie: u.cookie, origin: null });
+    assert.deepEqual([f1.status, f2.status], [200, 200]);
+    assert.ok(f1.text.length > 0);
+    assert.equal(f2.text, f1.text);
+    // The other member cannot open it.
+    const cross = await other.call("GET", `/v1/account/exports/${r.json.id}/manifest`, { cookie: other.cookie, origin: null });
+    assert.equal(cross.status, 404);
+  }
 });

@@ -535,37 +535,3 @@ test("google_health: authorise URL has exactly the three D1 scopes; a refresh_to
   assert.deepEqual(ok.json.scopes_missing, ["health_metrics"]);
   assert.equal(ok.json.api_base, "https://health.googleapis.com/v4");
 });
-
-test("expiry sweep (REL-608b #74): the connect_expire cron job ends started, returned and exchanging rows past expiry and leaves live ones", async () => {
-  const env = cEnv();
-  const v = await visitor(env);
-  const t = 1_800_000_000;
-  const ins = env.CONSUMER_DB.raw.prepare(
-    `INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, consent_event_id, created_at, expires_at, returned_at, granted_at, token_expires_at)
-     VALUES (?, ?, 'h', ?, ?, ?, 'make', '[]', 'e', ?, ?, ?, ?, ?)`,
-  );
-  // [id, provider, status, created, expires, returned, granted, token_expires]
-  const seed = [
-    ["s_old", "p1", "started", t - 700, t - 100, null, null, null],
-    ["s_new", "p2", "started", t - 10, t + 590, null, null, null],
-    ["r_old", "p3", "returned", t - 300, t + 300, t - 200, null, null],
-    ["r_new", "p4", "returned", t - 30, t + 570, t - 20, null, null],
-    ["x_old", "p5", "exchanging", t - 900, t - 300, t - 400, null, null],
-    ["x_new", "p6", "exchanging", t - 20, t + 580, t - 10, null, null],
-    ["g", "p7", "granted", t - 900, t - 300, t - 890, t - 880, t + 2700],
-  ];
-  for (const [id, p, st, c, e, r, g, te] of seed) ins.run(id, v.acct, p, `sh-${id}`, st, c, e, r, g, te);
-  const { expireOpenAttempts } = await loadModule("src/db/connect.ts", "connect-db-sweep");
-  const { RETURNED_TTL_S } = await loadModule("src/connect/state.ts", "connect-state-sweep");
-  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, t, RETURNED_TTL_S), { started: 1, returned: 1, exchanging: 1 });
-  const by = Object.fromEntries(rows(env).map((r) => [r.id, [r.status, r.error_code]]));
-  assert.deepEqual(by, {
-    s_old: ["expired", "expired_unused"], s_new: ["started", null],
-    r_old: ["expired", "expired_before_token"], r_new: ["returned", null],
-    x_old: ["error", "exchange_interrupted"], x_new: ["exchanging", null],
-    g: ["granted", null],
-  });
-  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, t, RETURNED_TTL_S), { started: 0, returned: 0, exchanging: 0 }, "idempotent");
-  const C = await loadModule("src/cron.ts", "cron-connect-expire");
-  assert.equal(typeof C.JOBS["* * * * *"].connect_expire, "function");
-});

@@ -123,7 +123,7 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
     return { ctx, page, seen, redirects };
   }
 
-  // The panel root carries data-connect-state: #gk-panel-wear in the harness, its mount in /make/'s connect panel.
+  // The panel root carries data-connect-state: #gk-panel-wear in the harness, [data-connect-host] on /make/.
   const state = (page) => page.locator("[data-connect-state]").first().getAttribute("data-connect-state");
   const waitState = async (page, s) => {
     try {

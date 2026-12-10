@@ -51,10 +51,18 @@ function randomId(): string {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-export function newCapture(p: { path: Path; style: string; engineVersion: string; tSeconds: number; src: string; preview: string; desc: string; own?: CaptureRecord["own"] }): CaptureRecord {
+/** A capture id this module mints: a UUIDv4, or 32 random hex where randomUUID is missing. */
+export const CAPTURE_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9a-f]{32})$/;
+
+/**
+ * `capture_id` is given only to rebuild a capture this browser minted before (a reload or the
+ * sign-in return, #243's LocalDraft schema 2), so its Keep key replays; any other value is ignored
+ * and a fresh random id is minted.
+ */
+export function newCapture(p: { path: Path; style: string; engineVersion: string; tSeconds: number; src: string; preview: string; desc: string; own?: CaptureRecord["own"]; capture_id?: string }): CaptureRecord {
   const example = p.path === "example";
   return {
-    capture_id: randomId(),
+    capture_id: !example && p.capture_id && CAPTURE_ID.test(p.capture_id) ? p.capture_id : randomId(),
     source_class: sourceClassFor(p.path),
     is_example: p.path === "example",
     style: p.style,

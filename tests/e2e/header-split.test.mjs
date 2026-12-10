@@ -72,6 +72,7 @@ for (const width of [1440, 390, 320]) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
     }
     assert.equal(log.filter((r) => r.path === "/v1/me").length, 0);
+    // One read on load: the header and S06's draft (#243, Keep key binding) share it (lib/sessionRead.ts).
     assert.equal(log.filter((r) => r.path === "/v1/session").length, 1);
     await context.close();
   });
@@ -138,5 +139,33 @@ test("member signs out from the drawer: POST /v1/session/logout, signed-out head
   await page.waitForFunction(() => /Signed out/.test(document.getElementById("ga-status")?.textContent || ""));
   const post = log.find((r) => r.method === "POST" && r.path === "/v1/session/logout");
   assert.ok(post && post.headers.origin, "logout carries Origin");
+  await context.close();
+});
+
+// #49 with S06: signing out on /account/ (the page's own button, client/account.ts) must not leave
+// the header showing the member's links. The header redraws on "ga:signed-out" (lib/accountSlot.ts
+// signedOut()); account.ts calls signedOut() after its logout. That one line is S06's: until it lands
+// this case is a todo, and it passes with the line applied (checked locally).
+const ACCOUNT_SIGNOUT_TODO = "S06: client/account.ts calls signedOut() after POST /v1/session/logout (GeneratedArt/platform#49)";
+test("member signs out on /account/: the header turns to Sign in as well, with no member links", { todo: ACCOUNT_SIGNOUT_TODO }, async () => {
+  let out = false;
+  const api = (url, method) => {
+    if (method === "POST" && url.pathname === "/v1/session/logout") { out = true; return { status: 204, json: {} }; }
+    if (url.pathname === "/v1/session") return out ? unauth : member;
+    if (url.pathname === "/v1/pieces") return { status: 200, json: { pieces: [] } };
+    if (url.pathname === "/v1/drafts/current") return { status: 404, json: { error: "not_found" } };
+    if (url.pathname === "/v1/auth/passkeys") return { status: 200, json: { passkeys: [] } };
+    return mockApi()(url, method);
+  };
+  const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, api });
+  await page.goto(origin() + "/account/");
+  await page.waitForFunction(() => document.body.dataset.gaSignedIn === "member");
+  const pageSignOut = page.locator("main button", { hasText: /^Sign out$/i });
+  await pageSignOut.waitFor({ state: "visible" });
+  await pageSignOut.click();
+  await page.waitForFunction(() => /Signed out/.test(document.body.textContent || ""));
+  await page.waitForFunction(() => !document.body.dataset.gaSignedIn, null, { timeout: 3000 });
+  assert.equal(await page.locator("[data-ga-account]").textContent(), "Sign in");
+  assert.equal(await page.locator("[data-ga-member] a").count(), 0, "no member links left in the header");
   await context.close();
 });
