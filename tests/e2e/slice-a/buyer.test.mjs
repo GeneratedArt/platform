@@ -395,6 +395,11 @@ for (const [i, p] of PROJECTS.entries()) {
         ...(keepBody ? [{ name: `buyer-${p.name} keep body`, kind: "http_out", content: JSON.stringify({ ...keepBody, preview: undefined }) }] : []),
       ], { includeReserved: true });
       assert.deepEqual(hits, []);
+      // No 5xx from the API anywhere in the journey: import, Keep, proof, pending
+      // return, the repeated return-page polls and checkout (#216/#217 rate-limit TTL).
+      const fiveXX = apiLog.filter((l) => /^\S+ \S+ 5\d\d/.test(l));
+      assert.deepEqual(fiveXX, [], "no 5xx from the API");
+      notes.push(`api: ${apiLog.length} calls, 0 5xx`);
       assert.deepEqual(errors, [], "no page errors");
       status = "pass";
     } catch (e) {
