@@ -133,9 +133,9 @@ if (!playwright) {
 
     // Leaks: no request off the page; the page's own requests are GETs for static files with no
     // export detail; storage holds no export detail; the visible text has no source or device name.
-    // The shell's own API calls (a guest session, the entry-path event) are refused here too;
-    // none of them may carry anything from the export.
-    assert.deepEqual([...new Set(off.map((r) => new URL(r.url).pathname))].filter((p) => !["/v1/session", "/v1/events"].includes(p)), [], "no other request off the page");
+    // The shell's own API calls (a guest session, the entry-path event, and the connect panel's
+    // make_artwork consent) are refused here too; none of them may carry anything from the export.
+    assert.deepEqual([...new Set(off.map((r) => new URL(r.url).pathname))].filter((p) => !["/v1/session", "/v1/events", "/v1/consents", "/v1/consents/texts"].includes(p)), [], "no other request off the page");
     const detail = [".zip", "Workout", "Night", G.SENTINELS.value, ...labels, ...Object.values(G.SENTINELS)];
     assert.deepEqual(off.filter((r) => detail.some((d) => r.url.includes(d) || r.body.includes(d))), [], "no export detail in any request");
     for (const r of off.filter((x) => x.body)) assert.deepEqual(Object.keys(JSON.parse(r.body).props ?? {}).filter((k) => k !== "path"), [], `event props: ${r.body}`);
