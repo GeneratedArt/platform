@@ -69,16 +69,25 @@ if (!pw) {
     assert.equal(credentials[0].isResidentCredential, true);
     assert.equal(env.CONSUMER_DB.count("passkey_credentials"), 1);
 
+    // Baseline before signing out (#88): every session row that exists now.
+    // Autofill in the virtual authenticator can finish the passkey sign-in
+    // as soon as the sign-in form appears, so a count read after "Sign out"
+    // may already include the new session. Comparing ids from before the
+    // click is as strict and does not depend on that timing.
+    const prior = new Set(env.CONSUMER_DB.q("SELECT id_hash FROM sessions").map((r) => r.id_hash));
+    const signedOutAt = Math.floor(Date.now() / 1000);
     await press(page, page.getByRole("button", { name: "Sign out" }));
     await page.getByLabel("Email address").waitFor();
-    const before = env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n;
-    // Autofill may sign in by itself in a virtual authenticator; the
-    // explicit button is the path asserted here.
+    // Either path ends signed in: autofill by itself, or the explicit button.
     const btn = page.getByRole("button", { name: "Sign in with a passkey" });
     if (await btn.isVisible().catch(() => false)) await press(page, btn).catch(() => undefined);
     await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
-    assert.ok(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n > before, "a new session");
-    assert.ok(env.CONSUMER_DB.q("SELECT last_used_at FROM passkey_credentials")[0].last_used_at, "credential used");
+    const rows = env.CONSUMER_DB.q("SELECT id_hash, revoked_at FROM sessions");
+    assert.ok(rows.filter((r) => prior.has(r.id_hash)).every((r) => r.revoked_at !== null), "the email session was revoked by sign-out");
+    assert.equal(rows.filter((r) => !prior.has(r.id_hash) && r.revoked_at === null).length, 1, "exactly one new session");
+    const used = env.CONSUMER_DB.q("SELECT last_used_at FROM passkey_credentials")[0].last_used_at;
+    assert.ok(used && used >= signedOutAt, "the new session came from the passkey, used after sign-out");
+    assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox WHERE to_address = 'visitor@example.com'")[0].n, 1, "no second email code: not an email sign-in");
     assert.equal(await page.locator("[data-passkey-prompt]").count(), 0, "no prompt after a passkey sign-in");
     assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
     await ctx.close();
