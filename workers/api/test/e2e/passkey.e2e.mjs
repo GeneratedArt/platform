@@ -69,15 +69,22 @@ if (!pw) {
     assert.equal(credentials[0].isResidentCredential, true);
     assert.equal(env.CONSUMER_DB.count("passkey_credentials"), 1);
 
+    // Taken before signing out: once the sign-in page loads, autofill can sign
+    // in by itself before the next line runs, so a count read after the
+    // sign-out could already include the passkey session.
+    const active = () => env.CONSUMER_DB.q("SELECT id_hash FROM sessions WHERE revoked_at IS NULL").map((r) => r.id_hash);
+    const emailSessions = active();
+    assert.equal(emailSessions.length, 1, "one session from the email sign-in");
     await press(page, page.getByRole("button", { name: "Sign out" }));
     await page.getByLabel("Email address").waitFor();
-    const before = env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n;
     // Autofill may sign in by itself in a virtual authenticator; the
     // explicit button is the path asserted here.
     const btn = page.getByRole("button", { name: "Sign in with a passkey" });
     if (await btn.isVisible().catch(() => false)) await press(page, btn).catch(() => undefined);
     await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
-    assert.ok(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM sessions WHERE revoked_at IS NULL")[0].n > before, "a new session");
+    const now = active();
+    assert.ok(!now.includes(emailSessions[0]), "sign-out revoked the email session");
+    assert.ok(now.length >= 1, "a new session");
     assert.ok(env.CONSUMER_DB.q("SELECT last_used_at FROM passkey_credentials")[0].last_used_at, "credential used");
     assert.equal(await page.locator("[data-passkey-prompt]").count(), 0, "no prompt after a passkey sign-in");
     assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
