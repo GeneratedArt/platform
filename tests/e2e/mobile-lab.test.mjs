@@ -118,11 +118,8 @@ async function measure(route, { importFile } = {}) {
 
 const NIGHT = { name: "synthetic-night.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticNightCsv()) };
 
-// "/" is measured and reported but does not fail the run yet: ga-landing.js builds its series
-// and offscreen art in one 0.9 s task at 1× CPU (3.4 s at 4×) before first paint. That is the
-// landing owner's fix (GeneratedArt/platform#254, from #96); drop `todo` when it lands.
-const LANDING_TODO = "landing startup task over the TBT limit at 4× CPU (GeneratedArt/platform#254)";
-for (const [route, opts, todo] of [["/", {}, LANDING_TODO], ["/make/", { importFile: NIGHT }]]) {
+// "/" became a normal case with the deferred, sliced landing art (GeneratedArt/platform#254).
+for (const [route, opts, todo] of [["/", {}], ["/make/", { importFile: NIGHT }]]) {
   test(`${route} on a phone (390×844, 4× CPU, slow 4G): ${RUNS} consecutive runs within LCP ${LAB.lcp_ms_max} ms, CLS ${LAB.cls_max}, TBT ${LAB.tbt_ms_max} ms`, { timeout: 300_000, todo }, async (t) => {
     for (let i = 1; i <= RUNS; i++) {
       const r = await measure(route, opts);

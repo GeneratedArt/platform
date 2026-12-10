@@ -100,7 +100,7 @@ function band(c: CanvasRenderingContext2D, cx: number, cy: number, mm: number, w
 
 // ── objects at real size ────────────────────────────────────────────────
 function paintObjects() {
-  if (!root) return;
+  if (!root || !objectsReady) return;
   const heroArt = artFor("hero", S.night, 420, 220);
   const dense = artFor("dense", S.night, 420, 300); // metal and yarn need fuller coverage
   root.querySelectorAll<HTMLCanvasElement>("canvas[data-object]").forEach((cv) => {
@@ -205,12 +205,62 @@ function mountArt() {
   BioArt.setMotion(still ? "still" : "live");
   const field = root.querySelector<HTMLCanvasElement>('canvas[data-art="field"]');
   if (field) BioArt.mount(field, { key: "field", kind: "flow", sig: S.night, fps: 24, margin: 0.06, warm: 60, prog: () => (still ? 1 : progress()) });
-  root.querySelectorAll<HTMLCanvasElement>('canvas[data-art="piece"]').forEach((cv) => {
+  // #254: each still piece (120 frames) and the object art (220 + 300
+  // frames) used to render in the load task. They now render when they near
+  // the viewport, one per task, with the same frames in the same order.
+  const pieces = [...root.querySelectorAll<HTMLCanvasElement>('canvas[data-art="piece"]')];
+  // A still piece is 120 frames (BioArt's prerun) drawn offscreen at the
+  // canvas's own size, 10 frames per task, then copied 1:1. Still pieces have
+  // fps 0, so BioArt's loop never repainted them; nothing else changes.
+  const PRERUN = 120, CHUNK = 10;
+  const mountPiece = (cv: HTMLCanvasElement) => {
     const k = cv.dataset.key!, sig = S.pieces[k];
-    if (sig) BioArt.mount(cv, { key: "piece" + k, kind: k.startsWith("year") ? "flow" : "geo", sig, fps: 0, still: true, margin: 0.1, salt: k.startsWith("year") ? 0 : 3 });
-  });
-  paintObjects();
+    if (!sig) return;
+    const w = cv.clientWidth || 300, h = cv.clientHeight || 300;
+    let a: ReturnType<typeof BioArt.offscreen> | null = null;
+    for (let done = 0; done < PRERUN; done += CHUNK) {
+      enqueue(() => {
+        a ??= BioArt.offscreen(w, h, { key: "piece" + k, kind: k.startsWith("year") ? "flow" : "geo", sig, margin: 0.1, salt: k.startsWith("year") ? 0 : 3 });
+        a.run(CHUNK);
+        if (done + CHUNK === PRERUN) { cv.width = a.cv.width; cv.height = a.cv.height; cv.getContext("2d")!.drawImage(a.cv, 0, 0); }
+      });
+    }
+  };
+  const objects = [...root.querySelectorAll<HTMLCanvasElement>("canvas[data-object]")];
+  const queue: (() => void)[] = [];
+  let pumping = false;
+  const pump = () => {
+    const job = queue.shift();
+    if (!job) { pumping = false; return; }
+    job(); setTimeout(pump, 0);
+  };
+  const enqueue = (job: () => void) => { queue.push(job); if (!pumping) { pumping = true; setTimeout(pump, 0); } };
+  let objectsQueued = false;
+  const queueObjects = () => {
+    if (objectsQueued) return; objectsQueued = true;
+    // run(n) in chunks draws the same frames as one run(n): the art is f(sig, frame).
+    for (const [key, frames] of [["hero", 220], ["dense", 300]] as const) {
+      let a: ReturnType<typeof BioArt.offscreen> | null = null;
+      for (let done = 0; done < frames; done += 30) {
+        const n = Math.min(30, frames - done);
+        enqueue(() => { a ??= BioArt.offscreen(420, 420, { kind: "flow", sig: S.night, margin: 0.0, key }); a.run(n); if (done + n === frames) artCache[key] = a.cv; });
+      }
+    }
+    enqueue(() => { objectsReady = true; paintObjects(); });
+  };
+  if (typeof IntersectionObserver === "undefined") { pieces.forEach(mountPiece); queueObjects(); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      const cv = e.target as HTMLCanvasElement;
+      if (cv.dataset.object !== undefined) queueObjects(); else mountPiece(cv);
+    }
+  }, { rootMargin: "600px 0px" });
+  pieces.forEach((cv) => io.observe(cv));
+  objects.forEach((cv) => io.observe(cv));
 }
+let objectsReady = false;
 
 function wire() {
   if (!root) return;
