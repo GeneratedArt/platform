@@ -5,6 +5,18 @@
 //   node scripts/check_google_discovery.mjs path/to/discovery.json
 // Exit 1 when a fact no longer holds; exit 2 when no discovery document could be read. A newer revision with every fact intact
 // exits 0 and says so: update the reference title, link_checked_on and change_log.
+//
+// Offline and live are not the same check:
+//   - Offline (a file; CI, scripts/test/google-discovery.test.mjs). The stub from
+//     scripts/lib/google-discovery-stub.mjs is built from the facts the matrix expects, so a pass
+//     proves only that the checker reads each field, fails on each drift and exits 1 or 2
+//     correctly. It says nothing about Google's current document. A saved copy of the real
+//     document checks that copy, as of the day it was saved.
+//   - Live (--fetch, a person with network to health.googleapis.com; not in CI). This is the only
+//     run that re-verifies the A-graded cells and compares the revision with the one the matrix
+//     cites. It fetches the public discovery document only, with no credential and no account.
+//   - Neither run touches B or C cells (verification, quotas, terms). Those stay with OWNER (#28)
+//     and REL-213 (#87).
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
