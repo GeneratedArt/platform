@@ -271,6 +271,9 @@ function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
     }
     if (candidates.length === 0) { showTooFew(host); return; }
   }
+  // New data was read: a window chosen from the previous file or account would be stale (its
+  // "Adjust this window" would open this data's picker). The visitor chooses again here.
+  if (M.windowPath === path) { dispatch({ type: "clearWindow" }); syncStep1(); }
   openPicker(host);
 }
 
