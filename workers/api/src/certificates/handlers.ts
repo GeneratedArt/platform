@@ -70,8 +70,10 @@ async function owns(db: D1Database, accountId: string, orderId: string, grants: 
 export async function ownerReadHandler(c: Ctx) {
   const db = c.env.CONSUMER_DB!;
   const id = c.req.param("id") ?? "";
-  const consumer = c.get("consumer") as { accountId: string };
-  if (!ORDER_RE.test(id) || !(await owns(db, consumer.accountId, id, true))) return c.json({ error: "not_found" }, 404, NO_STORE);
+  // requireOrderAccess("404") has already resolved owner, grant or status
+  // link for exactly this order; anything else never reaches here.
+  const access = c.get("orderAccess") as { orderId: string } | undefined;
+  if (!ORDER_RE.test(id) || access?.orderId !== id) return c.json({ error: "not_found" }, 404, NO_STORE);
   const r = await db.prepare(`SELECT id, status, public_title, issued_at FROM certificates WHERE order_id = ?`).bind(id).first<CertRow>();
   if (!r) return c.json({ error: "not_found" }, 404, NO_STORE);
   return c.json({ certificate_id: r.id, status: r.status, public_title: r.public_title, issued_at: r.issued_at }, 200, NO_STORE);
