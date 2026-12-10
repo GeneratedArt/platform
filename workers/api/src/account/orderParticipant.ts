@@ -36,13 +36,14 @@ import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
+import { requestCancel } from "../orders/cancel";
+import { eraseContactStatements, unlinkErasedOrders } from "../orders/contact";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
-import { requestCancel } from "../orders/cancel";
-import { eraseContactStatements, unlinkErasedOrders } from "../orders/contact";
-import type { DeletionParticipant, LedgerSubject, OrderEffect } from "./deletion";
+import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
+import type { LedgerSubject } from "./deletion";
 
 const KEPT = ["snapshot", "ordered_master", "delivery_contact", "email"];
 const DAY = 86400;
