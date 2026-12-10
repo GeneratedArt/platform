@@ -137,7 +137,7 @@ export function clearReturnParam(loc: Pick<Location, "href"> = location, hist: P
   hist.replaceState(hist.state, "", u.pathname + (u.search === "?" ? "" : u.search) + u.hash);
 }
 
-export type ReturnState = "granted" | "partial" | "denied" | "error" | "expired";
+export type ReturnState = "granted" | "partial" | "denied" | "error" | "expired" | "consent_required";
 export interface ReturnOutcome {
   state: ReturnState;
   /** Only for granted and partial. Held by the caller in memory; never stored. */
@@ -161,6 +161,9 @@ export function outcomeOf(status: number, body: Record<string, unknown>): Return
   }
   const e = String(body.error ?? "");
   if (e === "connect_denied") return { state: "denied" };
+  // The make_artwork consent was withdrawn while the person was at the provider: the Worker
+  // refused the exchange, so no token exists. The panel asks for consent again.
+  if (status === 403 && e === "consent_required") return { state: "consent_required" };
   // A reload after a grant (the code is spent) reads as expired: Reconnect.
   if (e === "connect_expired" || e === "connect_already_used") return { state: "expired" };
   return { state: "error" };

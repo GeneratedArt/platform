@@ -457,33 +457,42 @@ function renderStyles() {
 let previewGen = 0;
 const PREVIEW_STEPS = 110, SLICE_MS = 16;
 /**
- * Own-data style previews, painted in slices of about SLICE_MS with a yield between them
- * (REL-603 #96): the same PREVIEW_STEPS draws per preview as one run would make, so the
- * pictures are unchanged, but no single task blocks input on a slow phone. Painting all
- * previews in one frame took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ * Own-data style previews, painted in slices with a yield between them (REL-603 #96): the same
+ * PREVIEW_STEPS draws per preview as one run would make, in the same order, so the pictures are
+ * unchanged, but no single task blocks input on a slow phone. Painting all previews in one frame
+ * took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ *
+ * A canvas records draws and rasterises them when its picture is copied out (show), so a slice
+ * is sized by steps, not by script time: each slice times its steps and the copy together and
+ * sets the next slice's step count to fit SLICE_MS. Timing the script alone left 140–310 ms
+ * copy tasks at 4× CPU.
  */
 function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
   type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
   const queue = cvs.slice();
   let job: Job | null = null;
+  let perSlice = 1;
   const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
   const tick = () => {
     if (gen !== previewGen) return;
-    const t0 = performance.now();
-    while (performance.now() - t0 < SLICE_MS) {
-      if (!job) {
-        const cv = queue.shift();
-        if (!cv) return;
-        if (!cv.isConnected) continue;
-        const { c, w: cw, h } = sizeCanvas(cv);
-        job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
-      }
-      job.a.step(0.033); job.left--;
-      if (!job.left) { show(job); job = null; }
+    if (!job) {
+      let cv: HTMLCanvasElement | undefined;
+      while ((cv = queue.shift()) && !cv.isConnected) { /* skip a canvas that left the page */ }
+      if (!cv) return;
+      const { c, w: cw, h } = sizeCanvas(cv);
+      job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
+      // Setting a preview up is a task of its own; its first steps start in the next one.
+      setTimeout(tick, 0);
+      return;
     }
-    // Showing the work so far each slice also makes the canvas raster what was drawn in it,
-    // rather than all of it at the end in one long task.
-    if (job) show(job);
+    const t0 = performance.now();
+    const n = Math.min(perSlice, job.left);
+    for (let i = 0; i < n; i++) job.a.step(0.033);
+    job.left -= n;
+    show(job);
+    const took = performance.now() - t0;
+    perSlice = Math.max(1, Math.min(PREVIEW_STEPS, Math.round(n * SLICE_MS / Math.max(1, took))));
+    if (!job.left) job = null;
     setTimeout(tick, 0);
   };
   tick();

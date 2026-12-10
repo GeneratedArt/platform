@@ -216,7 +216,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     if (!destroyed) opts.onBackToEntry();
   }, primary, "data-try-again");
 
-  async function renderConsent() {
+  async function renderConsent(lead?: string) {
     const t = await api<{ policy_version: string; age_statement: { text: string; text_hash: string }; texts: { purpose: string; title: string; body: string; text_hash: string }[] }>("GET", "/v1/consents/texts?locale=en");
     if (destroyed) return;
     const text = t.ok ? t.data.texts.find((x) => x.purpose === "make_artwork") : undefined;
@@ -247,7 +247,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       screen("consent_declined", "Nothing was connected.", ["You can connect later, or import a file instead."], []);
       opts.onBackToEntry();
     }, false, "data-consent-not-now");
-    screen("consent", text.title, [text.body, el("div", { class: "ga-check" }, age, el("label", { for: `${id}-age` }, t.data.age_statement.text)), why], [agree, notNow]);
+    screen("consent", text.title, [...(lead ? [lead] : []), text.body, el("div", { class: "ga-check" }, age, el("label", { for: `${id}-age` }, t.data.age_statement.text)), why], [agree, notNow]);
   }
 
   function renderInvite() {
@@ -317,6 +317,9 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       case "expired":
         screen("expired", "The connection has ended.", ["Connections last for one import. Connect again to choose another window."], [reconnect()]);
         return;
+      case "consent_required":
+        // Withdrawn while away (e.g. from /account/ in another tab): nothing was exchanged or read.
+        return renderConsent("Your consent was withdrawn, so nothing was read. Agree again to connect.");
       default:
         screen("error", "The connection did not work.", ["Nothing was read. Try again; if it keeps failing, import a file instead."], [tryAgainLeaving(true), importInstead()]);
     }
