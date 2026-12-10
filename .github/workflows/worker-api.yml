@@ -21,6 +21,8 @@ on:
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
+      - "scripts/tap_guard.mjs"
+      - "scripts/ci_dev_vars.sh"
       - "tests/e2e/slice-a/**"
       - "checkout/**"
       - "assets/js/ga-checkout.js"
@@ -36,6 +38,8 @@ on:
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
+      - "scripts/tap_guard.mjs"
+      - "scripts/ci_dev_vars.sh"
 
 concurrency:
   group: worker-api-${{ github.ref }}
