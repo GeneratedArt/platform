@@ -153,6 +153,10 @@ for (const name of BROWSERS) {
       const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
       const s = await member();
       const { page, ctx, sent } = await open(l.browser, s, size);
+      await page.waitForLoadState("networkidle");
+      // #201 @ 2fcd2ea: the header and getSession share one read on a fresh /make/ load (the
+      // header-split double read seen on #201 + #243).
+      assert.equal(sent.filter((r) => r.method === "GET" && r.path === "/v1/session").length, 1, "one GET /v1/session per page load");
       await toKeep(page);
       assert.ok(await noSideScroll(page), "no sideways scroll at the Keep step");
       // the server's own texts, unticked; Keep waits for both boxes and the age box
