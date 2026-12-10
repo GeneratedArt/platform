@@ -1,7 +1,7 @@
 name: Pieces, proof and checkout pages
 
-# REL-306 (#52) / REL-308 (#54) / REL-402-405 (#57, #59, #65) / REL-504 (#68): /pieces/,
-# /pieces/piece/, /pieces/proof/, /checkout/, /checkout/return/ and /orders/view/ against the real
+# REL-306 (#52) / REL-308 (#54) / REL-402-405 (#57, #59, #65) / REL-504 (#68) / REL-508 (#86): /pieces/,
+# /pieces/piece/, /pieces/proof/, /checkout/, /checkout/return/, /orders/view/ and /verify/ against the real
 # worker in-process (D1 and R2 shims, mock master renderer), in Chromium AND WebKit, at
 # 1440 and at 390/320 with touch. Inputs are synthetic. A browser that cannot launch is a
 # skip in the harness, so this job fails on any skip: WebKit must actually have run.
@@ -31,6 +31,15 @@ on:
       - "workers/api/client/make/keep-capture.ts"
       - "workers/api/test/browser/checkout.test.mjs"
       - "workers/api/test/browser/order-status.test.mjs"
+      - "workers/api/test/browser/verify.test.mjs"
+      - "workers/api/client/verify.ts"
+      - "workers/api/client/verify/**"
+      - "workers/api/src/certificates/**"
+      - "verify/**"
+      - "workers/api/test/browser/support.test.mjs"
+      - "workers/api/client/support.ts"
+      - "workers/api/client/support/**"
+      - "support/**"
       - "workers/api/client/order-status.ts"
       - "orders/view/**"
       - "workers/api/client/checkout.ts"
@@ -69,8 +78,8 @@ jobs:
       run:
         working-directory: workers/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -88,7 +97,9 @@ jobs:
           npm run build:proof
           npm run build:checkout
           npm run build:order-status
-          git diff --exit-code -- ../../assets/js/ga-pieces.js ../../assets/js/ga-proof.js ../../assets/js/ga-checkout.js ../../assets/js/ga-order-status.js
+          npm run build:verify
+          npm run build:support
+          git diff --exit-code -- ../../assets/js/ga-pieces.js ../../assets/js/ga-proof.js ../../assets/js/ga-checkout.js ../../assets/js/ga-order-status.js ../../assets/js/ga-verify.js ../../assets/js/ga-support.js
       - name: Pieces, proof and checkout pages, both engines, no skips
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -97,7 +108,7 @@ jobs:
           ENGINE_BROWSERS: chromium,webkit
         run: |
           set -o pipefail
-          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/checkout.test.mjs test/browser/order-status.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
+          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/checkout.test.mjs test/browser/order-status.test.mjs test/browser/verify.test.mjs test/browser/support.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/out.tap" || { echo "::error::a browser test was skipped (WebKit or Chromium did not launch)"; grep '# SKIP' "$RUNNER_TEMP/out.tap"; exit 1; }
 
   joined:

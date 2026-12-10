@@ -17,6 +17,8 @@ export class ApiError extends Error {
 export interface ApiOptions {
   method?: string;
   body?: unknown;
+  /** A body sent as is (an uploaded photo); the caller sets content-type. */
+  rawBody?: Blob | ArrayBuffer;
   headers?: Record<string, string>;
   timeoutMs?: number;
   base?: string;
@@ -32,8 +34,9 @@ export async function consumerFetch(path: string, o: ApiOptions = {}): Promise<R
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), o.timeoutMs ?? 30_000);
   const headers: Record<string, string> = { ...(o.headers ?? {}) };
-  let body: string | undefined;
-  if (o.body !== undefined) { headers["content-type"] = "application/json"; body = JSON.stringify(o.body); }
+  let body: string | Blob | ArrayBuffer | undefined;
+  if (o.rawBody !== undefined) body = o.rawBody;
+  else if (o.body !== undefined) { headers["content-type"] = "application/json"; body = JSON.stringify(o.body); }
   let res: Response;
   try {
     res = await (o.fetchImpl ?? fetch)((o.base ?? resolveApiBase()) + path, { method: o.method ?? "GET", headers, body, credentials: "include", signal: ctl.signal });

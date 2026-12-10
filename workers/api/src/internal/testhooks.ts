@@ -36,7 +36,7 @@ import { runSweeper } from "../orders/sweeper";
 import { settleOpenCancellations } from "../orders/cancel";
 import { sweepFailedJobs } from "../orders/failsafe";
 import { expireAttention } from "../orders/attention";
-import { orderMailer, registerOrderMailer, type OrderMail } from "../orders/mailer";
+import { orderMailer, registerOrderMailer, type OrderMail, type OrderMailer } from "../orders/mailer";
 import type { SupplierStage } from "../suppliers/types";
 import { commerceAlert } from "../lib/commerceLog";
 
@@ -294,11 +294,24 @@ async function tickRoute(c: C) {
 // captures answer says which transport ran: a journey cannot mistake it for
 // the real adapter.
 export const mailOutbox: OrderMail[] = [];
-let captureMailer = false;
+/** What the registered adapter answered for each captured mail (REL-110 #33). */
+export const mailResults: Array<{ template: string; idempotencyKey: string; ok: boolean; code?: string }> = [];
+// "capture": no adapter is registered, so the hook stands in for it and
+// answers ok. "adapter": the registered adapter (src/mail/orderMail.ts) is
+// wrapped: each mail is recorded, then sent through it, and its answer kept.
+let captureMode: "capture" | "adapter" | null = null;
+let innerMailer: OrderMailer | null = null;
 function ensureCaptureMailer(): void {
-  if (orderMailer()) return;
-  registerOrderMailer(async (m) => (mailOutbox.push(structuredClone(m)), { ok: true }));
-  captureMailer = true;
+  if (captureMode) return;
+  const inner = orderMailer();
+  innerMailer = inner;
+  registerOrderMailer(async (m, env) => {
+    mailOutbox.push(structuredClone(m));
+    const r = inner ? await inner(m, env) : { ok: true };
+    mailResults.push({ template: m.template, idempotencyKey: m.idempotencyKey, ok: r.ok, ...(r.code ? { code: r.code } : {}) });
+    return r;
+  });
+  captureMode = inner ? "adapter" : "capture";
 }
 
 async function captures(c: C) {
@@ -318,7 +331,8 @@ async function captures(c: C) {
       payment: pay,
       supplier: sup ? { calls: sup } : null,
       mail: mailOutbox,
-      mail_transport: captureMailer ? "capture (no mail adapter on this tree, #33)" : "registered adapter (not captured)",
+      mail_transport: captureMode === "adapter" ? "adapter (REL-110 #33), captured" : "capture (no mail adapter on this tree, #33)",
+      mail_results: mailResults,
     },
     200,
     { "cache-control": "no-store" },
@@ -330,8 +344,10 @@ export function resetTestHooks(): void {
   supplierQueue.splice(0);
   disarmAllFaults();
   mailOutbox.splice(0);
-  if (captureMailer) registerOrderMailer(null);
-  captureMailer = false;
+  mailResults.splice(0);
+  if (captureMode) registerOrderMailer(innerMailer);
+  captureMode = null;
+  innerMailer = null;
 }
 
 /** The /v1/internal/test sub-app. `dispatch` is the Worker's own fetch, for webhook delivery. */
