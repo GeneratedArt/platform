@@ -245,6 +245,18 @@ test("guest lookup with an expired code: refused like any wrong code, no grant; 
   assert.equal(n(t, "SELECT COUNT(*) n FROM order_grants WHERE order_id = ? AND source = 'lookup'", t.orderId), 1);
   const o = await t.call("GET", `/v1/orders/${t.orderId}`, { cookie: `__Host-ga_c=${guest}`, origin: null });
   assert.equal(o.status, 200);
+  // A limited view: the lookup grant shows this order's state, not the
+  // buyer's details or the owner's actions; nothing else opens with it.
+  const view = o.json.order;
+  assert.deepEqual([view.destination.name, view.destination.postal_code], [null, null], "no name or full postcode");
+  assert.equal(view.actions.can_cancel, false);
+  assert.equal(view.actions.can_fix_address, false);
+  const full = t.db.raw.prepare("SELECT ship_to_json FROM order_snapshots WHERE order_id = ?").get(t.orderId).ship_to_json;
+  const addr = JSON.parse(full);
+  for (const v of [addr.name, addr.line1, addr.postal_code, t.email].filter(Boolean)) assert.ok(!o.text.includes(v), `guest view hides ${String(v).slice(0, 2)}…`);
+  const other = await seedOrder(t.db, t.account);
+  assert.equal((await t.call("GET", `/v1/orders/${other.orderId}`, { cookie: `__Host-ga_c=${guest}`, origin: null })).status, 404, "another order of the same buyer stays closed");
+  assert.equal((await t.call("GET", "/v1/account/exports", { cookie: `__Host-ga_c=${guest}`, origin: null })).status, 403, "no member surfaces");
   // The first, expired code still does nothing after a later success.
   assert.equal((await verify(t, s1.json.lookup_id, c1)).status, 400);
 });
