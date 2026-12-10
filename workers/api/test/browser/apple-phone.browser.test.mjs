@@ -5,10 +5,13 @@
 // are printed as one "APPLE-PHONE-RUN" line (and written to APPLE_RUN_OUT when set) so a run can
 // be recorded. This is CI WebKit, not Safari on an iPhone: the physical-device run for gate G4
 // stays a manual item on #75.
+//
+// Empty and oversize states and a desktop pass live here too: apple-import.browser.test.mjs covers
+// them on the real /make/ mount, but skips until S03's import mount (#201) is on main.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createServer } from "node:http";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, ftruncateSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +43,16 @@ if (!playwright) {
     files.big = (await G.writeAppleFixture(join(dir, "export-big.zip"), { xmlBytes: BIG_MB * MB, store: true })).path;
     const whole = readFileSync(files.small);
     writeFileSync((files.cut = join(dir, "export-cut.zip")), whole.subarray(0, Math.floor(whole.length * 0.6)));
+    // A Health export with no heart rate and no sleep; an archive that is not a Health export.
+    files.empty = (await G.writeZip(join(dir, "export-empty.zip"), [
+      { name: "apple_health_export/", dir: true },
+      { name: "apple_health_export/export.xml", data: `<?xml version="1.0" encoding="UTF-8"?>\n<HealthData locale="en_GB">\n <ExportDate value="2031-01-01 08:00:00 +0000"/>\n <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Synthetic" unit="count" value="12" startDate="2031-01-01 07:00:00 +0000" endDate="2031-01-01 07:01:00 +0000"/>\n</HealthData>\n` },
+    ])).path;
+    files.notHealth = (await G.writeZip(join(dir, "photos.zip"), [{ name: "notes.txt", data: "synthetic" }])).path;
+    // Over the phone limit (2 GB) and under the computer one (8 GB): sparse, so the disk holds almost nothing.
+    const fd = openSync((files.huge = join(dir, "export-huge.zip")), "w");
+    ftruncateSync(fd, 2 * 1024 * MB + 64 * MB);
+    closeSync(fd);
     for (const [k, p] of Object.entries(files)) run.fixtures[k] = statSync(p).size;
 
     const routes = {
@@ -70,25 +83,29 @@ if (!playwright) {
     if (process.env.APPLE_RUN_OUT) writeFileSync(process.env.APPLE_RUN_OUT, line + "\n");
   });
 
-  /** The harness at a phone width, touch; the panel is mounted with phone limits. */
-  async function open(width = 320) {
-    const ctx = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  /** The harness at a phone width, touch, phone limits; or (phone: false) a desktop window with computer limits. */
+  async function open(width = 320, { phone = true } = {}) {
+    const device = phone ? { hasTouch: true, isMobile: true } : {};
+    const ctx = await browser.newContext({ viewport: { width, height: phone ? 700 : 900 }, deviceScaleFactor: 1, ...device });
     const page = await ctx.newPage();
     const off = [];
+    const own = [];
+    page.on("request", (r) => { if (r.url().startsWith(base)) own.push(new URL(r.url()).pathname); });
     // WebKit reports the page's own in-memory blob: URLs (File/Blob reads) as requests; Chromium does not.
     // A blob: URL of this origin never leaves the browser, so only those are allowed besides the harness.
     page.on("request", (r) => { const u = r.url(); if (!u.startsWith(base) && !u.startsWith(`blob:${base}/`)) off.push(u); });
     await page.goto(base + "/");
-    await page.evaluate(() => {
+    await page.evaluate((ph) => {
+      window.__phone = ph;
       window.series = null;
       window.showPicker = (series, line) => {
         const { candidates, dropped } = GA.segmentWindows(series);
         return GA.mountPicker(document.getElementById("picker"), { source_class: "import", source_line: line, candidates, status: "ok", dropped_runs: dropped }, { series, locale: "en-GB", deviceZone: "Europe/Zurich", statusDelayMs: 50, emit: () => {}, onContinue: () => {} });
       };
       window.client = new GA.ImportClient("/w.js");
-      window.panel = GA.mountImportPanel(document.getElementById("import"), { client: window.client, phone: true, deviceZone: "Europe/Zurich", onSeries: (s, line) => { window.series = s; window.showPicker(s, line); } });
-    });
-    return { ctx, page, off };
+      window.panel = GA.mountImportPanel(document.getElementById("import"), { client: window.client, phone: window.__phone, deviceZone: "Europe/Zurich", onSeries: (s, line) => { window.series = s; window.showPicker(s, line); } });
+    }, phone);
+    return { ctx, page, off, own };
   }
   const choose = (page, p) => page.locator("#import input[type=file]").setInputFiles(p);
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -229,6 +246,74 @@ if (!playwright) {
     await page.locator("[data-apple-windows]").waitFor({ timeout: 60_000 });
     run.timings.recovery_index_ms = Date.now() - t0;
     assert.equal(await marker(page), null, "the fallback was used once; the marker is gone after a clean read");
+    await ctx.close();
+  });
+
+  const alertOf = async (page) => ({
+    kind: await page.locator("#import [data-apple-error]").getAttribute("data-apple-error"),
+    alerts: await page.locator("#import [role=alert]").count(),
+    text: await page.locator("#import [role=alert]").innerText(),
+    focusOnHeading: await page.evaluate(() => document.activeElement?.hasAttribute("data-import-heading")),
+    picker: await page.locator("#picker [data-picker-heading]").count(),
+  });
+  const appleWorkerStarts = (own) => own.filter((p) => p === "/assets/js/ga-apple-worker.js").length;
+
+  test(`[${BROWSER} 320px] empty states: a non-Health zip is unreadable, an export with no heart rate or sleep is nosignal; one alert, focus, no overflow, nothing kept; the next export reads`, async () => {
+    const { ctx, page } = await open(320);
+    for (const [f, kind, words] of [[files.notHealth, "unreadable", /We could not read this export\./], [files.empty, "nosignal", /No heart rate or sleep in this export\./]]) {
+      await choose(page, f);
+      await page.locator("#import [data-apple-error]").waitFor({ timeout: 60_000 });
+      const a = await alertOf(page);
+      assert.deepEqual([a.kind, a.alerts, a.focusOnHeading, a.picker], [kind, 1, true, 0], f);
+      assert.match(a.text, words);
+      assert.match(a.text, kind === "nosignal" ? /Import a CSV with heart rate instead/ : /Nothing was uploaded and nothing was kept\./);
+      assert.equal(await overflow(page), 0, `${kind}: horizontal overflow`);
+      assert.deepEqual(await kept(page), nothingKept, `${kind}: nothing kept`);
+      assert.equal(await marker(page), null);
+    }
+    await choose(page, files.small);
+    await page.locator("[data-apple-windows]").waitFor({ timeout: 60_000 });
+    assert.equal(await page.locator("#import [data-apple-error]").count(), 0, "the alert is gone once an export reads");
+    await ctx.close();
+  });
+
+  test(`[${BROWSER} 320px] oversize: over the phone's 2 GB the fallback shows at once, before any reading; no worker starts; the next export reads`, async () => {
+    const { ctx, page, own } = await open(320);
+    const t0 = Date.now();
+    await choose(page, files.huge);
+    await page.locator("#import [data-apple-error]").waitFor();
+    run.timings.oversize_refuse_ms = Date.now() - t0;
+    const a = await alertOf(page);
+    assert.deepEqual([a.kind, a.alerts, a.focusOnHeading], ["applelarge", 1, true]);
+    assert.match(a.text, /This export is too large for this phone\./);
+    assert.match(a.text, /On a phone we read exports up to 2 GB\. Nothing was uploaded and nothing was kept\./);
+    assert.match(a.text, /Open this page on a computer and import the export there/);
+    assert.equal(appleWorkerStarts(own), 0, "refused before any worker started");
+    assert.equal(await page.locator(".gk-import-pct").count(), 0, "no progress shown");
+    assert.equal(await overflow(page), 0);
+    assert.deepEqual(await kept(page), nothingKept);
+    await choose(page, files.small);
+    await page.locator("[data-apple-windows]").waitFor({ timeout: 60_000 });
+    await ctx.close();
+  });
+
+  test(`[${BROWSER} desktop 1280px] regression: computer limits, so the same 2.1 GB file is not refused for size (it is read and found unreadable); a real export indexes and reads to the picker`, async () => {
+    const { ctx, page, own, off } = await open(1280, { phone: false });
+    assert.equal((await page.locator("#import label.gk-file-label").textContent()).trim(), "Choose a file", "the computer label, not \"from this phone\"");
+    await choose(page, files.huge);
+    await page.locator("#import [data-apple-error]").waitFor({ timeout: 120_000 });
+    const a = await alertOf(page);
+    assert.equal(a.kind, "unreadable", "a 2.1 GB file is under the computer limit, so it is opened, not refused for size");
+    assert.ok(appleWorkerStarts(own) >= 1, "the worker was started for it");
+    assert.ok(!/too large/.test(a.text));
+    await choose(page, files.small);
+    const list = page.locator("[data-apple-windows]");
+    await list.waitFor({ timeout: 60_000 });
+    await list.getByRole("button", { name: "Read this one" }).click();
+    await page.locator("#picker [data-picker-heading]").waitFor({ timeout: 60_000 });
+    assert.ok(await page.evaluate(() => window.series !== null));
+    assert.equal(await overflow(page), 0);
+    assert.deepEqual(off, []);
     await ctx.close();
   });
 }
