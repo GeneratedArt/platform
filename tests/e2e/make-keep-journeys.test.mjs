@@ -149,6 +149,42 @@ for (const engine of ["chromium", "webkit"]) {
       await context.close();
     });
 
+    test("a draft restored with a signal kind Keep would refuse ('unknown'): Keep is off with 'choose your window again', not a failing Keep; choosing the window again keeps it with a real kind", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH, member: true }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      await captureSaved(page);
+      const ok = await page.evaluate((id) => new Promise((res) => {
+        const r = indexedDB.open("ga-make");
+        r.onerror = () => res(false);
+        r.onsuccess = () => {
+          const tx = r.result.transaction("draft", "readwrite"), st = tx.objectStore("draft");
+          const g = st.get(id);
+          g.onsuccess = () => { const d = g.result; if (!d) return res(false); d.provenance.signal_kind = "unknown"; st.put(d); };
+          tx.oncomplete = () => res(true); tx.onerror = () => res(false);
+        };
+      }), draftId(page));
+      assert.ok(ok, "the stored kind is now 'unknown'");
+      await page.reload();
+      await page.waitForSelector('[data-step="3"]:not([hidden])');
+      assert.equal(await page.locator(".gk-cap").count(), 1, "the capture is restored");
+      assert.equal(await ownKeep(page).isDisabled(), true, "Keep does not try a kind the server refuses");
+      assert.match(await why(page), /Choose your window again/);
+      assert.equal(posts(log, "/v1/pieces").length, 0, "nothing is sent");
+      // Choosing the window again (the same file) gives the capture a real kind.
+      await toStep1(page);
+      await page.getByRole("button", { name: "Choose another file" }).click();
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      assert.equal(await ownKeep(page).isDisabled(), false);
+      await ownKeep(page).click();
+      await page.waitForURL(/\/pieces\/view\//);
+      assert.equal(accepted(posts(log, "/v1/pieces")[0].body).provenance.signal_kind, "other");
+      await context.close();
+    });
+
     test("no visual drift: a capture restored by reload has the same pixels; after the input changes, a new capture differs and the earlier one is unchanged", async () => {
       const { context, page } = await open(keepRoutes({ given: BOTH, member: true }));
       await importOwn(page, CSV(300));

@@ -787,10 +787,13 @@ function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: 
   const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
   if (!src) return;
   const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  // A stored kind Keep would refuse (e.g. "unknown" from an older build) counts as missing, so the
+  // reason is "choose your window again", not a Keep that fails and a new capture that loops (S05, #241).
+  const kind = canonicalKind(path, pv.signal_kind);
   dispatch({ type: "capture", capture: newCapture({
     path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
     preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
-    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    own: { recipe: d.recipe, bands: { signal_kind: kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
     capture_id: d.capture_id,
   }) });
 }
@@ -811,7 +814,8 @@ function draftHooks() {
           const w = EXAMPLE_WINDOWS.find((x) => x.moment === d.style_id) ?? EXAMPLE_WINDOWS[0];
           dispatch({ type: "window", id: w.id, path: "example" });
         } else {
-          ownProvenance = { ...d.provenance };
+          const restored = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+          ownProvenance = { ...d.provenance, signal_kind: canonicalKind(path, restored.signal_kind) };
           const words = [d.provenance.duration_band, d.provenance.coverage_band].filter(Boolean).join(" · ");
           const w = ownWin(path, d.recipe, words);
           S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
