@@ -1,0 +1,193 @@
+name: Render comparison across browsers
+
+# REL-005 (#29), the local half of the "Playwright comparison" and "Device
+# independence" rows: the same synthetic recipe and style rendered at
+# 900x1200 in Chromium, Firefox and WebKit against the full-size Chromium
+# master (box-downscaled), and the synthetic-01 / synthetic-02 must-fail
+# pair; then the engine's own browser tests (sizes, DPR 1 and 2, replay) in
+# all three. Synthetic fixtures only; nothing is deployed. A browser that
+# cannot launch is a skip in the harness, so every gating step fails on any skip.
+#
+# Setup, step status and summaries go through .github/scripts/rel005-*.sh/.mjs:
+# setup fails when the last install attempt fails; a test step keeps its own exit
+# status, fails on a missing TAP summary or any skip, and a missing or invalid
+# metrics file is reported by the summary step on its own line. Runner image and
+# Playwright (tests/package-lock.json) are pinned and logged, so upgrades are explicit.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "workers/render-spike/**"
+      - "workers/api/client/engine/**"
+      - "workers/api/client/engine-ref.ts"
+      - "workers/api/test/browser/engine.test.mjs"
+      - "workers/api/test/browser/engine.probe.test.mjs"
+      - "workers/api/test/browser/engine.ops.test.mjs"
+      - "workers/api/test/browser/engine.styles.test.mjs"
+      - "workers/api/test/browser/engine.cost.test.mjs"
+      - "workers/api/test/browser/harness.mjs"
+      - "workers/api/test/fixtures/engine/**"
+      - "workers/api/package.json"
+      - "workers/api/package-lock.json"
+      - "tests/package.json"
+      - "tests/package-lock.json"
+      - ".github/scripts/rel005-*"
+      - ".github/workflows/render-compare.yml"
+
+concurrency:
+  group: render-compare-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: render comparison · chromium + firefox + webkit
+    # pinned to the image the REL-005 evidence was taken on (run 48464035212); move it on purpose
+    runs-on: ubuntu-26.04
+    # budget: setup 15 + engine 25 + comparison 20, plus summaries and artifacts
+    timeout-minutes: 70
+    defaults:
+      run:
+        working-directory: workers/api
+    env:
+      PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
+      NODE_PATH: ${{ github.workspace }}/tests/node_modules
+      ENGINE_BROWSERS: chromium,firefox,webkit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            tests/package-lock.json
+      - run: npm ci
+        timeout-minutes: 5
+      - name: Toolchain, Playwright from tests/package-lock.json, Chromium + Firefox + WebKit (fails if the last attempt fails)
+        id: setup
+        timeout-minutes: 15
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit
+      - name: Engine tests in three browsers (sizes, DPR, replay, series differ)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 25
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" engine "$RUNNER_TEMP/engine.tap" node --test --test-concurrency=1 --test-timeout=1380000 test/browser/engine.test.mjs
+      - name: Comparison against the full-size master (6 styles × 3 browsers; gate at 300×400)
+        # runs even when an engine test failed, so the metrics are still recorded
+        id: compare
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 20
+        working-directory: workers/render-spike
+        env:
+          COMPARE_OUT: ${{ runner.temp }}/rel005-compare.json
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" comparison "$RUNNER_TEMP/compare.tap" node --test --test-concurrency=1 --test-timeout=1080000 test/compare.browser.test.mjs
+      - name: Comparison metrics (CI gate at 300×400; 900×1200 recorded)
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        timeout-minutes: 2
+        env:
+          REL005_EXPECT_ROWS: "18"
+        run: |
+          echo "::group::rel005-compare.json"; cat "$RUNNER_TEMP/rel005-compare.json" || true; echo; echo "::endgroup::"
+          node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" compare "$RUNNER_TEMP/rel005-compare.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: rel005-compare
+          path: |
+            ${{ runner.temp }}/rel005-compare.json
+            ${{ runner.temp }}/compare.tap
+            ${{ runner.temp }}/engine.tap
+          if-no-files-found: warn
+          retention-days: 30
+
+  probe:
+    name: render probe · chromium + firefox + webkit (diagnostics)
+    runs-on: ubuntu-26.04
+    # budget: setup 15 + probe 10 + ops 30 + styles 35 + cost 35, plus summaries and artifacts
+    timeout-minutes: 135
+    defaults:
+      run:
+        working-directory: workers/api
+    env:
+      PLAYWRIGHT_MODULE: ${{ github.workspace }}/tests/node_modules/playwright
+      NODE_PATH: ${{ github.workspace }}/tests/node_modules
+      ENGINE_BROWSERS: chromium,firefox,webkit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            tests/package-lock.json
+      - run: npm ci
+        timeout-minutes: 5
+      - name: Toolchain, Playwright from tests/package-lock.json, Chromium + Firefox + WebKit (fails if the last attempt fails)
+        id: setup
+        timeout-minutes: 15
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit
+      - name: Divergence probe and fade micro-repro (advisory; failures and skips are reported, TAP kept)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          REL005_ADVISORY: "1"
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" probe "$RUNNER_TEMP/probe.tap" node --test --test-concurrency=1 --test-timeout=540000 test/browser/engine.probe.test.mjs
+      - name: Classify each browser against Chromium (commands vs rasterisation, first frame and op; Chromium control must be identical)
+        id: ops
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          OPS_SELF: "1"
+          OPS_OUT: ${{ runner.temp }}/rel005-ops.json
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" ops "$RUNNER_TEMP/ops.tap" node --test --test-concurrency=1 --test-timeout=1680000 test/browser/engine.ops.test.mjs
+      - name: Divergence table
+        if: ${{ !cancelled() && steps.ops.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" ops "$RUNNER_TEMP/rel005-ops.json"
+      - name: Same-dimension metrics per style, repeatability in each engine, controls, stroke micro-repros (thresholds read, not changed)
+        id: styles
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 35
+        env:
+          STYLES_OUT: ${{ runner.temp }}/rel005-styles.json
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" styles "$RUNNER_TEMP/styles.tap" node --test --test-concurrency=1 --test-timeout=1980000 test/browser/engine.styles.test.mjs
+      - name: Styles table
+        if: ${{ !cancelled() && steps.styles.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" styles "$RUNNER_TEMP/rel005-styles.json"
+      - name: Option B cost, engine context vs before option B (advisory; live ms/frame, direct ms, browser RSS)
+        id: cost
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 35
+        env:
+          REL005_ADVISORY: "1"
+          COST_OUT: ${{ runner.temp }}/rel005-cost.json
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" cost "$RUNNER_TEMP/cost.tap" node --test --test-concurrency=1 --test-timeout=1980000 test/browser/engine.cost.test.mjs
+      - name: Cost table
+        if: ${{ !cancelled() && steps.cost.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: node "$GITHUB_WORKSPACE/.github/scripts/rel005-summary.mjs" cost "$RUNNER_TEMP/rel005-cost.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: rel005-ops
+          path: |
+            ${{ runner.temp }}/probe.tap
+            ${{ runner.temp }}/rel005-ops.json
+            ${{ runner.temp }}/ops.tap
+            ${{ runner.temp }}/rel005-styles.json
+            ${{ runner.temp }}/styles.tap
+            ${{ runner.temp }}/rel005-cost.json
+            ${{ runner.temp }}/cost.tap
+          if-no-files-found: warn
+          retention-days: 30
