@@ -128,6 +128,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   assert.equal(auth.searchParams.get("redirect_uri"), `${API}/v1/connect/mock/callback`);
   assert.notEqual(auth.searchParams.get("access_type"), "offline");
   assert.ok(!/openid|email|profile/.test(auth.searchParams.get("scope")));
+  // Exactly the mock's three read scopes, in its order: nothing extra is ever asked for (item 17).
+  assert.equal(auth.searchParams.get("scope"), "heart_rate sleep activity");
   const cx = s.setCookies.find((x) => x.startsWith("__Host-ga_cx="));
   assert.match(cx, /HttpOnly/); assert.match(cx, /Secure/); assert.match(cx, /SameSite=Lax/); assert.match(cx, /Max-Age=600/); assert.match(cx, /Path=\//);
   v.jar.add(s.setCookies);
