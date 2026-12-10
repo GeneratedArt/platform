@@ -17,6 +17,10 @@ status=0
 if [ -z "$tests" ]; then
   echo "::error::$label: no TAP summary (exit $rc). The run crashed or was cut off; partial TAP is kept in the artifact."
   status=1
+elif [ "${cancelled:-0}" != 0 ]; then
+  echo "::error::$label: $cancelled test(s) cancelled (timed out or cut off) of $tests; $pass passed. An incomplete run is not a pass, advisory or not."
+  grep -E "error: 'test timed out|^not ok" "$tap" | sed 's/^/  /' || true
+  status=1
 elif [ "${skipped:-0}" != 0 ]; then
   echo "::error::$label: $skipped test(s) skipped. A browser did not launch, or a test skipped itself; this job allows no skips."
   grep -E '# SKIP' "$tap" | sed 's/^/  /' || true
