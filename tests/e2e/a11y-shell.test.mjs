@@ -2,7 +2,7 @@
 // header and footer, no sideways scroll on narrow phones.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { launch, mockApi, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
 import { smallTargets } from "./lib/a11y-probes.mjs";
 import { axeSource } from "./lib/axe.mjs";
 
@@ -83,13 +83,16 @@ for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
   });
 }
 
-test("/verify/ and /orders/ status text sit in role=status; /verify/ has no form and no inline handler", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin() });
+test("/orders/ status text sits in role=status; /verify/ has no inline handler and says Not open yet when the registry is closed", async () => {
+  const { context, page } = await openPage(browser, { siteOrigin: origin(), api: mockApi({ "/v1/certificates/status": { json: { issuing: false } } }) });
   await page.goto(origin() + "/orders/");
   assert.match(await page.locator('main [role="status"]').first().textContent(), /No orders/);
   await page.goto(origin() + "/verify/");
   assert.equal(await page.locator("[onsubmit]").count(), 0);
-  assert.equal(await page.locator("main form").count(), 0);
-  assert.match(await page.locator('main [role="status"]').first().textContent(), /Certificates are not issued yet/);
+  await page.waitForSelector('#ga-verify[data-state="notissued"]');
+  assert.equal(await page.textContent("#ga-vf-h"), "Certificates are not issued yet.");
+  assert.equal(await page.getAttribute("#ga-vf-check", "aria-disabled"), "true");
+  assert.equal(await page.isDisabled("#ga-vf-id"), true);
+  await page.waitForFunction(() => /Certificates are not issued yet/.test(document.getElementById("ga-status")?.textContent || ""));
   await context.close();
 });

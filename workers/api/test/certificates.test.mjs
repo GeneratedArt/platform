@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test, beforeEach, after } from "node:test";
 import { captureLogs, seedMember, seedSession } from "./helpers/env.mjs";
-import { paidOrder, loadCommerceWorker, ADDRESSES } from "./fixtures/commerce/builders.mjs";
+import { paidOrder, loadCommerceWorker, ADDRESSES, seedOrder } from "./fixtures/commerce/builders.mjs";
 import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
 import { grantRoleSql } from "../scripts/grant_role.mjs";
 
@@ -68,10 +68,96 @@ test("ids: random bytes only; a stubbed source gives a fixed id; two orders from
   assert.ok(W.validCertificateId(a));
   const typo = a.slice(0, 10) + (a[10] === "0" ? "1" : "0") + a.slice(11);
   assert.equal(W.validCertificateId(typo), false);
+  // Exhaustive over 200 random ids (#86 "check character rejects a typo"):
+  // every substitution of every one of the 17 characters (check character
+  // included) and every swap of two adjacent different characters is
+  // rejected. The old (s*32 + v) % 31 accepted 0<->Z and every swap.
+  const CROCK = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let subs = 0;
+  let swaps = 0;
+  for (let n = 0; n < 200; n++) {
+    const id = W.newCertificateId();
+    assert.ok(W.validCertificateId(id), id);
+    for (let i = 5; i < 22; i++) {
+      for (const ch of CROCK) {
+        if (ch === id[i]) continue;
+        subs++;
+        assert.equal(W.validCertificateId(id.slice(0, i) + ch + id.slice(i + 1)), false, `substitution at ${i}`);
+      }
+      if (i < 21 && id[i] !== id[i + 1]) {
+        swaps++;
+        assert.equal(W.validCertificateId(id.slice(0, i) + id[i + 1] + id[i] + id.slice(i + 2)), false, `swap at ${i}`);
+      }
+    }
+  }
+  assert.equal(subs, 200 * 17 * 31);
+  assert.ok(swaps > 200 * 15);
   // Same proof and recipe twice (paidOrder seeds the same synthetic recipe).
   const t1 = await shipped();
   const t2 = await shipped();
   assert.notEqual(certs(t1)[0].id, certs(t2)[0].id);
+});
+
+// #259 backward compatibility. The check character changed from version 1
+// ((s*32 + v) % 31, frozen below exactly as it shipped before #259) to
+// version 2 (GF(32)). An id persisted and printed under version 1 must keep
+// resolving; new ids are issued and typo-checked under version 2 only.
+const CROCK_V1 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function legacyV1Id(bytes) {
+  const body = [...bytes].map((x) => CROCK_V1[x & 31]).join("");
+  let s = 0;
+  for (const ch of body) s = (s * 32 + CROCK_V1.indexOf(ch)) % 31;
+  return `GA-C-${body}${CROCK_V1[s]}`;
+}
+
+test("#259 back-compat: version 1 ids already persisted still resolve (valid and revoked); new ids are version 2; versions dispatch explicitly", async () => {
+  // Deterministic synthetic version 1 ids whose check differs from version 2.
+  const legacy = [];
+  for (let seed = 1; legacy.length < 64; seed++) {
+    const b = new Uint8Array(16).map((_, i) => (seed * 131 + i * 17 + ((seed * i) % 29)) & 255);
+    const id = legacyV1Id(b);
+    if (W.certificateIdVersion(id) === 1) legacy.push(id);
+  }
+  for (const id of legacy) {
+    assert.equal(W.validCertificateId(id), false, "a version 1 id is not a valid new id");
+    assert.equal(W.lookupCertificateId(id), true, "but it is still worth a lookup");
+  }
+  // Every newly issued id is version 2.
+  for (let n = 0; n < 500; n++) assert.equal(W.certificateIdVersion(W.newCertificateId()), 2);
+  // Persist two legacy ids as issued records (one valid, one revoked) and look them up.
+  const t = await shipped();
+  t.db.raw.prepare("UPDATE certificates SET id = ? WHERE order_id = ?").run(legacy[0], t.orderId);
+  const ok = await quiet(() => lookup(t, legacy[0]));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.status, "valid");
+  assert.equal(ok.json.certificate_id, legacy[0]);
+  const t2 = await shipped();
+  t2.db.raw.prepare("UPDATE certificates SET id = ?, status = 'revoked', revoked_at = 1, revoked_reason = 'operator' WHERE order_id = ?").run(legacy[1], t2.orderId);
+  const rv = await quiet(() => lookup(t2, legacy[1]));
+  assert.deepEqual(rv.json, { status: "revoked", certificate_id: legacy[1] });
+  // A typo of a persisted legacy id that is not itself a stored id: same 404 as unknown.
+  const body = (r) => JSON.stringify({ ...r.json, request_id: undefined });
+  const unknown = await quiet(() => lookup(t, W.newCertificateId()));
+  const swapped = legacy[2].slice(0, 9) + legacy[2][10] + legacy[2][9] + legacy[2].slice(11);
+  const r = await quiet(() => lookup(t, swapped));
+  assert.equal(r.status, 404);
+  assert.equal(body(r), body(unknown));
+  // A typo of a new id that happens to satisfy version 1 reaches the database
+  // and misses: same 404, never another record.
+  let probed = 0;
+  for (let n = 0; n < 400 && probed < 5; n++) {
+    const id = W.newCertificateId();
+    for (let i = 5; i < 21 && probed < 5; i++) {
+      const sw = id.slice(0, i) + id[i + 1] + id[i] + id.slice(i + 2);
+      if (id[i] === id[i + 1] || W.certificateIdVersion(sw) !== 1) continue;
+      assert.equal(W.validCertificateId(sw), false);
+      const m = await quiet(() => lookup(t, sw));
+      assert.equal(m.status, 404);
+      assert.equal(body(m), body(unknown));
+      probed++;
+    }
+  }
+  assert.equal(probed, 5);
 });
 
 test("lookup leak test: exactly the allowed keys; no sentinel, order number, piece, email, name, country, sha or kept number", async () => {
@@ -196,4 +282,106 @@ test("ops revoke: admin only, audited with the order as target (no certificate i
   const rows = t.db.q("SELECT * FROM audit_log WHERE target_kind = 'certificate'");
   assert.equal(rows.filter((x) => x.outcome === "applied").length, 1);
   assert.ok(!JSON.stringify(rows).includes(id));
+});
+
+test("account deletion (#77) clears the owner's public titles in the grants batch; the certificate stays valid and verifiable", async () => {
+  const t = await shipped({ ...ENV, ACCOUNT_DELETE_ENABLED: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.test" });
+  const set = await t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, body: { public_title: "Summer field" } });
+  assert.equal(set.status, 200, set.text);
+  const other = await shipped();
+  await other.call("PATCH", `/v1/orders/${other.orderId}/certificate`, { cookie: other.cookie, body: { public_title: "Another title" } });
+  t.db.raw.prepare("UPDATE sessions SET reauth_at = ? WHERE account_id = ?").run(Math.floor(Date.now() / 1000), t.account);
+  const del = await quiet(() => t.call("DELETE", "/v1/account", { cookie: t.cookie, body: { confirm: "DELETE", idempotency_key: "kdel0123456789abcdef" } }));
+  assert.ok([200, 202].includes(del.status), del.text);
+  const [c] = certs(t);
+  assert.equal(c.public_title, null);
+  assert.equal(c.status, "valid");
+  const r = await lookup(t, c.id);
+  assert.equal(r.json.status, "valid");
+  assert.equal(r.json.title, null);
+  assert.equal(certs(other)[0].public_title, "Another title", "another owner's title is untouched");
+});
+
+// #86 "owner session or order grant", reconciled with #230 (S05): the read
+// is mounted behind requireOrderAccess("404"), so the status-link cookie
+// (#65) reads its own order's certificate; title writes stay owner-only.
+const tokenOf = (url) => /#t=([A-Za-z0-9_-]{43})$/.exec(url)[1];
+let linkIp = 0;
+async function linkCookie(t, orderId = t.orderId) {
+  const r = await t.call("POST", "/v1/orders/link/exchange", { body: { token: tokenOf(await W.mintStatusLink(t.env, orderId)) }, ip: `203.0.113.${++linkIp % 250}` });
+  assert.equal(r.status, 200, r.text);
+  return `__Host-ga_o=${r.setCookies.map((c) => /^__Host-ga_o=([^;]*)/.exec(c)).find(Boolean)[1]}`;
+}
+// A second order of the same owner (seedOrder: real quote and order rows) in
+// the same database, given its own certificate row.
+async function secondOrder(t) {
+  const { orderId: id } = await seedOrder(t.db, t.account);
+  const cert = t.db.raw.prepare("SELECT * FROM certificates WHERE order_id = ?").get(t.orderId);
+  const ccols = Object.keys(cert);
+  const crow = { ...cert, id: "GA-C-" + "B".repeat(17), order_id: id, public_title: "Other order title" };
+  t.db.raw.prepare(`INSERT INTO certificates (${ccols.join(", ")}) VALUES (${ccols.map(() => "?").join(", ")})`).run(...ccols.map((c) => crow[c]));
+  return { id, certId: crow.id };
+}
+
+test("read via status link: own order 200 with the contract keys; another order, a revoked or expired link and no credentials are the same 404; a link never writes", async () => {
+  const t = await shipped();
+  const b = await secondOrder(t);
+  const get = (cookie, id = t.orderId) => quiet(() => t.call("GET", `/v1/orders/${id}/certificate`, { ...(cookie ? { cookie } : {}), origin: null }));
+  const patch = (cookie, body, id = t.orderId) => quiet(() => t.call("PATCH", `/v1/orders/${id}/certificate`, { cookie, body }));
+  const link = await linkCookie(t);
+  const r = await get(link);
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "issued_at", "public_title", "status"]);
+  assert.equal(r.json.certificate_id, certs(t)[0].id);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  // Scoped: A's link on B is the same 404 as no access.
+  const nf = await get(null);
+  assert.equal(nf.status, 404);
+  const other = await get(link, b.id);
+  assert.equal(other.status, 404);
+  const body = (r) => JSON.stringify({ ...r.json, request_id: null });
+  assert.equal(body(other), body(nf));
+  assert.ok(!other.text.includes(b.certId));
+  // B's own link reads B only.
+  const linkB = await linkCookie(t, b.id);
+  assert.equal((await get(linkB, b.id)).json.certificate_id, b.certId);
+  assert.equal((await get(linkB)).status, 404);
+  // A link never writes: PATCH needs a member session.
+  const w = await patch(link, { public_title: "From the link" });
+  assert.ok([401, 403].includes(w.status), `link PATCH ${w.status}`);
+  assert.equal(certs(t)[0].public_title, null);
+  // Stale link: revoked, then (fresh one) expired.
+  t.db.raw.prepare("UPDATE order_access_sessions SET revoked_at = 1").run();
+  assert.equal((await get(link)).status, 404);
+  const link2 = await linkCookie(t);
+  assert.equal((await get(link2)).status, 200);
+  t.db.raw.prepare("UPDATE order_access_sessions SET expires_at = 1").run();
+  assert.equal((await get(link2)).status, 404);
+  assert.equal(body(await get(link2)), body(nf));
+});
+
+test("read via order grant: live grant reads, an expired or revoked grant is 404, a grant on A does not read B; only the owner's session writes the title", async () => {
+  const t = await shipped();
+  const b = await secondOrder(t);
+  const stranger = seedMember(t.db, "grant-holder@example.test");
+  const s2 = seedSession(t.db, stranger);
+  const get = (cookie, id = t.orderId) => quiet(() => t.call("GET", `/v1/orders/${id}/certificate`, { cookie, origin: null }));
+  const patch = (cookie, body) => quiet(() => t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie, body }));
+  const now = Math.floor(Date.now() / 1000);
+  t.db.raw.prepare("INSERT INTO order_grants (account_id, order_id, source, created_at, expires_at) VALUES (?, ?, 'lookup', ?, ?)").run(stranger, t.orderId, now, now + 3600);
+  assert.equal((await get(s2.cookie)).status, 200);
+  assert.equal((await get(s2.cookie, b.id)).status, 404, "grant on A does not read B");
+  assert.equal((await patch(s2.cookie, { public_title: "grant write" })).status, 404, "grant holder cannot write");
+  t.db.raw.prepare("UPDATE order_grants SET expires_at = ? WHERE account_id = ?").run(now - 1, stranger);
+  assert.equal((await get(s2.cookie)).status, 404, "expired grant");
+  t.db.raw.prepare("UPDATE order_grants SET expires_at = ?, revoked_at = ? WHERE account_id = ?").run(now + 3600, now, stranger);
+  assert.equal((await get(s2.cookie)).status, 404, "revoked grant");
+  // The owner reads both of their orders and is the only writer.
+  assert.equal((await get(t.cookie, b.id)).status, 200);
+  const ok = await patch(t.cookie, { public_title: "Owner title" });
+  assert.equal(ok.status, 200);
+  assert.equal(certs(t)[0].public_title, "Owner title");
+  // A revoked owner session reads nothing.
+  t.db.raw.prepare("UPDATE sessions SET revoked_at = ? WHERE account_id = ?").run(now, t.account);
+  assert.equal((await get(t.cookie)).status, 404);
 });
