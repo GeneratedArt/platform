@@ -11,6 +11,7 @@ import { pruneOldMetrics } from "./lib/metrics";
 import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
+import { reapStuck as reapStuckMasters } from "./masters/service";
 import { alertEvalTick } from "./jobs/alertRules";
 import { pruneCounters } from "./db/ops";
 import { startBackup } from "./backup/run";
@@ -23,6 +24,10 @@ import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
 import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
 import { expireAttention } from "./orders/attention";
+import { drainOutbox } from "./notify/outbox";
+import { drainSupportMail } from "./support/handlers";
+import { purgeSupportPhotos } from "./support/purge";
+import { runLedgerMatch, checkLedgerStale } from "./jobs/ledgerMatch";
 
 // Commerce jobs (#55, #57, #65) are no-ops when the consumer database or
 // the supplier is not configured, so preview and maker-only deploys are quiet.
@@ -35,11 +40,15 @@ export const JOBS: Record<string, Record<string, Job>> = {
     uptime_probe: runUptimeProbe,
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
+    // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
+    master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
     alert_eval: (env) => alertEvalTick(env), // every fifth minute (REL-604b #81)
     // REL-405 (#65): receipts a crash after the paid batch left unsent.
     receipt_drain: withConsumer((env) => drainReceiptMail(env)),
+    // REL-505 (#84): order notices outbox.
+    notify_drain: withConsumer(async (env) => ({ notices: await drainOutbox(env), support: await drainSupportMail(env) })),
   },
   // REL-407a (#64): the reconciliation sweeper. A check that throws is
   // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.
@@ -48,6 +57,9 @@ export const JOBS: Record<string, Record<string, Job>> = {
     cancel_settle: withConsumer((env) => settleOpenCancellations(env)), // #66
     failed_jobs: withConsumer((env) => sweepFailedJobs(env)), // #66
     attention_expiry: withConsumer((env) => expireAttention(env)), // #67
+    // REL-407b (#79): resume a partial ledger run; page once a day when stale.
+    ledger_resume: withConsumer((env) => runLedgerMatch(env)),
+    ledger_stale: withConsumer((env) => checkLedgerStale(env)),
   },
   "0 4 * * *": {
     frozen_audit: runFrozenAudit,
@@ -64,6 +76,9 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
+    // REL-507 (#85): support photo retention.
+    support_purge: withConsumer((env) => purgeSupportPhotos(env)),
+    ledger_match: withConsumer((env) => runLedgerMatch(env, { start: true })), // #79
   },
 };
 

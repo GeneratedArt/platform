@@ -4,7 +4,7 @@
 // mapping is checked against the sandbox (REL-004a #25): getPaymentClient
 // refuses this adapter in production while it is false.
 
-import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient, type ProviderDispute, type ProviderRefund, type DisputeStatus } from "./types";
+import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type PaymentClient, type ProviderDispute, type ProviderRefund, type DisputeStatus, type ProviderPayment, type ListWindow } from "./types";
 
 export const MAPPING_VERIFIED = false;
 export const TIMEOUT_MS = 10_000;
@@ -122,6 +122,25 @@ export function mapDispute(j: any): ProviderDispute {
   return { id: j.id, paymentIntentId: pi, amountMinor: j.amount, currency: String(j.currency ?? "").toUpperCase(), reason: typeof j.reason === "string" ? j.reason : null, status: j.status, dueBy: Number.isInteger(due) && due > 0 ? due : null };
 }
 
+const PI_STATUS = new Set(["succeeded", "processing", "requires_payment_method", "canceled"]);
+function listPath(base: string, w: ListWindow): string {
+  const q = new URLSearchParams({ "created[gte]": String(w.gte), "created[lt]": String(w.lt), limit: "100" });
+  if (w.cursor) q.set("starting_after", w.cursor);
+  return `${base}?${q.toString()}`;
+}
+export function mapPayment(j: any): ProviderPayment {
+  if (!j || typeof j.id !== "string" || !Number.isInteger(j.amount)) throw new PaymentError("bad_response");
+  return {
+    id: j.id,
+    status: PI_STATUS.has(j.status) ? j.status : "other",
+    amountMinor: Number.isInteger(j.amount_received) && j.amount_received > 0 ? j.amount_received : j.amount,
+    currency: String(j.currency ?? "").toUpperCase(),
+    orderId: typeof j.metadata?.order_id === "string" ? j.metadata.order_id : null,
+    livemode: j.livemode === true,
+    created: Number(j.created) || 0,
+  };
+}
+
 export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): PaymentClient {
   const base = cfg.base ?? "https://api.stripe.com";
   const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -188,6 +207,25 @@ export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): Payment
     },
     async retrieveDispute(id) {
       return mapDispute(await call("GET", `/v1/disputes/${encodeURIComponent(id)}`));
+    },
+    // REL-407b (#79): created-window listing, 100 per page, cursor = last id.
+    async listPayments(w) {
+      const j = await call("GET", listPath("/v1/payment_intents", w));
+      if (!Array.isArray(j?.data)) throw new PaymentError("bad_response");
+      const items = j.data.map(mapPayment);
+      return { items, next: j.has_more && items.length ? items[items.length - 1].id : null };
+    },
+    async listRefundsCreated(w) {
+      const j = await call("GET", listPath("/v1/refunds", w));
+      if (!Array.isArray(j?.data)) throw new PaymentError("bad_response");
+      const items = j.data.map((x: any) => ({ ...mapRefund(x), created: Number(x.created) || 0, livemode: x.livemode === true }));
+      return { items, next: j.has_more && items.length ? items[items.length - 1].id : null };
+    },
+    async listDisputesCreated(w) {
+      const j = await call("GET", listPath("/v1/disputes", w));
+      if (!Array.isArray(j?.data)) throw new PaymentError("bad_response");
+      const items = j.data.map((x: any) => ({ ...mapDispute(x), created: Number(x.created) || 0, livemode: x.livemode === true }));
+      return { items, next: j.has_more && items.length ? items[items.length - 1].id : null };
     },
     async expireSession(id) {
       return mapSession(await call("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams()));

@@ -59,6 +59,10 @@ test("GET /v1/catalog: one product, one variant, no supplier or cost field", asy
   const v = r.json.products[0].variants[0];
   assert.deepEqual(v.price, { amount_minor: SEED.variants[0].unit_amount_minor, currency: "EUR", tax_included: true });
   assert.equal(v.aspect, "3:4");
+  assert.deepEqual(v.print, {
+    master_px: { w: SEED.variants[0].master_px_w, h: SEED.variants[0].master_px_h },
+    safe_area_mm: SEED.variants[0].safe_area_mm,
+  });
   assert.equal(v.available, true);
   assert.equal(r.json.destination, null);
   assert.equal(r.json.currency, "EUR");
