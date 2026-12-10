@@ -20,7 +20,8 @@ if (!playwright) {
   let chromium;
   before(async () => { chromium = await playwright.chromium.launch(); });
   after(async () => { await chromium?.close(); });
-  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = await connectHarness(() => chromium);
+  const harness = await connectHarness(() => chromium);
+  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = harness;
 
   test("granted, keyboard only: consent → leaving → provider → picker; focus, status, no connect param; read ends the grant", async () => {
     const env = envFor();
@@ -189,6 +190,55 @@ if (!playwright) {
     await page.locator("[data-reconnect]").waitFor();
     for (let i = 0; i < 20 && rows(env)[0].revoke_reason !== "provider_401"; i++) await new Promise((r) => setTimeout(r, 50));
     assert.equal(rows(env)[0].revoke_reason, "provider_401");
+    await ctx.close();
+  });
+
+  test("a stalled provider (item 18): the list read times out to Try again; Cancel on the list does the same at once; the retry reads the list", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await ctx.addInitScript(() => { window.GA_PROVIDER_TIMEOUT_MS = 1500; });
+    let hang = true;
+    const held = [];
+    await page.route("**/v1/connect/mock/provider/windows**", (route) => (hang ? held.push(route) : route.fallback()));
+    await goViaProvider(page, "granted");
+    await waitState(page, "reading");
+    assert.equal(await page.locator("[data-list-cancel]").count(), 1, "the list screen has an action");
+    await waitState(page, "error");
+    assert.equal(await page.locator("[data-connect-heading]").textContent(), "The provider took too long to answer.");
+    assert.equal(await page.locator("[data-try-again]").count(), 1);
+    assert.ok(held.length >= 1, "the windows request was held");
+    // Try again while still stalled, then Cancel: same screen at once, nothing read.
+    await page.locator("[data-try-again]").click();
+    await waitState(page, "reading");
+    await page.locator("[data-list-cancel]").click();
+    await waitState(page, "error");
+    assert.equal(await page.locator("[data-connect-heading]").textContent(), "Reading the windows was cancelled.");
+    // The provider answers again: Try again reaches the windows with the same token.
+    hang = false;
+    await page.locator("[data-try-again]").click();
+    await waitState(page, "windows");
+    assert.equal(await page.evaluate(() => window.__series ?? null), null, "nothing was read");
+    for (const r of held) await r.abort().catch(() => {});
+    await ctx.close();
+  });
+
+  test("Continue pressed twice (item 14): one provider trip, one granted attempt, the panel ends on the windows", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await page.goto("/make/");
+    const { enterConnect } = harness;
+    await enterConnect(page);
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").dblclick();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "windows");
+    const rs = rows(env);
+    assert.equal(rs.filter((r) => r.status === "granted").length, 1, JSON.stringify(rs.map((r) => r.status)));
+    assert.ok(rs.every((r) => ["granted", "expired"].includes(r.status)), "a superseded start is ended, none left open");
+    assert.doesNotMatch(page.url(), /connect=/, "the return parameter is removed");
     await ctx.close();
   });
 

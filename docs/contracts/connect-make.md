@@ -16,6 +16,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
   onBackToEntry: () => { /* focus the Connect card (Not now, Stay here, Try again, Choose another source) */ },
   ensureSession: async () => { /* optional: create the guest session if GET /v1/connect is 401 */ return true; },
   emit: (event, payload) => { /* REL-604a emitter: window_selected { source_class, coverage_band } */ },
+  providerTimeoutMs: 30_000,                // optional, the default: longest wait for one provider list or read
 });
 // panel.state() → "consent" | "invite" | "leaving" | "windows" | … (PanelState in panel.ts); panel.destroy() ends any held grant.
 ```
@@ -23,6 +24,10 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
 - **When to mount:** when the Connect card is chosen, and also on page load when the URL has `?connect=…`. On a return the panel reads the outcome from `POST /v1/connect/:provider/token`, never from the query value, and then removes the parameter with `history.replaceState`.
 - **Styles:** load `/assets/css/ga-connect.css` on `/make/`, next to `ga-ui.css` and `ga-window-picker.css`. It uses ga-ui tokens only. It gives one column at every width and controls at least 44 px high.
 - **Focus:** every state change focuses the panel's state heading (`[data-connect-heading]` or `[data-picker-heading]`) and writes one line to the panel's own `role=status`. Leaving a state calls `onImportInstead` or `onBackToEntry`. The shell moves focus there.
+- **A stalled provider** never leaves a screen without an action:
+  - the window list and each window read are bounded by `providerTimeoutMs`;
+  - past it the read is aborted, and the panel shows "The provider took too long to answer." with Try again (and Import instead on the list);
+  - the list screen also has its own Cancel (`[data-list-cancel]`).
 - **`onSeries`** gets a `Series` with `source_class: "connect"`, exactly what the import path gives. Pass it to the same picker step, which then shows coverage and trim.
 
 ## What the panel guarantees
@@ -36,6 +41,11 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
   - A real navigation to `/v1/connect/:provider/start?return=make`.
   - `POST /v1/connect/:provider/token`.
   - `DELETE /v1/connect/:provider` (`after_import`, `provider_401`, or `user_disconnect` with `pieces: "keep"` from the Disconnect action on the window list).
+- **Disconnect record (REL-207 #73, migration 0016).** Each `user_disconnect` writes exactly one row to `connection_events`. The row has `event_type` `connection_revoked` and holds the provider key, `choice` (`keep` or `delete`), `overridden` and `reason`; that is #73's `{provider, choice, overridden, reason}` detail.
+  - It sits beside REL-302's `consent_events`, not inside it. `consent_events` constrains `purpose` and `event_type` with CHECKs and has no detail column, and SQLite cannot widen a CHECK without rebuilding that append-only table.
+  - It uses the same principal (`consent_principals.id`) and the same no-update, no-delete triggers. A repeated disconnect writes no second row (`attempt_id` is unique).
+  - `after_import` and `provider_401` end the grant without a row.
+  - No token, measured value, window time, device name or piece id is stored.
 
 ## States (the issue's state table)
 
