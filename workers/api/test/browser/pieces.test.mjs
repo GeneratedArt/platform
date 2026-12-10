@@ -43,8 +43,8 @@ async function storedPreview(browser) {
 }
 
 /** A context whose site and API are both mocked. `apiFn(method, path)` returns {status, json|bytes} or "abort". */
-async function open(browser, path, apiFn, { viewport = { width: 1280, height: 900 }, hasTouch = false } = {}) {
-  const ctx = await browser.newContext({ viewport, hasTouch });
+async function open(browser, path, apiFn, { viewport = { width: 1280, height: 900 }, hasTouch = false, reducedMotion } = {}) {
+  const ctx = await browser.newContext({ viewport, hasTouch, reducedMotion });
   const calls = [];
   await ctx.route("https://site.test/**", (r) => {
     const u = new URL(r.request().url());
@@ -175,6 +175,82 @@ for (const name of BROWSERS) {
     assert.equal(await page.isDisabled("#ga-delete-cancel"), false);
     await Promise.all([page.waitForURL("https://site.test/pieces/"), page.click("#ga-delete-confirm")]);
     assert.equal(attempts, 2);
+    await ctx.close();
+  });
+}
+
+// #52 acceptance rows not covered above: the empty state, every width, reduced motion.
+for (const name of BROWSERS) {
+  test(`${name}: empty library offers one action, Make a piece; no sideways scroll at 1440, 390 and 320 with touch`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const empty = await open(l.browser, "/pieces/", () => ({ json: { pieces: [], next_cursor: null } }));
+    await empty.page.waitForSelector('[data-state="empty"]:not([hidden])');
+    const actions = await empty.page.$$eval('[data-state="empty"] a, [data-state="empty"] button', (e) => e.map((x) => [x.textContent.trim(), x.getAttribute("href")]));
+    assert.deepEqual(actions, [["Make a piece", "/make/"]]);
+    await empty.ctx.close();
+    const list = { pieces: [ID, ID2].map((id) => ({ id, is_sample: false, orderable: true, style_id: "flow", engine_version: "1.0.0", kept_at: 1, preview_url: `/v1/pieces/${id}/preview` })), next_cursor: null };
+    for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
+      const { page, ctx } = await open(l.browser, "/pieces/", (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: list }, { viewport: { width: w, height: h }, hasTouch: w < 1000 });
+      await page.waitForSelector("#ga-pieces-grid li:nth-child(2) img");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${w}: no sideways scroll`);
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: under reduced motion the piece page draws one finished frame and runs no animation loop`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const { page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: detail(1) } }, { reducedMotion: "reduce" });
+    assert.equal(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.locator("#ga-piece-art img").count(), 1, "the stored preview is the one finished frame");
+    // Count animation-frame callbacks the page schedules over one second once the frame is drawn.
+    const frames = await page.evaluate(() => new Promise((ok) => {
+      let n = 0; const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => { n++; return raf(cb); };
+      setTimeout(() => ok(n), 1000);
+    }));
+    assert.equal(frames, 0, "no animation loop");
+    await ctx.close();
+  });
+}
+
+// #52: a refresh keeps the piece's state; a preview that cannot load says so in the library and on
+// the piece page; every style's caption fits at 320 px; the detail route focuses its heading.
+for (const name of BROWSERS) {
+  test(`${name}: refresh keeps the piece state; a missing preview reads Preview unavailable (library) and could not be loaded (piece); every caption fits at 320`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    // detail route: heading focused, state ok, and the same after a reload
+    let { page, ctx, calls } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: detail(1) } });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-heading");
+    assert.equal((await page.textContent("#ga-piece-heading")).trim(), "Your piece");
+    assert.match(readFileSync(join(site, "pieces/view/index.html"), "utf8"), /^title: Your piece — GeneratedArt$/m, "the route's page title");
+    await page.reload();
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-heading", "after a reload");
+    assert.equal(calls.filter((c) => c === `GET /v1/pieces/${ID}`).length, 2, "the reload reads the piece again");
+    await ctx.close();
+    // the piece page when its preview fails
+    ({ page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { status: 404, json: { error: "not_found" } } : { json: { piece: detail(1) } }));
+    await page.waitForSelector('#ga-piece-art[data-preview-match="unavailable"]', { timeout: 15000 });
+    assert.equal((await page.textContent("#ga-piece-art")).trim(), "The preview could not be loaded.");
+    assert.equal(await page.isVisible("#ga-piece-delete"), true, "the piece's actions stay usable");
+    await ctx.close();
+    // library at 320 px: one preview fails, the others load; every style's caption wraps inside the cell
+    const styles = ["flow", "pigment", "diffuse", "light", "geo", "type"];
+    const ids = styles.map((_, i) => `${i}b7c3f2e-6a1d-4c8e-9f00-1234567890ab`);
+    const list = { pieces: styles.map((style_id, i) => ({ id: ids[i], is_sample: i === 5, orderable: i !== 5, style_id, engine_version: "1.0.0", kept_at: 1, preview_url: `/v1/pieces/${ids[i]}/preview` })), next_cursor: null };
+    ({ page, ctx } = await open(l.browser, "/pieces/", (m, p) => p.endsWith("/preview") ? (p.includes(ids[2]) ? "abort" : { bytes: png }) : { json: list }, { viewport: { width: 320, height: 640 }, hasTouch: true }));
+    await page.waitForFunction(() => document.querySelectorAll("#ga-pieces-grid li img").length === 5 && document.querySelectorAll("#ga-pieces-grid .ga-piece-missing").length === 1);
+    assert.equal(await page.$eval("#ga-pieces-grid li:nth-child(3) .ga-piece-missing", (e) => e.textContent), "Preview unavailable");
+    const fit = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => { const c = x.querySelector(".ga-piece-caption"); const r = c.getBoundingClientRect(), cell = x.getBoundingClientRect(); return { text: c.textContent, inside: r.left >= cell.left - 0.5 && r.right <= cell.right + 0.5 && c.scrollWidth <= c.clientWidth + 1 }; }));
+    assert.equal(fit.length, 6);
+    for (const f of fit) assert.ok(f.inside, `caption fits: ${f.text}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no sideways scroll");
+    assert.equal(await page.$$eval("#ga-pieces-grid a.ga-piece-link", (a) => a.every((x) => /^\/pieces\/view\/\?id=[0-9a-f-]{36}$/.test(x.getAttribute("href")))), true, "every link is the detail route with the piece id");
     await ctx.close();
   });
 }
