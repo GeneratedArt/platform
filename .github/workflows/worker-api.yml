@@ -13,33 +13,65 @@ name: Worker API
 on:
   pull_request:
     paths:
+      # Keep the two lists identical (scripts/test/worker_api_paths.test.mjs).
+      # The jobs consume: the Worker; the Jekyll build (config, layouts,
+      # includes, data, assets, Gemfile) of the pages the browser suites load;
+      # the tests/ Playwright pin and Slice A specs; the guard scripts.
       - "workers/api/**"
       - "account/**"
+      - "admin/**"
       - "orders/**"
       - "make/**"
+      - "checkout/**"
+      - "pieces/**"
+      - "assets/**"
+      - "_layouts/**"
+      - "_includes/**"
+      - "_data/**"
+      - "_config.yml"
+      - "Gemfile"
+      - "Gemfile.lock"
+      - "tests/package.json"
+      - "tests/package-lock.json"
+      - "tests/e2e/lib/**"
+      - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
       - "scripts/tap_guard.mjs"
       - "scripts/ci_dev_vars.sh"
-      - "tests/e2e/slice-a/**"
-      - "checkout/**"
-      - "assets/js/ga-checkout.js"
-      - "assets/js/ga-order-status.js"
+      - "scripts/test/tap_guard.test.mjs"
+      - "scripts/test/worker_api_paths.test.mjs"
   push:
     branches: [main]
     paths:
       - "workers/api/**"
       - "account/**"
+      - "admin/**"
       - "orders/**"
       - "make/**"
+      - "checkout/**"
+      - "pieces/**"
+      - "assets/**"
+      - "_layouts/**"
+      - "_includes/**"
+      - "_data/**"
+      - "_config.yml"
+      - "Gemfile"
+      - "Gemfile.lock"
+      - "tests/package.json"
+      - "tests/package-lock.json"
+      - "tests/e2e/lib/**"
+      - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
       - "scripts/tap_guard.mjs"
       - "scripts/ci_dev_vars.sh"
+      - "scripts/test/tap_guard.test.mjs"
+      - "scripts/test/worker_api_paths.test.mjs"
 
 concurrency:
   group: worker-api-${{ github.ref }}
@@ -52,14 +84,18 @@ jobs:
   verify:
     name: typecheck · test · build
     runs-on: ubuntu-latest
+    # Healthy runs take 1-2 min (25 main runs: max 99 s).
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: workers/api
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -74,8 +110,20 @@ jobs:
       - name: Typecheck browser client
         run: npm run typecheck:client
 
+      # REL-003 (#24): fail on a failure and on any skip except the two known
+      # conditional ones (the built-site checks need SITE_DIR, which this job
+      # does not build; the supplier contract suite needs a sandbox key, which
+      # CI never holds). A new skip reason fails until it is listed here.
       - name: Unit + bundler-determinism tests
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/unit.tap"
+          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/unit.tap" --min-pass 1000 \
+            --allow-skip "SITE_DIR not set or not built" \
+            --allow-skip "no sandbox key in this job"
+
+      - name: CI guard self-tests (tap_guard, workflow paths)
+        run: node --test ../../scripts/test/tap_guard.test.mjs ../../scripts/test/worker_api_paths.test.mjs
 
       # REL-004a (#25): every claim an issue spec cites is registered, and every
       # claim still at grade B or C names its fallback and the issue it blocks.
@@ -100,8 +148,12 @@ jobs:
 
       # REL-002 (#23): the staging environment builds and binds everything the
       # release needs. No credentials: --dry-run only reads wrangler.toml.
+      # shell: bash runs with -eo pipefail: without it the step's status was
+      # tee's, so a failed dry-run that printed every binding passed.
       - name: Build Worker (staging config)
+        shell: bash
         run: |
+          set -o pipefail
           npx wrangler deploy --env staging --dry-run --outdir "$RUNNER_TEMP/worker-build-staging" 2>&1 | tee "$RUNNER_TEMP/staging-bindings.txt"
           for b in DB CONSUMER_DB SESSIONS RATE_LIMIT CAPTURES CONSUMER_BUCKET CONSUMER_BACKUPS BACKUP_WORKFLOW; do
             grep -q "env\.$b " "$RUNNER_TEMP/staging-bindings.txt" || { echo "::error::staging binding $b missing"; exit 1; }
@@ -140,13 +192,17 @@ jobs:
   smoke:
     name: migrations · wrangler dev smoke (mocks)
     runs-on: ubuntu-latest
+    # Healthy runs take 3-5 min (25 main runs: max 291 s).
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: workers/api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -165,10 +221,9 @@ jobs:
       - name: Backup rehearsal (local D1, synthetic rows)
         run: bash scripts/backup_rehearsal_local.sh
 
-      # Owned by Session 06 (REL-101 #32); run when present.
+      # REL-101 (#32): on main since S06; a missing script is a failure.
       - name: Consumer constraint checks (REL-101)
-        run: |
-          if [ -f scripts/consumer_migrations_check.sh ]; then bash scripts/consumer_migrations_check.sh; else echo "not present yet"; fi
+        run: bash scripts/consumer_migrations_check.sh
 
       - name: Generate CI .dev.vars (random secret, mocks on)
         run: |
@@ -183,11 +238,24 @@ jobs:
 
       - name: Boot wrangler dev
         run: |
-          nohup npx wrangler dev --port 8787 --ip 127.0.0.1 > "$RUNNER_TEMP/wrangler-dev.log" 2>&1 &
+          log="$RUNNER_TEMP/wrangler-dev.log"
+          nohup npx wrangler dev --port 8787 --ip 127.0.0.1 > "$log" 2>&1 &
+          pid=$!
+          ready=0
           for i in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8787/health > "$RUNNER_TEMP/health.json" 2>/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8787/health > "$RUNNER_TEMP/health.json" 2>/dev/null; then ready=1; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then
+              rc=0; wait "$pid" || rc=$?
+              echo "::error::wrangler dev exited with status $rc before /health answered"
+              break
+            fi
             sleep 1
           done
+          if [ "$ready" != 1 ]; then
+            kill -0 "$pid" 2>/dev/null && echo "::error::wrangler dev did not answer /health within 90 s"
+            if [ -s "$log" ]; then tail -n 100 "$log"; else echo "(no wrangler dev log)"; fi
+            exit 1
+          fi
           cat "$RUNNER_TEMP/health.json"
           node -e 'const h=require(process.argv[1]); if(!h.ok||h.env!=="dev"||!h.consumer.db||!h.consumer.bucket){console.error("unexpected /health", h);process.exit(1)}' "$RUNNER_TEMP/health.json"
 
@@ -212,7 +280,8 @@ jobs:
 
       - name: wrangler dev log
         if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"
+        run: |
+          if [ -s "$RUNNER_TEMP/wrangler-dev.log" ]; then tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"; else echo "no wrangler dev log (the job failed before the boot step)"; fi
 
   consumer-e2e:
     # REL-003 (#24): the consumer browser suites (workers/api/test/e2e/*.e2e.mjs:
@@ -224,32 +293,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: workers/api/package-lock.json
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            tests/package-lock.json
       - name: Build the site
         run: bundle exec jekyll build
       - run: npm ci
         working-directory: workers/api
-      - name: Install Playwright (Chromium, not saved to the repo)
+      # The Playwright the repo pins (tests/package-lock.json), as Slice A uses.
+      - name: Install Playwright (tests/ lockfile, Chromium)
+        working-directory: tests
         run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1.63.0
+          npm ci
           # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
           ok=0; for i in 1 2 3; do npx playwright install --with-deps chromium && { ok=1; break; }; sleep $((i*20)); done
           [ "$ok" = 1 ] || { echo "::error::Playwright Chromium install failed 3 times; the e2e suites would only skip"; exit 1; }
       - name: Consumer e2e suites (no skips)
         working-directory: workers/api
         env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          NODE_PATH: ${{ github.workspace }}/tests/node_modules
         run: |
           set -o pipefail
           npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
@@ -264,16 +337,22 @@ jobs:
     # a hung boot or install instead of the 6-hour default.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            tests/package-lock.json
 
       - name: Build site (the #197 checkout pages)
         run: bundle exec jekyll build
@@ -281,7 +360,10 @@ jobs:
       - name: Install
         run: |
           (cd workers/api && npm ci)
-          (cd tests && npm ci && npx playwright install --with-deps chromium webkit)
+          (cd tests && npm ci)
+          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
+          ok=0; for i in 1 2 3; do (cd tests && npx playwright install --with-deps chromium webkit) && { ok=1; break; }; sleep $((i*20)); done
+          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium/WebKit install failed 3 times; the buyer projects would only skip"; exit 1; }
 
       # 7 accounts for the API journey, 6 for the browser projects.
       - name: Boot local stack (synthetic seed)
@@ -317,7 +399,11 @@ jobs:
         if: failure()
         run: tail -80 "$RUNNER_TEMP/slice-a/wrangler-dev.log" || true
 
-      - uses: actions/upload-artifact@v4
+      # Only what the specs write under tests/e2e/artifacts/slice-a/:
+      # evidence.jsonl, commerce-leak-report.json (counts and problems) and
+      # captures/*.http_out.jsonl (requests to the local fakes). Synthetic
+      # seed accounts only; no Worker log and no .dev.vars.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: slice-a-commerce-evidence
