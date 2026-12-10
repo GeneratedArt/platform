@@ -63,3 +63,44 @@ test("title rules match the server's titleOk; failures in words", () => {
   assert.match(M.titleFailure(403, "member_required"), /Sign in/);
   assert.match(M.titleFailure(0, "offline"), /offline/);
 });
+
+// #86 / S07 #259: client format parity with the server's certificate ids. The client only
+// checks the shape (the check character is the server's to judge, and a wrong one is answered
+// as not found), so it must accept every id the server can issue, in any way a buyer may type
+// it, and normalise each to exactly the issued id. Uses S07's own issue.ts; no backend change.
+const ISSUE = await loadModule("src/certificates/issue.ts", "cert-issue");
+test("format parity: every server-issued id is accepted and normalised back to itself from typed variants", () => {
+  assert.equal(ISSUE.CERT_RE.source, "^GA-C-[0-9A-HJKMNP-TV-Z]{17}$", "the server's id shape this client is written against");
+  let seed = 7;
+  const rnd = (n) => Uint8Array.from({ length: n }, () => ((seed = (seed * 1103515245 + 12345) >>> 0) >>> 16) & 255);
+  for (let i = 0; i < 2000; i++) {
+    const id = ISSUE.newCertificateId(rnd);
+    assert.ok(ISSUE.validCertificateId(id), `the server accepts its own id ${id}`);
+    assert.ok(M.looksLikeId(id), `the client accepts ${id}`);
+    const body = id.slice(5);
+    const typed = [
+      id.toLowerCase(),
+      ` ${id} `,
+      `GA C ${body.match(/.{1,4}/g).join(" ")}`,
+      `ga‐c‐${body.toLowerCase()}`,
+      `GAC${body}`,
+      `GA-C-${body.replace(/1/g, "l").replace(/0/g, "O")}`,
+    ];
+    for (const t of typed) assert.equal(M.normaliseId(t), id, `${JSON.stringify(t)} → ${id}`);
+  }
+});
+// Whether a typo is caught is the server's check character (#259, S07's tests); the client's part
+// is only to pass every same-shape number on to it rather than judge it locally.
+test("format parity: a one-character typo keeps the shape, so the client sends it on for the server's check", () => {
+  const id = ISSUE.newCertificateId(() => new Uint8Array(16).fill(42));
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let tried = 0;
+  for (let p = 5; p < id.length; p++) for (const ch of alphabet) {
+    if (ch === id[p]) continue;
+    const typo = id.slice(0, p) + ch + id.slice(p + 1);
+    assert.ok(M.looksLikeId(typo), "the client sends it, it does not judge the check character");
+    assert.equal(M.normaliseId(typo), typo);
+    tried++;
+  }
+  assert.equal(tried, 17 * 31);
+});
