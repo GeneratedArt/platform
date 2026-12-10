@@ -72,6 +72,7 @@ for (const width of [1440, 390, 320]) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
     }
     assert.equal(log.filter((r) => r.path === "/v1/me").length, 0);
+    // One read on load: the header and S06's draft (#243, Keep key binding) share it (lib/sessionRead.ts).
     assert.equal(log.filter((r) => r.path === "/v1/session").length, 1);
     await context.close();
   });
@@ -84,7 +85,7 @@ for (const [name, reply] of [["guest", guest], ["401", unauth]]) {
     await settle(page);
     const a = page.locator("[data-ga-account]");
     assert.equal(await a.textContent(), "Sign in");
-    assert.equal(await a.getAttribute("href"), "/account/?next=%2Fmake%2F");
+    assert.equal(await a.getAttribute("href"), "/account/?return_to=%2Fmake%2F");
     assert.equal(await page.locator("[data-ga-member] a").count(), 0);
     assert.equal(await page.locator("[data-ga-member-drawer] a").count(), 0);
     await context.close();

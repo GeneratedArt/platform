@@ -1,8 +1,9 @@
 /**
  * /make/ — the five steps from a moment to an object.
  *
- *   01 bring the moment   file import (parsed here) · voice (analysed here) ·
- *                         wearable accounts (not open yet, shown as such)
+ *   01 bring the moment   three ways in, nothing chosen (REL-106 #48): connect
+ *                         (invite-only preview), import (S04's import panel and
+ *                         window picker, read in a worker here), or an example
  *   02 choose a style     example windows → the six moment styles;
  *                         your own window → six painters driven by your series
  *   03 generate & capture live render in this tab · pause · scrub · capture
@@ -10,8 +11,8 @@
  *   05 choose & pay       indicative order; checkout and minting are not live
  *
  * Before Keep nothing derived from a moment is sent: no file bytes, no audio,
- * no derived values. The only network call is the signed-in viewer's
- * render-token balance. User-facing data-handling sentences come from
+ * no derived values. The only network call is the entry_path_chosen event
+ * (REL-604a), which carries the path only. User-facing data-handling sentences come from
  * _data/ga_copy.yml via data-copy-* on <main data-ga-make> (REL-202, #37);
  * never write a second copy of them here.
  */
@@ -19,8 +20,25 @@ import { fetchCatalog, formatMoney, printVariant, type CatalogResult } from "./l
 import { BioArt } from "./art/bioart";
 import { Moments } from "./art/moments";
 import { prefersStill } from "./art/mount";
-import { announce, focusHeading, preserveFocus, rovingListbox, rovingTabs } from "./lib/a11y";
+import { announce, focusHeading, preserveFocus, rovingListbox } from "./lib/a11y";
 import { describeArtwork } from "./lib/describe";
+import { ImportClient } from "./import/client";
+import { mountImportPanel, phoneFromDevice } from "./make/import-panel";
+import { mountPicker } from "./make/window-picker";
+import { selectionSummary, trimToRecipe } from "./make/window-recipe";
+import { segmentWindows } from "./make/window-segment";
+import type { Series, WindowCandidate } from "./make/window-types";
+import type { WindowSummary } from "../src/signals/schema";
+import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
+import { mountEntry, type Entry } from "./make/entry";
+import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
+import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
+import { ensureGuest } from "./consumer/session";
+import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
+import { hasReturnParam } from "./connect/flow";
+import { signInHref } from "./lib/accountSlot";
 
 const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
 const PX_MM = 3.7795;
@@ -83,121 +101,6 @@ function seriesFrom(samples: number[]) {
   const sdAvg = bins.reduce((a, b) => a + b.sd, 0) / bins.length;
   return { samples, bins, seed: hash32(samples), def: null, tempo: 0.35 + sdAvg * 5 };
 }
-/** Robust 0..1 scaling (2nd–98th percentile) and downsampling to ≤ 600 points. */
-function normalise(values: number[]): number[] {
-  const v = values.filter((x) => Number.isFinite(x));
-  if (v.length < 2) return [];
-  const step = Math.max(1, Math.ceil(v.length / 600));
-  const ds: number[] = [];
-  for (let i = 0; i < v.length; i += step) { const seg = v.slice(i, i + step); ds.push(seg.reduce((a, b) => a + b, 0) / seg.length); }
-  const sorted = [...ds].sort((a, b) => a - b), lo = sorted[Math.floor(sorted.length * 0.02)], hi = sorted[Math.floor(sorted.length * 0.98)];
-  if (!(hi > lo)) return [];
-  return ds.map((x) => Math.max(0, Math.min(1, (x - lo) / (hi - lo))));
-}
-
-// ── file parsing (all local) ──────────────────────────────────────────────
-interface Parsed { ok: boolean; reason?: string; label: string; when: string; signals: string; samples: number[] }
-const PREFERRED = /heart|hr\b|bpm|pulse|rate|pace|speed|cadence|steps|altitude|elevation|ele\b|depth|spo2|oxygen|value/i;
-
-function spanOf(times: number[]): string {
-  const t = times.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
-  if (t.length < 2) return "";
-  const ms = t[t.length - 1] - t[0], h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
-  const d = new Date(t[0]);
-  const date = d.toISOString().slice(0, 10);
-  return date + " · " + (h >= 48 ? Math.round(h / 24) + " days" : h ? h + " h " + m + " m" : m + " min");
-}
-function pickColumn(cols: Record<string, number[]>): [string, number[]] | null {
-  const entries = Object.entries(cols).filter(([, v]) => v.filter(Number.isFinite).length >= 8);
-  if (!entries.length) return null;
-  const score = ([k, v]: [string, number[]]) => {
-    const f = v.filter(Number.isFinite), mean = f.reduce((a, b) => a + b, 0) / f.length;
-    const varc = f.reduce((a, b) => a + (b - mean) * (b - mean), 0) / f.length;
-    return (PREFERRED.test(k) ? 1e6 : 0) + (varc > 0 ? Math.log1p(varc) : -1e9) + f.length / 1e4;
-  };
-  return entries.sort((a, b) => score(b) - score(a))[0];
-}
-function parseCSV(text: string, name: string): Parsed {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 3) return { ok: false, reason: "The file has fewer than three rows.", label: name, when: "", signals: "—", samples: [] };
-  const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : lines[0].includes("\t") ? "\t" : ",";
-  const head = lines[0].split(sep).map((h) => h.replace(/^"|"$/g, "").trim());
-  const cols: Record<string, number[]> = {}; head.forEach((h) => (cols[h || "value"] = []));
-  const times: number[] = [];
-  for (const line of lines.slice(1)) {
-    const cells = line.split(sep).map((c) => c.replace(/^"|"$/g, "").trim());
-    head.forEach((h, i) => {
-      const raw = cells[i] ?? "";
-      const n = raw === "" ? NaN : Number(raw.replace(",", "."));
-      cols[h || "value"].push(n);
-      if (!Number.isFinite(n) && /time|date/i.test(h)) { const t = Date.parse(raw); if (Number.isFinite(t)) times.push(t); }
-    });
-  }
-  head.filter((h) => /time|date|timestamp|epoch/i.test(h)).forEach((h) => delete cols[h]);
-  const pick = pickColumn(cols);
-  if (!pick) return { ok: false, reason: "No column holds at least eight numbers.", label: name, when: spanOf(times), signals: "—", samples: [] };
-  const samples = normalise(pick[1]);
-  if (!samples.length) return { ok: false, reason: `“${pick[0]}” never changes, so there is nothing to draw from.`, label: name, when: spanOf(times), signals: pick[0], samples: [] };
-  return { ok: true, label: name, when: spanOf(times) || pick[1].length + " rows", signals: pick[0] + " · " + pick[1].filter(Number.isFinite).length + " samples", samples };
-}
-function parseXML(text: string, name: string): Parsed {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  if (doc.querySelector("parsererror")) return { ok: false, reason: "The file is not well-formed XML.", label: name, when: "", signals: "—", samples: [] };
-  const pts = Array.from(doc.getElementsByTagNameNS("*", "trkpt")).concat(Array.from(doc.getElementsByTagNameNS("*", "Trackpoint")));
-  const cols: Record<string, number[]> = { "heart rate": [], elevation: [], cadence: [] };
-  const times: number[] = [];
-  for (const p of pts) {
-    const get = (tag: string) => { const el = p.getElementsByTagNameNS("*", tag)[0]; return el ? Number(el.textContent) : NaN; };
-    const hrEl = p.getElementsByTagNameNS("*", "hr")[0] || p.getElementsByTagNameNS("*", "HeartRateBpm")[0];
-    cols["heart rate"].push(hrEl ? Number(hrEl.textContent?.trim()) : NaN);
-    cols.elevation.push(Number.isFinite(get("ele")) ? get("ele") : get("AltitudeMeters"));
-    cols.cadence.push(Number.isFinite(get("cad")) ? get("cad") : get("Cadence"));
-    const t = Date.parse(p.getElementsByTagNameNS("*", "time")[0]?.textContent || p.getElementsByTagNameNS("*", "Time")[0]?.textContent || "");
-    if (Number.isFinite(t)) times.push(t);
-  }
-  if (!pts.length) return { ok: false, reason: "No track points were found in the file.", label: name, when: "", signals: "—", samples: [] };
-  const pick = pickColumn(cols);
-  if (!pick) return { ok: false, reason: "The track has points but no heart rate, elevation or cadence values.", label: name, when: spanOf(times), signals: "—", samples: [] };
-  const samples = normalise(pick[1]);
-  if (!samples.length) return { ok: false, reason: `The ${pick[0]} never changes, so there is nothing to draw from.`, label: name, when: spanOf(times), signals: pick[0], samples: [] };
-  return { ok: true, label: name, when: spanOf(times) || pts.length + " points", signals: pick[0] + " · " + pts.length + " points", samples };
-}
-function parseJSON(text: string, name: string): Parsed {
-  let data: unknown;
-  try { data = JSON.parse(text); } catch { return { ok: false, reason: "The file is not valid JSON.", label: name, when: "", signals: "—", samples: [] }; }
-  let best: unknown[] | null = null;
-  const walk = (v: unknown, depth: number) => {
-    if (depth > 5 || !v || typeof v !== "object") return;
-    if (Array.isArray(v)) { if (v.length >= 8 && (!best || v.length > best.length)) best = v; v.slice(0, 3).forEach((x) => walk(x, depth + 1)); return; }
-    Object.values(v as Record<string, unknown>).forEach((x) => walk(x, depth + 1));
-  };
-  walk(data, 0);
-  const arr = best as unknown[] | null;
-  if (!arr) return { ok: false, reason: "No list of at least eight readings was found.", label: name, when: "", signals: "—", samples: [] };
-  const cols: Record<string, number[]> = {}; const times: number[] = [];
-  arr.forEach((row) => {
-    if (typeof row === "number") (cols.value ||= []).push(row);
-    else if (row && typeof row === "object") Object.entries(row as Record<string, unknown>).forEach(([k, v]) => {
-      if (typeof v === "number") (cols[k] ||= []).push(v);
-      else if (typeof v === "string" && /time|date/i.test(k)) { const t = Date.parse(v); if (Number.isFinite(t)) times.push(t); }
-    });
-  });
-  Object.keys(cols).filter((k) => /time|date|timestamp|epoch|^id$/i.test(k)).forEach((k) => delete cols[k]);
-  const pick = pickColumn(cols);
-  if (!pick) return { ok: false, reason: "The readings have no numeric field.", label: name, when: spanOf(times), signals: "—", samples: [] };
-  const samples = normalise(pick[1]);
-  if (!samples.length) return { ok: false, reason: `“${pick[0]}” never changes, so there is nothing to draw from.`, label: name, when: spanOf(times), signals: pick[0], samples: [] };
-  return { ok: true, label: name, when: spanOf(times) || arr.length + " readings", signals: pick[0] + " · " + arr.length + " readings", samples };
-}
-async function parseFile(f: File): Promise<Parsed> {
-  if (f.size > 60 * 1024 * 1024) return { ok: false, reason: "The file is larger than 60 MB. Export a shorter window.", label: f.name, when: "", signals: "—", samples: [] };
-  const text = await f.text();
-  const ext = f.name.toLowerCase().split(".").pop();
-  if (ext === "gpx" || ext === "tcx" || ext === "xml") return parseXML(text, f.name);
-  if (ext === "json") return parseJSON(text, f.name);
-  return parseCSV(text, f.name);
-}
-
 // ── state ─────────────────────────────────────────────────────────────────
 const root = $("[data-ga-make]");
 /** Stage statements rendered from _data/ga_copy.yml (REL-202, #37). */
@@ -208,26 +111,45 @@ const COPY = {
   atOrder: root?.dataset.copyAtOrder || "",
 };
 const still = prefersStill();
-const params = new URLSearchParams(location.search);
-const startStyle = params.get("style");
+/** Engine label stored with each capture; bumps when the painters change. */
+const ENGINE_VERSION = "make-preview-1";
+/**
+ * An own-data capture is the engine v1 image of (recipe, style, capture time) at 600×800 (REL-304
+ * #35; patch from S05's e0e2c3d on #247): the image Keep sends is the one the master reproduces,
+ * and a draft can rebuild the same capture after a reload. The live preview in steps 2 and 3 is
+ * still the shell's renderer (#35's open row). Null when the style or recipe is not engine v1's.
+ */
+const V1_SIZE = { width: 600, height: 800 };
+function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
+  if (recipe.length < 2 || !isStyleId(style)) return null;
+  const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
+  renderV1(cv.getContext("2d")!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
+  return cv.toDataURL("image/png");
+}
+let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
+function dispatch(a: Action) { M = reduce(M, a); }
+/**
+ * The flow's view of the state. Step, captures, the chosen window and style live in the
+ * reducer (make/state.ts); the form choices of steps 4 and 5 stay here.
+ */
 const S = {
-  step: 1,
-  entry: "file" as "file" | "voice" | "wear",
+  get step() { return M.step; },
+  get captures() { return M.captures; },
+  get useCap() { return M.useCap; },
+  get win() { return M.windowId; },
+  get style() { return M.style ?? ""; },
+  set style(id: string) { dispatch({ type: "style", id }); },
   own: [] as Win[],
-  win: startStyle && EXAMPLE_WINDOWS.some((w) => w.id === startStyle) ? startStyle : "marathon",
-  style: startStyle && MOMENT_STYLES.some((s) => s.id === startStyle) ? startStyle : "marathon",
-  captures: [] as { src: string; seed: string; at: string; clock: string; desc: string }[],
-  useCap: -1,
   sel: ["pendant", "scarf", "print"],
   opts: {} as Record<string, string>,
   nft: false,
-  balance: null as number | null,
 };
-const winById = (id: string) => [...S.own, ...EXAMPLE_WINDOWS].find((w) => w.id === id)!;
-const curWin = () => winById(S.win) || EXAMPLE_WINDOWS[0];
+const winById = (id: string | null) => (id ? [...S.own, ...EXAMPLE_WINDOWS].find((w) => w.id === id) : undefined);
+const curWin = () => winById(M.windowPath === M.path ? M.windowId : null) || EXAMPLE_WINDOWS[0];
+const hasWin = () => !continueBlocker(M);
 const stylesFor = (w: Win) => (w.example ? MOMENT_STYLES : DATA_STYLES);
 const curStyle = () => stylesFor(curWin()).find((s) => s.id === S.style) || stylesFor(curWin())[0];
-const winLabel = () => { const w = curWin(); return w.example ? w.label.toLowerCase() : w.label; };
+const winLabel = () => { if (!hasWin()) return "a window"; const w = curWin(); return w.example ? w.label.toLowerCase() : w.label; };
 
 // ── rendering helpers ─────────────────────────────────────────────────────
 function sizeCanvas(cv: HTMLCanvasElement) {
@@ -246,27 +168,29 @@ function setText(sel: string, text: string) { $$(sel, root!).forEach((el) => (el
 
 // ── step 1 ────────────────────────────────────────────────────────────────
 let windowsBox: { sync: () => void } | null = null;
+let entry: Entry | null = null;
+/** The example list. Nothing is selected until the visitor chooses one. */
 function renderWindows() {
   const list = $("[data-windows]", root!)!;
-  const all = [...S.own, ...EXAMPLE_WINDOWS];
+  const chosen = M.windowPath === "example" ? M.windowId : null;
   preserveFocus(list, () => {
-    list.innerHTML = all.map((w) => `
-    <div role="option" class="gk-win" id="gk-win-${esc(w.id)}" data-win="${esc(w.id)}" data-focus-key="win:${esc(w.id)}" aria-selected="${S.win === w.id}" ${w.ok ? "" : 'aria-disabled="true"'}>
-      <span><span class="gk-win-label">${esc(w.label)}</span><span class="ga-meta gk-win-when">${esc(w.when)}</span></span>
+    list.innerHTML = EXAMPLE_WINDOWS.map((w) => `
+    <div role="option" class="gk-ex" id="gk-win-${esc(w.id)}" data-win="${esc(w.id)}" data-focus-key="win:${esc(w.id)}" aria-selected="${chosen === w.id}">
+      <span><span class="gk-ex-label">${esc(w.label)}</span><span class="ga-meta gk-ex-when">${esc(w.when)}</span></span>
       <span class="ga-meta">${esc(w.signals)}</span>
-      <span class="gk-verdict ${w.ok ? "" : "is-bad"}">${w.ok ? (w.example ? "example" : "good for a piece") : "no signal · cannot be used"}</span>
+      <span class="gk-verdict">example</span>
     </div>`).join("");
     windowsBox?.sync();
   });
 }
 function chooseWindow(id: string) {
   const w = winById(id);
-  if (!w.ok) { showNoSignal(w); return; }
-  S.win = w.id;
-  S.style = stylesFor(w).some((s) => s.id === S.style) ? S.style : (w.example ? w.moment! : "flow");
-  if (w.example && w.moment) S.style = w.moment;
+  if (!w) return;
+  dispatch({ type: "window", id: w.id, path: w.example ? "example" : M.path ?? "import" });
+  // ?style= preselects a style only; keep it when it fits this window, else the window's own.
+  if (!stylesFor(w).some((s) => s.id === M.style)) dispatch({ type: "style", id: w.example ? w.moment! : "flow" });
   $("[data-nosignal]", root!)!.innerHTML = "";
-  renderWindows(); syncLabels();
+  renderWindows(); syncStep1();
   announce(`${w.label} chosen${w.example ? " · example, not your data" : ""}.`);
 }
 function showNoSignal(w: Win, quiet = false) {
@@ -274,107 +198,194 @@ function showNoSignal(w: Win, quiet = false) {
   $("[data-nosignal]", root!)!.innerHTML = `<div class="ga-notice ga-notice--err" style="margin-top:20px"><span class="ga-label">No signal in this window</span><p>${esc(w.label)} — ${esc(why)} A piece cannot be derived from an empty window, and we will not fill one in. Pick another window, or import a file that covers it.</p></div>`;
   if (!quiet) announce(`No signal in ${w.label}. ${why} Pick another window, or import a file that covers it.`, "alert");
 }
-function addOwn(w: Win & { reason?: string }) {
+/** A window of the visitor's own data, from the picker's recipe (0..1 points, no times or values). */
+function addOwn(w: Win, path: Path) {
   S.own = S.own.filter((x) => x.id !== w.id);
   S.own.unshift(w);
-  if (w.ok) { S.win = w.id; S.style = "flow"; $("[data-nosignal]", root!)!.innerHTML = ""; }
-  else showNoSignal(w, true); // the caller has already announced why
-  renderWindows(); syncLabels();
+  if (!w.ok) { showNoSignal(w, true); return; }
+  dispatch({ type: "window", id: w.id, path });
+  if (!DATA_STYLES.some((s) => s.id === M.style)) dispatch({ type: "style", id: "flow" });
+  $("[data-nosignal]", root!)!.innerHTML = "";
+  syncStep1();
+}
+/** Continue's state and the visible reason when it is disabled. */
+function syncStep1() {
+  const why = continueBlocker(M);
+  const next = $<HTMLButtonElement>('[data-next="2"]', root!)!;
+  next.disabled = !!why;
+  setText("[data-cont1]", why ?? (isExampleWindow(M) ? "An example is synthesized for this page. It cannot be kept or ordered." : COPY.beforeKeep));
+  syncLabels();
+  syncExample();
+  renderChosen();
+}
+/** The example band (every step) and the step 3 guard follow the chosen window. */
+function syncExample() {
+  const ex = hasWin() && isExampleWindow(M);
+  ($("[data-example-band]", root!) as HTMLElement).hidden = !ex;
+  ($("[data-example-guard]", root!) as HTMLElement).hidden = !ex;
+  // One Keep control at a time: the refused one for an example, the own-data mount site otherwise.
+  const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (keepHost) keepHost.hidden = ex;
+}
+
+let importPanel: { destroy(): void } | null = null;
+function mountImport() {
+  if (importPanel) return;
+  const host = $<HTMLElement>("[data-import-host]", root!)!, pickHost = $<HTMLElement>("[data-picker-host]", root!)!;
+  const client = new ImportClient("/assets/js/ga-import-worker.js");
+  importPanel = mountImportPanel(host, {
+    client,
+    phone: phoneFromDevice(),
+    onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
+  });
+}
+/** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
+let ownProvenance: { source_class?: string; signal_kind?: string; duration_band?: string; coverage_band?: string } = {};
+function ownWin(path: Path, points: number[], words: string): Win & { reason?: string } {
+  const ok = points.length >= 8;
+  return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
+}
+/** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
+let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
+
+/** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
+function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
+  const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
+  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  addOwn(w, path);
+  if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
+}
+
+function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
+  const { candidates, dropped } = segmentWindows(series);
+  const path: Path = series.source_class === "connect" ? "connect" : "import";
+  ownSource = { series, line: sourceLine, path, candidates, dropped };
+  if (path === "connect") {
+    // The window was chosen at the provider step, in S04's panel. Do not ask again (#213):
+    // one readable window is the choice; it can be adjusted or changed from step 1.
+    if (candidates.length === 1) {
+      host.replaceChildren();
+      const c = candidates[0], sel = { candidate_id: c.id, trim_start_s: c.start_s, trim_end_s: c.end_s };
+      takeOwn(path, trimToRecipe(series, c, sel), selectionSummary(series, c, sel), "The window you chose is ready.");
+      return;
+    }
+    if (candidates.length === 0) { showTooFew(host); return; }
+  }
+  openPicker(host);
+}
+
+/** The shell's picker over the read data: import, a connect window in several parts, or "Adjust this window". */
+function openPicker(host: HTMLElement) {
+  if (!ownSource) return;
+  const { series, line, path, candidates, dropped } = ownSource;
+  host.replaceChildren();
+  if (path === "connect" && candidates.length > 1) {
+    const p = document.createElement("p");
+    p.className = "ga-meta";
+    p.dataset.partsNote = "";
+    p.textContent = `The window you chose has ${candidates.length} parts with gaps between them. Choose the part to use.`;
+    host.append(p);
+  }
+  const holder = document.createElement("div");
+  host.append(holder);
+  mountPicker(holder, { source_class: series.source_class, source_line: line, candidates, status: "ok", dropped_runs: dropped }, {
+    series,
+    onContinue: ({ recipe, summary }) => takeOwn(path, recipe, summary, "Your window is chosen."),
+  });
+  focusHeading($<HTMLElement>("[data-picker-heading]", holder));
+}
+
+/** A connect window with fewer than eight readings: say so, keep any earlier choice, offer the ways on. */
+function showTooFew(host: HTMLElement) {
+  host.innerHTML = `<div class="ga-notice ga-notice--err" data-too-few><h3 class="ga-h3" tabindex="-1" data-too-few-heading>This window has too few readings.</h3><p>A piece needs at least eight readings, and we will not fill a window in. Nothing was kept.</p><div class="ga-actions"><button type="button" class="ga-btn ga-btn--ink" data-connect-again>Choose another window</button><button type="button" class="ga-btn" data-import-instead-shell>Import a file instead</button></div></div>`;
+  $("[data-connect-again]", host)!.addEventListener("click", () => restartConnect());
+  $("[data-import-instead-shell]", host)!.addEventListener("click", () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click());
+  focusHeading($<HTMLElement>("[data-too-few-heading]", host));
+  announce("This window has too few readings. Choose another window, or import a file.", "alert");
+}
+
+/** A new provider choice needs a new connection (one read per connection). The current choice stays until it is replaced. */
+function restartConnect() {
+  connectPanel?.destroy();
+  connectPanel = null;
+  $("[data-connect-picker-host]", root!)!.replaceChildren();
+  if (M.path !== "connect") { dispatch({ type: "path", path: "connect" }); }
+  (entry as Entry | null)?.set("connect");
+  mountConnect();
+}
+
+/** Step 1: the visitor's own chosen window, and an accessible way to change it. */
+function renderChosen() {
+  const box = $<HTMLElement>("[data-own-chosen]", root!);
+  if (!box) return;
+  const own = hasWin() && !isExampleWindow(M) ? curWin() : null;
+  if (!own) { box.hidden = true; box.replaceChildren(); delete box.dataset.for; return; }
+  const key = `${M.path}|${own.id}|${own.when}|${ownSource ? ownSource.candidates.length : 0}`;
+  box.hidden = false;
+  if (box.dataset.for === key) return;
+  box.dataset.for = key;
+  const fromWords = M.path === "connect" ? "from your account, read in this browser" : "from your file, read in this browser";
+  const canAdjust = !!ownSource && ownSource.path === M.path && ownSource.candidates.length > 0;
+  const another = M.path === "connect" ? "Choose another window" : "Choose another file";
+  box.innerHTML = `<h3 class="ga-h3" id="gk-chosen-h" tabindex="-1" data-chosen-heading>Your window</h3>
+    <p data-chosen-words>${esc(own.when)} · ${esc(fromWords)}</p>
+    <div class="ga-actions">${canAdjust ? `<button type="button" class="ga-btn" data-adjust-window>Adjust this window</button>` : ""}<button type="button" class="ga-btn" data-change-window>${esc(another)}</button></div>`;
+  $("[data-adjust-window]", box)?.addEventListener("click", () => {
+    const host = $<HTMLElement>(M.path === "connect" ? "[data-connect-picker-host]" : "[data-picker-host]", root!)!;
+    openPicker(host);
+  });
+  $("[data-change-window]", box)!.addEventListener("click", () => {
+    if (M.path === "connect") { restartConnect(); return; }
+    restartImport();
+  });
+}
+
+/** "Choose another file": a fresh import panel with its file input; the chosen window stays until a new one is read. */
+function restartImport() {
+  (entry as Entry | null)?.set("import");
+  importPanel?.destroy();
+  importPanel = null;
+  $<HTMLElement>("[data-picker-host]", root!)!.replaceChildren();
+  mountImport();
+  focusHeading($<HTMLElement>("[data-import-heading]", root!));
+}
+
+let connectPanel: ConnectPanel | null = null;
+/** S04's connect panel (REL-205 #72, docs/contracts/connect-make.md), mounted on first choice or on a ?connect= return. */
+function mountConnect() {
+  if (connectPanel) return;
+  const host = $<HTMLElement>("#gk-panel-wear", root!)!, pickHost = $<HTMLElement>("[data-connect-picker-host]", root!)!;
+  connectPanel = mountConnectPanel(host, {
+    originId: "make-connect-card",
+    onSeries: (series, line) => showPicker(pickHost, series, line),
+    onImportInstead: () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click(),
+    onBackToEntry: () => entry?.focusCard("connect"),
+    onReturnFocus: () => entry?.focusCard("connect"),
+    ensureSession: async () => !!(await ensureGuest()),
+  });
 }
 
 function wireEntries() {
-  rovingTabs($('[role="tablist"]', root!)!, {
-    onSelect: (b) => {
-      S.entry = b.dataset.entry as typeof S.entry;
-      $$<HTMLElement>("[data-panel]", root!).forEach((p) => (p.hidden = p.dataset.panel !== S.entry));
-      if (S.entry === "voice") drawLevel([]);
+  entry = mountEntry(root!, {
+    onChoose: (path) => {
+      dispatch({ type: "path", path });
+      if (path === "import") mountImport();
+      if (path === "connect") mountConnect();
+      $("[data-nosignal]", root!)!.innerHTML = "";
+      renderWindows(); syncStep1();
     },
   });
-  // file
-  const drop = $<HTMLLabelElement>("[data-drop]", root!)!, input = $<HTMLInputElement>("[data-file]", root!)!, out = $("[data-file-result]", root!)!;
-  const take = async (f?: File | null) => {
-    if (!f) return;
-    out.innerHTML = `<p class="ga-meta" style="margin:12px 0 0">Reading ${esc(f.name)} in this tab…</p>`;
-    const p = await parseFile(f);
-    out.innerHTML = p.ok
-      ? `<div class="ga-notice ga-notice--ok" style="margin-top:16px"><span class="ga-label">Read in this browser</span><p>${esc(p.label)} · ${esc(p.signals)}${p.when ? " · " + esc(p.when) : ""}. It is now a window below. ${esc(COPY.beforeKeep)}</p></div>`
-      : `<div class="ga-notice ga-notice--err" style="margin-top:16px"><span class="ga-label">Cannot read a signal from this file</span><p>${esc(p.reason || "")} Nothing was derived from it.</p></div>`;
-    if (p.ok) announce(`Read ${p.label} in this browser. It is now the chosen window. ${COPY.beforeKeep}`);
-    else announce(`Cannot read a signal from ${p.label}. ${p.reason || ""} Nothing was derived.`, "alert");
-    addOwn({ id: "file", label: p.label, when: p.when || "your file", signals: p.signals, example: false, ok: p.ok, samples: p.samples, reason: p.reason });
-  };
-  input.addEventListener("change", () => take(input.files?.[0]));
-  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
-  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("is-over")));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); take((e as DragEvent).dataTransfer?.files?.[0]); });
+  $$<HTMLButtonElement>("[data-own-data]", root!).forEach((b) => b.addEventListener("click", useOwnData));
+  // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
+  $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
+  $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
 }
-
-// voice — level meter and take quality, analysed live; no audio is stored
-let rec: { stream: MediaStream; ctx: AudioContext; an: AnalyserNode; t0: number; frames: number[]; raf: number } | null = null;
-function drawLevel(frames: number[]) {
-  const cv = $<HTMLCanvasElement>("[data-level]", root!); if (!cv) return;
-  const { c, w, h } = sizeCanvas(cv); c.clearRect(0, 0, w, h);
-  const last = frames.slice(-Math.floor(w / 3));
-  for (let i = 0; i < Math.floor(w / 3); i++) {
-    const v = last[i] ?? 0, a = Math.min(1, v * 6);
-    c.fillStyle = i >= last.length - 1 && rec ? "#E63946" : INK;
-    const bh = Math.max(1, a * (h - 8));
-    c.fillRect(i * 3, (h - bh) / 2, 2, bh);
-  }
-}
-function wireVoice() {
-  const consent = $<HTMLButtonElement>('[data-consent="derive"]', root!)!, btn = $<HTMLButtonElement>("[data-rec]", root!)!, note = $("[data-rec-note]", root!)!, time = $("[data-rec-time]", root!)!;
-  consent.addEventListener("click", () => {
-    const on = consent.getAttribute("aria-checked") !== "true";
-    consent.setAttribute("aria-checked", String(on));
-    btn.disabled = !on;
-    note.textContent = on ? "Speak or sing for at least 20 seconds." : "Turn on “Analyse the recording” first. Then speak or sing for at least 20 seconds.";
-    note.className = "ga-meta";
-  });
-  const stop = () => {
-    if (!rec) return;
-    cancelAnimationFrame(rec.raf); rec.stream.getTracks().forEach((t) => t.stop()); void rec.ctx.close();
-    const secs = (performance.now() - rec.t0) / 1000, frames = rec.frames; rec = null;
-    btn.textContent = "Record again"; btn.classList.add("ga-btn--accent"); btn.classList.remove("ga-btn--ink");
-    if (secs < 20) { note.textContent = `Too short — ${fmt(secs)} of a 20 s minimum. Nothing was derived.`; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
-    const sorted = [...frames].sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * 0.1)] || 0;
-    const voiced = frames.filter((f) => f > Math.max(0.01, floor * 3)).length / frames.length;
-    if (voiced < 0.25) { note.textContent = `Too quiet or too noisy — your voice stands clear of the room for only ${Math.round(voiced * 100)}% of the take. Move somewhere quieter and record again.`; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
-    note.textContent = `Good take · ${fmt(secs)} · analysed here, audio discarded`; note.style.color = "var(--ga-ok)";
-    announce("Good take. Analysed here, audio discarded. It is now the chosen window.");
-    addOwn({ id: "voice", label: "Your recording", when: fmt(secs) + " · just now", signals: "voice level · phrases · pauses", example: false, ok: true, samples: normalise(frames) });
-  };
-  btn.addEventListener("click", async () => {
-    if (rec) { stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { note.textContent = "This browser does not offer microphone access."; note.style.color = "var(--ga-err)"; announce(note.textContent, "alert"); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
-      const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 1024;
-      ctx.createMediaStreamSource(stream).connect(an);
-      rec = { stream, ctx, an, t0: performance.now(), frames: [], raf: 0 };
-      btn.textContent = "Stop"; btn.classList.remove("ga-btn--accent"); btn.classList.add("ga-btn--ink");
-      note.textContent = "recording · level shown live · stays in this tab"; note.style.color = "";
-      announce("Recording. Press Stop when you are done.");
-      const buf = new Float32Array(an.fftSize);
-      const tick = () => {
-        if (!rec) return;
-        rec.an.getFloatTimeDomainData(buf);
-        let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
-        rec.frames.push(Math.sqrt(s / buf.length));
-        const secs = (performance.now() - rec.t0) / 1000;
-        time.textContent = fmt(secs) + " / 2:00";
-        drawLevel(rec.frames);
-        if (secs >= 120) { stop(); return; }
-        rec.raf = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      note.textContent = "Microphone access was not granted, so nothing was recorded.";
-      note.style.color = "var(--ga-err)";
-      announce(note.textContent, "alert");
-    }
-  });
+/** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
+function useOwnData() {
+  dispatch({ type: "leaveExample" });
+  entry?.set(null);
+  renderWindows(); renderCaptures(); syncStep1();
+  go(1);
 }
 
 // ── step 2 ────────────────────────────────────────────────────────────────
@@ -397,11 +408,60 @@ function renderStyles() {
     syncLabels();
     announce(`${curStyle().name} chosen.`);
   }));
-  requestAnimationFrame(() => $$<HTMLCanvasElement>("canvas[data-example]", host).forEach((cv) => {
-    const { c, w: cw, h } = sizeCanvas(cv), id = cv.dataset.example!;
-    if (w.example) (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[id](c, cw, h, 0, true);
-    else { const a = BioArt.offscreen(Math.round(cw), Math.round(h), { kind: id, sig: dataSig(w), margin: 0.08, key: "ex" + id }); a.run(110); c.drawImage(a.cv, 0, 0, cw, h); }
-  }));
+  const gen = ++previewGen;
+  requestAnimationFrame(() => {
+    const cvs = $$<HTMLCanvasElement>("canvas[data-example]", host);
+    if (w.example) {
+      cvs.forEach((cv) => { const { c, w: cw, h } = sizeCanvas(cv); (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[cv.dataset.example!](c, cw, h, 0, true); });
+      return;
+    }
+    paintOwnPreviews(cvs, w, gen);
+  });
+}
+
+/** Bumped on every step 2 render, so a superseded preview job stops. */
+let previewGen = 0;
+const PREVIEW_STEPS = 110, SLICE_MS = 16;
+/**
+ * Own-data style previews, painted in slices with a yield between them (REL-603 #96): the same
+ * PREVIEW_STEPS draws per preview as one run would make, in the same order, so the pictures are
+ * unchanged, but no single task blocks input on a slow phone. Painting all previews in one frame
+ * took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
+ *
+ * A canvas records draws and rasterises them when its picture is copied out (show), so a slice
+ * is sized by steps, not by script time: each slice times its steps and the copy together and
+ * sets the next slice's step count to fit SLICE_MS. Timing the script alone left 140–310 ms
+ * copy tasks at 4× CPU.
+ */
+function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
+  type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
+  const queue = cvs.slice();
+  let job: Job | null = null;
+  let perSlice = 1;
+  const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
+  const tick = () => {
+    if (gen !== previewGen) return;
+    if (!job) {
+      let cv: HTMLCanvasElement | undefined;
+      while ((cv = queue.shift()) && !cv.isConnected) { /* skip a canvas that left the page */ }
+      if (!cv) return;
+      const { c, w: cw, h } = sizeCanvas(cv);
+      job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
+      // Setting a preview up is a task of its own; its first steps start in the next one.
+      setTimeout(tick, 0);
+      return;
+    }
+    const t0 = performance.now();
+    const n = Math.min(perSlice, job.left);
+    for (let i = 0; i < n; i++) job.a.step(0.033);
+    job.left -= n;
+    show(job);
+    const took = performance.now() - t0;
+    perSlice = Math.max(1, Math.min(PREVIEW_STEPS, Math.round(n * SLICE_MS / Math.max(1, took))));
+    if (!job.left) job = null;
+    setTimeout(tick, 0);
+  };
+  tick();
 }
 
 // ── step 3 ────────────────────────────────────────────────────────────────
@@ -452,17 +512,8 @@ function tickGen() {
   const scrub = $<HTMLInputElement>("[data-scrub]", root!)!;
   if (!gen.paused && document.activeElement !== scrub) scrub.value = String(Math.min(gen.period, t % (gen.period + 0.0001)));
   $("[data-scrub-label]", root!)!.textContent = fmt(Number(scrub.value)) + " / " + fmt(gen.period);
-  const cap = $<HTMLButtonElement>("[data-capture]", root!)!;
-  // Assign only when the value changes. Rewriting the label every tick
-  // replaces the text node and WebKit can drop a click that lands then.
-  if (cap.disabled === r) cap.disabled = !r;
-  cap.classList.toggle("ga-btn--accent", r);
-  if (r && !gen.announcedReady && S.step === 3) { gen.announcedReady = true; if (!still) announce("First pass complete. You can capture now."); }
-  const capLabel = r ? "Capture this instant" : "Capture · after the first pass";
-  if (cap.textContent !== capLabel) cap.textContent = capLabel;
-  const note = r ? (still ? "Move the slider to any point, then capture. Several captures allowed." : "Several captures allowed. Each is its own piece.") : "Still rendering — " + fmt(Math.max(0, gen.period - (performance.now() - gen.shownAt) / 1000)) + " until the first full pass. You can pause and scrub now; capturing waits so no piece is a half-drawn one.";
-  const noteEl = $("[data-cap-note]", root!)!;
-  if (noteEl.textContent !== note) noteEl.textContent = note;
+  // Capture works from the first frame (REL-106 #48); the first pass is information only.
+  if (r && !gen.announcedReady && S.step === 3) { gen.announcedReady = true; if (!still) announce("First pass complete."); }
 }
 function wireGen() {
   const pause = $<HTMLButtonElement>("[data-pause]", root!)!, scrub = $<HTMLInputElement>("[data-scrub]", root!)!;
@@ -485,30 +536,37 @@ function wireGen() {
     gen.data.run(Math.max(1, Math.round(t * 30))); gen.t = t; paintData();
   });
   $("[data-capture]", root!)!.addEventListener("click", () => {
-    if (!ready()) return;
-    const cv = genCanvas(), t = playT(), d = new Date();
+    if (!hasWin() || !M.windowPath) return;
+    const cv = genCanvas(), t = playT();
     let src: string, seed: string;
     if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
     else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    S.captures.push({ src, seed, at: fmt(t), clock: d.toTimeString().slice(0, 8), desc: describeFor(curStyle().id, curWin()) });
-    S.useCap = S.captures.length - 1;
+    const w = curWin(), style = curStyle().id;
+    const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
+    let engineVersion = ENGINE_VERSION;
+    const v1 = own ? ownCaptureImage(own.recipe, style, Math.max(0, Math.round(t * 1000))) : null;
+    if (v1) { src = v1; engineVersion = ENGINE_V1; }
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
     renderCaptures();
-    announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing. ${S.captures.length === 1 ? "You can now continue." : ""}`);
+    saveInPlace();
+    const ex = M.captures[M.useCap].is_example;
+    announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
   });
 }
 function renderCaptures() {
   const host = $("[data-captures]", root!)!;
   preserveFocus(host, () => { host.innerHTML = S.captures.map((c, i) => `
-    <div class="gk-cap">
-      <img src="${c.src}" alt="Capture ${i + 1}: ${esc(c.desc)}" />
-      <div class="ga-mono" style="font-size:11px"><div>${esc(c.seed)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(c.at)} · ${esc(c.clock)}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
+    <div class="gk-cap${c.is_example ? " is-example" : ""}" data-cap-source="${c.source_class}">
+      <span class="gk-cap-art"><img src="${c.src}" alt="Capture ${i + 1}${c.is_example ? ", example, not real data" : ""}: ${esc(c.desc)}" />${c.is_example ? `<span class="gk-example-tag gk-cap-tag">Example</span>` : ""}</span>
+      <div class="ga-mono" style="font-size:11px"><div>preview ${esc(c.preview)}</div><div class="ga-muted" style="margin-top:2px">captured at ${esc(fmt(c.t_ms / 1000))}${c.is_example ? " · example · not real data" : ""}</div><div class="ga-muted gk-desc" style="margin-top:2px;font-family:var(--ga-font-sans)">${esc(c.desc)}</div></div>
       <button type="button" class="ga-btn ga-btn--sm ${S.useCap === i ? "ga-btn--ink" : ""}" data-use="${i}" data-focus-key="use:${i}" aria-pressed="${S.useCap === i}" aria-label="${S.useCap === i ? "Using" : "Use"} capture ${i + 1}">${S.useCap === i ? "using" : "use"}</button>
     </div>`).join(""); }, $<HTMLButtonElement>("[data-capture]", root!));
-  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { S.useCap = Number(b.dataset.use); renderCaptures(); announce(`Using capture ${S.useCap + 1}.`); }));
+  $$<HTMLButtonElement>("[data-use]", host).forEach((b) => b.addEventListener("click", () => { dispatch({ type: "use", index: Number(b.dataset.use) }); renderCaptures(); saveInPlace(); announce(`Using capture ${S.useCap + 1}${S.captures[S.useCap].is_example ? ", an example" : ""}.`); }));
   setText("[data-cap-count]", String(S.captures.length));
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
-  $("[data-cont3]", root!)!.textContent = S.captures.length ? "Using " + S.captures[S.useCap].seed + " · switch captures above." : "Take at least one capture first.";
+  const using = S.captures[S.useCap];
+  $("[data-cont3]", root!)!.textContent = using ? "Using preview " + using.preview + (using.is_example ? " · an example: " + EXAMPLE_GUARD : " · switch captures above.") : "Take at least one capture first.";
 }
 
 // ── step 4 ────────────────────────────────────────────────────────────────
@@ -528,7 +586,7 @@ function blockedReason(formId: string): string | null {
 }
 function renderForms() {
   const host = $("[data-forms]", root!)!;
-  setText("[data-use-seed]", S.captures[S.useCap]?.seed || "…");
+  setText("[data-use-seed]", S.captures[S.useCap]?.preview || "…");
   setText("[data-use-desc]", S.captures[S.useCap]?.desc || "");
   S.sel = S.sel.filter((id) => !blockedReason(id));
   preserveFocus(host, () => { host.innerHTML = FORM_DEFS.map((f) => {
@@ -549,7 +607,8 @@ function renderForms() {
     renderForms();
   }));
   const n = S.sel.length; setText("[data-sel-count]", n + (n === 1 ? " form" : " forms"));
-  $<HTMLButtonElement>('[data-next="5"]', root!)!.disabled = !n;
+  // An example capture can be previewed on things but never ordered (REL-106 #48).
+  $<HTMLButtonElement>('[data-next="5"]', root!)!.disabled = !n || !keepable(S.captures[S.useCap]);
   requestAnimationFrame(() => withCapture((img) => $$<HTMLCanvasElement>("canvas[data-form]", host).forEach((cv) => drawForm(cv, img))));
 }
 function drawForm(cv: HTMLCanvasElement, img: HTMLImageElement) {
@@ -621,13 +680,15 @@ function syncLabels() {
   setText("[data-style-name]", curStyle().name);
 }
 const BASE_TITLE = document.title;
-function go(step: number, opts: { focus?: boolean } = {}) {
+function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   const asked = step;
   let why = "";
+  if (step >= 2 && !hasWin()) { step = 1; why = `Step ${asked} opens after you choose a window. ${continueBlocker(M)}`; }
   if (step >= 4 && !S.captures.length) { step = Math.min(step, 3); why = `Step ${asked} opens after you take a capture in step 3.`; }
+  if (step === 5 && !keepable(S.captures[S.useCap])) { step = 4; why = EXAMPLE_GUARD; }
   if (step === 3 && !curWin().ok) { step = 1; why = "The chosen window has no signal. Choose another window first."; }
   if (why && S.step === step) { announce(why, "alert"); return; }
-  S.step = step;
+  dispatch({ type: "step", step });
   $$<HTMLElement>("[data-step]", root!).forEach((m) => (m.hidden = Number(m.dataset.step) !== step));
   $$<HTMLButtonElement>("[data-go]", root!).forEach((b) => { if (Number(b.dataset.go) === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   if (step !== 3) stopGen();
@@ -635,7 +696,7 @@ function go(step: number, opts: { focus?: boolean } = {}) {
   if (step === 3) requestAnimationFrame(startGen);
   if (step === 4) renderForms();
   if (step === 5) renderOrder();
-  syncLabels();
+  syncLabels(); syncExample();
   const h = $<HTMLElement>(`#gk-h${step}`, root!);
   document.title = `${step} of 5 · ${h?.dataset.stepTitle || ""} — ${BASE_TITLE.replace(/^\d of 5 · .* — /, "")}`;
   const navBtn = $<HTMLElement>(`[data-go="${step}"]`, root!);
@@ -643,36 +704,117 @@ function go(step: number, opts: { focus?: boolean } = {}) {
   window.scrollTo(0, 0);
   if (opts.focus !== false) focusHeading(h);
   if (why) announce(why, "alert");
+  // A step change is a history entry and a draft save (REL-102 #42), except when it came from
+  // Back/Forward or a restore. A failed save never blocks the flow.
+  if (!opts.history && !restoring && draft) queueSave(draft, step);
 }
 
-async function loadBalance() {
-  const api = (document.body.dataset.gaApiBase || "").trim();
-  if (!api) return;
+// ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
+let draft: MakeDraft | null = null;
+let restoring = false;
+/**
+ * S06's first save replaces the current history entry. Moving past step 1 for the first time,
+ * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
+ */
+/**
+ * Saves run one after another, in the order the steps changed. Run side by side, a later step's
+ * save could finish first, and the earlier one would then push its own URL last: the address
+ * would say #step-2 while step 3 is shown, and a reload or the sign-in return would go back.
+ */
+let saveChain: Promise<void> = Promise.resolve();
+function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
+/** The capture in use changed: save the draft at the current step (same address, no new history entry). */
+function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }
+
+/** Optional draft fields S06's store accepts today (#243: capture_id; signal_kind once approved). */
+function draftAccepts(extra: Partial<LocalDraft> & Record<string, unknown>): boolean {
   try {
-    const r = await fetch(api + "/v1/tokens/account", { credentials: "include" });
-    if (!r.ok) return;
-    const j = (await r.json()) as { balance?: number };
-    if (typeof j.balance !== "number") return;
-    S.balance = j.balance;
-    const label = j.balance.toLocaleString("en-US") + " render tokens";
-    setText("[data-balance]", label); setText("[data-balance-short]", label);
-  } catch { /* signed out or API unreachable: keep the sign-in hint */ }
+    validateDraft({ draft_id: "probe", schema_version: 2, entry_path: "import", is_sample: false, style_id: "flow", step: 3, recipe: [0, 1], provenance: {}, capture_time: 0, engine_version: ENGINE_V1, updated_at: 0, expires_at: 0, ...extra } as unknown as LocalDraft);
+    return true;
+  } catch { return false; }
+}
+const DRAFT_FIELDS: DraftFields = {
+  captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
+  signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
+};
+async function saveStep(d: MakeDraft, step: number) {
+  try {
+    if (!d.draftId() && step > 1) await d.onStep(1);
+    await d.onStep(step);
+  } catch { /* a failed save never blocks the flow */ }
+}
+/**
+ * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,
+ * style and capture time by engine v1, so Keep after a reload or the sign-in return replays the
+ * same Idempotency-Key instead of keeping a second piece. Nothing is rebuilt for a draft without
+ * a capture_id (schema 1, or a capture taken before the window changed).
+ */
+function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: Win) {
+  if (!d.capture_id || d.capture_time === null || d.engine_version !== ENGINE_V1) return;
+  const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
+  if (!src) return;
+  const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  dispatch({ type: "capture", capture: newCapture({
+    path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
+    preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
+    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    capture_id: d.capture_id,
+  }) });
+}
+function draftHooks() {
+  return {
+    // The store validates every record at runtime (validateDraft); the shell's shape is checked there.
+    snapshot: (): DraftSnapshot | null => {
+      if (!hasWin() || !M.windowPath) return null;
+      const w = curWin();
+      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
+    },
+    restore: (d: LocalDraft, step: number) => {
+      restoring = true;
+      try {
+        const path = fromDraftPath(d.entry_path);
+        if (path === "example" || d.is_sample) {
+          // An example draft names its style; the example with that moment is the window.
+          const w = EXAMPLE_WINDOWS.find((x) => x.moment === d.style_id) ?? EXAMPLE_WINDOWS[0];
+          dispatch({ type: "window", id: w.id, path: "example" });
+        } else {
+          ownProvenance = { ...d.provenance };
+          const words = [d.provenance.duration_band, d.provenance.coverage_band].filter(Boolean).join(" · ");
+          const w = ownWin(path, d.recipe, words);
+          S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
+          dispatch({ type: "window", id: w.id, path });
+          dispatch({ type: "style", id: d.style_id });
+          restoreCapture(d, path, w);
+        }
+        dispatch({ type: "style", id: d.style_id });
+        entry?.set(M.path);
+        renderWindows(); syncStep1();
+        // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
+        go(Math.min(step, 3), { history: true });
+        renderCaptures();
+        announce(`Your draft is restored${isExampleWindow(M) ? ", an example" : ""}${S.captures.length ? ", with the capture you were using" : ""}.`);
+      } finally { restoring = false; }
+    },
+    goStep: (step: number) => go(step, { history: true }),
+    notice: $<HTMLElement>("[data-draft-notice]", root!)!,
+  };
 }
 
 if (root) {
-  wireEntries(); wireVoice(); wireGen();
+  wireEntries(); wireGen();
   $$<HTMLButtonElement>("[data-go]", root).forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.go))));
   $$<HTMLButtonElement>("[data-next]", root).forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.next))));
   $("[data-nft]", root)!.addEventListener("click", () => { S.nft = !S.nft; if (S.nft && !S.sel.includes("edition")) S.sel.push("edition"); if (!S.nft) S.sel = S.sel.filter((x) => x !== "edition"); renderOrder(); });
   $("[data-download]", root)!.addEventListener("click", () => {
     const cap = S.captures[S.useCap]; if (!cap) return;
-    const a = document.createElement("a"); a.href = cap.src; a.download = "generatedart-" + cap.seed + ".png"; a.click();
+    const a = document.createElement("a"); a.href = cap.src; a.download = DOWNLOAD_NAME; a.click();
   });
-  if (startStyle) { const w = EXAMPLE_WINDOWS.find((x) => x.id === startStyle); if (w) S.win = w.id; }
   windowsBox = rovingListbox($("[data-windows]", root)!, {
     onChoose: (o) => chooseWindow(o.dataset.win!),
-    onDisabled: (o) => showNoSignal(winById(o.dataset.win!)),
+    onDisabled: (o) => { const w = winById(o.dataset.win!); if (w) showNoSignal(w); },
   });
-  renderWindows(); renderCaptures(); syncLabels();
-  void loadBalance();
+  renderWindows(); renderCaptures(); syncStep1();
+  // Back from the provider (?connect=…): the panel reads the outcome itself (never from the query).
+  if (hasReturnParam()) { dispatch({ type: "path", path: "connect" }); (entry as Entry | null)?.set("connect"); mountConnect(); syncStep1(); }
+  void attachMakeDraft(draftHooks()).then((d) => { draft = d; root!.dataset.draftState = d.state; }).catch(() => undefined);
 }

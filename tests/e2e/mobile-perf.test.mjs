@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { importOwn, syntheticCsv } from "./lib/make-flow.mjs";
 
 const BUDGET = JSON.parse(readFileSync(fileURLToPath(new URL("../../perf-budget.json", import.meta.url)), "utf8"));
 const ROUTES = BUDGET.consumer.routes;
@@ -85,7 +86,10 @@ for (const vp of SIZES) {
       assert.equal(vis.inView, true, `${label}: step ${vis.step} visible at ${vp.width}`);
     };
     await check("start");
-    for (const n of ["2", "3", "4", "5"]) {
+    // Step 5 is for your own data only (an example cannot be ordered), so walk with an import.
+    await importOwn(page, { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
+    await check("next 2");
+    for (const n of ["3", "4", "5"]) {
       if (n === "4") await page.click("[data-capture]");
       await page.click(`[data-next="${n}"]`);
       await settle(page, 150);

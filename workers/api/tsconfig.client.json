@@ -24,6 +24,7 @@
     "client/proof/model.ts",
     "client/pieces/model.ts",
     "client/lib/consumerApi.ts",
+    "client/lib/sessionRead.ts",
     "client/art/preview-match.ts",
     "client/landing.ts",
     "client/moments.ts",
@@ -75,13 +76,13 @@
     "client/connect/mockAdapter.ts",
     "client/connect/candidates.ts",
     "client/connect/panel.ts",
+    "client/make/state.ts",
+    "client/make/captures.ts",
+    "client/make/entry.ts",
     "client/order-lookup.ts",
     "client/consumer/passkeys.ts",
     "client/checkout.ts",
     "client/checkout/model.ts",
-    "client/order-status.ts",
-    "client/connect/adapter.ts",
-    "client/connect/mapV1.ts",
-    "client/connect/googleHealth.ts"
+    "client/order-status.ts"
   ]
 }
