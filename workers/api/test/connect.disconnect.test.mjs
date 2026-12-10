@@ -446,7 +446,7 @@ test("client page helpers: row kinds and result text", async () => {
   const r = (o) => ({ provider: "mock", provider_revoked: true, provider_action: null, choice_applied: "keep", overridden: false, pieces: { deleted: 0, deferred_live_order: 0, kept: 1, failed: 0 }, already_disconnected: false, ...o });
   assert.equal(page.resultText("X", r({})), "X is disconnected. 1 piece made from it is kept.");
   assert.equal(page.resultText("X", r({ choice_applied: "delete", overridden: true, provider_action: "manual", pieces: { deleted: 2, deferred_live_order: 0, kept: 0, failed: 1 } })),
-    "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted yet; disconnect again to finish. X's terms require deleting them, so they were deleted. We held no access to X, so nothing was sent to it.");
+    "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted yet; disconnect again to finish. X's terms require deleting them, so they were deleted. X did not confirm that our access ended. If GeneratedArt still appears in X's connected apps, remove it there.");
 });
 
 test("consent withdrawal (REL-608b #74): a live grant ends as consent_withdrawn, data calls 401, an open attempt ends; the later choice still applies", async () => {
