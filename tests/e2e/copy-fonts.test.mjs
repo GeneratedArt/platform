@@ -3,8 +3,8 @@
 // offers no wearable brand it cannot connect. All network mocked.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { launch, openPage, serveSite, settle, PROD_HOST, mockApi } from "./lib/harness.mjs";
-import { importOwn, openMake, SYNTHETIC_PROVIDER, CONSENTED } from "./lib/make-flow.mjs";
+import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { importOwn, openMake, SYNTHETIC_PROVIDER } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
 const FONTS = [
@@ -28,7 +28,7 @@ test("the six font files are served from /assets/fonts/ as woff2", async () => {
 
 for (const path of ["/", "/make/", "/privacy/", "/privacy/health-data/", "/verify/"]) {
   test(`${path} requests nothing but the site and the API, and body text renders in Inter`, async () => {
-    const { context, page, log, siteLog } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+    const { context, page, log, siteLog } = await openPage(browser, { siteOrigin: origin() });
     await page.goto(origin() + path, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await settle(page);
@@ -45,7 +45,7 @@ for (const path of ["/", "/make/", "/privacy/", "/privacy/health-data/", "/verif
 }
 
 test("/verify/ says certificates are not issued yet and offers no lookup", async () => {
-  const { context, page } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+  const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/verify/");
   await assert.doesNotReject(page.getByText("Certificates are not issued yet").waitFor());
   assert.equal(await page.locator("form, [onsubmit], input").count(), 0);
@@ -72,7 +72,7 @@ test("/make/ connect: no Apple Health or Google Fit; the connect sentence comes 
 });
 
 test("/make/ import uses the before-keep statement from the page, not a copy in the bundle", async () => {
-  const { context, page } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+  const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/make/");
   const csv = "time,heart_rate\n" + Array.from({ length: 120 }, (_, i) => `2026-01-01T00:${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}Z,${60 + (i % 17)}`).join("\n");
   const before = await page.evaluate(() => document.querySelector("[data-ga-make]").dataset.copyBeforeKeep);
