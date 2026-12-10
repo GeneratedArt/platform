@@ -3,7 +3,7 @@
  * comes from <header data-ga-section>; each bundle passes which sessions it
  * may read. Consumer pages never read /v1/me and never wait for ga-auth.
  */
-import { accountSlotState, readConsumer, readMaker, renderSlot, signOutConsumer, type Section, type ConsumerState, type MakerState } from "./accountSlot";
+import { SIGNED_OUT_EVENT, accountSlotState, signedOut, readConsumer, readMaker, renderSlot, signOutConsumer, type Section, type ConsumerState, type MakerState } from "./accountSlot";
 import { announce } from "./a11y";
 import { forgetKeepKeys } from "../consumer/keep-scope";
 import { resolveApiBase } from "./apiBase";
@@ -27,8 +27,10 @@ export async function headerAccount(allow: { consumer: boolean; maker: boolean }
     const ok = await signOutConsumer(api);
     if (!ok) { announce("Sign out did not complete. Try again from your account page.", "alert"); return; }
     forgetKeepKeys();
-    draw("none");
+    signedOut(); // the header redraws through its listener below; a page showing the account (S06's /account/) can listen too
     announce("Signed out.");
   }
   draw(consumer);
+  // Signed out elsewhere on the page (#49): the header follows. A maker session is untouched.
+  window.addEventListener(SIGNED_OUT_EVENT, () => draw("none"));
 }
