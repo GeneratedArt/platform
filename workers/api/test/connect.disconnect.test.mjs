@@ -150,7 +150,7 @@ test("revoke with token + keep: one provider revoke, later data call 401, row re
   assert.deepEqual({ ...events[0], id: undefined, principal_id: undefined, created_at: undefined },
     { id: undefined, principal_id: undefined, created_at: undefined, attempt_id: tok.attempt_id, event_type: "connection_revoked", provider: "mock", choice: "keep", overridden: 0, reason: "user_disconnect" });
   assert.equal(events[0].id, r.json.consent_event_id);
-  assert.deepEqual(emitted.filter(([e]) => e === "connection_revoked"), [["connection_revoked", { reason: "user_disconnect" }]]);
+  assert.deepEqual(emitted.filter(([e]) => e === "connection_revoked"), [["connection_revoked", {}]]);
 
   const list = await connect("GET", "/v1/connect", { cookie: v.cookie, origin: null });
   const conn = list.json.providers.find((p) => p.key === "mock");
@@ -323,7 +323,7 @@ test("provider_401: row revoked with reason provider_401, no choice, no event, n
   assert.equal((await call("GET", `/v1/pieces/${c1}`, { cookie: v.cookie, origin: null })).status, 200);
   const again = await disconnect(connect, v.cookie, "fake", { reason: "provider_401" });
   assert.equal(again.json.already_disconnected, true);
-  assert.deepEqual(emitted, [["connection_revoked", { reason: "provider_401" }]]);
+  assert.deepEqual(emitted, [["connection_revoked", {}]]);
   const list = await connect("GET", "/v1/connect", { cookie: v.cookie, origin: null });
   assert.deepEqual([list.json.providers[0].connection.state, list.json.providers[0].connection.revoke_reason], ["disconnected", "provider_401"]);
 });
@@ -395,6 +395,9 @@ test("leak check: the token sentinel reaches the provider once and appears in no
   for (const t of tables) assert.ok(!JSON.stringify(rows(env, t)).includes(SENTINEL), t);
   for (const kv of [env.RATE_LIMIT, env.SESSIONS]) assert.ok(!JSON.stringify([...kv.map]).includes(SENTINEL));
   assert.ok(!JSON.stringify(emitted).includes(SENTINEL));
+  // Item 19: connection_revoked carries no property, as the REL-604a allow-list requires.
+  const { validate } = await loadModule("src/analytics/events.ts", "events");
+  for (const [e, p] of emitted) assert.equal(validate(e, p).ok, true, `${e} ${JSON.stringify(p)}`);
   assert.ok(!env.CONSUMER_BUCKET.keys().join().includes(SENTINEL));
 });
 
