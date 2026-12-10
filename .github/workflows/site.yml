@@ -131,11 +131,12 @@ jobs:
       # /make/ connect window choice at 320 px, keyboard only, in both engines (REL-106 #48).
       - name: /make/ connect window and Keep · chromium + webkit · 320
         working-directory: tests
-        timeout-minutes: 10
+        timeout-minutes: 15
         # A describe-level skip (an engine that did not launch) would still pass: fail unless nothing was skipped.
+        # One file at a time: each already runs both engines and several contexts side by side.
         run: |
           set -o pipefail
-          node --test --test-timeout=120000 e2e/make-connect-window.test.mjs e2e/make-keep.test.mjs e2e/make-keep-journeys.test.mjs | tee "$RUNNER_TEMP/make.tap"
+          node --test --test-concurrency=1 --test-timeout=240000 e2e/make-connect-window.test.mjs e2e/make-keep.test.mjs e2e/make-keep-journeys.test.mjs | tee "$RUNNER_TEMP/make.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/make.tap" && ! grep -q '# SKIP' "$RUNNER_TEMP/make.tap" || { echo "::error::a /make/ browser test was skipped (WebKit or Chromium did not launch)"; grep '# SKIP' "$RUNNER_TEMP/make.tap"; exit 1; }
 
       - name: Evidence summary

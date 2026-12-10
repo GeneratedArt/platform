@@ -205,6 +205,43 @@ for (const engine of ["chromium", "webkit"]) {
       assert.notEqual(b, a, "the new input makes a new image");
       await context.close();
     });
+
+    test("leaving step 3 and coming back: still one Keep control; a slow answer keeps it disabled, a second tap sends nothing; one request, one piece", async () => {
+      const { context, page, log } = await open(keepRoutes({ given: BOTH, member: true }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      for (const step of ["2", "3", "2", "3"]) { await page.click(`[data-go="${step}"]`); await page.waitForSelector(`[data-step="${step}"]:not([hidden])`); }
+      assert.equal(await keepControls(page).count(), 1, "one visible Keep control after the step 3 host is shown again");
+      await context.route("**/v1/pieces", async (route) => { await new Promise((r) => setTimeout(r, 1500)); return route.fallback(); });
+      await ownKeep(page).click();
+      await page.waitForFunction(() => { const b = document.querySelector("[data-keep-own-host] [data-keep-own]"); return !b || b.disabled || b.getAttribute("aria-disabled") === "true"; });
+      await ownKeep(page).click({ force: true, timeout: 1000 }).catch(() => {});
+      await ownKeep(page).dispatchEvent("click").catch(() => {});
+      await page.waitForURL(/\/pieces\/view\/\?id=pc-synthetic-1$/);
+      assert.equal(posts(log, "/v1/pieces").length, 1, "one POST /v1/pieces: no second handler, no second submit");
+      await context.close();
+    });
+
+    test("server error at Keep: the error is said, focus moves to Retry, and Retry keeps the piece with the same key and body", async () => {
+      const { context, page, log, routes } = await open(keepRoutes({ given: BOTH, member: true, pieces: { status: 503, json: { error: "unavailable" } } }));
+      await importOwn(page, CSV());
+      await toStep3(page);
+      await capture(page);
+      await ownKeep(page).click();
+      await page.locator("#ga-keep-retry").waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.activeElement?.id === "ga-keep-retry");
+      assert.equal(new URL(page.url()).pathname, "/make/", "still on /make/ with the capture");
+      assert.equal(await page.locator(".gk-cap").count(), 1);
+      routes["POST /v1/pieces"] = PIECE;
+      await page.keyboard.press("Enter");
+      await page.waitForURL(/\/pieces\/view\/\?id=pc-synthetic-1$/);
+      const sent = posts(log, "/v1/pieces");
+      assert.equal(sent.length, 2);
+      assert.equal(sent[1].headers["idempotency-key"], sent[0].headers["idempotency-key"], "Retry carries the same key");
+      assert.deepEqual(accepted(sent[1].body), accepted(sent[0].body));
+      await context.close();
+    });
   });
 }
 });

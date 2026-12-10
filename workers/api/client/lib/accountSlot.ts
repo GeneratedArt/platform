@@ -150,6 +150,18 @@ export function renderSlot(state: SlotState, onSignOut?: () => void): void {
   document.body.dataset.gaSignedIn = "member";
 }
 
+/** Fired on window when the consumer session ends outside the header (e.g. /account/'s own Sign out). */
+export const SIGNED_OUT_EVENT = "ga:signed-out";
+/**
+ * Tells the page the consumer session has ended: the shared page-load read is dropped and the header
+ * redraws signed out. A page that signs out with its own control (client/account.ts) calls this after
+ * its POST /v1/session/logout succeeds (#49).
+ */
+export function signedOut(): void {
+  dropSessionRead();
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+}
+
 /** POST /v1/session/logout (contract §3); 204 then the signed-out header. */
 export async function signOutConsumer(api: string): Promise<boolean> {
   try {
