@@ -354,7 +354,10 @@ v1.post("/admin/support/:ref/state", requireAllowedOrigin, requireOperator(), ad
 // REL-508 (#86): certificate registry.
 v1.post("/certificates/lookup", requireAllowedOrigin, certLookupHandler);
 v1.get("/certificates/status", certStatusHandler);
-v1.get("/orders/:id/certificate", requireConsumer, certOwnerReadHandler);
+// Read: owner session, an unexpired order grant, or the status-link cookie
+// (#65), each scoped to this one order (#86 "owner session or order grant").
+// Title writes stay owner-only below.
+v1.get("/orders/:id/certificate", requireOrderAccess("404"), certOwnerReadHandler);
 v1.patch("/orders/:id/certificate", requireAllowedOrigin, requireConsumer, requireMember, certTitleHandler);
 v1.post("/admin/certificates/:order/revoke", requireAllowedOrigin, requireOperator(), certAdminRevokeHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);

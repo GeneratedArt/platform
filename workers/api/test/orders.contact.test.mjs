@@ -8,10 +8,10 @@ import { test, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { captureLogs, seedMember } from "./helpers/env.mjs";
-import { D1Shim, applyMigrations, consumerMigrationsDir } from "./helpers/d1.mjs";
-import { paidOrder, loadCommerceWorker, seedOrder, driveTo, CATALOG } from "./fixtures/commerce/builders.mjs";
+import { consumerMigrationsDir } from "./helpers/d1.mjs";
+import { paidOrder, loadCommerceWorker, seedOrder, driveTo, seedOrderableProof, CATALOG } from "./fixtures/commerce/builders.mjs";
 import { buildSql } from "../scripts/catalog_apply.mjs";
-import { PROOFS_SQL } from "./fixtures/consumer/proofs_pieces.mjs";
+import { ledgerDb, applyPending, ledgerNames } from "./helpers/migrationLedger.mjs";
 
 const W = await loadCommerceWorker();
 let sup, pay;
@@ -47,12 +47,13 @@ async function delivered() {
 const sansContact = (row) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== "ship_to_json" && k !== "contact_email"));
 
 // ── migration 0047 on existing rows ──────────────────────────────────────
+// Migrated through 0046 with wrangler's ledger, then populated with the real
+// pieces, master and proof rows (REL-305/307/308 tables) and orders.
 async function preMigrated() {
-  const db = new D1Shim();
-  applyMigrations(db, consumerMigrationsDir, { upTo: "0046_zzz" });
+  const db = ledgerDb({ upTo: "0046_zzz" });
   db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
-  db.raw.exec(PROOFS_SQL);
   const acct = seedMember(db, "rebuild@example.test");
+  seedOrderableProof(db, acct);
   const ids = [];
   for (let i = 0; i < 3; i++) ids.push((await seedOrder(db, acct)).orderId);
   await driveTo(db, ids[1], "in_hold");
@@ -63,7 +64,12 @@ test("0047 on existing rows: data kept, foreign keys clean, old guards hold, the
   const { db, ids } = await preMigrated();
   const before = db.q("SELECT * FROM orders ORDER BY id");
   const triggersBefore = db.q("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").map((r) => r.name);
-  db.raw.exec(readFileSync(join(consumerMigrationsDir, "0047_order_contact_erasure.sql"), "utf8"));
+  const piecesBefore = db.q("SELECT * FROM pieces ORDER BY id");
+  assert.ok(piecesBefore.length > 0 && db.q("SELECT COUNT(*) n FROM proofs")[0].n > 0, "populated with real piece and proof rows");
+  assert.deepEqual(applyPending(db), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
+  assert.equal(ledgerNames(db).at(-1), "0047_order_contact_erasure.sql");
+  assert.deepEqual(applyPending(db), [], "a second apply finds nothing pending");
+  assert.deepEqual(db.q("SELECT * FROM pieces ORDER BY id"), piecesBefore);
   const after = db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => (assert.equal(contact_erased_at, null), assert.equal(contact_erase_after, null), r));
   assert.deepEqual(after, before);
   assert.deepEqual(db.q("PRAGMA foreign_key_check"), []);
