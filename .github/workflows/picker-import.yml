@@ -1,7 +1,7 @@
 name: Window picker and import
 
 # REL-206 (#50) / REL-208 (#51): component tests in Chromium for the window picker and the
-# in-browser file import. Inputs are synthetic and generated at test time. Unit tests for the
+# in-browser file import, and REL-209b (#75) the Apple export Worker (Chromium, plus WebKit at phone width). Inputs are synthetic and generated at test time. Unit tests for the
 # same modules run in worker-api.yml (npm test).
 
 on:
@@ -11,6 +11,11 @@ on:
       - "workers/api/client/make/import-panel.ts"
       - "workers/api/client/import/**"
       - "workers/api/test/browser/**"
+      - "workers/api/test/apple.parse.test.mjs"
+      - "workers/api/test/apple.chunks.test.mjs"
+      - "workers/api/test/fixtures/apple-chunks.mjs"
+      - "workers/api/test/apple.client.test.mjs"
+      - "scripts/fixtures/apple-export-fixture.mjs"
       - "assets/css/ga-window-picker.css"
       - "workers/api/client/make.ts"
       - "make/index.html"
@@ -44,10 +49,11 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
           npx playwright install --with-deps chromium
-      - name: Built worker matches the source
+      - name: Built workers match the source
         run: |
           npm run build:import-worker
-          git diff --exit-code -- ../../assets/js/ga-import-worker.js
+          npm run build:apple-worker
+          git diff --exit-code -- ../../assets/js/ga-import-worker.js ../../assets/js/ga-apple-worker.js
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -60,4 +66,44 @@ jobs:
       - name: Component tests (60 MB synthetic CSV)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          # REL-209b (#75): the Apple export Worker on a 1.5 GB synthetic export.xml.
+          APPLE_XML_MB: "1536"
         run: npm run test:browser
+
+  webkit-phone:
+    # REL-209b (#75): the real import panel and Apple export Worker in Playwright WebKit at
+    # 390 and 320 px with touch. This is CI WebKit on Linux, not Safari on an iPhone: the
+    # physical-device run for gate G4 stays a manual item on #75. Synthetic archives only.
+    name: apple import · webkit · phone width
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - run: npm ci
+      - name: Install Playwright (WebKit only, not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps webkit
+      - name: Apple import at phone width (WebKit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          GA_BROWSER: webkit
+          APPLE_RUN_OUT: ${{ runner.temp }}/apple-phone-webkit.json
+        run: node --test test/browser/apple-phone.browser.test.mjs
+      - name: Apple parser chunk boundaries, cancel at a read and retry (WebKit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          GA_BROWSER: webkit
+        run: node --test test/browser/apple-chunks.browser.test.mjs
+      - name: Run record (fixture sizes, timings, WebKit version)
+        if: always()
+        run: cat "$RUNNER_TEMP/apple-phone-webkit.json" || true
