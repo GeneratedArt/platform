@@ -188,10 +188,6 @@ jobs:
           node -e 'const h=require(process.argv[1]); if(!h.ok||h.env!=="dev"||!h.consumer.db||!h.consumer.bucket){console.error("unexpected /health", h);process.exit(1)}' "$RUNNER_TEMP/health.json"
 
       - name: Smoke (npm run smoke)
-        # REL-101 (#32, S04's #244): the consumer section checks this log for
-        # its seeded tokens and id hashes; without it that check is skipped.
-        env:
-          WORKER_LOG: ${{ runner.temp }}/wrangler-dev.log
         run: npm run smoke
 
       # REL-510a #40: sentinel journeys, then scan the Worker log, D1 dumps and
