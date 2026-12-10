@@ -12,7 +12,7 @@ import { chunkedBlob } from "./fixtures/apple-chunks.mjs";
 
 const G = await import(join(apiDir, "..", "..", "scripts/fixtures/apple-export-fixture.mjs"));
 const A = await bundleClient({
-  "client/import/apple/parse": ["indexExport", "extractHeartRate", "appleTime"],
+  "client/import/apple/parse": ["indexExport", "extractHeartRate", "appleTime", "attr", "HR_UNIT"],
   "client/import/apple/zip": ["AppleError", "readDirectory", "mainEntry"],
 });
 const dir = mkdtempSync(join(tmpdir(), "apple-res-"));
@@ -83,6 +83,10 @@ const BAD_HR = [
   ["offset +2500", `startDate="2030-01-01 23:30:00 +2500" value="60"`],
   ["offset minutes 75", `startDate="2030-01-01 23:31:00 +0175" value="60"`],
   ["type misspelt", `startDate="${D("23:32:00")}" value="60"`, "HKQuantityTypeIdentifierHeartrate"],
+  // Units, each with a good time and value, so a unit failure is tested on its own (S04 item 56).
+  ["unit count/s", `startDate="${D("23:33:00")}" value="1"`, undefined, "count/s"],
+  ["unit missing", `startDate="${D("23:34:00")}" value="60"`, undefined, null],
+  ["unit empty", `startDate="${D("23:35:00")}" value="60"`, undefined, ""],
 ];
 const BAD_SLEEP = [
   ["sleep value unknown", `startDate="${D("23:00:00")}" endDate="${D("23:30:00")}" value="HKCategoryValueSleepAnalysisDozing"`],
@@ -100,7 +104,7 @@ function malformedXml({ bad = true } = {}) {
   x += `  <Record type="${SLEEP}" sourceName="Synthetic" startDate="${D("00:00:00", "02")}" endDate="${D("01:00:00", "02")}" value="HKCategoryValueSleepAnalysisAsleepREM"/>\n`;
   for (const [hms, v, day] of GOOD) x += `  <Record type="${HR}" sourceName="Synthetic" unit="count/min" startDate="${D(hms, day)}" endDate="${D(hms, day)}" value="${v}"/>\n`;
   if (bad) {
-    for (const [, a, type] of BAD_HR) x += `  <Record type="${type ?? HR}" sourceName="Synthetic" unit="count/min" ${a}/>\n`;
+    for (const [, a, type, unit = "count/min"] of BAD_HR) x += `  <Record type="${type ?? HR}" sourceName="Synthetic"${unit === null ? "" : ` unit="${unit}"`} ${a}/>\n`;
     for (const [, a] of BAD_SLEEP) x += `  <Record type="${SLEEP}" sourceName="Synthetic" ${a}/>\n`;
     for (const [, a] of BAD_WORKOUT) x += `  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" sourceName="Synthetic" ${a}/>\n`;
   }
@@ -119,6 +123,19 @@ test("appleTime: only real calendar times in Health's form; impossible fields ar
   }
 });
 
+test("attributes as XML allows them: either quote, any whitespace, spaces around =; a name inside a value is not an attribute", () => {
+  assert.equal(A.HR_UNIT, "count/min");
+  const a = ` type="HR" sourceName='Ann unit="count/s"'\n\tunit = 'count/min'  value="6\'1" `;
+  assert.equal(A.attr(a, "unit"), "count/min", "not the text inside sourceName");
+  assert.equal(A.attr(a, "sourceName"), `Ann unit="count/s"`);
+  assert.equal(A.attr(a, "value"), "6'1", "the other quote inside a value is text");
+  assert.equal(A.attr(a, "type"), "HR");
+  assert.equal(A.attr(a, "name"), null);
+  assert.equal(A.attr(` value=""`, "value"), "");
+  assert.equal(A.attr(` value="cut`, "value"), null, "an unclosed value is no value");
+  assert.equal(A.attr(` xunit="count/min"`, "unit"), null, "whole names only");
+});
+
 test("malformed fields: each bad record is skipped, the good ones are kept exactly, at every read size and on rerun", async () => {
   const clean = await zipOf(malformedXml({ bad: false }));
   const dirty = await zipOf(malformedXml());
@@ -128,7 +145,8 @@ test("malformed fields: each bad record is skipped, the good ones are kept exact
   // The bad records change nothing but the count of heart-rate records seen (a count, not values).
   assert.deepEqual(ix.windows, ixClean.windows);
   assert.equal(ix.sleep_records, 2);
-  assert.equal(ix.heart_rate_records, GOOD.length + BAD_HR.length - 1);
+  // Counted: right type and unit, whatever the time or value. Not counted: the misspelt type and the three bad units.
+  assert.equal(ix.heart_rate_records, GOOD.length + BAD_HR.filter(([, , type, unit = "count/min"]) => !type && unit === "count/min").length);
   const night = ix.windows.find((w) => w.kind === "night");
   assert.deepEqual(night.sleep, { core: 3600, rem: 3600 });
   assert.equal(ix.windows.filter((w) => w.kind === "workout").length, 1);

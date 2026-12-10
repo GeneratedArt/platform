@@ -53,6 +53,9 @@ export function appleTime(s: string): { t: number; offset: number } | null {
   return { t: Date.UTC(y, mo - 1, d, h, mi, se) / 1000 - off, offset: off };
 }
 
+/** Health writes heart rate in count/min; a record in any other unit (or none) is skipped, never converted. */
+export const HR_UNIT = "count/min";
+
 /** A heart-rate value as Health writes it: plain decimal digits, e.g. "62" or "58.5". Anything else is NaN. */
 export function bpm(s: string | null): number {
   return s !== null && /^\d{1,3}(\.\d+)?$/.test(s) ? Number(s) : NaN;
@@ -137,15 +140,34 @@ export function tagScanner(onTag: TagFn) {
   };
 }
 
-/** One attribute's value from a tag's attribute text, without building a map of all of them. */
+/**
+ * One attribute's value from a tag's attribute text, without building a map of all of them.
+ * Walks the attributes left to right as XML writes them: any whitespace before a name, optional
+ * whitespace around "=", single or double quotes. A name inside another attribute's value is
+ * never matched. Malformed text ends the walk with null.
+ */
 export function attr(text: string, name: string): string | null {
-  const k = text.indexOf(` ${name}="`);
-  const k2 = k < 0 ? text.indexOf(`\n${name}="`) : k;
-  const at = k >= 0 ? k : k2;
-  if (at < 0) return null;
-  const s = at + name.length + 3;
-  const e = text.indexOf('"', s);
-  return e < 0 ? null : text.slice(s, e);
+  const n = text.length;
+  let i = 0;
+  const ws = (c: number) => c === 32 || c === 9 || c === 10 || c === 13;
+  while (i < n) {
+    while (i < n && ws(text.charCodeAt(i))) i++;
+    const k0 = i;
+    while (i < n && !ws(text.charCodeAt(i)) && text[i] !== "=") i++;
+    if (i === k0) return null;
+    const key = text.slice(k0, i);
+    while (i < n && ws(text.charCodeAt(i))) i++;
+    if (text[i] !== "=") return null;
+    i++;
+    while (i < n && ws(text.charCodeAt(i))) i++;
+    const q = text[i];
+    if (q !== '"' && q !== "'") return null;
+    const e = text.indexOf(q, i + 1);
+    if (e < 0) return null;
+    if (key === name) return text.slice(i + 1, e);
+    i = e + 1;
+  }
+  return null;
 }
 
 /** Feeds the main entry's text to `onTag`; checks the root closes; maps every failure to a code. */
@@ -197,7 +219,7 @@ export async function indexExport(blob: Blob, opts: ParseOpts = {}): Promise<App
     if (kind === "close") return;
     if (name === "Record") {
       const type = attr(a, "type");
-      if (type === HR) { hr++; return; }
+      if (type === HR) { if (attr(a, "unit") === HR_UNIT) hr++; return; }
       if (type !== SLEEP) return;
       const st = sleepState(attr(a, "value") ?? "");
       const s = appleTime(attr(a, "startDate") ?? ""), e = appleTime(attr(a, "endDate") ?? "");
@@ -243,6 +265,7 @@ export async function extractHeartRate(blob: Blob, w: Pick<AppleWindow, "start" 
   const t = new Grow(), v = new Grow(), off = new Grow();
   await scanExport(blob, (kind, name, a) => {
     if (kind === "close" || name !== "Record" || attr(a, "type") !== HR) return;
+    if (attr(a, "unit") !== HR_UNIT) return; // another or no unit is not read as beats per minute
     const s = appleTime(attr(a, "startDate") ?? "");
     if (!s || s.t < w.start || s.t > w.end) return;
     const x = bpm(attr(a, "value")); // a missing or empty value is no reading, not 0 bpm

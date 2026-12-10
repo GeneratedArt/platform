@@ -39,7 +39,7 @@ export const TRICKY_XML = (() => {
       : `  <Record\n    type="${HR}" sourceName="${src}" unit='count/min'\n    startDate="${at(s)}" endDate="${at(s)}" value="${v}">\n   <MetadataEntry key="HKMetadataKeyHeartRateMotionContext" value="0"/>\n  </Record>\n`;
   }
   // Heart rate outside the night window, and a workout with children.
-  x += `  <Record type="${HR}" sourceName="${src}" startDate="${at(NIGHT_START - 3600)}" endDate="${at(NIGHT_START - 3600)}" value="70"/>\n`;
+  x += `  <Record type="${HR}" sourceName="${src}" unit="count/min" startDate="${at(NIGHT_START - 3600)}" endDate="${at(NIGHT_START - 3600)}" value="70"/>\n`;
   x += `  <Workout workoutActivityType="HKWorkoutActivityTypeCycling" sourceName="${src}" startDate="${at(NIGHT_START + 40000)}" endDate="${at(NIGHT_START + 41800)}">\n   <WorkoutStatistics type="${HR}" average="130"/>\n  </Workout>\n`;
   x += `</HealthData>\n`;
   return x;
