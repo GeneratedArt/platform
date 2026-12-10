@@ -246,36 +246,22 @@ function mountArt() {
   if (field && still) stillArt(field.clientWidth || 300, field.clientHeight || 300, { key: "field", kind: "flow", sig: S.night, margin: 0.06, prog: () => 1 }, 120, (a) => blit(field, a), field);
   else if (field) BioArt.mount(field, { key: "field", kind: "flow", sig: S.night, fps: 24, margin: 0.06, warm: 60, prog: () => (still ? 1 : progress()) });
   // #254: the still pieces (120 frames each), the object art (220 + 300 frames) and, in reduced
-  // motion, the field and the turn used to render in the load task. They now render through
-  // stillArt when they near the viewport (pieces, objects) or right after load (field, turn).
-  const pieces = [...root.querySelectorAll<HTMLCanvasElement>('canvas[data-art="piece"]')];
+  // motion, the field and the turn used to render in the load task. They now all queue through
+  // stillArt right after load, and the queue always takes the job nearest the viewport next, so
+  // what the visitor is looking at fills in first and every artwork is drawn however they scroll
+  // (keyboard jumps and horizontal strips included).
   // A still piece is BioArt's 120-frame prerun, drawn offscreen at the canvas's own size. Still
   // pieces have fps 0, so BioArt's loop never repainted or resized them; nothing else changes.
-  const mountPiece = (cv: HTMLCanvasElement) => {
+  root.querySelectorAll<HTMLCanvasElement>('canvas[data-art="piece"]').forEach((cv) => {
     const k = cv.dataset.key!, sig = S.pieces[k];
     if (!sig) return;
     stillArt(cv.clientWidth || 300, cv.clientHeight || 300, { key: "piece" + k, kind: k.startsWith("year") ? "flow" : "geo", sig, margin: 0.1, salt: k.startsWith("year") ? 0 : 3 }, 120, (a) => blit(cv, a), cv);
-  };
-  const objects = [...root.querySelectorAll<HTMLCanvasElement>("canvas[data-object]")];
-  let objectsQueued = false;
-  const queueObjects = () => {
-    if (objectsQueued) return; objectsQueued = true;
-    let left = 2;
-    for (const [key, frames] of [["hero", 220], ["dense", 300]] as const) {
-      stillArt(420, 420, { kind: "flow", sig: S.night, margin: 0.0, key }, frames, (a) => { artCache[key] = a.cv; if (--left === 0) { objectsReady = true; paintObjects(); } }, objects[0]);
-    }
-  };
-  if (typeof IntersectionObserver === "undefined") { pieces.forEach(mountPiece); queueObjects(); return; }
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      io.unobserve(e.target);
-      const cv = e.target as HTMLCanvasElement;
-      if (cv.dataset.object !== undefined) queueObjects(); else mountPiece(cv);
-    }
-  }, { rootMargin: "600px 0px" });
-  pieces.forEach((cv) => io.observe(cv));
-  objects.forEach((cv) => io.observe(cv));
+  });
+  const firstObject = root.querySelector("canvas[data-object]") ?? undefined;
+  let left = 2;
+  for (const [key, frames] of [["hero", 220], ["dense", 300]] as const) {
+    stillArt(420, 420, { kind: "flow", sig: S.night, margin: 0.0, key }, frames, (a) => { artCache[key] = a.cv; if (--left === 0) { objectsReady = true; paintObjects(); } }, firstObject);
+  }
 }
 let objectsReady = false;
 
