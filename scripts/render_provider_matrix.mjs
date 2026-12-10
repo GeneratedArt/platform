@@ -20,4 +20,6 @@ if (process.argv.includes("--stdout")) process.stdout.write(md);
 else {
   writeFileSync(out, md);
   console.log(`wrote ${out}`);
+  // The second-provider record (REL-211, #93) quotes matrix cells: keep it in step.
+  await import("./render_second_provider.mjs");
 }
