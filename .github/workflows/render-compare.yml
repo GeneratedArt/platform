@@ -71,7 +71,7 @@ jobs:
       - name: Toolchain, Playwright from tests/package-lock.json, Chromium + Firefox + WebKit (fails if the last attempt fails)
         id: setup
         timeout-minutes: 15
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit nosuchbrowser
       - name: Engine tests in three browsers (sizes, DPR, replay, series differ)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 25
@@ -133,7 +133,7 @@ jobs:
       - name: Toolchain, Playwright from tests/package-lock.json, Chromium + Firefox + WebKit (fails if the last attempt fails)
         id: setup
         timeout-minutes: 15
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-setup.sh" chromium firefox webkit nosuchbrowser
       - name: Divergence probe and fade micro-repro (advisory; failures and skips are reported, TAP kept)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 10
