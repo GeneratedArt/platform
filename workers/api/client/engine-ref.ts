@@ -284,17 +284,19 @@ const api = {
    * scale 0.5. Each variant changes one thing; the RGBA of the 24×24 box around the segment is
    * returned (base64) for comparison across browsers.
    */
-  flowOpAblation(variants: Array<{ fade: boolean; fadeAlpha?: number; from: [number, number]; to: [number, number]; lineWidth: number; color: string; cap?: CanvasLineCap }>) {
+  flowOpAblation(variants: Array<{ fade: boolean; fadeAlpha?: number; from: [number, number]; to: [number, number]; lineWidth: number; color: string; cap?: CanvasLineCap; small?: boolean; willReadFrequently?: boolean }>) {
     return variants.map((v) => {
-      const cv = canvasFor(600, 800), c = cv.getContext("2d")!;
-      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      // `small`: a 64x64 canvas translated so the same device pixels land in it (canvas size only changes)
+      const x0 = Math.floor(Math.min(v.from[0], v.to[0]) / 2) - 8, y0 = Math.floor(Math.min(v.from[1], v.to[1]) / 2) - 8;
+      const cv = v.small ? canvasFor(64, 64) : canvasFor(600, 800);
+      const c = (v.willReadFrequently ? cv.getContext("2d", { willReadFrequently: true }) : cv.getContext("2d"))!;
+      c.setTransform(0.5, 0, 0, 0.5, v.small ? -x0 : 0, v.small ? -y0 : 0);
       c.globalCompositeOperation = "source-over";
       c.fillStyle = "#FAFAF7"; c.fillRect(0, 0, 1200, 1600);
       if (v.fade) { c.fillStyle = `rgba(250,250,247,${v.fadeAlpha ?? 0.011})`; c.fillRect(0, 0, 1200, 1600); }
       c.strokeStyle = v.color; c.lineWidth = v.lineWidth; if (v.cap) c.lineCap = v.cap;
       c.beginPath(); c.moveTo(v.from[0], v.from[1]); c.lineTo(v.to[0], v.to[1]); c.stroke();
-      const x = Math.floor(Math.min(v.from[0], v.to[0]) / 2) - 8, y = Math.floor(Math.min(v.from[1], v.to[1]) / 2) - 8;
-      return b64(c.getImageData(x, y, 24, 24).data);
+      return b64(v.small ? c.getImageData(0, 0, 24, 24).data : c.getImageData(x0, y0, 24, 24).data);
     });
   },
   /** Player capture at `captureT` with a record, then re-render the record. */

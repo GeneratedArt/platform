@@ -129,6 +129,9 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
     ["fade, integer endpoints", { fade: true, from: [650, 1314], to: [656, 1318], lineWidth: LW, color: COL }],
     ["fade, width 2", { fade: true, from: F, to: TO, lineWidth: 2, color: COL }],
     ["fade, round cap", { fade: true, from: F, to: TO, lineWidth: LW, color: COL, cap: "round" }],
+    ["as recorded on a 64x64 canvas (same device pixels)", { fade: true, from: F, to: TO, lineWidth: LW, color: COL, small: true }],
+    ["as recorded, 600x800 with willReadFrequently (software canvas)", { fade: true, from: F, to: TO, lineWidth: LW, color: COL, willReadFrequently: true }],
+    ["as recorded, 64x64 with willReadFrequently", { fade: true, from: F, to: TO, lineWidth: LW, color: COL, small: true, willReadFrequently: true }],
   ];
   const abBase = await ref.evaluate((v) => window.__engineRef.flowOpAblation(v), ab.map((x) => x[1]));
   for (const name of Object.keys(open)) {
