@@ -215,3 +215,42 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 }
+
+// #52: a refresh keeps the piece's state; a preview that cannot load says so in the library and on
+// the piece page; every style's caption fits at 320 px; the detail route focuses its heading.
+for (const name of BROWSERS) {
+  test(`${name}: refresh keeps the piece state; a missing preview reads Preview unavailable (library) and could not be loaded (piece); every caption fits at 320`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    // detail route: heading focused, state ok, and the same after a reload
+    let { page, ctx, calls } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: detail(1) } });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-heading");
+    assert.equal((await page.textContent("#ga-piece-heading")).trim(), "Your piece");
+    assert.match(readFileSync(join(site, "pieces/view/index.html"), "utf8"), /^title: Your piece — GeneratedArt$/m, "the route's page title");
+    await page.reload();
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-heading", "after a reload");
+    assert.equal(calls.filter((c) => c === `GET /v1/pieces/${ID}`).length, 2, "the reload reads the piece again");
+    await ctx.close();
+    // the piece page when its preview fails
+    ({ page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { status: 404, json: { error: "not_found" } } : { json: { piece: detail(1) } }));
+    await page.waitForSelector('#ga-piece-art[data-preview-match="unavailable"]', { timeout: 15000 });
+    assert.equal((await page.textContent("#ga-piece-art")).trim(), "The preview could not be loaded.");
+    assert.equal(await page.isVisible("#ga-piece-delete"), true, "the piece's actions stay usable");
+    await ctx.close();
+    // library at 320 px: one preview fails, the others load; every style's caption wraps inside the cell
+    const styles = ["flow", "pigment", "diffuse", "light", "geo", "type"];
+    const ids = styles.map((_, i) => `${i}b7c3f2e-6a1d-4c8e-9f00-1234567890ab`);
+    const list = { pieces: styles.map((style_id, i) => ({ id: ids[i], is_sample: i === 5, orderable: i !== 5, style_id, engine_version: "1.0.0", kept_at: 1, preview_url: `/v1/pieces/${ids[i]}/preview` })), next_cursor: null };
+    ({ page, ctx } = await open(l.browser, "/pieces/", (m, p) => p.endsWith("/preview") ? (p.includes(ids[2]) ? "abort" : { bytes: png }) : { json: list }, { viewport: { width: 320, height: 640 }, hasTouch: true }));
+    await page.waitForFunction(() => document.querySelectorAll("#ga-pieces-grid li img").length === 5 && document.querySelectorAll("#ga-pieces-grid .ga-piece-missing").length === 1);
+    assert.equal(await page.$eval("#ga-pieces-grid li:nth-child(3) .ga-piece-missing", (e) => e.textContent), "Preview unavailable");
+    const fit = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => { const c = x.querySelector(".ga-piece-caption"); const r = c.getBoundingClientRect(), cell = x.getBoundingClientRect(); return { text: c.textContent, inside: r.left >= cell.left - 0.5 && r.right <= cell.right + 0.5 && c.scrollWidth <= c.clientWidth + 1 }; }));
+    assert.equal(fit.length, 6);
+    for (const f of fit) assert.ok(f.inside, `caption fits: ${f.text}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no sideways scroll");
+    assert.equal(await page.$$eval("#ga-pieces-grid a.ga-piece-link", (a) => a.every((x) => /^\/pieces\/view\/\?id=[0-9a-f-]{36}$/.test(x.getAttribute("href")))), true, "every link is the detail route with the piece id");
+    await ctx.close();
+  });
+}
