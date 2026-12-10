@@ -239,7 +239,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          for i in 1 2 3; do npx playwright install --with-deps chromium && break; sleep $((i*20)); done
+          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
+          ok=0; for i in 1 2 3; do npx playwright install --with-deps chromium && { ok=1; break; }; sleep $((i*20)); done
+          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium install failed 3 times; the e2e suites would only skip"; exit 1; }
       - name: Consumer e2e suites (no skips)
         working-directory: workers/api
         env:
