@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test, beforeEach, after } from "node:test";
 import { captureLogs, seedMember } from "./helpers/env.mjs";
-import { paidOrder, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
+import { paidOrder, loadCommerceWorker, seedOrder, driveTo } from "./fixtures/commerce/builders.mjs";
 import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
 import { grantRoleSql } from "../scripts/grant_role.mjs";
 
@@ -144,6 +144,42 @@ test("note, open_issue and resolve_issue: one applied row each, in the same batc
   const outcomes = audit(t).map((r) => `${r.action}:${r.outcome}`);
   assert.deepEqual(outcomes, ["note:applied", "open_issue:applied", "resolve_issue:denied", "resolve_issue:applied"]);
   assert.equal((await t.act(t.A(), { action: "note", reason: "short", idempotency_key: key() })).json.error, "reason_required");
+});
+
+test("queues: each lists exactly the orders whose persisted state belongs in it, each row with its persisted status; support and admin see the same rows", async () => {
+  const t = await setup();
+  const ids = {};
+  for (const s of ["needs_attention", "refund_failed", "disputed", "delivered", "cancelled"]) {
+    const { orderId } = await seedOrder(t.db, t.account);
+    await driveTo(t.db, orderId, s);
+    ids[s] = orderId;
+  }
+  // A paid order untouched for 3 h is stuck; the fresh paidOrder is not.
+  const { orderId: stale } = await seedOrder(t.db, t.account);
+  await driveTo(t.db, stale, "paid");
+  t.db.raw.prepare("UPDATE orders SET updated_at = ? WHERE id = ?").run(Math.floor(Date.now() / 1000) - 3 * 3600, stale);
+  const status = (id) => t.db.q("SELECT status FROM orders WHERE id = ?", id)[0].status;
+  const expect = {
+    needs_attention: [ids.needs_attention],
+    refund_failed: [ids.refund_failed],
+    disputed: [ids.disputed],
+    stuck: [stale],
+    issues: [],
+  };
+  for (const [queue, want] of Object.entries(expect)) {
+    const rows = {};
+    for (const [who, h] of [["support", t.S()], ["admin", t.A()]]) {
+      const r = await t.get(h, `/v1/admin/orders?queue=${queue}&limit=50`);
+      assert.equal(r.status, 200, r.text);
+      rows[who] = r.json.items;
+      assert.deepEqual(r.json.items.map((i) => i.id).sort(), [...want].sort(), `${who} ${queue}`);
+      for (const i of r.json.items) assert.equal(i.status, status(i.id), `${queue} row shows the persisted status`);
+    }
+    assert.deepEqual(rows.support.map((i) => [i.id, i.status]), rows.admin.map((i) => [i.id, i.status]), `${queue}: same rows for both roles`);
+  }
+  const all = await t.get(t.S(), "/v1/admin/orders?queue=all&limit=50");
+  assert.equal(all.json.items.length, 7);
+  for (const i of all.json.items) assert.equal(i.status, status(i.id));
 });
 
 test("queue, order detail and audit list: masks for support, full contact for admin, no image url, audit is admin-only", async () => {
