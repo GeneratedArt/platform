@@ -14,23 +14,32 @@ on:
   pull_request:
     paths:
       - "workers/api/**"
+      - "account/**"
+      - "orders/**"
+      - "make/**"
       - ".github/workflows/worker-api.yml"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
+      - "scripts/tap_guard.mjs"
+      - "scripts/ci_dev_vars.sh"
       - "tests/e2e/slice-a/**"
       - "checkout/**"
-      - "orders/**"
       - "assets/js/ga-checkout.js"
       - "assets/js/ga-order-status.js"
   push:
     branches: [main]
     paths:
       - "workers/api/**"
+      - "account/**"
+      - "orders/**"
+      - "make/**"
       - ".github/workflows/worker-api.yml"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
+      - "scripts/tap_guard.mjs"
+      - "scripts/ci_dev_vars.sh"
 
 concurrency:
   group: worker-api-${{ github.ref }}
@@ -162,7 +171,10 @@ jobs:
           if [ -f scripts/consumer_migrations_check.sh ]; then bash scripts/consumer_migrations_check.sh; else echo "not present yet"; fi
 
       - name: Generate CI .dev.vars (random secret, mocks on)
-        run: bash ../../scripts/ci_dev_vars.sh .dev.vars
+        run: |
+          bash ../../scripts/ci_dev_vars.sh .dev.vars
+          # REL-104 #88 (S06, #194): consumer sign-in and passkeys on, mocks only.
+          bash scripts/passkey_dev_vars.sh .dev.vars
 
       - name: Apply migrations to local D1
         run: |
@@ -192,13 +204,65 @@ jobs:
           bash scripts/leak_capture.sh "$RUNNER_TEMP/leak" "$RUNNER_TEMP/wrangler-dev.log"
           node scripts/leak_scan.mjs --dir "$RUNNER_TEMP/leak"
 
+      # REL-104 #88 (S06, #194): email code -> register -> sign out -> sign in
+      # -> replay -> list against this Worker, then every challenge, the
+      # credential id and the public key must be absent from its log.
+      - name: Passkey leak check (synthetic account)
+        run: node scripts/passkey_leak_check.mjs "$RUNNER_TEMP/wrangler-dev.log"
+
       - name: wrangler dev log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/wrangler-dev.log"
 
+  consumer-e2e:
+    # REL-003 (#24): the consumer browser suites (workers/api/test/e2e/*.e2e.mjs:
+    # account, delete, export, passkey, /make/ draft, order lookup) run on the
+    # built pages against the Worker in-process, synthetic data only. Every
+    # suite skips when _site or Playwright is missing, so this job fails on any
+    # skip. The suites launch Chromium only (WebKit is their owners' call).
+    name: consumer e2e (account, passkey, draft, lookup) · chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Build the site
+        run: bundle exec jekyll build
+      - run: npm ci
+        working-directory: workers/api
+      - name: Install Playwright (Chromium, not saved to the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
+          ok=0; for i in 1 2 3; do npx playwright install --with-deps chromium && { ok=1; break; }; sleep $((i*20)); done
+          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium install failed 3 times; the e2e suites would only skip"; exit 1; }
+      - name: Consumer e2e suites (no skips)
+        working-directory: workers/api
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          set -o pipefail
+          npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
+          # No skip, no failure, and at least the 27 tests the suites hold today
+          # (a suite that registers nothing would otherwise pass as "1 test").
+          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/e2e.tap" --min-pass 27
+
   slice-a-commerce:
     name: slice A commerce + buyer UI (local Worker, fakes) · chromium + webkit
     runs-on: ubuntu-latest
+    # The specs time out individually (node:test, named in the TAP); this bounds
+    # a hung boot or install instead of the 6-hour default.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -228,7 +292,15 @@ jobs:
         working-directory: tests
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
-        run: node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs
+        # REL-003 (#24): fail on any skip, failure or missing project (scripts/tap_guard.mjs).
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 e2e/slice-a/commerce.test.mjs e2e/slice-a/buyer.test.mjs | tee "$RUNNER_TEMP/slice-a-1.tap"
+          # Every one of the six buyer projects passed (an engine that cannot
+          # launch is a skip in projects.mjs) and the commerce specs all ran.
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-1.tap" --min-pass 15 \
+            --project chromium-1440 --project chromium-390 --project chromium-320 \
+            --project webkit-1440 --project webkit-390 --project webkit-320
 
       - name: Evidence summary
         if: always()
