@@ -36,7 +36,7 @@ import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
-import { ENGINE_VERSION as ENGINE_V1 } from "./engine/v1/index";
+import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
 import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
@@ -154,7 +154,7 @@ const winLabel = () => { if (!hasWin()) return "a window"; const w = curWin(); r
 function sizeCanvas(cv: HTMLCanvasElement) {
   const w = cv.clientWidth || 300, h = cv.clientHeight || 300, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const c = cv.getContext("2d")!; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = context2d(cv)! as CanvasRenderingContext2D; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { c, w, h };
 }
 function dataSig(w: Win) { return seriesFrom(w.samples || []); }
