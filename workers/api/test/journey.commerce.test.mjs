@@ -111,6 +111,34 @@ test("journey: checkout → hold → address refused → one audited resubmit (r
   assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "delivered");
   assert.equal(outbox().order_shipped, 1);
 
+  // 4b. The operator order timeline, redacted by role. Every event of the
+  //     journey is listed with kinds, statuses and actors only. Support sees
+  //     the contact masked (no email, street or full name of either address
+  //     revision); admin sees the corrected address inside `contact` only.
+  //     A refused correction names fields and codes, never the values sent.
+  const view = (email) => quiet(() => t.call("GET", `/v1/admin/orders/${t.orderId}`, { headers: asOperator(email), origin: null }));
+  const orig = JSON.parse(t.db.q("SELECT ship_to_json FROM order_snapshots WHERE order_id = ?", t.orderId)[0].ship_to_json);
+  const personal = [t.email, FIX.name, FIX.line1, orig.name, orig.line1].filter(Boolean);
+  const sv = await view("support@example.test");
+  assert.equal(sv.status, 200, sv.text);
+  assert.deepEqual(sv.json.events.map((e) => e.to_status).filter(Boolean).slice(-2), ["shipped", "delivered"]);
+  for (const e of sv.json.events) assert.deepEqual(Object.keys(e).sort(), ["actor_kind", "created_at", "from_status", "kind", "seq", "to_status"]);
+  assert.equal(sv.json.contact.email, null);
+  assert.equal(sv.json.contact.line1, undefined);
+  for (const v of personal) assert.ok(!sv.text.includes(v), `support view leaks ${v.slice(0, 8)}…`);
+  assert.ok(!sv.json.allowed_actions.includes("resubmit"), "support cannot correct an address");
+  const av = await view("admin@example.test");
+  assert.equal(av.status, 200, av.text);
+  assert.equal(av.json.contact.line1, FIX.line1, "admin sees the corrected (latest) address");
+  const outside = JSON.stringify({ ...av.json, contact: null });
+  for (const v of personal) assert.ok(!outside.includes(v), `admin view leaks ${v.slice(0, 8)}… outside contact`);
+  const BAD = { ...FIX, postal_code: "ZZ9-BAD-POSTCODE-#", line1: "" };
+  const refused = await act("admin@example.test", { ...body, idempotency_key: "journey-badfix-0123456789", params: { address: BAD } });
+  assert.equal(refused.status, 422, refused.text);
+  assert.ok(refused.json.fields.some((f) => f.field === "line1" || f.field === "postal_code"), "the refused field is named");
+  for (const v of ["ZZ9-BAD-POSTCODE-#", FIX.name, FIX.city]) assert.ok(!refused.text.includes(v), "a refused correction does not echo values");
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM order_addresses WHERE order_id = ?", t.orderId)[0].n, revs.length, "nothing written");
+
   // 5. Certificate: issued once; read through the status-link grant for this
   //    order only; another order of the same owner is the same 404; the
   //    public lookup validates the id's check character.
