@@ -49,6 +49,21 @@ export function seedFor(recipe: RecipeV1, style: StyleId): number {
   return h >>> 0;
 }
 
+/**
+ * REL-005 (#29) option B, for owner review on #29/#35: the settings of the one 2d context the
+ * engine draws into. getContext only applies settings on a canvas's first acquisition, so every
+ * engine path (direct render, live preview, capture, replay, the /engine/ref/ harness) gets its
+ * context from context2d() and nowhere else. willReadFrequently asks for a CPU-backed canvas:
+ * WebKit's accelerated canvas rasterised the flow strokes apart from Chromium and Firefox at the
+ * gate size (0.6097 vs same_max 0.02 in run 48464035212; 0.001867 with this setting).
+ */
+export const CONTEXT_2D_SETTINGS: { readonly willReadFrequently: true } = { willReadFrequently: true };
+
+/** The engine's 2d context for `canvas`. Call it before anything else acquires the canvas's context. */
+export function context2d(canvas: HTMLCanvasElement | OffscreenCanvas): Ctx | null {
+  return (canvas as HTMLCanvasElement).getContext("2d", CONTEXT_2D_SETTINGS) as Ctx | null;
+}
+
 function setScale(c: Ctx, size: RenderSize): void {
   c.setTransform(size.width / LOGICAL_W, 0, 0, size.height / LOGICAL_H, 0, 0);
   c.imageSmoothingEnabled = true;
@@ -100,7 +115,7 @@ export interface Player {
 }
 
 export function createPlayer(canvas: HTMLCanvasElement | OffscreenCanvas, input: Omit<RenderInput, "captureT">, opts: { maxFrame?: number; raf?: (cb: (now: number) => void) => number; caf?: (h: number) => void } = {}): Player {
-  const out = canvas.getContext("2d") as Ctx | null;
+  const out = context2d(canvas);
   if (!out) throw new Error("2d context unavailable");
   // The scene is drawn into a detached canvas of the same size and each new frame is copied to
   // the visible one. WebKit rasterises strokes differently on a canvas that is on screen, so
@@ -111,7 +126,7 @@ export function createPlayer(canvas: HTMLCanvasElement | OffscreenCanvas, input:
     ? document.createElement("canvas") : null;
   const fit = () => { if (back && (back.width !== canvas.width || back.height !== canvas.height)) { back.width = canvas.width; back.height = canvas.height; } };
   fit();
-  const c = back ? (back.getContext("2d") as Ctx | null) ?? out : out;
+  const c = back ? context2d(back) ?? out : out;
   const show = () => {
     if (!back || c === out) return;
     out.save();

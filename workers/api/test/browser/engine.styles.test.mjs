@@ -86,8 +86,8 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
         dev[k] = ds.sha === a.sha;
         await d.close();
       }
-      // diagnostic for option B: the same render on a software canvas (willReadFrequently), against the master
-      const soft = await shot(page, R1, style, { width: 900, height: 1200, software: true }, [CW, CH]);
+      // option B diagnostic: the same render with the context as acquired before option B (no settings), against the master
+      const legacy = await shot(page, R1, style, { width: 900, height: 1200, legacyContext: true }, [CW, CH]);
       const pair = await shot(page, R2, style, { width: 900, height: 1200 }, [CW, CH]);
       const row = {
         browser: `${name} ${open[name].browser.version()}`, style,
@@ -97,8 +97,8 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
         vs_chromium_300: round(await cmp(ref, a300, base300)),
         vs_master_300: round(await cmp(ref, a300, master.d)),
         positive_01_vs_02_300: round(await cmp(ref, a300, pair.d)),
-        software_canvas_vs_master_300: round(await cmp(ref, soft.d, master.d)),
-        software_canvas_same_as_default: soft.sha === a.sha,
+        legacy_context_vs_master_300: round(await cmp(ref, legacy.d, master.d)),
+        legacy_context_same_as_default: legacy.sha === a.sha,
       };
       row.over_same_max = row.vs_master_300.diff_ratio > SAME_MAX;
       rows.push(row);
