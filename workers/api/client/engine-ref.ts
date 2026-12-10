@@ -6,7 +6,7 @@
 import { ENGINE_VERSION, advance, createPlayer, createScene, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
 import { boxDownscale, diffMetrics, type Rgba } from "./engine/compare";
 
-interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number }
+interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number; /** diagnostic: ask for a software canvas (willReadFrequently) */ software?: boolean }
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 const b64 = (u8: Uint8Array | Uint8ClampedArray) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u8.subarray(i, i + 0x8000))); return btoa(s); };
@@ -97,7 +97,7 @@ const api = {
   async render(job: Job) {
     const t0 = performance.now();
     const cv = canvasFor(job.width, job.height);
-    render(cv.getContext("2d")!, job, job);
+    render((job.software ? cv.getContext("2d", { willReadFrequently: true }) : cv.getContext("2d"))!, job, job);
     const t1 = performance.now();
     const px = pixels(cv);
     const sha256_pixels = await sha256(px.data);
