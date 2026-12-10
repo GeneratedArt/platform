@@ -139,7 +139,7 @@ jobs:
             if [ -f "$f" ]; then node -e 'for (const l of require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n")) { const e = JSON.parse(l); console.log(`| ${e.project} | ${e.spec} | ${e.status} | ${e.ms} |`) }' "$f"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: slice-a-evidence
