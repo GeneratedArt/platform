@@ -29,6 +29,7 @@ import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
+import { clearTitlesStatement } from "../certificates/issue";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -156,8 +157,10 @@ export const ordersDeletionParticipant: DeletionParticipant = {
         logEvent("deletion_order_cancel_pending", { alert: true, order_id: cur.id }, "error");
       }
     }
-    // Grants this account holds over orders (status link, lookup) go now.
-    await db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId).run();
+    // Grants this account holds over orders (status link, lookup) go now,
+    // with the public certificate titles the owner typed (REL-508 #86). The
+    // certificates themselves stay: they verify a sold print, not a person.
+    await db.batch([db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
     return { deleted: [] };
   },
   async keepsAccount(env, accountId) {

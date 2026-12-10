@@ -268,6 +268,56 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: #65/#68 order page: each step once with its label; the carrier link only once shipped (https, named); an estimate is not a confirmed delivery; Refresh keeps focus and speaks in its status region`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const at = holdUntil(s) + 1;
+    await quietly(() => W.tick(s.env, PJ(s), at));
+    const soid = s.db.raw.prepare("SELECT supplier_order_id FROM production_jobs WHERE id = ?").get(s.jobId).supplier_order_id;
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true });
+    await p.waitForSelector('[data-view="order"]');
+    const steps = () => p.$$eval("#ga-ord-timeline > li > span:first-child", (x) => x.map((e) => e.textContent.trim()));
+    let labels = await steps();
+    t.diagnostic(`steps in production: ${JSON.stringify(labels)}`);
+    assert.equal(new Set(labels).size, labels.length, "no step twice");
+    assert.ok(labels.some((x) => /placed/i.test(x)) && labels.some((x) => /^Paid/i.test(x)), "placed and paid each appear");
+    assert.ok(labels.some((x) => /production/i.test(x)), "the production step is labelled");
+    assert.match(await p.textContent("#ga-ord-timeline li[aria-current=step] span"), /production/i);
+    assert.equal(await p.$$eval("#ga-ord-ship a", (a) => a.length), 0, "no carrier link before shipping");
+    const before = await p.$("#ga-ord-delivery") ? await p.textContent("#ga-ord-delivery") : "";
+    assert.doesNotMatch(before, /^Delivered/, "nothing claims delivery yet");
+    // shipped with an https tracking link; Refresh by keyboard keeps focus on Refresh
+    sup.advance(soid, "shipped", { id: "shp_c", tracking_url: "https://track.example.test/SYN123" });
+    await quietly(() => W.tick(s.env, PJ(s), at + 60));
+    await p.focus("#ga-ord-refresh"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => /Status updated/.test(document.getElementById("ga-ord-live").textContent));
+    assert.equal(await active(p), "ga-ord-refresh", "focus stays on Refresh");
+    assert.equal(await p.getAttribute("#ga-ord-live", "role"), "status");
+    const link = await p.$eval("#ga-ord-ship a", (a) => ({ name: a.textContent, href: a.href, rel: a.rel }));
+    assert.match(link.name, /^Track the parcel with \S.* \(opens in a new tab\)$/, "the link is named by its carrier and says it opens a tab");
+    assert.equal(link.href, "https://track.example.test/SYN123");
+    assert.match(link.rel, /noopener/);
+    labels = await steps();
+    assert.equal(new Set(labels).size, labels.length, "no step twice after the refresh");
+    const shipped = await p.$("#ga-ord-delivery") ? await p.textContent("#ga-ord-delivery") : "";
+    t.diagnostic(`delivery text when shipped: ${JSON.stringify(shipped)}`);
+    if (shipped) assert.match(shipped, /^Expected between .* An estimate, not a promise\.$/, "an estimate says it is one");
+    // delivered: confirmed by the partner, not an estimate; Refresh again with no change says so
+    sup.advance(soid, "delivered");
+    await quietly(() => W.tick(s.env, PJ(s), at + 86400));
+    await p.focus("#ga-ord-refresh"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => /Status updated: /.test(document.getElementById("ga-ord-live").textContent) && /Delivered/.test(document.getElementById("ga-ord-delivery")?.textContent || ""));
+    assert.doesNotMatch(await p.textContent("#ga-ord-delivery"), /Estimated|estimate/);
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.getElementById("ga-ord-live").textContent === "No change since the last check.");
+    assert.equal(await active(p), "ga-ord-refresh");
+    labels = await steps();
+    assert.equal(new Set(labels).size, labels.length);
+    assert.ok(await noSideScroll(p), "390 px");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe when delivered");
+    await ctx.close();
+  });
+
   test(`${name}: attention: owner corrects the address by keyboard (errors summarised, country fixed); the attention row resolves once`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
@@ -281,6 +331,9 @@ for (const name of BROWSERS) {
     assert.equal(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
     assert.match(await p.textContent("#ga-ord-notice-b"), /We decide by .*full refund/);
     assert.equal(await p.isVisible("#ga-ord-fix"), true);
+    // the attention state also offers the report path: the problem report and the /support/ link for this order
+    assert.equal(await p.isVisible("#ga-ord-report"), true, "report a problem is offered while the order needs attention");
+    assert.equal(await p.getAttribute("#ga-ord-support", "href"), `/support/?o=${encodeURIComponent(s.orderId)}`);
     assert.equal(await p.inputValue("#ga-ord-fix-country"), "Germany");
     assert.equal(await p.getAttribute("#ga-ord-fix-country", "readonly"), "");
     assert.ok(await noSideScroll(p), "320 px with the form");
@@ -314,6 +367,7 @@ for (const name of BROWSERS) {
     const { page: p, ctx, requests } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.isVisible("#ga-ord-rp-form"), true);
+    assert.equal(await p.getAttribute("#ga-ord-support", "href"), `/support/?o=${s.orderId}`, "photos and returns go to /support/ for this order");
     // nothing chosen: the error says so and takes focus
     await p.focus("#ga-ord-rp-send"); await p.keyboard.press("Enter");
     await p.waitForSelector("#ga-ord-rp-err:not([hidden])");
@@ -328,6 +382,8 @@ for (const name of BROWSERS) {
     assert.equal(s.db.raw.prepare("SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ?").get(s.orderId).n, 1, "a double press makes one report");
     assert.match(await p.textContent("#ga-ord-issues"), /Arrived damaged · Open, we reply by email/);
     assert.match(await p.textContent("#ga-ord-issues"), /The corner is bent\./, "the owner sees their own text");
+    // the list is drawn inside load(); focus moves to the heading right after it, so wait for that, then check
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-h", null, { timeout: 5000 }).catch(() => {});
     assert.equal(await active(p), "ga-ord-rp-h");
     assert.ok(await p.$$eval("#ga-ord-timeline li", (li) => li.some((x) => x.textContent.includes("Problem reported"))));
     assert.ok(!requests.some((r) => r.url.includes("corner")), "the text is never in a URL");

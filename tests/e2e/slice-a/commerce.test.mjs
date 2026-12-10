@@ -25,6 +25,7 @@ import { record, ARTIFACTS } from "./evidence.mjs";
 const ROOT = resolve(new URL("../../..", import.meta.url).pathname);
 const { RESERVED } = await import(resolve(ROOT, "workers/api/test/leak/sentinels.mjs"));
 const { checkCommerce } = await import(resolve(ROOT, "workers/api/test/leak/commerce.mjs"));
+const { scan } = await import(resolve(ROOT, "workers/api/test/leak/scan.mjs"));
 
 const STATE = process.env.SLICE_A_STATE || "";
 const API = process.env.SLICE_A_API || `http://127.0.0.1:${process.env.SLICE_A_PORT || 8787}`;
@@ -322,10 +323,72 @@ evidence("attention expiry (#67): a supplier hold past the deadline auto-refunds
   notes.push(`status ${st}; refunds 1`);
 });
 
+// What the registered adapter (REL-110 #33, MAIL_TRANSPORT=mock) actually
+// rendered and handed to its transport, read back from the mock outbox. The
+// capture above records the adapter's input; this checks its output: one
+// message per idempotency key however often the order step replayed, and no
+// sentinel in subject, text or html beyond the recipient address (row 2c).
+const RENDERED = ["order_receipt", "order_shipped", "order_cancelled"];
+function renderedSurface(messages) {
+  // Row 2c allows the recipient: mask the address wherever it appears.
+  const masked = messages.map((m) => {
+    const to = String(m.to ?? "");
+    const strip = (v) => (typeof v === "string" && to ? v.split(to).join("<recipient>") : v);
+    return { template: m.template, to: "<recipient>", subject: strip(m.subject), text: strip(m.text), html: strip(m.html) };
+  });
+  return { name: "2c rendered order mail (mock outbox)", kind: "mail", content: JSON.stringify(masked) };
+}
+
+evidence("adapter output (#82 row 2c): one rendered receipt, shipment and cancellation per key; redacted; planted sentinel caught", async (notes) => {
+  const cap = await captures();
+  assert.equal(cap.mail_transport, "adapter (REL-110 #33), captured");
+  const keys = new Map();
+  for (const m of cap.mail_results ?? []) if (RENDERED.includes(m.template) && m.ok) keys.set(m.idempotencyKey, m.template);
+  const rendered = [];
+  const per = {};
+  const parts = { text: 0, html: 0 };
+  for (const [key, template] of keys) {
+    const r = await call("GET", `/v1/internal/mail-mock?idempotency_key=${encodeURIComponent(key)}`);
+    assert.equal(r.status, 200, r.text);
+    const msgs = r.json.messages ?? [];
+    assert.equal(msgs.length, 1, `${template} ${key.split(":")[0]}: one rendered message per key, got ${msgs.length}`);
+    assert.equal(msgs[0].template, template);
+    // Both parts are captured: the scan below reads subject, text and HTML.
+    for (const part of ["subject", "text", "html"]) assert.ok(typeof msgs[0][part] === "string" && msgs[0][part].length > 0, `${template}: the outbox kept a non-empty ${part}`);
+    parts.text += msgs[0].text.length;
+    parts.html += msgs[0].html.length;
+    rendered.push(msgs[0]);
+    per[template] = (per[template] ?? 0) + 1;
+  }
+  for (const t of RENDERED) assert.ok((per[t] ?? 0) >= 1, `the adapter rendered at least one ${t}`);
+  notes.push(`rendered (one per key): ${JSON.stringify(per)}`);
+  notes.push(`captured parts: text ${parts.text} chars, html ${parts.html} chars`);
+
+  const surface = renderedSurface(rendered);
+  const findings = scan([surface], { includeReserved: true });
+  notes.push(`rendered scan: ${findings.length} hits over ${Buffer.byteLength(surface.content)} bytes`);
+  assert.deepEqual(findings.map((f) => `${f.sentinel}@${f.field}`), [], "no sentinel in rendered order mail beyond the recipient");
+
+  // Planted control: the same scan must catch a sentinel planted in a rendered body.
+  const planted = structuredClone(rendered);
+  const receipt = planted.find((m) => m.template === "order_receipt");
+  receipt.text = `${receipt.text}\n${RESERVED.postal_line}`;
+  const caught = scan([renderedSurface(planted)], { includeReserved: true });
+  assert.ok(caught.length >= 1, "the planted postal-line sentinel in a rendered receipt is reported");
+  notes.push(`planted control: ${caught.length} hit(s), sentinel ${caught[0]?.sentinel}`);
+});
+
 evidence("leak scan (#82 rows 2a-2e): payment, supplier, mail and exception artifacts from this run", async (notes) => {
   const r = await call("GET", "/v1/internal/test/captures", { headers: { "x-test-key": KEY } });
   assert.equal(r.status, 200, r.text);
   notes.push(`mail transport: ${r.json.mail_transport}`);
+  // Through the real adapter every captured order mail must have been sent.
+  const unsent = (r.json.mail_results ?? []).filter((m) => !m.ok);
+  const byTemplate = {};
+  for (const m of r.json.mail_results ?? []) byTemplate[`${m.template}:${m.ok ? "ok" : m.code}`] = (byTemplate[`${m.template}:${m.ok ? "ok" : m.code}`] ?? 0) + 1;
+  notes.push(`mail results: ${JSON.stringify(byTemplate)}`);
+  const resultsCopy = r.json.mail_results;
+  delete r.json.mail_results; // not a scanner surface
   // Exception artifacts: the ops queue seen during the attention spec and
   // the Worker's own log for the whole run (wrangler dev stdout).
   const logFile = join(STATE, "wrangler-dev.log");
@@ -345,4 +408,5 @@ evidence("leak scan (#82 rows 2a-2e): payment, supplier, mail and exception arti
   assert.ok(r.json.exceptions.log.length > 0, "the worker log was captured");
   assert.deepEqual(out.problems, []);
   assert.deepEqual(out.report.hits, []);
+  assert.deepEqual(unsent.map((m) => `${m.template}:${m.code}`), [], `order mail the adapter did not send (${resultsCopy?.length ?? 0} sent through it)`);
 });
