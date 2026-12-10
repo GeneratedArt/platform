@@ -271,6 +271,42 @@ if (!playwright) {
     await ctx.close();
   });
 
+  test("leaving for the connections page and coming Back (item 96): the old windows never return, and a page restored from the back/forward cache shows the ended connection", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await goViaProvider(page, "granted");
+    await waitState(page, "windows");
+    assert.ok((await page.locator("input[type=radio]").count()) > 0);
+    // Real navigation away and Back: whether the browser restores from its back/forward cache
+    // or loads the page again, no window of the ended grant may be offered.
+    await page.goto("/account/connections/");
+    // The keepalive revoke sent during the unload is not routed by this harness (Playwright stops
+    // routing for a page that is going away), so the row is checked on the driven path below;
+    // the keepalive itself is pinned by connect.disconnect.test 'client flow: … pagehide uses keepalive'.
+    await page.goBack();
+    await page.waitForFunction(() => !!document.querySelector("[data-connect-state]")?.dataset.connectState);
+    const st = await page.locator("[data-connect-state]").first().getAttribute("data-connect-state");
+    assert.ok(!["windows", "reading", "done"].includes(st), `after Back the panel is at "${st}"`);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    // The cache-restore path itself, driven directly (headless Chromium may not keep this page in
+    // its back/forward cache): pagehide with a live token, then pageshow persisted.
+    await goViaProvider(page, "granted");
+    await waitState(page, "windows");
+    await page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await waitState(page, "expired");
+    assert.match(await page.locator("[data-connect-heading]").textContent(), /The connection has ended\./);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    assert.equal(await page.locator("[data-reconnect]").count(), 1);
+    for (let i = 0; i < 40 && rows(env).at(-1).status !== "revoked"; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(rows(env).at(-1).status, "revoked");
+    await ctx.close();
+  });
+
   test("Continue pressed twice (item 14): one provider trip, one granted attempt, the panel ends on the windows", async () => {
     const env = envFor();
     const v = await visitor(env, { consent: true });

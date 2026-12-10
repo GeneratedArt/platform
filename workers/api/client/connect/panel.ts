@@ -119,6 +119,15 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   let windows: WindowList | null = null;
   let disarm: (() => void) | null = null;
   let destroyed = false;
+  // Set when leaving the page ended a live grant. If the page is restored from the back/forward
+  // cache (Back from /account/connections/, say), the old window list must not come back.
+  let revokedOnHide = false;
+  const onShow = (e: PageTransitionEvent) => {
+    if (!e.persisted || !revokedOnHide || destroyed) return;
+    revokedOnHide = false;
+    screen("expired", "The connection has ended.", ["Leaving the page ended this connection, so nothing more can be read. Connect again to choose a window."], [reconnect()]);
+  };
+  if (typeof addEventListener === "function") addEventListener("pageshow", onShow as EventListener);
 
   root.textContent = "";
   root.classList.add("gk-connect");
@@ -366,7 +375,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
         // scenario may come from the page (tests and local runs on the real /make/ shell).
         ? createMockAdapter({ apiBase: providerApi, data: opts.mockData ?? (globalThis as { GA_MOCK_DATA?: string }).GA_MOCK_DATA, granted: o.scopes_granted })
         : createGoogleHealthAdapter({ apiBase: providerApi, now: () => now() * 1000 });
-    disarm = armPagehideRevoke(provider!.key, () => token);
+    disarm = armPagehideRevoke(provider!.key, () => token, window, () => { revokedOnHide = true; dropToken(); });
   }
 
   async function lostAccess() {
@@ -489,6 +498,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     state: () => current,
     destroy() {
       destroyed = true;
+      if (typeof removeEventListener === "function") removeEventListener("pageshow", onShow as EventListener);
       if (token && provider) void endAfterImport(provider.key, token);
       dropToken();
       root.textContent = "";

@@ -24,6 +24,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
 - **When to mount:** when the Connect card is chosen, and also on page load when the URL has `?connect=…`. On a return the panel reads the outcome from `POST /v1/connect/:provider/token`, never from the query value, and then removes the parameter with `history.replaceState`.
 - **Styles:** load `/assets/css/ga-connect.css` on `/make/`, next to `ga-ui.css` and `ga-window-picker.css`. It uses ga-ui tokens only. It gives one column at every width and controls at least 44 px high.
 - **Focus:** every state change focuses the panel's state heading (`[data-connect-heading]` or `[data-picker-heading]`) and writes one line to the panel's own `role=status`. Leaving a state calls `onImportInstead` or `onBackToEntry`. The shell moves focus there.
+- **Leaving and coming Back:** leaving the page with a live grant revokes it (keepalive, `after_import`). If the browser later restores the page from its back/forward cache, the panel shows "The connection has ended." with Reconnect, never the old window list.
 - **A stalled provider** never leaves a screen without an action:
   - the window list and each window read are bounded by `providerTimeoutMs`;
   - past it the read is aborted, and the panel shows "The provider took too long to answer." with Try again (and Import instead on the list);
