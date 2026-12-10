@@ -223,7 +223,7 @@ function wire() {
   const recBtn = root.querySelector<HTMLButtonElement>("[data-toggle-record]");
   const rec = root.querySelector<HTMLElement>("[data-record]");
   recBtn?.addEventListener("click", () => {
-    const open = rec!.hidden;
+    const open = rec!.hidden !== false;
     rec!.hidden = !open;
     fieldEl?.classList.toggle("has-record", open);
     recBtn.setAttribute("aria-expanded", String(open));

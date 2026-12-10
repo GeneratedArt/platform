@@ -15,6 +15,24 @@
 # as Content-Security-Policy-Report-Only for the first production deploy;
 # staging and CI always enforce.
 
+/admin/
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+
+/admin/orders/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+
+/admin/audit/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+
 /make/*
   __CSP_HEADER__: __CONSUMER_CSP__
   Referrer-Policy: no-referrer
@@ -36,6 +54,11 @@
   X-Content-Type-Options: nosniff
 
 /checkout/*
+  __CSP_HEADER__: __CONSUMER_CSP__
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/support/*
   __CSP_HEADER__: __CONSUMER_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
