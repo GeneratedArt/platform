@@ -96,3 +96,12 @@ jobs:
       - name: Browser tests
         working-directory: tests
         run: npm test
+
+      # REL-509 (#76): the operations workbench pages against the real Worker
+      # (test Access signer, fake payments, mock supplier). Playwright comes
+      # from tests/node_modules; the Chromium install above is reused.
+      - name: Workbench browser tests (keyboard, 1440 and 390)
+        working-directory: workers/api
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/node_modules
+        run: node --test test/e2e/admin.e2e.mjs
