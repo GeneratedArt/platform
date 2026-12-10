@@ -139,7 +139,9 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-panel > * + * { border-top: 1px solid var(--ga-rule); }
 .ga-panel-pad { padding: 14px 18px; }
 .ga-box { border: 1px solid var(--ga-rule); padding: 20px 22px; }
-.ga-kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
+.ga-kv { display: grid; grid-template-columns: 1fr minmax(0, max-content); gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
+/* A 64-character hash or an id must wrap inside a 320px screen, not widen the page. */
+.ga-kv > * { min-width: 0; overflow-wrap: anywhere; }
 .ga-kv > :nth-child(odd) { color: var(--ga-mute); }
 .ga-notice { border: 1px solid var(--ga-ink); border-left-width: 3px; padding: 14px 18px; max-width: 80ch; }
 .ga-notice > .ga-label { display: block; margin-bottom: 6px; color: inherit; }

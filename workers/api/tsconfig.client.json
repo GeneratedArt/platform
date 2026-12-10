@@ -71,6 +71,9 @@
     "client/make/import-panel.ts",
     "client/order-lookup.ts",
     "client/consumer/passkeys.ts",
+    "client/checkout.ts",
+    "client/checkout/model.ts",
+    "client/order-status.ts",
     "client/connect/adapter.ts",
     "client/connect/mapV1.ts",
     "client/connect/googleHealth.ts"
