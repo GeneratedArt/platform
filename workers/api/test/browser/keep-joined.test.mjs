@@ -8,6 +8,8 @@
 //   - the answer to POST /v1/pieces is lost after the server kept the piece,
 //     then the page is reloaded: the recaptured piece replays the same key and
 //     nothing is kept twice;
+//   - a draft restored with a signal kind outside the closed list: Keep is not
+//     offered, the reason says to choose the window again, nothing is sent;
 //   - offline at Keep: the offline notice, nothing sent; back online, Retry;
 //   - consent withdrawn after the page loaded: the server refuses, the Keep
 //     prompt reappears and focus lands on its first box.
@@ -100,7 +102,7 @@ async function open(browser, s, size) {
     const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const key = req.headers()["idempotency-key"] ?? null;
-    sent.push({ method: req.method(), path: u.pathname, key });
+    sent.push({ method: req.method(), path: u.pathname, key, body: req.method() === "POST" && u.pathname === "/v1/pieces" ? req.postDataJSON() : undefined });
     if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
     const fk = `${req.method()} ${u.pathname}`;
     const fault = faults.get(fk);
@@ -235,9 +237,58 @@ for (const name of BROWSERS) {
       await press(page, "[data-keep-own]");
       await keptUrl(page);
       const posts = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
-      assert.equal(posts.length, 2);
+      assert.equal(posts.length, 2, "one send before the reload, exactly one replay after it");
       assert.equal(posts[0].key, posts[1].key, "the reload replays the same Idempotency-Key");
+      // The real capture comes back, not a recapture: same moment, style, engine, recipe and bands.
+      const same = (b) => ({ engine_version: b.engine_version, style_id: b.style_id, capture_t_ms: b.capture_t_ms, recipe: b.recipe, provenance: b.provenance });
+      assert.deepEqual(same(posts[1].body), same(posts[0].body), "the replay sends the restored capture itself");
       assert.equal(s.pieces().length, 1, "nothing kept twice");
+      await page.waitForTimeout(500);
+      assert.equal(sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").length, 2, "no further send after the piece page opened");
+    } finally { await ctx.close(); }
+  });
+
+  // #243 §2 closed list: a stored draft whose kind is outside it (an older build, or edited by hand)
+  // is never sent with a guess. After the reload Keep is refused with a reason and nothing reaches
+  // POST /v1/pieces; the server would refuse the same body as well (keep.test contract case).
+  test(`${name} 320: a draft restored with an unknown signal kind: Keep is refused with a reason, nothing is sent`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s, "320");
+    try {
+      await toKeep(page);
+      const changed = await page.waitForFunction(() => new Promise((done) => {
+        const req = indexedDB.open("ga-make");
+        req.onerror = () => done(false);
+        req.onsuccess = () => {
+          const db = req.result, st = db.transaction("draft", "readwrite").objectStore("draft"), all = st.getAll();
+          all.onsuccess = () => {
+            const d = all.result.find((r) => r.capture_id && r.provenance);
+            if (!d) { db.close(); return done(false); }
+            d.provenance.signal_kind = "unknown";
+            st.put(d).onsuccess = () => { db.close(); done(d.draft_id); };
+          };
+        };
+      }), null, { timeout: 20000, polling: 250 }).then((h) => h.jsonValue());
+      assert.ok(changed, "a saved draft with the capture in use");
+      const before = sent.length;
+      assert.match(page.url(), new RegExp(`[?&]d=${changed}`), "the page URL names the draft");
+      await page.reload();
+      await page.waitForSelector("[data-ga-make]");
+      await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]", { timeout: 20000 });
+      const why = await page.waitForFunction(() => {
+        const b = document.querySelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
+        const text = b?.closest("[data-keep-step]")?.textContent || "";
+        return b?.disabled && /choose your window again/i.test(text);
+      }, null, { timeout: 20000 }).then(() => true, () => false);
+      assert.ok(why, "Keep is not offered and says to choose the window again (a new capture would carry the same kind)");
+      await page.locator("[data-keep-own]").click({ force: true, timeout: 2000 }).catch(() => {});
+      await page.waitForTimeout(800);
+      const posts = sent.slice(before).filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+      assert.deepEqual(posts.map((p) => p.body?.provenance?.signal_kind), [], "no Keep body is sent with an unknown kind");
+      assert.equal(s.pieces().length, 0, "nothing kept");
+      assert.match(page.url(), /\/make\//, "the visitor stays on /make/");
     } finally { await ctx.close(); }
   });
 
