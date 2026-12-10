@@ -1,0 +1,546 @@
+/**
+ * /checkout/return/ (REL-403 #59) and /orders/view/ (REL-405 #65, REL-504
+ * #68, REL-410 #61), client side (Session 05). One bundle, two pages:
+ *   GET  /v1/orders/:id[?refresh=1]       state, amounts, refunds, review
+ *   POST /v1/orders/:id/checkout          a new or the same payment page
+ *   POST /v1/orders/link/exchange {token} status link → one-order session
+ *   DELETE /v1/orders/link/session        end that session
+ *   GET  /v1/orders/:id/receipt[?format=text]
+ *   POST /v1/orders/:id/address           #67 correction (owner, attention)
+ *   GET|POST /v1/orders/:id/issues        #68 report a problem
+ *   GET|PATCH /v1/orders/:id/certificate  #86 certificate number and public title
+ * Nothing on these pages is read from the URL but the order id; the result
+ * is always the server's.
+ */
+import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
+import { announce, focusHeading } from "./lib/a11y";
+import {
+  EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, countryName, dateWithZone, deliverTo, deliveryText,
+  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, returnView,
+  safeTrackingUrl, statusWords, timelineOf,
+  type Action, type Address, type FieldError, type OrderRead,
+} from "./checkout/model";
+import { TITLE_HELP, TITLE_WARNING, UNTITLED, titleError, titleFailure } from "./verify/model";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const nowS = () => Math.floor(Date.now() / 1000);
+const RETURN_KEY = "ga.checkout.return";
+const VIA_KEY = (id: string) => `ga.order.via.${id}`;
+const TONE_LABEL = { ok: "Done", info: "Status", warn: "Needs you", error: "Problem" } as const;
+const TONE_CLASS = { ok: "ga-notice--ok", info: "", warn: "ga-notice--warn", error: "ga-notice--err" } as const;
+
+function views(root: HTMLElement, view: string) {
+  root.dataset.view = view;
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>("[data-view-only]"))) el.hidden = el.dataset.viewOnly !== view;
+}
+function tone(el: HTMLElement, label: HTMLElement, t: keyof typeof TONE_LABEL) {
+  el.className = `ga-notice ${TONE_CLASS[t]}`.trim();
+  label.textContent = TONE_LABEL[t];
+}
+const store = {
+  get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } },
+  del: (k: string) => { try { sessionStorage.removeItem(k); } catch { /* private mode */ } },
+};
+
+function itemText(o: OrderRead) {
+  const it = o.items[0];
+  return it ? [it.title, it.size_label].filter(Boolean).join(" · ") : "Print";
+}
+
+/** Follows only an https payment URL that came from the API. */
+async function openPaymentPage(orderId: string, onError: (e: unknown) => void) {
+  try {
+    const r = await consumerJson<{ checkout: { url: string } }>(`/v1/orders/${orderId}/checkout`, { method: "POST" });
+    const u = new URL(r.checkout.url);
+    if (u.protocol !== "https:") throw new ApiError("http", 502, "payment_provider_unavailable");
+    announce("Opening the payment page.");
+    location.assign(u.href);
+  } catch (e) { onError(e); }
+}
+
+// ── /checkout/return/ ───────────────────────────────────────────────────
+async function returnPage(root: HTMLElement) {
+  const q = new URLSearchParams(location.search).get("o");
+  let orderId = isOrderId(q) ? q : null;
+  if (orderId) {
+    store.set(RETURN_KEY, orderId);
+    // The id stays in this tab for a reload; the address bar keeps no parameter.
+    history.replaceState(history.state, "", location.pathname);
+  } else {
+    const kept = store.get(RETURN_KEY);
+    orderId = isOrderId(kept) ? kept : null;
+  }
+  if (!orderId) { views(root, "notfound"); $("ga-ret-h")!.textContent = "We could not find this order."; return focusHeading($("ga-ret-h")!); }
+  const id = orderId;
+
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  let polls = 0;
+  let last: string | null = null;
+
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.kind === "http" && e.status === 404) {
+      views(root, "notfound"); $("ga-ret-h")!.textContent = "We could not find this order."; return focusHeading($("ga-ret-h")!);
+    }
+    if (e instanceof ApiError && e.kind === "http" && (e.code === "already_paid" || e.code === "not_payable")) return void load(true);
+    $("ga-ret-error")!.textContent = e instanceof ApiError && e.kind === "offline"
+      ? "You are offline. Your order is saved. Try again when you are back online."
+      : "We could not read the order just now. Your order is saved and nothing more was charged. Try again.";
+    views(root, "failed");
+    $("ga-ret-retry")!.focus();
+  };
+
+  async function load(focus: boolean) {
+    let o: OrderRead;
+    try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}?refresh=1`)).order; } catch (e) { return fail(e); }
+    const v = returnView(o);
+    $("ga-ret-h")!.textContent = o.display_state === "paid" ? "Thank you." : "Back from payment";
+    tone($("ga-ret-notice")!, $("ga-ret-tone")!, v.tone);
+    $("ga-ret-heading")!.textContent = v.heading;
+    $("ga-ret-body")!.textContent = v.body;
+    $("ga-ret-number")!.textContent = o.public_number;
+    $("ga-ret-item")!.textContent = itemText(o);
+    $("ga-ret-total")!.textContent = formatPrice(o.total_minor, o.currency);
+    $("ga-ret-to")!.textContent = deliverTo(o);
+    const box = $("ga-ret-actions")!;
+    box.textContent = "";
+    for (const a of v.actions) box.append(actionControl(a, id, fail, () => void load(true)));
+    views(root, "result");
+    const key = `${o.display_state}:${o.status}`;
+    if (focus || key !== last) {
+      $("ga-ret-notice")!.focus();
+      if (last !== null) announce(v.heading);
+    }
+    last = key;
+    if (pollTimer) clearTimeout(pollTimer);
+    const pollNote = $("ga-ret-poll")!;
+    if (v.poll && polls < 24) {
+      pollNote.textContent = "Checking again in a few seconds.";
+      pollTimer = setTimeout(() => { polls++; void load(false); }, 6000); // the server reads the provider at most once per 5 s per order
+    } else pollNote.textContent = v.poll ? "Still waiting for the bank. Use “Check now”, or come back later: the order page will show it." : "";
+  }
+
+  function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {
+    const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.href = href; el.textContent = text; return el; };
+    const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
+    const view = `/orders/view/?o=${encodeURIComponent(orderId)}`;
+    switch (a) {
+      case "receipt": return link("View the receipt", `${view}#receipt`, true);
+      case "track": return link("Track this order", view);
+      case "check": return button("Check now", () => { polls = 0; reload(); });
+      case "retry": return button("Try again", () => void openPaymentPage(orderId, onError));
+      case "newpage": return button("Open a new payment page", () => void openPaymentPage(orderId, onError));
+      case "resume": return button("Resume payment", () => void openPaymentPage(orderId, onError));
+    }
+  }
+
+  $("ga-ret-retry")!.addEventListener("click", () => void load(true));
+  await load(true);
+}
+
+// ── /orders/view/ ───────────────────────────────────────────────────────
+interface Receipt {
+  order: { id: string; number: string; placed_at: number; paid_at: number };
+  seller: { name: string | null; address: string | null; tax_id: string | null };
+  items: Array<{ name: string; size_label: string | null; quantity: number; amount_minor: number }>;
+  shipping: { method: string; amount_minor: number };
+  tax: { included: boolean; amount_minor: number | null };
+  total: { amount_minor: number; currency: string };
+  ship_to: { name: string; city: string; postal_code: string; country: string };
+  printer_receives: string[];
+  cancel_until: number | null;
+}
+
+async function orderPage(root: HTMLElement) {
+  const h = $("ga-ord-h")!;
+  // 1. A status link: take the token out of the address bar before anything else.
+  const token = fragmentToken(location.hash);
+  const wantReceipt = location.hash === "#receipt";
+  let orderId: string | null = null;
+  if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  if (token) {
+    try {
+      const r = await consumerJson<{ order: { id: string } }>("/v1/orders/link/exchange", { method: "POST", body: { token } });
+      orderId = r.order.id;
+      store.set(VIA_KEY(orderId), "link");
+      history.replaceState(history.state, "", `${location.pathname}?o=${encodeURIComponent(orderId)}`);
+    } catch (e) {
+      views(root, "notfound");
+      h.textContent = e instanceof ApiError && e.status === 404 ? "This link no longer works." : "We could not open this link just now.";
+      $("ga-ord-nf")!.textContent = e instanceof ApiError && e.status === 404
+        ? "Order links stop working after a while, or when they are replaced. Sign in with the email you ordered with, or look the order up with its number."
+        : "Try the link again in a moment. If it keeps failing, sign in or look the order up with its number.";
+      return focusHeading(h);
+    }
+  } else {
+    const q = new URLSearchParams(location.search).get("o");
+    orderId = isOrderId(q) ? q : null;
+  }
+  if (!orderId) { views(root, "notfound"); h.textContent = "Which order?"; return focusHeading(h); }
+  const id = orderId;
+  $("ga-ord-band")!.hidden = store.get(VIA_KEY(id)) !== "link";
+  let lastStatus: string | null = null;
+
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.kind === "http" && (e.status === 404 || e.status === 401)) {
+      views(root, "notfound"); h.textContent = "We could not open this order."; $("ga-ord-band")!.hidden = true; return focusHeading(h);
+    }
+    $("ga-ord-error")!.textContent = e instanceof ApiError && e.kind === "offline" ? "You are offline. Try again when you are back online." : "We could not read the order just now. Try again.";
+    views(root, "failed");
+    $("ga-ord-retry")!.focus();
+  };
+
+  async function load(initial: boolean) {
+    let o: OrderRead;
+    try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}`)).order; } catch (e) { return fail(e); }
+    h.textContent = `Order ${o.public_number}`;
+    $("ga-ord-pill")!.textContent = statusWords(o.status).replace(/\.$/, "");
+    $("ga-ord-number")!.textContent = o.public_number;
+    $("ga-ord-checked")!.textContent = `Checked ${dateWithZone(nowS(), tz)}`;
+    const n = orderNotice(o);
+    tone($("ga-ord-notice")!, $("ga-ord-tone")!, n.tone);
+    $("ga-ord-notice-h")!.textContent = n.heading;
+    $("ga-ord-notice-b")!.textContent = n.body;
+    const pay = $<HTMLAnchorElement>("ga-ord-pay")!;
+    pay.hidden = !o.can_resume;
+
+    // timeline: an ordered list; the current step carries aria-current and a written status
+    const ol = $("ga-ord-timeline")!;
+    ol.textContent = "";
+    const tl = timelineOf(o);
+    for (const step of tl) {
+      const li = document.createElement("li");
+      if (step.state === "current") li.setAttribute("aria-current", "step");
+      const title = document.createElement("span"); title.textContent = `${step.label} `;
+      const st = document.createElement("span"); st.className = "ga-ord-step-state"; st.textContent = `· ${STEP_WORDS[step.state]}`;
+      li.append(title, st);
+      const detail = [step.at ? dateWithZone(step.at, tz) : "", step.detail ?? ""].filter(Boolean).join(" · ");
+      if (detail) { const p = document.createElement("p"); p.className = "ga-ord-step-detail"; p.textContent = detail; li.append(p); }
+      ol.append(li);
+    }
+    $("ga-ord-tl-note")!.textContent = o.timeline?.length ? "" : "Dates for each step appear here as they happen.";
+
+    // shipments: a carrier link only when it is https
+    const ship = $("ga-ord-ship")!;
+    ship.textContent = "";
+    for (const s of o.shipments ?? []) {
+      const p = document.createElement("p");
+      const url = safeTrackingUrl(s.tracking_url);
+      if (url) {
+        const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noreferrer noopener";
+        a.textContent = `Track the parcel with ${s.carrier} (opens in a new tab)`;
+        p.append(a);
+      } else p.textContent = `${s.carrier}${s.tracking_number ? ` · tracking number ${s.tracking_number}` : ""}`;
+      ship.append(p);
+    }
+    const dv = deliveryText(o, tz);
+    if (dv) { const p = document.createElement("p"); p.id = "ga-ord-delivery"; p.className = "ga-co-help"; p.textContent = dv; ship.append(p); }
+
+    // order panel
+    const dl = $("ga-ord-panel")!;
+    dl.textContent = "";
+    const money = (m: number) => formatPrice(m, o.currency);
+    for (const [k, v] of [
+      ["Item", itemText(o)],
+      ["Print", money(o.items[0]?.unit_minor ?? 0)],
+      ["Shipping · tracked", money(o.shipping_minor)],
+      ["Tax", "Included"],
+      ["Total", money(o.total_minor)],
+      ["Deliver to", deliverTo(o)],
+      ["Placed", dateWithZone(o.created_at, tz)],
+    ] as const) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
+
+    // #67: the correction form only for the owner of an order held for its address
+    const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
+    $("ga-ord-fix")!.hidden = !fixing;
+    if (fixing && !fixBuilt) { buildFix(o.destination?.country ?? o.destination_masked?.country ?? ""); fixBuilt = true; }
+    // #68: report a problem, with the reports already made
+    const sec = $("ga-ord-report")!;
+    sec.hidden = !o.actions?.can_report && !(o.timeline ?? []).some((t) => t.key === "issue" && t.label === "Problem reported");
+    $<HTMLFormElement>("ga-ord-rp-form")!.hidden = !o.actions?.can_report;
+    // #85: photos of damage and return questions go through /support/, which reads the same order
+    $<HTMLAnchorElement>("ga-ord-support")!.href = "/support/?o=" + encodeURIComponent(id);
+    if (!sec.hidden) await loadIssues();
+
+    views(root, "order");
+    // Only the owner's read carries the recipient's name; a grant reader cannot set the title.
+    certOwner = o.destination?.name != null;
+    await loadCert(initial);
+    if (o.status !== "awaiting_payment") await loadReceipt();
+    else $("ga-ord-receipt")!.hidden = true;
+    if (initial) {
+      if (wantReceipt && !$("ga-ord-receipt")!.hidden) $("ga-ord-rc-h")!.focus();
+      else focusHeading(h);
+    } else {
+      const changed = lastStatus !== null && lastStatus !== `${o.status}:${n.heading}`;
+      const msg = changed ? `Status updated: ${n.heading}` : "No change since the last check.";
+      $("ga-ord-live")!.textContent = msg;
+      announce(msg);
+    }
+    lastStatus = `${o.status}:${n.heading}`;
+  }
+
+  // ── #86 certificate: number, status and the public title ─────────────
+  interface Cert { certificate_id: string; status: "valid" | "revoked"; public_title: string | null }
+  let certBuilt = false;
+  let certBusy = false;
+  let cert: Cert | null = null;
+  let certOwner = false;
+  function certErr(msg: string | null, focus = false) {
+    const box = $("ga-ord-cert-err")!;
+    box.hidden = !msg;
+    $("ga-ord-cert-msg")!.textContent = msg ?? "";
+    if (msg && focus) box.focus();
+  }
+  function inputErr(msg: string | null) {
+    const input = $<HTMLInputElement>("ga-ord-cert-input")!, p = $("ga-ord-cert-ierr")!;
+    p.hidden = !msg; p.textContent = msg ?? "";
+    if (msg) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", "ga-ord-cert-ierr ga-ord-cert-warn ga-ord-cert-help"); }
+    else { input.removeAttribute("aria-invalid"); input.setAttribute("aria-describedby", "ga-ord-cert-warn ga-ord-cert-help"); }
+  }
+  function paintCert(c: Cert, fillInput: boolean) {
+    cert = c;
+    $("ga-ord-cert")!.hidden = false;
+    $("ga-ord-cert-id")!.textContent = c.certificate_id;
+    $("ga-ord-cert-status")!.textContent = c.status === "valid" ? "Valid" : "Withdrawn";
+    $("ga-ord-cert-title")!.textContent = c.public_title ?? `None: the certificate says “${UNTITLED}”`;
+    const form = $<HTMLFormElement>("ga-ord-cert-form")!, ro = $("ga-ord-cert-ro")!;
+    form.hidden = c.status !== "valid" || !certOwner;
+    ro.hidden = !form.hidden;
+    ro.textContent = c.status !== "valid"
+      ? "This certificate was withdrawn, so its title can no longer change. Anyone who checks the number is told it is no longer valid."
+      : "Only the person who placed the order can set or remove the title. Sign in with the email you ordered with.";
+    $("ga-ord-cert-remove")!.hidden = !c.public_title;
+    if (fillInput) $<HTMLInputElement>("ga-ord-cert-input")!.value = c.public_title ?? "";
+  }
+  async function loadCert(initial: boolean) {
+    const sec = $("ga-ord-cert")!;
+    const input = $<HTMLInputElement>("ga-ord-cert-input")!;
+    // A refresh does not overwrite a title being typed.
+    const editing = !initial && (document.activeElement === input || (cert !== null && input.value !== (cert.public_title ?? "")));
+    let c: Cert;
+    try { c = await consumerJson<Cert>(`/v1/orders/${id}/certificate`); } catch { if (!cert) sec.hidden = true; return; }
+    if (!certBuilt) buildCert();
+    paintCert(c, !editing);
+  }
+  async function saveTitle(title: string | null) {
+    if (certBusy) return;
+    certErr(null); inputErr(null);
+    certBusy = true;
+    const save = $<HTMLButtonElement>("ga-ord-cert-save")!, remove = $<HTMLButtonElement>("ga-ord-cert-remove")!;
+    save.disabled = remove.disabled = true;
+    try {
+      const r = await consumerJson<{ certificate_id: string; public_title: string | null }>(`/v1/orders/${id}/certificate`, { method: "PATCH", body: { public_title: title } });
+      paintCert({ ...(cert as Cert), public_title: r.public_title }, true);
+      announce(r.public_title === null ? `Title removed. The certificate now says “${UNTITLED}”.` : `Title saved. Anyone with the certificate number now sees “${r.public_title}”.`);
+      $<HTMLInputElement>("ga-ord-cert-input")!.focus();
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0, code = e instanceof ApiError ? e.code : "error";
+      if (status === 409 && cert) paintCert({ ...cert, status: "revoked" }, false);
+      if (status === 400) { inputErr(titleFailure(400, code)); $<HTMLInputElement>("ga-ord-cert-input")!.focus(); }
+      else certErr(titleFailure(status, code), true);
+    } finally {
+      certBusy = false;
+      save.disabled = remove.disabled = false;
+    }
+  }
+  function buildCert() {
+    certBuilt = true;
+    $("ga-ord-cert-help")!.textContent = TITLE_HELP;
+    $("ga-ord-cert-warn-t")!.textContent = TITLE_WARNING;
+    $<HTMLFormElement>("ga-ord-cert-form")!.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $<HTMLInputElement>("ga-ord-cert-input")!;
+      const msg = titleError(input.value);
+      if (msg) { inputErr(msg); input.focus(); return; }
+      void saveTitle(input.value.trim());
+    });
+    $("ga-ord-cert-remove")!.addEventListener("click", () => void saveTitle(null));
+  }
+
+  async function loadReceipt() {
+    const sec = $("ga-ord-receipt")!;
+    let r: Receipt;
+    try { r = (await consumerJson<{ receipt: Receipt }>(`/v1/orders/${id}/receipt`)).receipt; } catch { sec.hidden = true; return; }
+    const money = (m: number) => formatPrice(m, r.total.currency);
+    const head = $("ga-ord-rc-head")!; head.textContent = "";
+    const rows: Array<[string, string]> = [
+      ["Order", r.order.number],
+      ["Placed", dateWithZone(r.order.placed_at, tz)],
+      ["Paid", dateWithZone(r.order.paid_at, tz)],
+      ["Seller", [r.seller.name, r.seller.address, r.seller.tax_id ? `Tax id ${r.seller.tax_id}` : null].filter(Boolean).join(" · ") || "GeneratedArt (details at launch)"],
+    ];
+    if (r.cancel_until) rows.push(["Cancel until", dateWithZone(r.cancel_until, tz)]);
+    for (const [k, v] of rows) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; head.append(dt, dd); }
+    const tb = $("ga-ord-rc-rows")!; tb.textContent = "";
+    const line = (k: string, v: string) => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.scope = "row"; th.textContent = k; const td = document.createElement("td"); td.textContent = v; tr.append(th, td); tb.append(tr); };
+    for (const it of r.items) line([it.name, it.size_label].filter(Boolean).join(" · ") + (it.quantity > 1 ? ` × ${it.quantity}` : ""), money(it.amount_minor));
+    line(`Shipping · ${r.shipping.method}`, money(r.shipping.amount_minor));
+    line("Tax", r.tax.amount_minor !== null ? `${money(r.tax.amount_minor)} included` : "Included in the amounts above");
+    $("ga-ord-rc-total")!.textContent = money(r.total.amount_minor);
+    const to = $("ga-ord-rc-to")!; to.textContent = "";
+    for (const [k, v] of [["Deliver to", [r.ship_to.name, `${r.ship_to.postal_code} ${r.ship_to.city}`.trim(), r.ship_to.country].filter(Boolean).join(", ")], ["Print partner receives", r.printer_receives.join(", ")]] as const) {
+      const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; to.append(dt, dd);
+    }
+    sec.hidden = false;
+  }
+
+  // ── #67 address correction ─────────────────────────────────────────────
+  let fixBuilt = false;
+  function buildFix(country: string) {
+    const box = $("ga-ord-fix-fields")!;
+    box.textContent = "";
+    for (const f of FIELDS) {
+      const id = `ga-ord-fix-${f.field}`;
+      const wrap = document.createElement("div"); wrap.className = "ga-field";
+      const label = document.createElement("label"); label.className = "ga-label"; label.htmlFor = id;
+      label.textContent = f.label + (f.optional ? " (optional)" : "");
+      const input = document.createElement("input");
+      input.type = "text"; input.id = id; input.name = f.field; input.className = "ga-input"; input.maxLength = f.max;
+      input.autocomplete = `shipping ${f.autocomplete}` as AutoFill;
+      if (!f.optional) input.required = true;
+      const describe: string[] = [];
+      if (f.field === "country") { input.value = countryName(country); input.dataset.code = country; input.readOnly = true; }
+      if (f.help) { const hp = document.createElement("p"); hp.className = "ga-co-help"; hp.id = `${id}-help`; hp.textContent = f.field === "country" ? "The country cannot change on a paid order." : f.help; describe.push(hp.id); wrap.append(label, input, hp); }
+      else wrap.append(label, input);
+      const err = document.createElement("p"); err.className = "ga-co-error"; err.id = `${id}-error`; err.hidden = true; wrap.append(err);
+      if (describe.length) input.setAttribute("aria-describedby", describe.join(" "));
+      box.append(wrap);
+    }
+  }
+  function fixErrors(errors: FieldError[], message: string) {
+    const box = $("ga-ord-fix-summary")!, list = $("ga-ord-fix-list")!;
+    list.textContent = "";
+    for (const f of FIELDS) {
+      const input = $(`ga-ord-fix-${f.field}`)!, err = $(`ga-ord-fix-${f.field}-error`)!;
+      input.removeAttribute("aria-invalid"); err.hidden = true;
+      input.setAttribute("aria-describedby", (input.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && !x.endsWith("-error")).join(" "));
+    }
+    for (const it of errorSummary(errors)) {
+      const field = it.field === "ship_to" ? "name" : it.field;
+      const li = document.createElement("li"); const a = document.createElement("a");
+      a.href = `#ga-ord-fix-${field}`; a.textContent = `${it.label}: ${it.message}`;
+      a.addEventListener("click", (ev) => { ev.preventDefault(); $(`ga-ord-fix-${field}`)?.focus(); });
+      li.append(a); list.append(li);
+      const input = $(`ga-ord-fix-${field}`)!, err = $(`ga-ord-fix-${field}-error`)!;
+      err.textContent = it.message; err.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), err.id].filter(Boolean).join(" "));
+    }
+    $("ga-ord-fix-msg")!.textContent = message;
+    box.hidden = false; box.focus();
+  }
+  $<HTMLFormElement>("ga-ord-fix-form")!.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const a: Address = { ...EMPTY_ADDRESS };
+    for (const f of FIELDS) { const el = $<HTMLInputElement>(`ga-ord-fix-${f.field}`)!; a[f.field] = f.field === "country" ? (el.dataset.code ?? "") : el.value; }
+    const addr = normalise(a);
+    const local = localErrors(addr);
+    if (local.length) return fixErrors(local, "Check the highlighted fields.");
+    const btn = $<HTMLButtonElement>("ga-ord-fix-send")!;
+    btn.disabled = true;
+    const keyName = `ga.order.fix.key.${id}`;
+    const key = store.get(keyName) ?? `fix-${crypto.randomUUID()}`;
+    store.set(keyName, key);
+    try {
+      await consumerJson(`/v1/orders/${id}/address`, { method: "POST", body: addr, headers: { "Idempotency-Key": key } });
+      store.del(keyName);
+      $("ga-ord-fix-summary")!.hidden = true;
+      fixBuilt = false;
+      await load(false);
+      // after the reload, so its own "Status updated" cannot replace this in the same frame
+      announce("Address saved. We are sending the order again.");
+      focusHeading($("ga-ord-notice")!);
+    } catch (e) {
+      const st = e instanceof ApiError ? e.status : 0, code = e instanceof ApiError ? e.code : "";
+      // a refused address is a new attempt next time; a network failure replays the same key
+      if (e instanceof ApiError && e.kind === "http") store.del(keyName);
+      const fields = e instanceof ApiError && Array.isArray(e.detail?.fields) ? (e.detail!.fields as FieldError[]) : [];
+      fixErrors(code === "invalid_address" ? (fields.length ? fields : [{ field: "ship_to", code: "invalid_format" }]) : [], addressFixFailure(st, code));
+    } finally { btn.disabled = false; }
+  });
+
+  // ── #68 report a problem ───────────────────────────────────────────────
+  const types = $("ga-ord-rp-types")!;
+  for (const t of ISSUE_TYPES) {
+    const wrap = document.createElement("div"); wrap.className = "ga-radio";
+    const r = document.createElement("input"); r.type = "radio"; r.name = "ga-ord-rp-type"; r.value = t.type; r.id = `ga-ord-rp-${t.type}`;
+    r.setAttribute("aria-describedby", `ga-ord-rp-${t.type}-help`);
+    const l = document.createElement("label"); l.htmlFor = r.id; l.textContent = t.label;
+    const hp = document.createElement("p"); hp.className = "ga-co-help"; hp.id = `ga-ord-rp-${t.type}-help`; hp.textContent = t.help;
+    wrap.append(r, l, hp); types.append(wrap);
+  }
+  const text = $<HTMLTextAreaElement>("ga-ord-rp-text")!;
+  const count = () => { $("ga-ord-rp-count")!.textContent = `${text.value.trim().length} of ${ISSUE_MAX} characters`; };
+  text.addEventListener("input", count); count();
+  async function loadIssues() {
+    const ul = $("ga-ord-issues")!;
+    let list: Array<{ id: string; type: string; state: string; created_at: number; closed_at: number | null; description?: string }>;
+    try { list = (await consumerJson<{ issues: typeof list }>(`/v1/orders/${id}/issues`)).issues; } catch { return; }
+    ul.textContent = "";
+    for (const it of list) {
+      const li = document.createElement("li");
+      const head = document.createElement("p"); head.className = "ga-co-strong";
+      head.textContent = `${ISSUE_WORDS[it.type] ?? "Report"} · ${it.state === "open" ? "Open, we reply by email" : "Closed"} · ${dateWithZone(it.created_at, tz)}`;
+      li.append(head);
+      if (it.description) { const d = document.createElement("p"); d.textContent = it.description; li.append(d); }
+      ul.append(li);
+    }
+  }
+  $<HTMLFormElement>("ga-ord-rp-form")!.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("ga-ord-rp-err")!;
+    const type = (document.querySelector<HTMLInputElement>('input[name="ga-ord-rp-type"]:checked')?.value) ?? "";
+    const description = text.value.trim();
+    const local = issueLocalError(type, description);
+    const fail = (m: string, focus: HTMLElement) => { $("ga-ord-rp-msg")!.textContent = m; err.hidden = false; err.focus(); if (focus !== err) focus.setAttribute("aria-invalid", "true"); };
+    text.removeAttribute("aria-invalid");
+    if (local) return fail(local, type ? text : err);
+    const btn = $<HTMLButtonElement>("ga-ord-rp-send")!;
+    btn.disabled = true;
+    // one key per report until it is answered, so a double press or a retry after a dropped reply sends one report
+    const keyName = `ga.order.issue.key.${id}`;
+    const key = store.get(keyName) ?? `iss-${crypto.randomUUID()}`;
+    store.set(keyName, key);
+    try {
+      await consumerJson(`/v1/orders/${id}/issues`, { method: "POST", body: { type, description }, headers: { "Idempotency-Key": key } });
+      store.del(keyName);
+      err.hidden = true; text.value = ""; count();
+      for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ga-ord-rp-type"]'))) r.checked = false;
+      announce("Report sent. We reply by email.");
+      await load(false);
+      $("ga-ord-rp-h")!.focus();
+    } catch (e) {
+      if (e instanceof ApiError && e.kind === "http") store.del(keyName);
+      fail(e instanceof ApiError ? (e.kind === "offline" ? "You are offline. The report was not sent." : issueFailure(e.status, e.code)) : issueFailure(0, ""), err);
+    } finally { btn.disabled = false; }
+  });
+
+  $("ga-ord-refresh")!.addEventListener("click", () => void load(false));
+  $("ga-ord-retry")!.addEventListener("click", () => void load(true));
+  $("ga-ord-print")!.addEventListener("click", () => window.print());
+  $("ga-ord-pay")!.addEventListener("click", (ev) => { ev.preventDefault(); void openPaymentPage(id, fail); });
+  $("ga-ord-rc-text")!.addEventListener("click", async () => {
+    try {
+      const res = await consumerFetch(`/v1/orders/${id}/receipt?format=text`);
+      const url = URL.createObjectURL(new Blob([await res.text()], { type: "text/plain" }));
+      const a = document.createElement("a"); a.href = url; a.download = "receipt.txt"; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      announce("Receipt downloaded.");
+    } catch { announce("The receipt could not be downloaded. Try again.", "alert"); }
+  });
+  $("ga-ord-end")!.addEventListener("click", async () => {
+    try { await consumerFetch("/v1/orders/link/session", { method: "DELETE" }); } catch { /* the cookie expires on its own within the hour */ }
+    store.del(VIA_KEY(id));
+    $("ga-ord-band")!.hidden = true;
+    views(root, "ended");
+    h.textContent = "Session ended.";
+    focusHeading(h);
+  });
+  await load(true);
+}
+
+const ret = $("ga-return"), ord = $("ga-order");
+if (ret) void returnPage(ret);
+else if (ord) void orderPage(ord);

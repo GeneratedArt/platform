@@ -142,6 +142,8 @@ import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { registerDeletionParticipant } from "./account/deletion";
 import { registerExportSection } from "./account/export";
 import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { registerOrderMailer } from "./orders/mailer";
+import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
 import {
   consentTextsHandler,
@@ -151,15 +153,34 @@ import {
   withdrawConsentHandler,
 } from "./consent/handlers";
 import { putDraftHandler, getDraftHandler, deleteDraftHandler } from "./consumer/drafts";
+import { requireConsent } from "./consent/gate";
+import {
+  createPieceHandler,
+  listPiecesHandler,
+  getPieceHandler,
+  getPiecePreviewHandler,
+  deletePieceHandler,
+} from "./consumer/pieces/handlers";
+import { createProofHandler, listProofsHandler, getProofHandler, getProofPreviewHandler, approveProofHandler } from "./proofs/handlers";
+import { requestMasterHandler, getMasterHandler, getMasterPreviewHandler } from "./masters/handlers";
 import { connectRoutes } from "./connect/handlers";
 import { mailMockReadHandler } from "./mail/handlers";
 import { cancelOrderHandler } from "./orders/cancel";
 import { fixAddressHandler } from "./orders/address";
 import { requireOpsToken, opsAttentionListHandler, opsActionHandler } from "./orders/ops";
+import { listOrdersHandler } from "./orders/list";
+import { reportIssueHandler, listIssuesHandler } from "./orders/issues";
+import { requireOperator } from "./admin/access";
+import { adminMeHandler, adminRolesHandler } from "./admin/handlers";
+import { adminQueueHandler, adminOrderHandler, adminActionHandler, adminAuditHandler } from "./admin/orders";
+import { reconciliationListHandler, reconciliationResolveHandler, reconciliationRunHandler } from "./admin/reconciliation";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
 import { requireOrderAccess } from "./orders/access";
+import { lookupHandler as certLookupHandler, statusHandler as certStatusHandler, ownerReadHandler as certOwnerReadHandler, titleHandler as certTitleHandler, adminRevokeHandler as certAdminRevokeHandler } from "./certificates/handlers";
+import { uploadPhotoHandler, createRequestHandler, getRequestHandler } from "./support/handlers";
+import { adminSupportListHandler, adminSupportDetailHandler, adminSupportPhotoHandler, adminSupportStateHandler } from "./admin/support";
 import { receiptHandler } from "./orders/receipt";
 import { testHooks } from "./internal/testhooks";
 import { paymentsWebhookHandler } from "./orders/webhook";
@@ -172,6 +193,8 @@ registerOrderGrantIssuer(orderGrantIssuer);
 // REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
 registerDeletionParticipant(ordersDeletionParticipant);
 registerExportSection(ordersExportSection);
+// S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
+registerOrderMailer(orderMailAdapter);
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -186,8 +209,11 @@ app.use("*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
     credentials: true,
-    // Authorization only where the browser reads the mock provider with its one-shot token (REL-203 #70).
-    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/") ? ["Content-Type", "Authorization"] : ["Content-Type"],
+    // Idempotency-Key: POST /v1/pieces (REL-305 #46). Authorization only where
+    // the browser reads the mock provider with its one-shot token (REL-203 #70).
+    allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/")
+      ? ["Content-Type", "Idempotency-Key", "Authorization"]
+      : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);
@@ -262,6 +288,24 @@ v1.get("/consents", requireConsumer, listConsentsHandler);
 v1.get("/consents/:id/receipt", requireConsumer, consentReceiptHandler);
 v1.post("/consents/:id/withdraw", requireAllowedOrigin, requireConsumer, withdrawConsentHandler);
 
+// Kept pieces (REL-305 #46). Keep needs a member with both consents
+// (contract: docs/contracts/consumer-identity-consent.md section 2).
+v1.post("/pieces", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createPieceHandler);
+v1.get("/pieces", requireConsumer, listPiecesHandler);
+v1.get("/pieces/:id", requireConsumer, getPieceHandler);
+v1.get("/pieces/:id/preview", requireConsumer, getPiecePreviewHandler);
+v1.delete("/pieces/:id", requireAllowedOrigin, requireConsumer, deletePieceHandler);
+// Print masters (REL-307 #53): own-data kept pieces of a member only.
+v1.post("/pieces/:id/masters", requireAllowedOrigin, requireConsumer, requireMember, requestMasterHandler);
+v1.get("/pieces/:id/masters/:mid", requireConsumer, getMasterHandler);
+v1.get("/pieces/:id/masters/:mid/preview", requireConsumer, getMasterPreviewHandler);
+// Proofs (REL-308 #54): numbered per piece and variant, immutable once approved.
+v1.post("/pieces/:id/proofs", requireAllowedOrigin, requireConsumer, requireMember, requireConsent("make_artwork", "keep_recipe"), createProofHandler);
+v1.get("/pieces/:id/proofs", requireConsumer, listProofsHandler);
+v1.get("/pieces/:id/proofs/:pid", requireConsumer, getProofHandler);
+v1.get("/pieces/:id/proofs/:pid/preview", requireConsumer, getProofPreviewHandler);
+v1.post("/pieces/:id/proofs/:pid/approve", requireAllowedOrigin, requireConsumer, requireMember, approveProofHandler);
+
 // Wearable connection, one-shot (REL-203 #70). Guards are per route inside connectRoutes.
 v1.route("/connect", connectRoutes());
 
@@ -275,16 +319,47 @@ v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
+v1.get("/orders", requireConsumer, requireMember, listOrdersHandler); // REL-504 #68
 v1.post("/orders/:id/checkout", requireAllowedOrigin, requireConsumer, resumeCheckoutHandler);
 v1.post("/orders/:id/cancel", requireAllowedOrigin, requireConsumer, requireMember, cancelOrderHandler); // REL-406 #66
 v1.post("/orders/:id/address", requireAllowedOrigin, requireConsumer, requireMember, fixAddressHandler); // REL-506a #67
 v1.get("/internal/orders/attention", requireOpsToken, opsAttentionListHandler); // REL-506a #67
 v1.post("/internal/orders/:id/actions", requireOpsToken, opsActionHandler);
+// REL-509 (#76): operations workbench, Cloudflare Access + D1 roles; 404
+// for anyone without an active role or while ADMIN_WORKBENCH_ENABLED is unset.
+v1.get("/admin/me", requireOperator(), adminMeHandler);
+v1.post("/admin/roles", requireAllowedOrigin, requireOperator(), adminRolesHandler);
+v1.get("/admin/orders", requireOperator("view_queue"), adminQueueHandler);
+v1.get("/admin/orders/:id", requireOperator("view_order"), adminOrderHandler);
+v1.post("/admin/orders/:id/actions", requireAllowedOrigin, requireOperator(), adminActionHandler);
+v1.get("/admin/audit", requireOperator("view_audit"), adminAuditHandler);
+v1.get("/admin/reconciliation", requireOperator("view_reconciliation"), reconciliationListHandler); // #79
+v1.post("/admin/reconciliation/run", requireAllowedOrigin, requireOperator(), reconciliationRunHandler);
+v1.post("/admin/reconciliation/:id/resolve", requireAllowedOrigin, requireOperator(), reconciliationResolveHandler);
 // REL-405 (#65): status links, receipt; order reads accept the owner, an
 // order grant or the one-order `__Host-ga_o` cookie.
 v1.post("/orders/link/exchange", requireAllowedOrigin, exchangeLinkHandler);
 v1.delete("/orders/link/session", requireAllowedOrigin, endLinkSessionHandler);
 v1.get("/orders/:id/receipt", requireOrderAccess("401"), receiptHandler);
+v1.post("/orders/:id/issues", requireAllowedOrigin, requireOrderAccess("401"), reportIssueHandler); // REL-504 #68
+v1.get("/orders/:id/issues", requireOrderAccess("401"), listIssuesHandler);
+// REL-507 (#85): support intake; 404 unless SUPPORT_INTAKE_ENABLED=1.
+v1.post("/support/uploads", requireAllowedOrigin, requireConsumer, uploadPhotoHandler);
+v1.post("/support/requests", requireAllowedOrigin, createRequestHandler);
+v1.get("/support/requests/:ref", getRequestHandler);
+v1.get("/admin/support", requireOperator("view_support"), adminSupportListHandler);
+v1.get("/admin/support/:ref", requireOperator("view_support"), adminSupportDetailHandler);
+v1.get("/admin/support/:ref/photos/:n", requireOperator("view_support"), adminSupportPhotoHandler);
+v1.post("/admin/support/:ref/state", requireAllowedOrigin, requireOperator(), adminSupportStateHandler);
+// REL-508 (#86): certificate registry.
+v1.post("/certificates/lookup", requireAllowedOrigin, certLookupHandler);
+v1.get("/certificates/status", certStatusHandler);
+// Read: owner session, an unexpired order grant, or the status-link cookie
+// (#65), each scoped to this one order (#86 "owner session or order grant").
+// Title writes stay owner-only below.
+v1.get("/orders/:id/certificate", requireOrderAccess("404"), certOwnerReadHandler);
+v1.patch("/orders/:id/certificate", requireAllowedOrigin, requireConsumer, requireMember, certTitleHandler);
+v1.post("/admin/certificates/:order/revoke", requireAllowedOrigin, requireOperator(), certAdminRevokeHandler);
 v1.get("/orders/:id", requireOrderAccess("404"), getOrderHandler);
 // REL-404 (#60): payment webhook; signature only, no cookie or Origin.
 v1.post("/webhooks/payments", paymentsWebhookHandler);

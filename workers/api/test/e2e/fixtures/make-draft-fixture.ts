@@ -7,6 +7,14 @@ const root = document.querySelector<HTMLElement>("[data-flow]")!;
 const label = document.querySelector<HTMLElement>("[data-current]")!;
 let step = 1;
 let style = "flow";
+let recipe = [0.1, 0.5, 0.9];
+// The capture chosen for Keep (REL-306 #52): minted at capture time,
+// restored from the draft so a reload keeps the same capture_id.
+let captureId: string | null = null;
+const showCapture = () => {
+  if (captureId) document.body.dataset.capture = captureId;
+  else delete document.body.dataset.capture;
+};
 const show = (s: number) => {
   step = s;
   label.textContent = `step ${s} · ${style}`;
@@ -14,9 +22,13 @@ const show = (s: number) => {
 };
 
 const draft = await attachMakeDraft({
-  snapshot: () => ({ entry_path: "sample", is_sample: true, style_id: style, recipe: [0.1, 0.5, 0.9], provenance: { source_class: "sample" }, capture_time: null, engine_version: "e2e" }),
+  snapshot: () => ({ entry_path: "sample", is_sample: true, style_id: style, recipe, provenance: { source_class: "sample" }, capture_time: null, engine_version: "e2e", ...(captureId ? { capture_id: captureId } : {}) }),
   restore: (d, s) => {
     style = d.style_id;
+    recipe = d.recipe;
+    captureId = d.capture_id ?? null;
+    document.body.dataset.restoredVersion = String(d.schema_version);
+    showCapture();
     show(s);
   },
   goStep: show,
@@ -38,4 +50,8 @@ document.querySelector("[data-clear]")?.addEventListener("click", async () => {
   await draft.clear();
   delete document.body.dataset.saved;
   document.body.dataset.cleared = "1";
+});
+document.querySelector("[data-capture]")?.addEventListener("click", () => {
+  captureId = crypto.randomUUID();
+  showCapture();
 });

@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { apiDir, D1Shim, applyMigrations } from "../../helpers/d1.mjs";
 import { buildSql } from "../../../scripts/catalog_apply.mjs";
 
@@ -25,20 +25,57 @@ export const ADDRESSES = {
 export function commerceDb({ catalog = CATALOG, withProofs = true, at = 1_800_000_000 } = {}) {
   const db = applyMigrations(new D1Shim());
   db.raw.exec(buildSql(catalog, at).join("\n"));
-  if (withProofs) db.raw.exec(PROOFS_SQL);
+  // The real pieces, master_renders, proofs and consent tables (REL-305,
+  // REL-307, REL-308, REL-302) are in migrations-consumer on the assembled
+  // tree; the stand-in SQL is only used where they are absent.
+  const real = !!db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proofs'").get();
+  if (withProofs && !real) db.raw.exec(PROOFS_SQL);
+  // withProofs:false means "the proof tables are absent": drop the real one.
+  if (!withProofs && real) db.raw.exec("PRAGMA foreign_keys = OFF; DROP TABLE proofs; PRAGMA foreign_keys = ON;");
   return db;
 }
 
 const id = (p) => `${p}_${randomBytes(6).toString("hex")}`;
 
-export function seedProof(db, accountId, { approved = true, sample = false, status = "kept", variantId = VARIANT_ID } = {}) {
-  const piece = id("pc");
-  const proof = id("pf");
-  const t = Math.floor(Date.now() / 1000);
-  db.raw.prepare("INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (?, ?, ?, ?, ?)").run(piece, accountId, status, sample ? 1 : 0, t);
+// Real-shaped rows for the REL-305/307/308 tables. An approved proof is
+// immutable (trigger proofs_no_update_after_approval), so every fact the
+// test needs is written at insert time.
+function insertPiece(db, accountId, { status = "kept", sample = false, t }) {
+  const piece = randomUUID(); // real piece ids are UUIDv4 (REL-305); the piece routes refuse anything else
   db.raw
-    .prepare("INSERT INTO proofs (id, account_id, piece_id, variant_id, approved_at, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .run(proof, accountId, piece, variantId, approved ? t : null, t);
+    .prepare(`INSERT INTO pieces (id, account_id, status, is_sample, style_id, engine_version, schema_version, idempotency_key, created_at, kept_at, updated_at)
+              VALUES (?, ?, ?, ?, 'flow', '1.0.0', 1, ?, ?, ?, ?)`)
+    .run(piece, accountId, status, sample ? 1 : 0, id("idem"), t, status === "kept" ? t : null, t);
+  // A kept piece always has its inputs row (REL-305); the piece routes read through it.
+  db.raw
+    .prepare(`INSERT INTO piece_inputs (piece_id, source_class, signal_kind, duration_band, coverage_band, point_count, kept_number, number_version, salt_version, recipe_key, ciphertext_sha256, key_version, created_at)
+              VALUES (?, ?, 'heart_rate', '7–8 h', 'most', 120, 'GA-SYN-0001', 1, 1, ?, ?, 1, ?)`)
+    .run(piece, sample ? "sample" : "import", `recipes/${piece}.bin`, "0".repeat(64), t);
+  return piece;
+}
+function insertMaster(db, accountId, piece, { variantId, state = "ready", sha = MASTER_SHA, t }) {
+  const master = id("mst");
+  const ready = state === "ready";
+  db.raw
+    .prepare(`INSERT INTO master_renders (id, piece_id, account_id, variant_id, crop_json, crop_hash, engine_version, width_px, height_px, format, state, r2_key, sha256, bytes, renderer_version, created_at)
+              VALUES (?, ?, ?, ?, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', 3600, 4800, 'png', ?, ?, ?, ?, 'synthetic-1', ?)`)
+    .run(master, piece, accountId, variantId, "h".repeat(64), state, `masters/draft/${piece}/${master}.png`, ready ? sha : null, ready ? 1024 : null, t);
+  return master;
+}
+function insertProof(db, accountId, piece, master, { variantId, approved, sha = MASTER_SHA, t }) {
+  const proof = id("pf");
+  db.raw
+    .prepare(`INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at)
+              VALUES (?, ?, ?, ?, 1, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', ?, ?, ?, 'synthetic-1', ?, ?, ?)`)
+    .run(proof, piece, accountId, variantId, id("crop"), master, `masters/draft/${piece}/${master}.png`, sha, approved ? "proof-ack-v1" : null, approved ? t : null, t);
+  return proof;
+}
+
+export function seedProof(db, accountId, { approved = true, sample = false, status = "kept", variantId = VARIANT_ID } = {}) {
+  const t = Math.floor(Date.now() / 1000);
+  const piece = insertPiece(db, accountId, { status, sample, t });
+  const master = insertMaster(db, accountId, piece, { variantId, t });
+  const proof = insertProof(db, accountId, piece, master, { variantId, approved, t });
   return { pieceId: piece, proofId: proof };
 }
 
@@ -233,8 +270,19 @@ export { requestCancel, settleCancellation, settleOpenCancellations } from ${src
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
 export { orderCancelled } from ${src("orders/templates/order_cancelled")};
 export { openAttention, expireAttention, resubmit, createReprintJob } from ${src("orders/attention")};
+export { eraseOrderContact, eraseContactStatements, unlinkErasedOrders, isErasedShipTo, ERASED_RETAINS, UNLINKED_ACCOUNT } from ${src("orders/contact")};
 export { mockDatapoints } from ${src("analytics/sinks")};
+export { resetAccessKeyCache } from ${src("admin/access")};
+export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
+export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
+export { renderNotice } from ${src("notify/templates")};
+export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
+export { cleanPhoto, readCapped, MAX_PHOTO_BYTES } from ${src("support/photos")};
+export { purgeSupportPhotos } from ${src("support/purge")};
+export { drainSupportMail } from ${src("support/handlers")};
+export { supportReceived } from ${src("support/template")};
+export { newCertificateId, validCertificateId, lookupCertificateId, certificateIdVersion, clearTitlesStatement } from ${src("certificates/issue")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
@@ -269,18 +317,11 @@ export const MASTER_SHA = "ab".repeat(32);
 
 // A kept piece with a ready master, an approved proof over it and, unless
 // told otherwise, a given print consent for the account.
-export function seedOrderableProof(db, accountId, { consent = true, masterReady = true, sample = false, approved = true, variantId = VARIANT_ID, shaMismatch = false } = {}) {
+export function seedOrderableProof(db, accountId, { consent = true, masterReady = true, sample = false, approved = true, variantId = VARIANT_ID, shaMismatch = false, masterSha = MASTER_SHA } = {}) {
   const t = Math.floor(Date.now() / 1000);
-  const piece = id("pc");
-  const master = id("mst");
-  const proof = id("pf");
-  db.raw.prepare("INSERT INTO pieces (id, account_id, status, is_sample, created_at) VALUES (?, ?, 'kept', ?, ?)").run(piece, accountId, sample ? 1 : 0, t);
-  db.raw
-    .prepare("INSERT INTO master_renders (id, piece_id, account_id, variant_id, width_px, height_px, format, state, r2_key, sha256, renderer_version, created_at) VALUES (?, ?, ?, ?, 3600, 4800, 'png', ?, ?, ?, 'synthetic-1', ?)")
-    .run(master, piece, accountId, variantId, masterReady ? "ready" : "rendering", `masters/draft/${master}.png`, MASTER_SHA, t);
-  db.raw
-    .prepare("INSERT INTO proofs (id, account_id, piece_id, variant_id, master_id, master_key, master_sha256, renderer_version, approved_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'synthetic-1', ?, ?)")
-    .run(proof, accountId, piece, variantId, master, `masters/draft/${master}.png`, shaMismatch ? "cd".repeat(32) : MASTER_SHA, approved ? t : null, t);
+  const piece = insertPiece(db, accountId, { sample, t });
+  const master = insertMaster(db, accountId, piece, { variantId, state: masterReady ? "ready" : "rendering", sha: masterSha, t });
+  const proof = insertProof(db, accountId, piece, master, { variantId, approved, sha: shaMismatch ? "cd".repeat(32) : masterSha, t });
   if (consent) giveConsent(db, accountId);
   return { pieceId: piece, proofId: proof, masterId: master };
 }
@@ -293,7 +334,10 @@ export function giveConsent(db, accountId, type = "given") {
     db.raw.prepare("INSERT INTO consent_principals (id, account_id, created_at) VALUES (?, ?, ?)").run(p, accountId, t);
   }
   const e = id("cev");
-  db.raw.prepare("INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', 'en', 1, '[]', '{}', ?)").run(e, p, type, t);
+  db.raw
+    .prepare(`INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at)
+              VALUES (?, ?, 'print_and_send_to_printer', ?, '0.1.0-draft', 'h', 'en', 1, '[]', '{}', ?)`)
+    .run(e, p, type, t);
   return e;
 }
 
@@ -330,9 +374,7 @@ export async function paidOrder({ env: over = {}, masterInBucket = true, masterA
   const account = seedMember(db, email);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
-  const proof = seedOrderableProof(db, account);
-  db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
-  db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  const proof = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
   if (q.status !== 201) throw new Error(q.text);
   const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `pf-${flowN}-0123456789abcdef` } });

@@ -18,7 +18,9 @@ const CRAWL_ALLOW = new Set(existsSync(ALLOW_FILE) ? readFileSync(ALLOW_FILE, "u
 // tooling behind Access, or error pages.
 const UNLINKED = new Set(["/404.html", "/studio/preview/", "/embed/view/", "/admin/stats/", "/u/",
   // REL-304 (#35) engine reference harness: noindex, driven by a script call, not a page anyone navigates to.
-  "/engine/ref/"]);
+  "/engine/ref/",
+  // REL-509 (#76) operations workbench behind Cloudflare Access: noindex, reached by operators directly.
+  "/admin/", "/admin/orders/", "/admin/orders/view/", "/admin/audit/"]);
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
@@ -40,6 +42,8 @@ const resolves = (path) => {
 };
 // Internal hrefs, and "/path/…" strings in client bundles that build links.
 const hrefsIn = (html) => [...html.matchAll(/href="(\/[^"#?]*)/g)].map((m) => m[1]);
+// A control that names its destination in data-checkout (the proof page, #182) links there once its script enables it.
+const navTargetsIn = (html) => [...hrefsIn(html), ...[...html.matchAll(/data-checkout="(\/[^"#?]*)"/g)].map((m) => m[1])];
 const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) => /^ga-.*\.js$/.test(n))
   .flatMap((n) => {
     const src = readFileSync(join(SITE_DIR, "assets/js", n), "utf8");
@@ -77,7 +81,7 @@ test("no client bundle or page emits a pretty path that only resolves through 40
 test("every built route has an inbound link from another page, the nav, or a bundle — or is listed as unlinked", () => {
   const inbound = new Map();
   const add = (to, from) => { const k = to.endsWith("/") || to.endsWith(".html") ? to : to + "/"; if (!inbound.has(k)) inbound.set(k, new Set()); inbound.get(k).add(from); };
-  for (const f of htmlFiles(SITE_DIR)) { const r = routeOf(f); for (const h of hrefsIn(readFileSync(f, "utf8"))) if (h !== r) add(h, r); }
+  for (const f of htmlFiles(SITE_DIR)) { const r = routeOf(f); for (const h of navTargetsIn(readFileSync(f, "utf8"))) if (h !== r) add(h, r); }
   for (const { from, path } of bundleLinks()) add(path, from);
   const orphans = htmlFiles(SITE_DIR).map(routeOf)
     .filter((r) => r !== "/" && !UNLINKED.has(r) && !r.startsWith("/@") && !inbound.has(r));

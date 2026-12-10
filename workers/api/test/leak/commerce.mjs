@@ -1,5 +1,7 @@
 // Commerce surfaces of the leak scan (REL-510b #82, register rows 2a-2c):
-// outbound payment calls, supplier calls and order mail, as exported by the
+// outbound payment calls (checkout sessions and refunds), supplier calls
+// (create and cancel), order mail (receipt, shipped, cancelled) and the
+// exception artifacts (ops attention queue, the Worker's own log), as exported by the
 // #69 test hooks (GET /v1/internal/test/captures, #180 on the assembled tree)
 // from the fake payment client, the mock supplier and the capture mailer.
 // The checks need only those plain shapes, so they run on main today.
@@ -35,9 +37,18 @@ export const SUPPLIER_PAYLOAD_KEYS = ["reference", "sku", "copies", "sizing", "a
 export const SUPPLIER_RECIPIENT_KEYS = ["name", "line1", "line2", "city", "region", "postal_code", "country"];
 export const MAIL_TEMPLATES = {
   order_shipped: ["order_number", "carrier", "tracking_url", "status_url"],
+  order_cancelled: ["order_number", "refund_minor", "currency", "status_url"],
   order_receipt: ["order_number", "item_name", "size_label", "item_minor", "shipping_minor", "total_minor", "currency", "ship_name", "ship_city", "ship_postal_code", "ship_country", "cancel_until", "status_url", "terms_url"],
 };
 const MAIL_KEYS = ["template", "idempotencyKey", "to", "params"];
+// REL-404 RefundRequest (#56/#66/#67 refunds): amounts and ids, nothing personal.
+export const REFUND_KEYS = ["idempotencyKey", "paymentIntentId", "amountMinor", "reason", "metadata"];
+export const REFUND_METADATA_KEYS = ["order_id", "refund_id"];
+// REL-406 cancelOrder: the supplier order id only.
+export const SUPPLIER_CANCEL_KEYS = ["id"];
+// REL-506a GET /v1/internal/orders/attention items (#67): ids, codes, times.
+export const ATTENTION_ITEM_KEYS = ["order_id", "job_id", "reason", "detail_code", "opened_at", "deadline_at", "blocked_at"];
+const MAIL_URL_KEYS = ["status_url", "terms_url", "tracking_url"];
 
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const MASK = "[allowed-p]";
@@ -80,6 +91,14 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
       if (typeof u === "string" && /[?&](email|name|address|piece|proof|kept)/i.test(u)) problems.push({ surface: "payment", at: i, problem: "return_url_carries_personal_param", field: k });
     }
   }
+  const refunds = payment.filter((c) => c.op === "createRefund");
+  for (const [i, c] of refunds.entries()) {
+    const keys = Object.keys(c.input ?? {});
+    if (!sameSet(keys, REFUND_KEYS)) problems.push({ surface: "payment", at: i, problem: "refund_keys", extra: keys.filter((k) => !REFUND_KEYS.includes(k)) });
+    const meta = Object.keys(c.input?.metadata ?? {});
+    if (meta.some((k) => !REFUND_METADATA_KEYS.includes(k))) problems.push({ surface: "payment", at: i, problem: "refund_metadata_keys", extra: meta.filter((k) => !REFUND_METADATA_KEYS.includes(k)) });
+    if (urlsIn(c.input).length) problems.push({ surface: "payment", at: i, problem: "url_in_refund" });
+  }
   surfaces.push({ name: "2a payment calls", kind: "http_out", content: JSON.stringify(payment.map((c) => ({ op: c.op, input: c.op === "createCheckoutSession" ? mask(c.input, ALLOWED_P.payment) : c.input }))) });
 
   // 2b supplier
@@ -95,6 +114,10 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
       if (typeof u === "string" && /(piece|proof|kept|pc_|pf_|mst_)/i.test(u)) problems.push({ surface: "supplier", at: i, problem: "url_names_piece", field: k });
     }
   }
+  const cancels = supplierCalls.filter((c) => c.op === "cancelOrder");
+  for (const [i, c] of cancels.entries()) {
+    if (!sameSet(Object.keys(c.input ?? {}), SUPPLIER_CANCEL_KEYS)) problems.push({ surface: "supplier", at: i, problem: "cancel_keys" });
+  }
   surfaces.push({
     name: "2b supplier calls",
     kind: "http_out",
@@ -108,6 +131,11 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
     const allowed = MAIL_TEMPLATES[m?.template];
     if (!allowed) problems.push({ surface: "mail", at: i, problem: "unknown_template" });
     else if (!sameSet(Object.keys(m.params ?? {}), allowed)) problems.push({ surface: "mail", at: i, problem: "param_keys", extra: Object.keys(m.params ?? {}).filter((k) => !allowed.includes(k)) });
+    for (const k of MAIL_URL_KEYS) {
+      const u = m?.params?.[k];
+      if (typeof u !== "string" || k === "tracking_url") continue;
+      if (sitePrefixes.length && !sitePrefixes.some((p) => u.startsWith(p))) problems.push({ surface: "mail", at: i, problem: "mail_url_off_site", field: k });
+    }
     const text = JSON.stringify(m);
     if (/<img|data:image|\.png|\.jpe?g|cid:/i.test(text)) problems.push({ surface: "mail", at: i, problem: "image_in_mail" });
     if (/attachment/i.test(text)) problems.push({ surface: "mail", at: i, problem: "attachment_in_mail" });
@@ -115,7 +143,31 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   const registerQuestions = [...new Set(mail.flatMap((m) => MAIL_PERSONAL_PARAMS.filter((k) => m?.params && k in m.params).map((k) => `${m.template}.params.${k}`)))];
   surfaces.push({ name: "2c order mail", kind: "mail", content: JSON.stringify(mail.map((m) => mask(m, ALLOWED_P.mail))) });
 
+  // Exception artifacts (#82 with #66/#67): what an operator or the log sees
+  // when an order goes wrong. Nothing personal is allowed in either, so
+  // nothing is masked. Present only when the caller captured them.
+  const exc = captures.exceptions;
+  let attention = 0;
+  if (exc?.attention !== undefined) {
+    const items = exc.attention ?? [];
+    attention = items.length;
+    for (const [i, it] of items.entries()) {
+      const keys = Object.keys(it ?? {});
+      if (!sameSet(keys, ATTENTION_ITEM_KEYS)) problems.push({ surface: "exceptions", at: i, problem: "attention_keys", extra: keys.filter((k) => !ATTENTION_ITEM_KEYS.includes(k)) });
+    }
+    surfaces.push({ name: "2d ops attention queue", kind: "alert", content: JSON.stringify(items) });
+  }
+  if (typeof exc?.log === "string") surfaces.push({ name: "2e worker log", kind: "log", content: exc.log });
+
   const findings = scan(surfaces, { includeReserved: true });
   const report = buildReport(surfaces, findings);
-  return { findings, problems, registerQuestions, report, counts: { payment_creates: creates.length, supplier_orders: orders.length, mail: mail.length } };
+  const byTemplate = {};
+  for (const m of mail) byTemplate[m?.template ?? "?"] = (byTemplate[m?.template ?? "?"] ?? 0) + 1;
+  return {
+    findings,
+    problems,
+    registerQuestions,
+    report,
+    counts: { payment_creates: creates.length, refunds: refunds.length, supplier_orders: orders.length, supplier_cancels: cancels.length, mail: mail.length, mail_by_template: byTemplate, attention_items: attention },
+  };
 }
