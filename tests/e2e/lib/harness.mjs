@@ -5,7 +5,7 @@
 // Every request that is not for the site itself is intercepted, recorded and
 // answered by a mock API, so no test reaches the network.
 import { createServer } from "node:http";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 
@@ -23,9 +23,26 @@ const TYPES = {
   ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".csv": "text/csv",
 };
 
-/** Static server with the same pretty-URL and 404 fallback rules as the Worker's assets. */
+/**
+ * Parse a Cloudflare-style `_headers` file: blocks of a path pattern (with
+ * `*` splats) followed by indented `Name: value` lines.
+ */
+export function parseHeaders(text) {
+  const rules = [];
+  let cur = null;
+  for (const line of text.split("\n")) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (!/^\s/.test(line)) { cur = { pattern: line.trim(), headers: [] }; rules.push(cur); continue; }
+    const i = line.indexOf(":");
+    if (cur && i > 0) cur.headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+  }
+  return rules.map((r) => ({ ...r, re: new RegExp("^" + r.pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$") }));
+}
+
+/** Static server with the same pretty-URL and 404 fallback rules as the Worker's assets, applying `_headers` when present. */
 export function serveSite(dir = SITE_DIR) {
   if (!existsSync(join(dir, "index.html"))) throw new Error(`${dir} has no index.html; run jekyll build first`);
+  const rules = existsSync(join(dir, "_headers")) ? parseHeaders(readFileSync(join(dir, "_headers"), "utf8")) : [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     let p = decodeURIComponent(url.pathname);
@@ -35,7 +52,9 @@ export function serveSite(dir = SITE_DIR) {
     else if (!existsSync(file) && existsSync(file + ".html")) file += ".html";
     let status = 200;
     if (!existsSync(file)) { file = join(dir, "404.html"); status = 404; }
-    res.writeHead(status, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
+    const headers = { "content-type": TYPES[extname(file)] || "application/octet-stream" };
+    for (const r of rules) if (r.re.test(p)) for (const [k, v] of r.headers) headers[k.toLowerCase()] = v;
+    res.writeHead(status, headers);
     createReadStream(file).pipe(res);
   });
   return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok({ server, port: server.address().port, close: () => new Promise((r) => server.close(r)) })));
@@ -60,17 +79,17 @@ export function mockApi(routes = {}) {
  * New page whose every off-site request is recorded in `log` and answered by
  * `api`. Requests for the site origin go to the real static server.
  */
-export async function openPage(browser, { siteOrigin, api = mockApi(), viewport, reducedMotion, hasTouch } = {}) {
-  const context = await browser.newContext({ viewport, reducedMotion, hasTouch, isMobile: !!hasTouch });
+export async function openPage(browser, { siteOrigin, api = mockApi(), viewport, reducedMotion, hasTouch, bypassCSP = false } = {}) {
+  // bypassCSP only for tools injected by tests (axe); CSP tests leave it off.
+  const context = await browser.newContext({ viewport, reducedMotion, hasTouch, isMobile: !!hasTouch, bypassCSP });
   const page = await context.newPage();
   const log = [];
+  const siteLog = [];
   await context.route("**/*", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
-    if (url.origin === siteOrigin) return route.continue();
-    log.push({ url: req.url(), origin: url.origin, method: req.method(), path: url.pathname, body: req.postData() });
-    if (url.hostname === "fonts.googleapis.com") return route.fulfill({ status: 200, contentType: "text/css", body: "" });
-    if (url.hostname === "fonts.gstatic.com") return route.fulfill({ status: 404, body: "" });
+    if (url.origin === siteOrigin) { siteLog.push({ url: req.url(), path: url.pathname, type: req.resourceType() }); return route.continue(); }
+    log.push({ url: req.url(), origin: url.origin, method: req.method(), path: url.pathname, body: req.postData(), headers: await req.allHeaders() });
     const reply = api(url, req.method()) || { status: 404, json: {} };
     const origin = siteOrigin;
     return route.fulfill({
@@ -81,7 +100,7 @@ export async function openPage(browser, { siteOrigin, api = mockApi(), viewport,
       body: JSON.stringify(reply.json ?? {}),
     });
   });
-  return { context, page, log };
+  return { context, page, log, siteLog };
 }
 
 /** Wait until the network has been quiet for `ms` (pages mount on timers). */

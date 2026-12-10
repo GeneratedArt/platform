@@ -2,9 +2,9 @@
  * Landing v4 (index.html). Paints every canvas on the page:
  *   - the field (a flow painting that reads an example night over 46 s),
  *   - the HUD mark boot (820 ms scan-line settle, then static),
- *   - the turn (trace → art → object at true scale, night or run),
+ *   - the turn (trace → art → object at real size, night or run),
  *   - the six moments cards,
- *   - the objects at true scale, collection pieces, the strip.
+ *   - the objects at real size, collection pieces, the strip.
  *
  * All series are synthesized examples (seeded, deterministic). Reduced
  * motion paints one finished frame of everything and starts no loops.
@@ -98,7 +98,7 @@ function band(c: CanvasRenderingContext2D, cx: number, cy: number, mm: number, w
   c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R, a0, a1); c.stroke(); c.beginPath(); c.arc(cx, cy, R - width, a0, a1); c.stroke();
 }
 
-// ── objects at true scale ────────────────────────────────────────────────
+// ── objects at real size ────────────────────────────────────────────────
 function paintObjects() {
   if (!root) return;
   const heroArt = artFor("hero", S.night, 420, 220);
@@ -223,7 +223,7 @@ function wire() {
   const recBtn = root.querySelector<HTMLButtonElement>("[data-toggle-record]");
   const rec = root.querySelector<HTMLElement>("[data-record]");
   recBtn?.addEventListener("click", () => {
-    const open = rec!.hidden;
+    const open = rec!.hidden !== false;
     rec!.hidden = !open;
     fieldEl?.classList.toggle("has-record", open);
     recBtn.setAttribute("aria-expanded", String(open));

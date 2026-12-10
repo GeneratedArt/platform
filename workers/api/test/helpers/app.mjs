@@ -12,6 +12,12 @@ const stubVendorPlugin = {
   setup(b) {
     b.onResolve({ filter: /(^|\/)(p5|three)\.min\.js$/ }, (args) => ({ path: args.path, namespace: "stub-vendor" }));
     b.onLoad({ filter: /.*/, namespace: "stub-vendor" }, () => ({ contents: `export default "";`, loader: "js" }));
+    // Workers runtime module (Workflows, REL-605 #80): a minimal base class for node.
+    b.onResolve({ filter: /^cloudflare:workers$/ }, (args) => ({ path: args.path, namespace: "stub-cf" }));
+    b.onLoad({ filter: /.*/, namespace: "stub-cf" }, () => ({
+      contents: `export class WorkflowEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }`,
+      loader: "js",
+    }));
   },
 };
 
@@ -50,6 +56,7 @@ export async function loadModule(relPath, name) {
     outfile,
     plugins: [stubVendorPlugin],
     logLevel: "silent",
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   });
   return import(pathToFileURL(outfile).href);
 }

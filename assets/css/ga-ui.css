@@ -139,7 +139,9 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-panel > * + * { border-top: 1px solid var(--ga-rule); }
 .ga-panel-pad { padding: 14px 18px; }
 .ga-box { border: 1px solid var(--ga-rule); padding: 20px 22px; }
-.ga-kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
+.ga-kv { display: grid; grid-template-columns: 1fr minmax(0, max-content); gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
+/* A 64-character hash or an id must wrap inside a 320px screen, not widen the page. */
+.ga-kv > * { min-width: 0; overflow-wrap: anywhere; }
 .ga-kv > :nth-child(odd) { color: var(--ga-mute); }
 .ga-notice { border: 1px solid var(--ga-ink); border-left-width: 3px; padding: 14px 18px; max-width: 80ch; }
 .ga-notice > .ga-label { display: block; margin-bottom: 6px; color: inherit; }
@@ -198,6 +200,14 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 .ga-page a.ga-account:hover { text-decoration: none; }
 .ga-account-dot { width: 22px; height: 22px; border-radius: 9999px; background: var(--ga-ink); display: block; }
 .ga-account-handle { font-size: 14px; font-weight: 500; }
+/* Member links beside the account slot (REL-107, #49); drawer-only at 600 px and below. */
+.ga-member { display: inline-flex; align-items: center; gap: 4px; }
+.ga-member[hidden], .ga-drawer-member[hidden] { display: none; }
+.ga-member a { display: inline-flex; align-items: center; min-height: var(--ga-target); padding: 0 10px; font-size: 14px; }
+.ga-member a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ga-accent); }
+.ga-drawer-member { display: flex; flex-direction: column; padding: 0 0 16px; }
+.ga-drawer-btn { display: flex; align-items: center; min-height: var(--ga-target); padding: 10px 0; border: 0; border-bottom: 1px solid var(--ga-rule); background: none; font: inherit; font-size: 16px; text-align: left; cursor: pointer; color: var(--ga-ink); }
+@media (max-width: 600px) { .ga-member { display: none !important; } }
 .ga-menu-btn { display: none; background: none; border: 1px solid var(--ga-rule); min-height: var(--ga-target); min-width: var(--ga-target); padding: 7px 12px; font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .ga-drawer { display: none; border-top: 1px solid var(--ga-rule); }
 .ga-drawer nav { display: flex; flex-direction: column; padding: 8px 0 16px; }
@@ -232,3 +242,5 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 @keyframes ga-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .ga-pulse { animation: ga-pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ga-pulse { animation: none; } }
+/* Card actions on /dashboard/projects/ (REL-601, #95): 44 px targets. */
+.ga-card-link { display: inline-flex; align-items: center; min-height: 44px; }

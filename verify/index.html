@@ -1,49 +1,83 @@
 ---
 layout: ga
-title: Verify a certificate — GeneratedArt
-meta_title: Verify a certificate — GeneratedArt
-meta_description: How a GeneratedArt certificate links an object to its number, the model version that rendered it and its token — and how anyone can check one.
-styles: [/assets/css/ga-objects.css]
+title: Check a certificate — GeneratedArt
+meta_title: Check a certificate — GeneratedArt
+meta_description: Enter the number from a GeneratedArt certificate card to confirm that we issued it and which print it belongs to.
+styles: [/assets/css/ga-checkout.css]
 scripts: [/assets/js/ga-verify.js]
 ---
-<main class="ga-wrap ga-main">
-  <p class="ga-eyebrow"><a href="/objects/">Objects</a> / Certificate</p>
-  <h1 class="ga-h1">Certificate</h1>
-  <p class="ga-lede">Links the object in your hand to its number, the model version that rendered it, and the token. Anyone with the certificate ID can verify it without an account.</p>
+{%- comment -%}
+  REL-508 (#86) /verify/, client side (Session 05): design B5 screen 6
+  `certificate` (default, found, notfound, notissued) on S07's registry
+  (#219). The number is sent in a POST body only; it is never put in the
+  address bar, a link or analytics. Until the client has read
+  GET /v1/certificates/status the page claims nothing about any number.
+{%- endcomment -%}
+<main id="ga-verify" class="ga-wrap ga-main ga-checkout" data-state="default">
+  <p class="ga-eyebrow"><a href="/orders/">Orders</a> / Certificate</p>
+  <h1 id="ga-vf-h" class="ga-h1" tabindex="-1">Check a certificate.</h1>
+  <p id="ga-vf-lede" class="ga-lede">Every delivered print comes with a certificate number. Enter it to confirm that the certificate is ours and which print it belongs to.</p>
 
-  <form class="ga-row ga-row--tight" style="max-width:640px;margin-bottom:12px" data-verify>
-    <label class="ga-sr" for="cert-id">Certificate ID</label>
-    <input class="ga-input" id="cert-id" name="id" placeholder="GA-CERT-…" autocomplete="off" style="flex:1;min-width:220px" required />
-    <button class="ga-btn ga-btn--ink" type="submit">Verify</button>
-  </form>
-  <div class="ga-notice ga-notice--warn" data-verify-out role="status" hidden style="margin-bottom:32px"><span class="ga-label">No certificate found</span><p>No certificates have been issued yet — ordering opens at launch, and the registry goes live with the first object. Nothing about the ID you typed was sent anywhere.</p></div>
+  <div class="ga-co-layout">
+    <div>
+      <div id="ga-vf-result" class="ga-notice" tabindex="-1" hidden>
+        <span class="ga-label" id="ga-vf-label"></span>
+        <p id="ga-vf-box"></p>
+      </div>
 
-  <div class="ga-example" data-label="Example certificate · not a real object" style="max-width:840px">
-    <div class="go-cert">
-      <div class="go-cert-head">
-        <div>
-          <div class="ga-label">GeneratedArt · certificate of authenticity</div>
-          <div class="ga-h3" style="margin:10px 0 4px">An example night · Variation 1</div>
-          <div class="ga-meta">Pendant 26 mm · 925 silver · edition 1 of 1</div>
+      <section id="ga-vf-card" class="ga-co-side ga-vf-card" aria-labelledby="ga-vf-card-h" hidden>
+        <h2 id="ga-vf-card-h" class="ga-label">Certificate</h2>
+        <p id="ga-vf-title" class="ga-h3"></p>
+        <dl class="ga-co-dl" id="ga-vf-rows"></dl>
+      </section>
+
+      <form id="ga-vf-form" class="ga-vf-form" novalidate>
+        <div class="ga-field">
+          <label class="ga-label" for="ga-vf-id">Certificate number</label>
+          <input id="ga-vf-id" class="ga-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-describedby="ga-vf-id-help">
+          <p id="ga-vf-id-err" class="ga-co-error" hidden></p>
+          <p id="ga-vf-id-help" class="ga-co-help">It is printed on the card that came with the print. Dashes and spaces do not matter.</p>
         </div>
-        <svg viewBox="0 0 160 160" aria-hidden="true" style="width:160px;height:160px">
-          <g fill="none" stroke="#0A0A0A" stroke-width="0.9"><circle cx="80" cy="80" r="66"/><circle cx="80" cy="80" r="58"/><circle cx="80" cy="80" r="51"/><circle cx="80" cy="80" r="47"/><circle cx="80" cy="80" r="42"/><circle cx="80" cy="80" r="38"/></g>
-          <circle cx="80" cy="80" r="26" fill="none" stroke="rgba(10,10,10,0.12)"/>
-        </svg>
-      </div>
-      <div class="go-cert-row"><span>Certificate ID</span><span>GA-CERT-EXAMPLE-0001</span></div>
-      <div class="go-cert-row"><span>Number</span><span>0x… · one-way derivation, not reversible</span></div>
-      <div class="go-cert-row"><span>Window</span><span>8 hours · label chosen by the owner</span></div>
-      <div class="go-cert-row"><span>Rendered by</span><span>our models · the version is pinned on the certificate</span></div>
-      <div class="go-cert-row"><span>Artwork</span><span>content address · pinned to two providers</span></div>
-      <div class="go-cert-row"><span>Token</span><span>optional · only if the owner minted the edition</span></div>
-      <div class="go-cert-row"><span>Object</span><span>form · alloy · minimum wall · hallmark</span></div>
-      <div class="go-cert-row"><span>Made by</span><span>the maker named on the order · date of casting</span></div>
-      <div style="padding:18px 24px">
-        <div class="ga-label" style="color:var(--ga-ink);margin-bottom:6px">What a certificate does not contain</div>
-        <p class="ga-small" style="margin:0;text-wrap:pretty">No signal, no samples, no summary statistics, no device identifiers, no dates of measurement beyond the window label its owner chose to print. The number is a one-way derivation: it is not reversible into the signal it came from.</p>
-      </div>
+        <p class="ga-co-actions">
+          <button type="submit" class="ga-btn ga-btn--ink" id="ga-vf-check" aria-describedby="ga-vf-check-r">Check certificate</button>
+          <span id="ga-vf-check-r" class="ga-co-help"></span>
+        </p>
+      </form>
+      <noscript><p class="ga-co-help">Checking a number needs JavaScript. The number is only ever sent to our server, never put in the address bar.</p></noscript>
+
+      <p class="ga-co-actions" id="ga-vf-again-p" hidden><button type="button" class="ga-btn" id="ga-vf-again">Check another number</button></p>
+      <p class="ga-co-help" id="ga-vf-problem" hidden>Think the number on the card is right? <a href="/support/">Ask us a question</a>. If the card came with a print you bought from us, you can also open the order in <a href="/orders/">Your orders</a> and use Report a problem.</p>
     </div>
+
+    <aside class="ga-co-side" aria-label="About certificates">
+      <h2 class="ga-label">A certificate shows</h2>
+      <ul>
+        <li>The title of the piece.</li>
+        <li>The edition: one of one.</li>
+        <li>The print: size and paper.</li>
+        <li>The month the order was placed.</li>
+      </ul>
+      <h2 class="ga-label">It never shows</h2>
+      <ul>
+        <li>The date or time of the data the piece was made from.</li>
+        <li>Any measured value.</li>
+        <li>Any number derived from data, including the kept number.</li>
+        <li>A device or account name.</li>
+        <li>The buyer&#39;s name, email or address.</li>
+      </ul>
+    </aside>
   </div>
-  <div class="ga-unavail" style="margin-top:18px;max-width:840px"><span class="ga-label">Not live yet</span>The public registry, the PDF certificate and production tracking start with the first order.</div>
+
+  <section id="ga-vf-example" class="ga-example" data-label="Example · not a certificate" aria-labelledby="ga-vf-ex-h">
+    <h2 id="ga-vf-ex-h" class="ga-label">What a certificate looks like</h2>
+    <p class="ga-h3">An example piece</p>
+    <dl class="ga-co-dl">
+      <dt>edition</dt><dd>1 of 1 · one print exists</dd>
+      <dt>print</dt><dd>Giclée print</dd>
+      <dt>size</dt><dd>30 × 40 cm</dd>
+      <dt>paper</dt><dd>Archival matte paper</dd>
+      <dt>order month</dt><dd>0000-00 · example</dd>
+    </dl>
+    <p class="ga-co-help">This example belongs to no print. Numbers that start with GA-EXAMPLE-C-, such as GA-EXAMPLE-C-0001, are never issued.</p>
+  </section>
 </main>

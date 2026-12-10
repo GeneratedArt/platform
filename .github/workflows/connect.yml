@@ -1,0 +1,52 @@
+name: Wearable connection (one-shot)
+
+# REL-203 (#70): unit tests run in worker-api.yml (npm test). This job adds the real-D1
+# migration check and the wrangler dev smoke with the built-in mock provider. Both use a
+# temporary wrangler config and local state; no Cloudflare account is touched.
+
+on:
+  pull_request:
+    paths:
+      - "workers/api/src/connect/**"
+      - "workers/api/src/db/connect.ts"
+      - "workers/api/migrations-consumer/**"
+      - "workers/api/scripts/connect_dev_smoke.sh"
+      - "workers/api/scripts/smoke_connect.mjs"
+      - "workers/api/scripts/consumer_migrations_check.sh"
+      - ".github/workflows/connect.yml"
+
+concurrency:
+  group: connect-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: consumer migrations · wrangler dev smoke (mock provider)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - run: npm ci
+      - name: Consumer migrations on real D1 (local)
+        run: npm run check:consumer-migrations
+      - name: One-shot connection smoke against wrangler dev (CONNECT_MOCK=1)
+        run: bash scripts/connect_dev_smoke.sh
+      - name: CONNECT_MOCK is never under [env.production.vars]
+        run: |
+          node --input-type=module -e '
+            const { parseTableVars } = await import("./scripts/check_prod_config.mjs");
+            const { readFileSync } = await import("node:fs");
+            const vars = parseTableVars(readFileSync("wrangler.toml", "utf8"), "env.production.vars");
+            if (vars.CONNECT_MOCK !== undefined) { console.error("CONNECT_MOCK is set in [env.production.vars]"); process.exit(1); }
+            console.log("ok: CONNECT_MOCK absent from production vars");
+          '
