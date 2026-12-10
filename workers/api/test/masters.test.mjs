@@ -233,6 +233,35 @@ test("a renderer whose output fails verification leaves no object and a failed r
   assert.deepEqual(states, ["queued", "queued", "failed"]);
 });
 
+test("#53: a failed render of a new crop leaves the earlier ready master readable, unchanged, and still the one that crop returns", async () => {
+  const e = env(), call = caller(worker, e);
+  const a = await member(e, call);
+  const piece = await keepPiece(call, a.cookie);
+  const first = await reqMaster(call, a.cookie, piece.id);
+  const mid = first.json.master.id;
+  const ready = (await call("GET", `/v1/pieces/${piece.id}/masters/${mid}`, { cookie: a.cookie })).json.master;
+  assert.equal(ready.state, "ready");
+  const key = `masters/draft/${piece.id}/${mid}.png`;
+  const bytes = e.CONSUMER_BUCKET.objects.get(key).bytes;
+  // a new crop whose render fails verification, then a renderer that throws for another variant
+  const now = Math.floor(Date.now() / 1000);
+  const bad = { version: "bad-1", render: async (j) => ({ master: await M.mockMasterPng(j, { extra: P.chunk("tEXt", new TextEncoder().encode("k\0v")) }), preview: new Uint8Array(1) }) };
+  await S.requestMaster(e, a.acct, piece.id, { variant_id: "var_test_small", crop: { x: 100, y: 0, scale: 1200 } }, now + 4000);
+  const [f] = await S.processQueue(e, bad, () => now + 4000);
+  assert.equal(f.state, "failed");
+  assert.notEqual(f.id, mid);
+  // the earlier master: same row, same bytes, same hash, preview still served
+  const after = (await call("GET", `/v1/pieces/${piece.id}/masters/${mid}`, { cookie: a.cookie })).json.master;
+  assert.equal(after.state, "ready");
+  assert.equal(after.sha256, ready.sha256);
+  assert.equal(sha(e.CONSUMER_BUCKET.objects.get(key).bytes), sha(bytes));
+  assert.equal((await call("GET", after.preview_url, { cookie: a.cookie })).status, 200);
+  // asking for the earlier crop again returns that master, with no new render
+  const again = await reqMaster(call, a.cookie, piece.id);
+  assert.equal(again.status, 200);
+  assert.equal(again.json.master.id, mid);
+});
+
 test("reaper: stuck renders requeue, then fail after three attempts", async () => {
   const e = env(), call = caller(worker, e);
   const a = await member(e, call);
