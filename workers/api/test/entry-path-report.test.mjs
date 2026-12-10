@@ -44,6 +44,9 @@ test("the SQL selects exactly measure, value, count; no timestamp, index or othe
   assert.match(select, /SUM\(_sample_interval\) AS count/);
   assert.ok(!/timestamp|index1|blob[3-9]|double/.test(select), select);
   assert.match(sql, /FROM ga_events_staging\n/);
+  // Live and offline keep the same rows: the SQL filters blob2 to the closed list aggregate() keeps.
+  assert.match(sql, /AND blob2 IN \('connect', 'import', 'sample'\)\n/);
+  assert.deepEqual(aggregate([{ blobs: ["entry_path_chosen", "elsewhere"], doubles: [1] }]), [], "offline drops a value outside the list");
   assert.throws(() => reportSql("ga_events; DROP", 30));
   assert.throws(() => reportSql("ga_events", 365));
   assert.deepEqual(shape([{ measure: "entry_path", value: "import", count: "3", timestamp: "x" }]), [{ measure: "entry_path", value: "import", count: 3 }]);

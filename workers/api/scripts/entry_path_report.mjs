@@ -28,6 +28,8 @@ export function reportSql(dataset, days) {
     "  SUM(_sample_interval) AS count",
     `FROM ${dataset}`,
     "WHERE blob1 IN ('entry_path_chosen', 'window_selected')",
+    // The same closed list aggregate() keeps, so the live and the offline table drop the same rows.
+    `  AND blob2 IN (${CLASSES.map((c) => `'${c}'`).join(", ")})`,
     `  AND timestamp > NOW() - INTERVAL '${days}' DAY`,
     "GROUP BY measure, value",
     "ORDER BY measure, value",
