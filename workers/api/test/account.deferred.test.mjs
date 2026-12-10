@@ -46,7 +46,9 @@ function deployed({ upTo = "0046_zzz", ...over } = {}) {
   const db = new D1Shim();
   applyMigrations(db, consumerMigrationsDir, { upTo });
   db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
-  db.raw.exec(PROOFS_SQL);
+  // The real pieces/proofs tables are in migrations-consumer on main (#182);
+  // the stand-in is only for a tree where they are absent (as commerceDb).
+  if (!db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proofs'").get()) db.raw.exec(PROOFS_SQL);
   const bucket = new R2Shim();
   const env = makeEnv({
     CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
@@ -69,9 +71,7 @@ let n = 0;
 // Quote, order and (unless paid: false) a signed payment webhook, through the real routes.
 async function buy(t, m, { paid = true, ship = ADDRESSES.DE } = {}) {
   const k = ++n;
-  const proof = seedOrderableProof(t.db, m.account);
-  t.db.raw.prepare("UPDATE master_renders SET sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.masterId);
-  t.db.raw.prepare("UPDATE proofs SET master_sha256 = ? WHERE id = ?").run(sha256hex(MASTER_BYTES), proof.proofId);
+  const proof = seedOrderableProof(t.db, m.account, { masterSha: sha256hex(MASTER_BYTES) });
   const q = await t.call("POST", "/v1/quotes", { cookie: m.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
   assert.equal(q.status, 201, q.text);
   const o = await t.call("POST", "/v1/orders", { cookie: m.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `dd-${k}-0123456789abcdef` } });
