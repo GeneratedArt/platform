@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
-import { ORIGIN } from "../helpers/app.mjs";
+import { ORIGIN, caller } from "../helpers/app.mjs";
 import { connectHarness, KEY } from "../helpers/connect-browser.mjs";
 
 let playwright = null;
@@ -21,7 +21,7 @@ if (!playwright) {
   before(async () => { chromium = await playwright.chromium.launch(); });
   after(async () => { await chromium?.close(); });
   const harness = await connectHarness(() => chromium);
-  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = harness;
+  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider, worker } = harness;
 
   test("granted, keyboard only: consent → leaving → provider → picker; focus, status, no connect param; read ends the grant", async () => {
     const env = envFor();
@@ -107,6 +107,18 @@ if (!playwright) {
     await waitState(page, "expired");
     await page.locator("[data-reconnect]").waitFor();
     assert.equal(new URL(page.url()).search, "");
+    // Item 36: the reload replaces the panel; it never adds a second picker or panel.
+    assert.equal(await page.locator("[data-picker-heading]").count(), 0);
+    assert.equal(await page.locator("[data-connect-heading]").count(), 1);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll("[data-connect-heading], [data-picker-heading]").length === 1);
+    // Item 35: Reconnect goes back through the same provider only.
+    if (await page.locator("[data-reconnect]").count()) await page.locator("[data-reconnect]").click();
+    await waitState(page, "leaving");
+    const href = await page.locator("[data-leaving-continue]").getAttribute("href");
+    assert.match(href, /\/v1\/connect\/mock\/start\?return=make$/, href);
+    assert.equal(await page.locator("[data-leaving-continue]").count(), 1, "one way out, to the current provider");
     await ctx.close();
   });
 
@@ -207,6 +219,10 @@ if (!playwright) {
     await waitState(page, "error");
     assert.equal(await page.locator("[data-connect-heading]").textContent(), "The provider took too long to answer.");
     assert.equal(await page.locator("[data-try-again]").count(), 1);
+    // Item 34: focus lands on the state heading (contract: every state change), and the next Tab is Try again.
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-try-again")), true);
     assert.ok(held.length >= 1, "the windows request was held");
     // Try again while still stalled, then Cancel: same screen at once, nothing read.
     await page.locator("[data-try-again]").click();
@@ -220,6 +236,38 @@ if (!playwright) {
     await waitState(page, "windows");
     assert.equal(await page.evaluate(() => window.__series ?? null), null, "nothing was read");
     for (const r of held) await r.abort().catch(() => {});
+    await ctx.close();
+  });
+
+  test("consent withdrawn while at the provider (item 33): on return the panel asks for consent again, nothing is exchanged or read; agreeing again connects", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page, seen } = await open(env, v);
+    await page.goto("/make/");
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    const call = caller(worker, env);
+    const cookie = `__Host-ga_c=${v.token}`;
+    const given = (await call("GET", "/v1/consents", { cookie, origin: null })).json.consents.find((c) => c.purpose === "make_artwork" && c.state === "given");
+    assert.ok(given, "precondition: a given make_artwork consent");
+    const w = await call("POST", `/v1/consents/${given.id}/withdraw`, { cookie, body: {} });
+    assert.ok(w.status === 200 || w.status === 201, `withdraw: ${w.status}`);
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "consent");
+    assert.match(await page.locator("#gk-panel-wear").textContent(), /Your consent was withdrawn, so nothing was read\./);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    assert.equal(rows(env).length, 1);
+    assert.equal(rows(env)[0].granted_at, null, "the code was never exchanged");
+    assert.deepEqual(seen.filter((x) => /\/provider\/windows/.test(x)), [], "nothing was read");
+    await page.locator("#gk-panel-wear input[type=checkbox]").check();
+    await page.locator("[data-consent-agree]").click();
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "windows");
+    assert.equal(rows(env).length, 2, "a fresh attempt after the new consent");
     await ctx.close();
   });
 
