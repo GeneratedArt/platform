@@ -18,7 +18,6 @@
  */
 import { mountKeep, type KeepView } from "./keep";
 import { keepable, EXAMPLE_GUARD, type CaptureRecord } from "./captures";
-import { keepSignalKind } from "./keep-model";
 import { api, getSession } from "../consumer/api";
 import { bindKeepKeys } from "../consumer/keep-scope";
 
@@ -63,18 +62,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
 export const BANDS_MISSING = "Choose your window again to keep this piece: what kind of signal it is was not saved with your draft.";
 type Bands = ReturnType<KeepSource["provenance"]>;
 export const bandsComplete = (p: Bands) => !!(p.signal_kind && p.duration_band && p.coverage_band);
-// REHEARSAL (S03 to adopt): a kind Keep would refuse (outside the closed list, e.g. "unknown" from a
-// draft an older build or a hand edit left) counts as missing, so the reason says to choose the
-// window again; a new capture would carry the same kind and be refused again.
-const kindKeepable = (c: CaptureRecord, kind: string | null | undefined) => {
-  try { keepSignalKind(c.source_class === "oauth_api" ? "connect" : "import", kind); return true; } catch { return false; }
-};
 
 export function keepBlocker(c: CaptureRecord | undefined, recipe: number[] | null, bands?: Bands): string | null {
   if (!c) return NO_CAPTURE;
   if (!keepable(c)) return EXAMPLE_GUARD;
   if (!recipe || recipe.length < 2) return NO_CAPTURE;
-  if (bands && (!bandsComplete(bands) || !kindKeepable(c, bands.signal_kind))) return BANDS_MISSING;
+  if (bands && !bandsComplete(bands)) return BANDS_MISSING;
   return null;
 }
 
