@@ -30,11 +30,14 @@ import { segmentWindows } from "./make/window-segment";
 import type { Series, WindowCandidate } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
+import { mountKeepStep, type KeepStep } from "./make/keep-step";
+import { keepSignalKind } from "./make/keep-model";
 import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
-import { ENGINE_VERSION as ENGINE_V1, context2d, isStyleId, render as renderV1 } from "./engine/v1/index";
+import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
+import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -114,17 +117,13 @@ const still = prefersStill();
 /** Engine label stored with each capture; bumps when the painters change. */
 const ENGINE_VERSION = "make-preview-1";
 /**
- * An own-data capture is the engine v1 image of (recipe, style, capture time) at 600×800 (REL-304
- * #35; patch from S05's e0e2c3d on #247): the image Keep sends is the one the master reproduces,
- * and a draft can rebuild the same capture after a reload. The live preview in steps 2 and 3 is
- * still the shell's renderer (#35's open row). Null when the style or recipe is not engine v1's.
+ * An own-data capture is S05's Keep capture (make/keep-capture.ts, REL-304 #35 / REL-306 #52): the
+ * engine v1 image of the canonical 16-bit recipe, style and capture time at 600×800, the image the
+ * master reproduces, so a draft can rebuild the same capture after a reload. The live preview in
+ * steps 2 and 3 is still the shell's renderer (#35's open row). Null when it cannot be drawn.
  */
-const V1_SIZE = { width: 600, height: 800 };
 function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
-  if (recipe.length < 2 || !isStyleId(style)) return null;
-  const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
-  renderV1(context2d(cv)!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
-  return cv.toDataURL("image/png");
+  return renderKeepCapture({ recipe, style, tMs })?.src ?? null;
 }
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
 function dispatch(a: Action) { M = reduce(M, a); }
@@ -226,6 +225,7 @@ function syncExample() {
   // One Keep control at a time: the refused one for an example, the own-data mount site otherwise.
   const keepHost = $<HTMLElement>("[data-keep-own-host]", root!);
   if (keepHost) keepHost.hidden = ex;
+  keepStep?.refresh();
 }
 
 let importPanel: { destroy(): void } | null = null;
@@ -248,10 +248,21 @@ function ownWin(path: Path, points: number[], words: string): Win & { reason?: s
 /** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
 let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
 
+/**
+ * The window's kind as Keep and the draft name it: S05's canonical mapping (keep-model
+ * keepSignalKind, pinned to the server's KEEP_SIGNAL_KINDS). An imported column outside the closed
+ * list is `other`, the server's own rule; a connected source names its kind, and one outside the
+ * list is undefined here, so Keep is refused with a reason instead of sent with a guess. A missing
+ * kind stays missing: nothing is filled in.
+ */
+function canonicalKind(path: Path, kind: string | null | undefined): string | undefined {
+  if (!kind) return undefined;
+  try { return keepSignalKind(path === "connect" ? "connect" : "import", kind); } catch { return undefined; }
+}
 /** The own window becomes the chosen window: recipe (0..1 points) and D4 bands only. */
 function takeOwn(path: Path, recipe: { points: number[] }, summary: WindowSummary, how: string) {
   const w = ownWin(path, recipe.points, [summary.duration_band, summary.coverage_band].filter(Boolean).join(" · "));
-  ownProvenance = { source_class: summary.source_class, signal_kind: summary.kind ?? undefined, duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
+  ownProvenance = { source_class: summary.source_class, signal_kind: canonicalKind(path, summary.kind), duration_band: summary.duration_band ?? undefined, coverage_band: summary.coverage_band ?? undefined };
   addOwn(w, path);
   if (w.ok) { announce(`${how} ${COPY.beforeKeep}`); go(2); }
 }
@@ -382,6 +393,27 @@ function wireEntries() {
   // Sign-in returns to this draft: /account/?return_to=/make/?d=<random id>#step-N (S06 contract §3).
   $$<HTMLAnchorElement>("[data-make-signin]", root!).forEach((l) => l.addEventListener("click", () => { l.href = signInHref(location.pathname + location.search + location.hash); }));
   $$<HTMLButtonElement>("[data-guarded]", root!).forEach((b) => b.addEventListener("click", () => announce(EXAMPLE_GUARD, "alert")));
+  mountKeepSite();
+}
+
+let keepStep: KeepStep | null = null;
+/**
+ * The one Keep site for own data (REL-306 #52, S05's mountKeep via keep-step).
+ * Everything Keep reads comes from the capture in use: its recipe and D4 bands
+ * were pinned when it was taken, so a later window change cannot alter what is
+ * kept, and an example capture has none (Keep stays refused with the reason).
+ * Sign-in is computed at click time so it returns to this draft and step.
+ */
+function mountKeepSite() {
+  const host = $<HTMLElement>("[data-keep-own-host]", root!);
+  if (!host || keepStep) return;
+  const using = () => S.captures[S.useCap];
+  keepStep = mountKeepStep(host, {
+    capture: using,
+    recipe: () => { const c = using(); return c && keepable(c) && c.own ? c.own.recipe : null; },
+    provenance: () => using()?.own?.bands ?? {},
+    draftId: () => draft?.draftId() ?? null,
+  }, { signInHref: () => signInHref(location.pathname + location.search + location.hash) });
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -569,6 +601,7 @@ function renderCaptures() {
   $("[data-no-captures]", root!)!.hidden = S.captures.length > 0;
   const next = $<HTMLButtonElement>('[data-next="4"]', root!)!; next.disabled = !S.captures.length;
   const using = S.captures[S.useCap];
+  keepStep?.refresh();
   $("[data-cont3]", root!)!.textContent = using ? "Using preview " + using.preview + (using.is_example ? " · an example: " + EXAMPLE_GUARD : " · switch captures above.") : "Take at least one capture first.";
 }
 
@@ -774,10 +807,13 @@ function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: 
   const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
   if (!src) return;
   const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+  // A stored kind Keep would refuse (e.g. "unknown" from an older build) counts as missing, so the
+  // reason is "choose your window again", not a Keep that fails and a new capture that loops (S05, #241).
+  const kind = canonicalKind(path, pv.signal_kind);
   dispatch({ type: "capture", capture: newCapture({
     path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
     preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
-    own: { recipe: d.recipe, bands: { signal_kind: pv.signal_kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
+    own: { recipe: d.recipe, bands: { signal_kind: kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
     capture_id: d.capture_id,
   }) });
 }
@@ -798,7 +834,8 @@ function draftHooks() {
           const w = EXAMPLE_WINDOWS.find((x) => x.moment === d.style_id) ?? EXAMPLE_WINDOWS[0];
           dispatch({ type: "window", id: w.id, path: "example" });
         } else {
-          ownProvenance = { ...d.provenance };
+          const restored = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
+          ownProvenance = { ...d.provenance, signal_kind: canonicalKind(path, restored.signal_kind) };
           const words = [d.provenance.duration_band, d.provenance.coverage_band].filter(Boolean).join(" · ");
           const w = ownWin(path, d.recipe, words);
           S.own = [w, ...S.own.filter((x) => x.id !== w.id)];
