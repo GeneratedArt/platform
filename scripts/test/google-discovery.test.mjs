@@ -7,19 +7,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FACTS, checkDiscovery, citedRevision } from "../lib/google-discovery.mjs";
 import { D1_SCOPES, LOCATION_SCOPE } from "../lib/provider-matrix.mjs";
+import { discoveryStub } from "../lib/google-discovery-stub.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const method = (m) => ({ id: `health.users.dataTypes.dataPoints.${m}`, description: "stub" });
-const stub = () => ({
-  revision: "20261207",
-  auth: { oauth2: { scopes: Object.fromEntries([...D1_SCOPES, LOCATION_SCOPE].map((s) => [s, { description: "stub" }])) } },
-  resources: { users: { resources: { dataTypes: { resources: { dataPoints: { methods: {
-    list: { ...method("list"), parameters: { pageSize: { description: "Optional. If unspecified, at most 1440 data points will be returned. The maximum page size is 10000; values above that will be truncated." } } },
-    reconcile: method("reconcile"), dailyRollUp: method("dailyRollUp"),
-    rollUp: method("rollUp"),
-  } } } } } } },
-  schemas: { Range: { description: "The maximum range for `heart-rate` and `total-calories` is 14 days. The maximum range for all other data types is 90 days." } },
-});
+const stub = discoveryStub;
 
 test("a document carrying every fact passes", () => {
   const r = checkDiscovery(stub());
@@ -89,4 +80,22 @@ test("the script: 0 when every fact holds, 1 on drift, 2 when the input is not a
     assert.equal(run(drift), 1);
     assert.equal(run({ error: { code: 403, message: "synthetic" } }), 2, "an error body is not checked as if it were the document");
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("offline report: the printed stub checks clean through the CLI, with the same output every run", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(resolve(tmpdir(), "ga-disc-"));
+  try {
+    const doc = execFileSync(process.execPath, [resolve(root, "scripts/lib/google-discovery-stub.mjs")], { encoding: "utf8" });
+    const p = resolve(dir, "discovery.json");
+    writeFileSync(p, doc);
+    const once = () => execFileSync(process.execPath, [resolve(root, "scripts/check_google_discovery.mjs"), p], { encoding: "utf8", env: { PATH: process.env.PATH } });
+    const a = once(), b = once();
+    assert.equal(a, b, "byte-identical report");
+    assert.match(a, /20261207/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
