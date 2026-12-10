@@ -254,4 +254,34 @@ if (!chromium) {
     assert.equal("capture_id" in rec, false);
     await ctx.close();
   });
+
+  test("storage unavailable (IndexedDB blocked): the flow goes on in tab memory; nothing is persisted, no guest, no server row, no ?d=", async () => {
+    const env = envFor();
+    const { ctx, calls } = await newContext(env);
+    await ctx.addInitScript(() => {
+      const blocked = () => { throw new DOMException("blocked", "SecurityError"); };
+      Object.defineProperty(window, "indexedDB", { configurable: true, get: () => ({ open: blocked, deleteDatabase: blocked }) });
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto("/make/");
+    await page.waitForFunction(() => document.body.dataset.draftState);
+    assert.equal(await page.evaluate(() => document.body.dataset.draftState), "fresh");
+    await page.click('[data-go="2"]');
+    await page.waitForFunction(() => document.body.dataset.saveFailed === "2");
+    await page.click('[data-go="3"]');
+    await page.waitForFunction(() => document.body.dataset.saveFailed === "3");
+    assert.equal(await page.textContent("[data-current]"), "step 3 · geo", "the visitor keeps working");
+    assert.equal(new URL(page.url()).searchParams.has("d"), false, "no link to a draft that does not exist");
+    assert.equal(env.CONSUMER_DB.count("accounts"), 0, "no guest without something to keep");
+    assert.equal(env.CONSUMER_DB.count("drafts"), 0);
+    assert.equal(calls.filter((c) => c.startsWith("POST") || c.startsWith("PUT")).length, 0);
+    assert.equal(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("ga.keep")).length), 0);
+    // Clear this device still answers.
+    await page.click("[data-clear]");
+    await page.waitForFunction(() => document.body.dataset.cleared === "1");
+    assert.deepEqual(errors, [], "no uncaught error");
+    await ctx.close();
+  });
 }
