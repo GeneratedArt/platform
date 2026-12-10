@@ -84,3 +84,46 @@ test("auth_challenges: off with the rest of retention when RETENTION_ENABLED is 
   assert.equal(await R.runRetention(env), null);
   assert.equal(count(env.CONSUMER_DB), 3);
 });
+
+test("auth_challenges: a failure mid-sweep is contained: the later rules still run, the run records one error with no challenge data, and the next run finishes the rest", async () => {
+  const env = makeEnv(ON);
+  const db = env.CONSUMER_DB;
+  const t = now();
+  const total = R.CHALLENGE_BATCH + 11;
+  insertExpired(db, total, t - 600);
+  db.raw.prepare("INSERT INTO auth_challenges (id_hash, kind, expires_at) VALUES ('held_ch', 'passkey_login', ?)").run(t + 300);
+  // The second DELETE batch fails once (a D1 error after the first batch committed).
+  const realPrepare = db.prepare.bind(db);
+  const ran = [];
+  let deletes = 0;
+  db.prepare = (sql) => {
+    ran.push(sql);
+    if (sql.startsWith("DELETE FROM auth_challenges") && ++deletes === 2) throw new Error("D1_ERROR: synthetic");
+    return realPrepare(sql);
+  };
+  const { result: run1, lines } = await captureLogs(() => R.runRetention(env, t));
+  db.prepare = realPrepare;
+  assert.equal(run1.errors, 1);
+  assert.equal(run1.counts.auth_challenges, -1);
+  const failAt = ran.findIndex((s) => s.startsWith("DELETE FROM auth_challenges"));
+  for (const later of ["FROM order_lookups", "FROM drafts"]) {
+    assert.ok(ran.findIndex((s) => s.includes(later)) > failAt, `${later} still ran after the failure`);
+  }
+  assert.equal(count(db, "expires_at <= ?", t), total - R.CHALLENGE_BATCH, "the committed batch stays done");
+  assert.equal(count(db, "id_hash = 'held_ch'"), 1);
+  const failed = lines.filter((l) => l.includes("retention_rule_failed"));
+  assert.equal(failed.length, 1);
+  assert.match(failed[0], /"rule":"auth_challenges"/);
+  const row = db.q("SELECT errors, detail_json FROM retention_runs ORDER BY rowid DESC LIMIT 1")[0];
+  assert.equal(row.errors, 1);
+  for (const text of [row.detail_json, lines.join("\n")]) {
+    assert.doesNotMatch(text, /[0-9a-f]{32}|synthetic|held_ch/, "counts only: no challenge ids, no error text");
+  }
+
+  const run2 = await quiet(() => R.runRetention(env, t + 60));
+  assert.equal(run2.errors, 0);
+  assert.equal(run2.counts.auth_challenges, total - R.CHALLENGE_BATCH);
+  assert.deepEqual(db.q("SELECT id_hash FROM auth_challenges").map((r) => r.id_hash), ["held_ch"]);
+  const run3 = await quiet(() => R.runRetention(env, t + 120));
+  assert.equal(run3.counts.auth_challenges, 0, "nothing left: a no-match run changes nothing");
+});
