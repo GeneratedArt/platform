@@ -8,14 +8,11 @@
 // addresses only.
 import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { caller, loadModule } from "./helpers/app.mjs";
 import { captureLogs, makeEnv, seedMember, seedSession } from "./helpers/env.mjs";
-import { D1Shim, applyMigrations, consumerMigrationsDir } from "./helpers/d1.mjs";
+import { applyPending, ledgerDb, ledgerNames } from "./helpers/migrationLedger.mjs";
 import { R2Shim, sha256hex } from "./fixtures/commerce/r2.mjs";
-import { PROOFS_SQL } from "./fixtures/consumer/proofs_pieces.mjs";
 import { buildSql } from "../scripts/catalog_apply.mjs";
 import {
   ADDRESSES, CATALOG, MASTER_BYTES, TOKEN_KEY, WEBHOOK_SECRET, driveTo, loadCommerceWorker, seedOrder, seedOrderableProof, signWebhook,
@@ -23,7 +20,6 @@ import {
 
 const W = await loadCommerceWorker();
 const P = await loadModule("src/account/orderParticipant.ts", "order-participant-deferred");
-const MIG_0047 = readFileSync(join(consumerMigrationsDir, "0047_order_contact_erasure.sql"), "utf8");
 const DAY = 86400;
 const UNLINKED = W.UNLINKED_ACCOUNT;
 const retention = (env, now) => W.JOBS["0 4 * * *"].consumer_retention(env, now);
@@ -43,12 +39,10 @@ beforeEach(() => {
 
 // Schema as deployed before #248: migrations up to 0046.
 function deployed({ upTo = "0046_zzz", ...over } = {}) {
-  const db = new D1Shim();
-  applyMigrations(db, consumerMigrationsDir, { upTo });
+  // Migrated as `wrangler d1 migrations apply` does, with its ledger (S07's
+  // #256 helper), so a later applyPending() runs exactly what is pending.
+  const db = ledgerDb({ upTo });
   db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
-  // The real pieces/proofs tables are in migrations-consumer on main (#182);
-  // the stand-in is only for a tree where they are absent (as commerceDb).
-  if (!db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proofs'").get()) db.raw.exec(PROOFS_SQL);
   const bucket = new R2Shim();
   const env = makeEnv({
     CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
@@ -162,7 +156,8 @@ test("deployed-like DB: rows made before 0047; never-submitted orders (unpaid, h
 
   // Migration 0047 over the existing rows.
   const before = t.db.q("SELECT * FROM orders ORDER BY id");
-  t.db.raw.exec(MIG_0047);
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
+  assert.deepEqual(applyPending(t.db), [], "a second apply finds nothing");
   assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), before);
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
   const snapsBefore = Object.fromEntries([unpaid, held, addr, printing, done, other].map((o) => [o.orderId, snapRow(t, o.orderId)]));
@@ -357,7 +352,12 @@ test("bounded batches: one run erases at most DEFERRED_BATCH orders; the account
   assert.equal(first.counts.deferred_orders, P.DEFERRED_BATCH);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM orders WHERE account_id = ?", A.account)[0].n, extra, "unerased orders stay linked");
   assert.equal(t.db.q("SELECT COUNT(*) n FROM accounts WHERE id = ?", A.account)[0].n, 1);
-  await quiet(() => retention(t.env, at + DAY));
+  // The rest stay eligible and are the whole of the next run's work.
+  t.env.RETENTION_DRY_RUN = "1";
+  assert.equal((await quiet(() => retention(t.env, at + DAY))).counts.deferred_orders, extra);
+  delete t.env.RETENTION_DRY_RUN;
+  const second = await quiet(() => retention(t.env, at + DAY));
+  assert.equal(second.counts.deferred_orders, extra);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM orders WHERE contact_erased_at IS NULL")[0].n, 0);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM accounts WHERE id = ?", A.account)[0].n, 0);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM deletion_ledger WHERE subject_kind = 'order_contact'")[0].n, P.DEFERRED_BATCH + extra);
@@ -372,4 +372,53 @@ test("contact_erase_after (REL-605 lock) holds an order past the reprint window"
   await quiet(() => retention(t.env, at + 10 * DAY));
   assert.notEqual(orderRow(t, ids[0]).contact_erased_at, null);
   assert.equal(t.db.q("SELECT COUNT(*) n FROM accounts WHERE id = ?", A.account)[0].n, 0);
+});
+
+// #253 (auth_challenges sweep) and #248 (contact erasure, 0047) together, on
+// a database migrated with its ledger through 0046 with live rows, then
+// migrated by applyPending(): one scheduled retention run does both jobs and
+// leaves every row that is not yet due.
+test("one scheduled run over a ledger-migrated DB: expired challenges swept, pending ones kept; a due order erased and its account released; a not-yet-due one kept", async () => {
+  const t = deployed({ REPRINT_WINDOW_DAYS: "60" });
+  const A = member(t, "sweep-a@example.test");
+  const B = member(t, "sweep-b@example.test");
+  const due = await seedOrder(t.db, A.account);
+  await driveTo(t.db, due.orderId, "cancelled");
+  const kept = await seedOrder(t.db, B.account);
+  await driveTo(t.db, kept.orderId, "cancelled");
+  t.db.raw.prepare("UPDATE accounts SET deletion_state = 'pending_orders' WHERE id = ?").run(A.account);
+  t.db.raw.prepare("INSERT INTO deletion_requests (id, account_ref, requested_at, state, step) VALUES ('dr_sweep', ?, 1, 'deferred', 7)").run(A.account);
+  const at = terminalAt(t, due.orderId) + 1;
+  const ch = t.db.raw.prepare("INSERT INTO auth_challenges (id_hash, kind, session_id_hash, user_handle, expires_at) VALUES (?, ?, NULL, NULL, ?)");
+  ["passkey_register", "passkey_login", "wallet_link"].forEach((k, i) => ch.run(`expired_${i}`, k, at - 60));
+  ch.run("edge", "passkey_login", at);
+  ch.run("pending", "passkey_login", at + 300);
+  const before = ledgerNames(t.db);
+  assert.ok(before.includes("0046_certificates.sql") && !before.includes("0047_order_contact_erasure.sql"));
+  const ordersBefore = t.db.q("SELECT * FROM orders ORDER BY id");
+
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"]);
+  assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), ordersBefore, "0047 keeps every order row");
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM auth_challenges")[0].n, 5, "0047 leaves challenges alone");
+  // B's order is not under deletion; hold it past this run with the REL-605 lock.
+  t.db.raw.prepare("UPDATE orders SET contact_erase_after = ? WHERE id = ?").run(at + DAY, kept.orderId);
+
+  const run = await quiet(() => retention(t.env, at));
+  assert.equal(run.errors, 0);
+  assert.equal(run.counts.auth_challenges, 4, "expired and the one expiring now");
+  assert.equal(run.counts.deferred_orders, 1);
+  assert.deepEqual(t.db.q("SELECT id_hash FROM auth_challenges").map((r) => r.id_hash), ["pending"]);
+  assert.notEqual(orderRow(t, due.orderId).contact_erased_at, null);
+  assert.equal(orderRow(t, due.orderId).account_id, UNLINKED);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM accounts WHERE id = ?", A.account)[0].n, 0, "A released");
+  assert.equal(t.db.q("SELECT state FROM deletion_requests WHERE id = 'dr_sweep'")[0].state, "completed");
+  assert.equal(orderRow(t, kept.orderId).contact_erased_at, null, "B's order untouched");
+  assert.equal(orderRow(t, kept.orderId).account_id, B.account);
+  assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
+
+  const again = await quiet(() => retention(t.env, at + 60));
+  assert.equal(again.counts.auth_challenges, 0);
+  assert.equal(again.counts.deferred_orders, 0);
+  assert.deepEqual(t.db.q("SELECT id_hash FROM auth_challenges").map((r) => r.id_hash), ["pending"]);
+  assert.deepEqual(applyPending(t.db), [], "nothing left to migrate");
 });
