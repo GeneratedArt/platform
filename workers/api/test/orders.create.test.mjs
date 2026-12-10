@@ -314,6 +314,23 @@ test("refresh is limited to one provider read per 5 s per order", async () => {
   }
 });
 
+test("refresh: concurrent reads for one order in one window make one provider read (#245)", async () => {
+  const t = setup();
+  const { proofId } = seedOrderableProof(t.db, t.account);
+  const id = (await order(t, (await quote(t, proofId)).id)).json.order.id;
+  pinClock((Math.floor(Date.now() / 5000) + 1) * 5000 + 2500);
+  try {
+    const before = pay.count("retrieveSession");
+    const all = await Promise.all([0, 1, 2, 3].map(() => t.call("GET", `/v1/orders/${id}?refresh=1`, { cookie: t.cookie, origin: null })));
+    assert.deepEqual(all.map((r) => r.status), [200, 200, 200, 200], "every caller still gets the order");
+    // One isolate, mocked KV. Workers KV itself is not atomic across
+    // isolates, so in production the limit is best-effort, not exact.
+    assert.equal(pay.count("retrieveSession") - before, 1);
+  } finally {
+    mock.restoreAll();
+  }
+});
+
 test("logs carry codes and ids only", async () => {
   const t = setup();
   const { proofId } = seedOrderableProof(t.db, t.account);
