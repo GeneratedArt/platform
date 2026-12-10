@@ -262,22 +262,46 @@ for (const name of BROWSERS) {
     const { page, ctx, sent } = await open(l.browser, s, "320");
     try {
       await toKeep(page);
-      const changed = await page.waitForFunction(() => new Promise((done) => {
+      // The capture's own save is still in flight on a fast engine. Wait until the stored
+      // record stops changing, then rewrite the kind and reload before another save lands.
+      await page.waitForFunction(() => new Promise((done) => {
+        const read = () => new Promise((res) => {
+          const req = indexedDB.open("ga-make");
+          req.onerror = () => res("");
+          req.onsuccess = () => {
+            const db = req.result;
+            const g = db.transaction("draft").objectStore("draft").getAll();
+            g.onsuccess = () => {
+              const d = g.result.find((r) => r.capture_id && r.provenance && r.provenance.signal_kind);
+              db.close();
+              res(d ? `${d.draft_id}|${d.updated_at}|${d.provenance.signal_kind}` : "");
+            };
+          };
+        });
+        read().then((a) => setTimeout(() => read().then((b) => done(!!a && a === b && !a.endsWith("|unknown"))), 400));
+      }), null, { timeout: 20000 });
+      const changed = new URL(page.url()).searchParams.get("d");
+      assert.ok(changed, "the page URL names the draft");
+      const before = sent.length;
+      const wrote = await page.evaluate(() => new Promise((resolve, reject) => {
         const req = indexedDB.open("ga-make");
-        req.onerror = () => done(false);
+        req.onerror = () => reject(req.error);
         req.onsuccess = () => {
-          const db = req.result, st = db.transaction("draft", "readwrite").objectStore("draft"), all = st.getAll();
+          const db = req.result;
+          const tx = db.transaction("draft", "readwrite");
+          const st = tx.objectStore("draft");
+          const all = st.getAll();
           all.onsuccess = () => {
             const d = all.result.find((r) => r.capture_id && r.provenance);
-            if (!d) { db.close(); return done(false); }
+            if (!d) return reject(new Error("no draft"));
             d.provenance.signal_kind = "unknown";
-            st.put(d).onsuccess = () => { db.close(); done(d.draft_id); };
+            st.put(d);
           };
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => reject(tx.error);
         };
-      }), null, { timeout: 20000, polling: 250 }).then((h) => h.jsonValue());
-      assert.ok(changed, "a saved draft with the capture in use");
-      const before = sent.length;
-      assert.match(page.url(), new RegExp(`[?&]d=${changed}`), "the page URL names the draft");
+      }));
+      assert.equal(wrote, true, "a saved draft with the capture in use");
       await page.reload();
       await page.waitForSelector("[data-ga-make]");
       await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]", { timeout: 20000 });
