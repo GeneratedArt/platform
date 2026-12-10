@@ -17,80 +17,10 @@ import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { serveSite } from "./lib/harness.mjs";
 import { engineUnavailable, launchEngine } from "./slice-a/projects.mjs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
-import { chooseExample, connectRoutes, importOwn, openMake, syntheticCsv, syntheticNight } from "./lib/make-flow.mjs";
+import { chooseExample, connectRoutes, importOwn, openMake, syntheticNight } from "./lib/make-flow.mjs";
+import { CSV, HR_CSV, draftId, storedDraft, posts, loadKeepParser, accepted, BOTH, MEMBER, PIECE, keepRoutes, keepControls, ownKeep, why, toStep3, capture } from "./lib/keep-flow.mjs";
 
 let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" };
-const CSV = (n = 300) => ({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(n)) });
-/** The same synthetic readings under a heart-rate column header. */
-const HR_CSV = (n = 300) => ({ name: "synthetic-hr.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv(n).replace(/^time,value/, "time,heart_rate_bpm")) });
-const draftId = (page) => new URL(page.url()).searchParams.get("d");
-/** The local draft record; settles (null) on any IndexedDB error so a test fails rather than hangs. */
-const storedDraft = (page, id) => page.evaluate((id) => new Promise((res) => {
-  if (!id) return res(null);
-  const r = indexedDB.open("ga-make");
-  r.onerror = () => res(null);
-  r.onsuccess = () => {
-    try {
-      const g = r.result.transaction("draft").objectStore("draft").get(id);
-      g.onsuccess = () => res(g.result ?? null);
-      g.onerror = () => res(null);
-    } catch { res(null); }
-  };
-}), id);
-const posts = (log, path) => log.filter((r) => r.method === "POST" && r.path === path);
-
-/**
- * The Worker's own Keep validator (workers/api/src/consumer/recipe.ts), bundled here with the
- * Worker's esbuild so a body the page sends is checked against what the server accepts.
- */
-async function serverKeepParser() {
-  const api = new URL("../../workers/api/", import.meta.url);
-  const esbuild = createRequire(new URL("package.json", api))("esbuild");
-  const out = await esbuild.build({ entryPoints: [fileURLToPath(new URL("src/consumer/recipe.ts", api))], bundle: true, format: "esm", platform: "neutral", write: false, logLevel: "silent" });
-  const mod = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
-  return mod.parseKeepRequest;
-}
-let parseKeepRequest;
-/** The body is one the server accepts; returns it parsed. */
-const accepted = (raw) => { const body = JSON.parse(raw); parseKeepRequest(body); return body; };
-const BOTH = ["make_artwork", "keep_recipe"];
-const MEMBER = { status: 200, json: { account: { id: "acct-member-synthetic", kind: "member" }, session: { expires_at: 4102444800 }, has_email: true } };
-
-const TEXTS = {
-  policy_version: "synthetic-1",
-  age_statement: { text: "I am 18 or older.", text_hash: "h-age" },
-  texts: [
-    { purpose: "make_artwork", title: "Make artwork from my data (synthetic)", body: "Synthetic consent text.", text_hash: "h-make" },
-    { purpose: "keep_recipe", title: "Keep the recipe of this piece (synthetic)", body: "Synthetic consent text.", text_hash: "h-keep" },
-  ],
-};
-const PIECE = { status: 201, json: { piece: { id: "pc-synthetic-1", is_sample: false } } };
-/** Routes for Keep: `given` purposes already recorded; POST /v1/pieces answers `pieces`. */
-const keepRoutes = ({ given = ["make_artwork"], pieces = PIECE, member = false } = {}) => ({
-  ...(member ? { member: true } : { guest: true }),
-  "GET /v1/consents": { status: 200, json: { consents: given.map((p, i) => ({ id: `c-${i}`, purpose: p, state: "given", policy_version: TEXTS.policy_version })) } },
-  "GET /v1/consents/texts": { status: 200, json: TEXTS },
-  "POST /v1/consents": { status: 201, json: { ok: true } },
-  "POST /v1/pieces": pieces,
-});
-
-/** Visible buttons labelled "Keep this piece" (the own Keep and the refused example control). */
-const keepControls = (page) => page.locator("button:visible", { hasText: "Keep this piece" });
-const ownKeep = (page) => page.locator("[data-keep-own-host] [data-keep-own]");
-const why = (page) => page.textContent("[data-keep-own-host] [data-keep-why]");
-
-async function toStep3(page) {
-  await page.click('[data-next="3"]');
-  await page.waitForSelector('[data-step="3"]:not([hidden])');
-}
-async function capture(page) {
-  const n = await page.locator(".gk-cap").count();
-  await page.click("[data-capture]");
-  await page.waitForFunction((n) => document.querySelectorAll(".gk-cap").length === n + 1, n);
-}
-
 // Each case opens its own browser context (own storage, routes and IndexedDB), so cases run three
 // at a time per engine and the two engines side by side: the file stays inside the CI step's
 // per-file --test-timeout (120 s) with both engines.
@@ -100,7 +30,7 @@ for (const engine of ["chromium", "webkit"]) {
   describe(`${engine} · 320 px`, { skip: skip ?? false, concurrency: 3 }, () => {
     let browser, site;
     before(async () => {
-      parseKeepRequest ??= await serverKeepParser();
+      await loadKeepParser();
       site = await serveSite(); browser = await launchEngine(engine);
       PHONE = { ...PHONE, host: engine === "chromium" ? undefined : "localhost" };
     });
