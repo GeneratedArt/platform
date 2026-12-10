@@ -78,10 +78,19 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
       const fresh = await openRef(open[name].browser);
       const freshShot = await shot(fresh.page, R1, style, { width: 900, height: 1200 }, [CW, CH]);
       await fresh.close();
+      // same logical input on other devices of the same engine: DPR 2 desktop, and a phone viewport at DPR 3
+      const dev = {};
+      for (const [k, o] of [["dpr2", { deviceScaleFactor: 2 }], ["phone_390_dpr3", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 }]]) {
+        const d = await openRef(open[name].browser, o);
+        const ds = await shot(d.page, R1, style, { width: 900, height: 1200 }, [CW, CH]);
+        dev[k] = ds.sha === a.sha;
+        await d.close();
+      }
       const pair = await shot(page, R2, style, { width: 900, height: 1200 }, [CW, CH]);
       const row = {
         browser: `${name} ${open[name].browser.version()}`, style,
         repeat_same_page: again.sha === a.sha, repeat_fresh_context: freshShot.sha === a.sha,
+        same_at_dpr2: dev.dpr2, same_on_phone_390_dpr3: dev.phone_390_dpr3,
         vs_chromium_900_native: round(await cmp(ref, a.d, base900.d)),
         vs_chromium_300: round(await cmp(ref, a300, base300)),
         vs_master_300: round(await cmp(ref, a300, master.d)),
@@ -95,6 +104,7 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
   // the controls hold, whatever the browsers show
   for (const r of rows) {
     assert.ok(r.repeat_same_page && r.repeat_fresh_context, `${r.browser} ${r.style}: repeatable in its own engine`);
+    assert.ok(r.same_at_dpr2 && r.same_on_phone_390_dpr3, `${r.browser} ${r.style}: the device pixel ratio and viewport do not change the pixels`);
     assert.ok(r.positive_01_vs_02_300.diff_ratio >= DIFF_MIN, `${r.browser} ${r.style}: 01 vs 02 is told apart`);
     if (r.browser.startsWith("chromium#control")) assert.equal(r.vs_chromium_900_native.diff_ratio, 0, `${r.style}: a second Chromium is identical`);
   }
