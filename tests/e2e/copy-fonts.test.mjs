@@ -4,6 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { launch, mockApi, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { importOwn, openMake, SYNTHETIC_PROVIDER } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
 const FONTS = [
@@ -55,28 +56,31 @@ test("/verify/ says certificates are not issued yet and offers no lookup while t
   await context.close();
 });
 
-test("/make/ connect panel names no Apple Health or Google Fit, and its sentence about connecting is in .ga-unavail", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 390, height: 844 } });
-  await page.goto(origin() + "/make/");
-  await page.click("#gk-tab-wear");
+test("/make/ connect: no Apple Health or Google Fit; the connect sentence comes from the page, on the card and on the leaving screen", async () => {
+  const { context, page } = await openMake(browser, site, { viewport: { width: 390, height: 844 }, routes: { provider: { ...SYNTHETIC_PROVIDER, invited: true } } });
+  await page.click('button[data-path="connect"]');
   const panel = page.locator("#gk-panel-wear");
-  await assert.doesNotReject(panel.waitFor({ state: "visible" }));
+  await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "leaving");
   const text = await panel.textContent();
   assert.doesNotMatch(text, /Apple Health|Google Fit/);
   const connect = await page.evaluate(() => document.querySelector("[data-ga-make]").dataset.copyConnect);
   assert.ok(connect.length > 20);
-  assert.equal(await panel.locator(".ga-unavail", { hasText: connect }).count(), 1);
-  assert.doesNotMatch(await page.locator("#gk-tab-wear").textContent(), /Apple Health|Google Fit/);
+  assert.ok(text.includes(connect), "leaving screen carries the page's connect sentence (S04 panel reads data-copy-connect)");
+  assert.ok((await page.locator('button[data-path="connect"]').textContent()).includes(connect));
+  assert.doesNotMatch(await page.locator('button[data-path="connect"]').textContent(), /Apple Health|Google Fit/);
+  assert.match(await page.locator('button[data-path="connect"]').textContent(), /Invite-only preview/i);
+  // S04's leaving screen offers "Stay here" back to the cards; Import is offered on the screens before it.
+  assert.equal(await panel.getByRole("button", { name: "Stay here" }).count(), 1);
   await context.close();
 });
 
-test("/make/ import result uses the before-keep statement from the page, not a copy in the bundle", async () => {
+test("/make/ import uses the before-keep statement from the page, not a copy in the bundle", async () => {
   const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/make/");
   const csv = "time,heart_rate\n" + Array.from({ length: 120 }, (_, i) => `2026-01-01T00:${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}Z,${60 + (i % 17)}`).join("\n");
-  await page.setInputFiles("[data-file]", { name: "night.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   const before = await page.evaluate(() => document.querySelector("[data-ga-make]").dataset.copyBeforeKeep);
-  await assert.doesNotReject(page.locator("[data-file-result] .ga-notice--ok").waitFor());
-  assert.ok((await page.locator("[data-file-result]").textContent()).includes(before));
+  await importOwn(page, { name: "night.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.click('[data-go="1"]');
+  assert.ok((await page.locator("[data-cont1]").textContent()).includes(before));
   await context.close();
 });

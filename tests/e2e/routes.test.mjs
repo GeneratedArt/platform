@@ -47,13 +47,21 @@ const navTargetsIn = (html) => [...hrefsIn(html), ...[...html.matchAll(/data-che
 const bundleLinks = () => readdirSync(join(SITE_DIR, "assets/js")).filter((n) => /^ga-.*\.js$/.test(n))
   .flatMap((n) => {
     const src = readFileSync(join(SITE_DIR, "assets/js", n), "utf8");
-    const hrefs = [...src.matchAll(/href(?:=\\?|:)["'`](\/[a-z][a-z0-9/_-]*\/)(?:[?"'`])/g)].map((m) => m[1]);
+    // href="…" in template strings, and {href:"…"} in element helpers (minified h("a", {href: …})).
+    const hrefs = [...src.matchAll(/href[=:]\\?["'`](\/[a-z][a-z0-9/_-]*\/)(?:[?"'`])/g)].map((m) => m[1]);
     // Query-string routes built in code: "/galleries/show/?slug=", "/p/?id=".
     const routes = [...src.matchAll(/["'`](\/[a-z][a-z0-9/_-]*\/)\?[a-z_]+=/g)].map((m) => m[1]);
     return [...hrefs, ...routes].map((path) => ({ from: n, path }));
   });
 
+// Routes a bundle already links to whose page lands with another session's PR. Each entry names
+// that PR; the test fails once the page is built, so the entry is removed when it lands.
+const PENDING_PAGE = new Map([
+  // /pieces/ and /pieces/view/ are built here: this branch sits on S05's #182.
+]);
+
 test("every internal link in built pages and client bundles resolves to a built page", () => {
+  for (const [p, why] of PENDING_PAGE) assert.ok(!resolves(p), `${p} is built now (${why}); remove it from PENDING_PAGE`);
   const broken = [];
   for (const f of htmlFiles(SITE_DIR)) {
     if (f.endsWith("404.html")) continue;
@@ -62,7 +70,7 @@ test("every internal link in built pages and client bundles resolves to a built 
       if (!resolves(h) && !CRAWL_ALLOW.has(h.split(/[?#]/)[0])) broken.push(`${routeOf(f)} → ${h}`);
     }
   }
-  for (const { from, path } of bundleLinks()) if (!resolves(path) && !CRAWL_ALLOW.has(path.split(/[?#]/)[0])) broken.push(`${from} → ${path}`);
+  for (const { from, path } of bundleLinks()) if (!resolves(path) && !CRAWL_ALLOW.has(path.split(/[?#]/)[0]) && !PENDING_PAGE.has(path)) broken.push(`${from} → ${path}`);
   assert.deepEqual([...new Set(broken)], []);
 });
 

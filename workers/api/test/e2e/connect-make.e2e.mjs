@@ -18,7 +18,7 @@ if (!playwright) {
   test("connect-make e2e", { skip: "playwright not installed" }, () => {});
 } else {
   let chromium;
-  before(async () => { chromium = await playwright.chromium.launch(); });
+  before(async () => { chromium = await playwright[process.env.GA_BROWSER || "chromium"].launch(); }); // GA_BROWSER=webkit in connect.yml's WebKit job
   after(async () => { await chromium?.close(); });
   const harness = await connectHarness(() => chromium);
   const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider, worker } = harness;

@@ -11,6 +11,7 @@
 // Nothing secret is written to a table, KV key or log: not the code, state, verifier, token,
 // provider error text, callback query string, Authorization header, cookie or invite code.
 // Allowed in logs: attempt id, provider key, status, error_code, scope keys, upstream status.
+import { logEvent } from "../lib/log";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../types";
@@ -22,7 +23,6 @@ import { findSession } from "../db/consumer";
 import { checkConsents } from "../consent/service";
 import { latestEventForAccount } from "../db/consents";
 import { checkRateLimit } from "../lib/rateLimit";
-import { logEvent } from "../lib/log";
 import {
   createAttempt,
   getAttempt,

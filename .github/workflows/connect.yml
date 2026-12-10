@@ -27,6 +27,9 @@ on:
       - "workers/api/test/browser/connect-harness.ts"
       - "workers/api/test/helpers/connect-browser.mjs"
       - "workers/api/test/e2e/slice-b.e2e.mjs"
+      - "workers/api/test/e2e/make-connect.e2e.mjs"
+      - "workers/api/client/make.ts"
+      - "make/index.html"
       - "workers/api/test/e2e/connect-modes.e2e.mjs"
       - "workers/api/test/helpers/google-standins.mjs"
       - "privacy/health-data/**"
@@ -109,7 +112,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Build the page bundle, then the site
         run: |
-          (cd workers/api && npm run build:connections)
+          (cd workers/api && npm run build:connections && npm run build:make)
           bundle exec jekyll build
       - name: Connections page e2e
         working-directory: workers/api
@@ -127,6 +130,9 @@ jobs:
       - name: Slice B connect acceptance e2e (REL-608b, mock provider)
         working-directory: workers/api
         run: node --test test/e2e/slice-b.e2e.mjs
+      - name: Connect panel on the real /make/ shell (S03), Google synthetic journey, retry, disconnect/reconnect, 320 px
+        working-directory: workers/api
+        run: node --test test/e2e/make-connect.e2e.mjs
       - name: Open mode against rollback e2e (REL-213, Google stand-ins)
         working-directory: workers/api
         run: node --test test/e2e/connect-modes.e2e.mjs
@@ -135,6 +141,56 @@ jobs:
       - name: Slice B matrix completeness and live-run record lint tests
         working-directory: workers/api
         run: node --test test/matrix.slice-b.test.mjs test/live-run-record.test.mjs
+
+  # REL-608b (#74) asks for Chromium and WebKit. The same four connect specs, in Playwright WebKit
+  # (GA_BROWSER=webkit). This is CI WebKit on Linux, not Safari on a physical iPhone; that stays a
+  # manual device run. Each step is bounded so a hung WebKit page cannot hold the runner.
+  # The four routed specs get their session cookie from the harness (Playwright WebKit drops it
+  # from intercepted requests). connect-localhost.e2e.mjs, where WebKit sends its own, runs in
+  # connect-webkit-session below (the residual's job, #260), so it is not repeated here.
+  connect-webkit:
+    name: connect specs · webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GA_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workers/api/package-lock.json
+      - name: Install
+        working-directory: workers/api
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps webkit
+      - name: Build the page bundle, then the site
+        run: |
+          (cd workers/api && npm run build:connections && npm run build:make)
+          bundle exec jekyll build
+      - name: Connections page e2e (WebKit; routed, cookie attached by the harness)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/connections.e2e.mjs
+      - name: Connect panel e2e, harness shell (WebKit; routed, cookie attached by the harness)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/connect-make.e2e.mjs
+      - name: Slice B connect acceptance e2e (WebKit; routed, cookie attached by the harness)
+        working-directory: workers/api
+        timeout-minutes: 8
+        run: node --test --test-timeout=120000 test/e2e/slice-b.e2e.mjs
+      - name: Connect panel on the real /make/ shell (WebKit; routed, cookie attached by the harness)
+        working-directory: workers/api
+        timeout-minutes: 5
+        run: node --test --test-timeout=120000 test/e2e/make-connect.e2e.mjs
 
   # REL-608b (#74) asks for WebKit too. Here WebKit sends its own session cookie: the site and the
   # Worker run on loopback HTTPS with no request interception, a fresh synthetic guest session and a
