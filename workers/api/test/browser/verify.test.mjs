@@ -22,12 +22,12 @@ const API = "https://api.generatedart.com";
 const pw = await loadPlaywright();
 const W = await loadCommerceWorker();
 const iife = async (f) => (await build({ entryPoints: [join(api, "client", f)], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
-const BUNDLES = { verify: await iife("verify.ts"), order: await iife("order-status.ts") };
+const BUNDLES = { verify: await iife("verify.ts"), order: await iife("order-status.ts"), support: await iife("support.ts") };
 const css = ["assets/css/ga-ui.css", "assets/css/ga-checkout.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const strip = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
 const page = (b, js) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate</title><style>${css}</style>
 <script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite" aria-atomic="true"></div><div id="ga-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>${b}<script>${js}</script></body></html>`;
-const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order) };
+const PAGES = { "/verify/": page(strip("verify/index.html"), BUNDLES.verify), "/orders/view/": page(strip("orders/view/index.html"), BUNDLES.order), "/support/": page(strip("support/index.html"), BUNDLES.support).replace('<body class="ga-page">', '<body class="ga-page" data-ga-turnstile-mock="1">') };
 const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; } })();
 const SIZES = { 1440: { width: 1440, height: 1000 }, 390: { width: 390, height: 844 }, 320: { width: 320, height: 640 } };
 const SENT = "SENTINEL-K3";
@@ -71,9 +71,11 @@ async function open(browser, s, path, { owner = true, viewport = SIZES[1440], ip
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const u = new URL(req.url());
     requests.push({ kind: "api", method: req.method(), url: req.url(), body: req.postData() ?? null });
-    const o = overrides.get(u.pathname);
+    // a key may name the method ("PATCH /v1/…") so a poll on the same path does not take it
+    const ok = overrides.has(`${req.method()} ${u.pathname}`) ? `${req.method()} ${u.pathname}` : u.pathname;
+    const o = overrides.get(ok);
     if (o) {
-      overrides.delete(u.pathname);
+      overrides.delete(ok);
       if (o === "offline") return r.abort("internetdisconnected");
       return r.fulfill({ status: o[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(o[1]) });
     }
@@ -106,6 +108,52 @@ async function typeAndCheck(p, text) {
 }
 
 for (const name of BROWSERS) {
+  // #250: the not-found link goes to the real /support/ route (#215 on the real worker), at 320 px by
+  // keyboard; the first send is lost offline, the text is kept, focus returns to Send, and the retry
+  // replays the same key: one question on the server, the receipt names its reference.
+  test(`${name} 320: not found → Ask us a question → sent through the real support route; offline once, Retry sends it once`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await shipped({ SUPPORT_INTAKE_ENABLED: "1", TURNSTILE_MOCK: "1" });
+    const { page: p, ctx, requests, once } = await open(l.browser, s, "/verify/", { owner: false, viewport: SIZES[320] });
+    await p.waitForFunction(() => document.querySelector("#ga-vf-check") && !document.querySelector("#ga-vf-check[aria-disabled]"));
+    await typeAndCheck(p, "GA-ZZZZ-ZZZZ-ZZZZ");
+    await state(p, "notfound");
+    for (let i = 0; i < 30 && (await active(p)) !== "Ask us a question"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "Ask us a question");
+    await p.keyboard.press("Enter");
+    await p.waitForURL((u) => u.pathname === "/support/");
+    await p.waitForSelector('[data-view="form"]');
+    assert.equal(await p.textContent("#ga-sp-h"), "Ask us a question");
+    for (let i = 0; i < 30 && (await active(p)) !== "ga-sp-description"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-description", "the question box is reachable with Tab");
+    await p.keyboard.type("Is my certificate number right?");
+    for (let i = 0; i < 10 && (await active(p)) !== "ga-sp-email"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-email");
+    await p.keyboard.type("asker@example.test");
+    once("/v1/support/requests", "offline");
+    for (let i = 0; i < 20 && (await active(p)) !== "ga-sp-send"; i++) await p.keyboard.press("Tab");
+    assert.equal(await active(p), "ga-sp-send");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-sp-problem:not([hidden])");
+    assert.equal(await p.inputValue("#ga-sp-description"), "Is my certificate number right?", "nothing typed is lost");
+    assert.equal(await active(p), "ga-sp-send", "focus back on Send for the retry");
+    const rows = () => s.db.raw.prepare("SELECT ref, category, order_id, contact_email FROM support_requests").all();
+    assert.equal(rows().length, 0, "the lost send reached nothing");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector('[data-view="sent"]');
+    const posts = requests.filter((r) => r.kind === "api" && r.method === "POST" && new URL(r.url).pathname === "/v1/support/requests").map((r) => JSON.parse(r.body));
+    assert.equal(posts.length, 2, "the lost send and the retry");
+    assert.equal(posts[0].idempotency_key, posts[1].idempotency_key, "the retry replays the same key");
+    const [row, ...more] = rows();
+    assert.equal(more.length, 0, "one question on the server");
+    assert.deepEqual([row.category, row.order_id, row.contact_email], ["other", null, "asker@example.test"]);
+    assert.equal(await p.textContent("#ga-sp-sent-h"), `Question ${row.ref} · received`);
+    assert.ok(!posts.some((b) => "order_id" in b), "no order is named from /verify/");
+    assert.ok(await noSideScroll(p), "320 px, no sideways scroll");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe: sent");
+    await ctx.close();
+  });
+
   for (const [w, viewport] of Object.entries(SIZES)) {
     test(`${name} ${w}: keyboard only: found (announced, focus on the heading, only registry fields), another number, not found, empty, example`, async (t) => {
       const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
@@ -176,6 +224,20 @@ for (const name of BROWSERS) {
       assert.doesNotMatch(await p.textContent("#ga-verify"), /This certificate is valid|was issued by GeneratedArt/);
       assert.ok(await noSideScroll(p));
       if (AXE) assert.deepEqual(await axe(p), [], "axe: example");
+
+      // not found → support: the general question form, which needs no order or session
+      for (let i = 0; i < 30 && (await active(p)) !== "ga-vf-again"; i++) await p.keyboard.press("Shift+Tab");
+      await p.keyboard.press("Enter");
+      await state(p, "default");
+      await typeAndCheck(p, unknown);
+      await state(p, "notfound");
+      assert.deepEqual(await p.$$eval("#ga-vf-problem a", (e) => e.map((a) => a.getAttribute("href"))), ["/support/", "/orders/"]);
+      for (let i = 0; i < 30 && (await active(p)) !== "Ask us a question"; i++) await p.keyboard.press("Tab");
+      assert.equal(await active(p), "Ask us a question", "the support link is reachable with Tab");
+      await p.keyboard.press("Enter");
+      await p.waitForURL((u) => u.pathname === "/support/");
+      await p.waitForFunction(() => document.querySelector("#ga-sp-h")?.textContent === "Ask us a question");
+      assert.ok(await noSideScroll(p));
       await ctx.close();
     });
   }
@@ -245,6 +307,44 @@ for (const name of BROWSERS) {
     await typeAndCheck(q, s.cert.id);
     await state(q, "limited");
     await ctx.close(); await c2.close();
+  });
+
+  // #86 owner title at 320 px, keyboard only: the save is lost offline (nothing stored, the text kept,
+  // the reason said); Save again stores it once; Remove takes it back to the untitled line.
+  test(`${name} 320: owner title by keyboard: offline save keeps the text and stores nothing; Save again stores it once; Remove`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await shipped();
+    const { page: p, ctx, requests, once } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: SIZES[320] });
+    await p.waitForSelector("#ga-ord-cert:not([hidden])");
+    const stored = () => s.db.raw.prepare("SELECT public_title t FROM certificates WHERE id = ?").get(s.cert.id).t;
+    const tabTo = async (id) => { for (let i = 0; i < 80 && (await active(p)) !== id; i++) await p.keyboard.press("Tab"); assert.equal(await active(p), id, `${id} is reachable with Tab`); };
+    await tabTo("ga-ord-cert-input");
+    await p.keyboard.type("Dusk");
+    once(`PATCH /v1/orders/${s.orderId}/certificate`, "offline");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-cert-err:not([hidden])");
+    assert.equal(await p.textContent("#ga-ord-cert-msg"), "The title was not saved: you are offline. Try again when you are back online.");
+    assert.equal(await active(p), "ga-ord-cert-err", "focus on the reason");
+    assert.equal(await p.inputValue("#ga-ord-cert-input"), "Dusk", "the text is kept");
+    assert.equal(stored(), null, "nothing stored");
+    assert.equal(await p.textContent("#ga-ord-cert-title"), "None: the certificate says “Untitled piece”");
+    await tabTo("ga-ord-cert-save");
+    await p.keyboard.press("Enter");
+    await said(p, /Title saved\. Anyone with the certificate number now sees “Dusk”\./);
+    assert.equal(stored(), "Dusk");
+    assert.equal(await p.isHidden("#ga-ord-cert-err"), true, "the reason clears");
+    const patches = requests.filter((r) => r.method === "PATCH");
+    assert.equal(patches.length, 2, "the lost save and the retry");
+    assert.ok(patches.every((r) => JSON.parse(r.body).public_title === "Dusk"));
+    await tabTo("ga-ord-cert-remove");
+    await p.keyboard.press("Enter");
+    await said(p, /Title removed\. The certificate now says “Untitled piece”\./);
+    assert.equal(stored(), null);
+    assert.equal(await p.textContent("#ga-ord-cert-title"), "None: the certificate says “Untitled piece”");
+    assert.equal(requests.filter((r) => r.method === "PATCH").length, 3);
+    assert.ok(await noSideScroll(p));
+    if (AXE) assert.deepEqual(await axe(p), [], "axe: after remove");
+    await ctx.close();
   });
 
   for (const w of ["1440", "320"]) {
