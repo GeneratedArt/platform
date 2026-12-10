@@ -40,6 +40,23 @@ test("no forbidden identifier under client/engine/", () => {
   assert.deepEqual(hits, []);
 });
 
+// REL-005 (#29) option B: getContext applies settings only on a canvas's first acquisition, so the
+// engine's context settings hold only if every engine path takes its context from context2d().
+test("engine contexts come from context2d() only (option B)", () => {
+  const strip = (f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const raw = [];
+  for (const f of walk(engineDir).filter((p) => p.endsWith(".ts"))) {
+    for (const line of strip(f).split("\n")) if (/\.getContext\(/.test(line) && !/getContext\("2d", CONTEXT_2D_SETTINGS\)/.test(line)) raw.push(relative(root, f) + ": " + line.trim());
+  }
+  assert.deepEqual(raw, []);
+  const idx = strip(join(engineDir, "v1", "index.ts"));
+  assert.match(idx, /CONTEXT_2D_SETTINGS[^=]*=\s*\{\s*willReadFrequently:\s*true\s*\}/);
+  // the harness: engine renders use context2d(); raw getContext only in the read-back helper,
+  // the pre-option-B diagnostic, and the canvas micro-repros (which do not run the engine)
+  const ref = strip(join(root, "client", "engine-ref.ts"));
+  for (const call of ["render(context2d(cv)!", "const c = context2d(cv)!", "real = context2d(cv)!", "c = context2d(cv)! as CanvasRenderingContext2D", "job.legacyContext ? cv.getContext(\"2d\") : context2d(cv)"]) assert.ok(ref.includes(call), call);
+});
+
 test("the engine bundle does not pull in the moment renderers or the old engine", () => {
   const inputs = Object.keys(metafile.inputs);
   assert.ok(!inputs.some((p) => /client\/art\/(moments|bioart)\.ts$/.test(p)), inputs.join("\n"));
