@@ -98,6 +98,68 @@ test("ids: random bytes only; a stubbed source gives a fixed id; two orders from
   assert.notEqual(certs(t1)[0].id, certs(t2)[0].id);
 });
 
+// #259 backward compatibility. The check character changed from version 1
+// ((s*32 + v) % 31, frozen below exactly as it shipped before #259) to
+// version 2 (GF(32)). An id persisted and printed under version 1 must keep
+// resolving; new ids are issued and typo-checked under version 2 only.
+const CROCK_V1 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function legacyV1Id(bytes) {
+  const body = [...bytes].map((x) => CROCK_V1[x & 31]).join("");
+  let s = 0;
+  for (const ch of body) s = (s * 32 + CROCK_V1.indexOf(ch)) % 31;
+  return `GA-C-${body}${CROCK_V1[s]}`;
+}
+
+test("#259 back-compat: version 1 ids already persisted still resolve (valid and revoked); new ids are version 2; versions dispatch explicitly", async () => {
+  // Deterministic synthetic version 1 ids whose check differs from version 2.
+  const legacy = [];
+  for (let seed = 1; legacy.length < 64; seed++) {
+    const b = new Uint8Array(16).map((_, i) => (seed * 131 + i * 17 + ((seed * i) % 29)) & 255);
+    const id = legacyV1Id(b);
+    if (W.certificateIdVersion(id) === 1) legacy.push(id);
+  }
+  for (const id of legacy) {
+    assert.equal(W.validCertificateId(id), false, "a version 1 id is not a valid new id");
+    assert.equal(W.lookupCertificateId(id), true, "but it is still worth a lookup");
+  }
+  // Every newly issued id is version 2.
+  for (let n = 0; n < 500; n++) assert.equal(W.certificateIdVersion(W.newCertificateId()), 2);
+  // Persist two legacy ids as issued records (one valid, one revoked) and look them up.
+  const t = await shipped();
+  t.db.raw.prepare("UPDATE certificates SET id = ? WHERE order_id = ?").run(legacy[0], t.orderId);
+  const ok = await quiet(() => lookup(t, legacy[0]));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.status, "valid");
+  assert.equal(ok.json.certificate_id, legacy[0]);
+  const t2 = await shipped();
+  t2.db.raw.prepare("UPDATE certificates SET id = ?, status = 'revoked', revoked_at = 1, revoked_reason = 'operator' WHERE order_id = ?").run(legacy[1], t2.orderId);
+  const rv = await quiet(() => lookup(t2, legacy[1]));
+  assert.deepEqual(rv.json, { status: "revoked", certificate_id: legacy[1] });
+  // A typo of a persisted legacy id that is not itself a stored id: same 404 as unknown.
+  const body = (r) => JSON.stringify({ ...r.json, request_id: undefined });
+  const unknown = await quiet(() => lookup(t, W.newCertificateId()));
+  const swapped = legacy[2].slice(0, 9) + legacy[2][10] + legacy[2][9] + legacy[2].slice(11);
+  const r = await quiet(() => lookup(t, swapped));
+  assert.equal(r.status, 404);
+  assert.equal(body(r), body(unknown));
+  // A typo of a new id that happens to satisfy version 1 reaches the database
+  // and misses: same 404, never another record.
+  let probed = 0;
+  for (let n = 0; n < 400 && probed < 5; n++) {
+    const id = W.newCertificateId();
+    for (let i = 5; i < 21 && probed < 5; i++) {
+      const sw = id.slice(0, i) + id[i + 1] + id[i] + id.slice(i + 2);
+      if (id[i] === id[i + 1] || W.certificateIdVersion(sw) !== 1) continue;
+      assert.equal(W.validCertificateId(sw), false);
+      const m = await quiet(() => lookup(t, sw));
+      assert.equal(m.status, 404);
+      assert.equal(body(m), body(unknown));
+      probed++;
+    }
+  }
+  assert.equal(probed, 5);
+});
+
 test("lookup leak test: exactly the allowed keys; no sentinel, order number, piece, email, name, country, sha or kept number", async () => {
   const SENT = "SENTINEL-7Q2";
   const t = await shipped(ENV, { ...ADDRESSES.DE, name: `Käuferin ${SENT}` });
