@@ -60,3 +60,9 @@ input.ga-input { min-height: 44px; }
 .ga-ord-issues { list-style: none; padding: 0; margin: 0 0 1rem; }
 .ga-ord-issues li { border-top: 1px solid var(--ga-line); padding: .5rem 0; overflow-wrap: anywhere; }
 #ga-ord-fix, #ga-ord-report { margin-top: 2rem; }
+/* /support/ (#85) */
+.ga-sp-photos { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
+.ga-sp-photos li { display: grid; grid-template-columns: 72px 1fr auto; gap: .75rem; align-items: center; overflow-wrap: anywhere; }
+.ga-sp-photos img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--ga-line); }
+.ga-sp-next { padding-left: 1.25rem; margin: 0 0 1rem; }
+.ga-sp-next li { margin: 0 0 .5rem; }

@@ -15,6 +15,15 @@ N="${2:-3}"
 PORT="${SLICE_A_PORT:-8787}"
 mkdir -p "$STATE"
 PERSIST="$STATE/wrangler-state"
+# The seed inserts fixed synthetic identities, so a second run on the same
+# local D1 fails on a UNIQUE constraint. FORCE=1 starts from empty local state.
+if [[ -d "$PERSIST" ]]; then
+  if [[ "${FORCE:-0}" != "1" ]]; then
+    echo "slice_a_local: $PERSIST holds an earlier run; use a new STATE_DIR or FORCE=1 to start it empty" >&2
+    exit 1
+  fi
+  rm -rf -- "${PERSIST:?}"
+fi
 
 rnd() { node -e 'process.stdout.write(require("crypto").randomBytes(+process.argv[1]).toString("hex"))' "$1"; }
 
@@ -41,6 +50,12 @@ OPS="$(rnd 24)"
   echo "TEST_HOOKS_KEY=$KEY"
   # Ops queue (#67) for the journey's exception-artifact scan; random per run.
   echo "OPS_ACTION_TOKEN=$OPS"
+  # Order mail through the REL-110 adapter (#33) when the tree registers it:
+  # the mock transport writes to the local mail_mock_outbox; synthetic
+  # recipients only.
+  echo "MAIL_TRANSPORT=mock"
+  echo "MAIL_HMAC_KEY=$(rnd 32)"
+  echo "MAIL_ALLOWED_RECIPIENT_DOMAINS=example.com,example.test"
 } >> .dev.vars
 printf '%s' "$KEY" > "$STATE/hooks.key"
 printf '%s' "$OPS" > "$STATE/ops.key"
