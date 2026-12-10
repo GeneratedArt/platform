@@ -278,6 +278,25 @@ const api = {
       return b64(c.getImageData(0, 0, v.size, v.size).data);
     });
   },
+  /**
+   * Ablation of the first op WebKit rasterises apart in flow (engine.ops, frame 1, op 13): the
+   * paper, optionally the 1.1 % fade fill, then one stroke, on the engine's own 600×800 canvas at
+   * scale 0.5. Each variant changes one thing; the RGBA of the 24×24 box around the segment is
+   * returned (base64) for comparison across browsers.
+   */
+  flowOpAblation(variants: Array<{ fade: boolean; fadeAlpha?: number; from: [number, number]; to: [number, number]; lineWidth: number; color: string; cap?: CanvasLineCap }>) {
+    return variants.map((v) => {
+      const cv = canvasFor(600, 800), c = cv.getContext("2d")!;
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "#FAFAF7"; c.fillRect(0, 0, 1200, 1600);
+      if (v.fade) { c.fillStyle = `rgba(250,250,247,${v.fadeAlpha ?? 0.011})`; c.fillRect(0, 0, 1200, 1600); }
+      c.strokeStyle = v.color; c.lineWidth = v.lineWidth; if (v.cap) c.lineCap = v.cap;
+      c.beginPath(); c.moveTo(v.from[0], v.from[1]); c.lineTo(v.to[0], v.to[1]); c.stroke();
+      const x = Math.floor(Math.min(v.from[0], v.to[0]) / 2) - 8, y = Math.floor(Math.min(v.from[1], v.to[1]) / 2) - 8;
+      return b64(c.getImageData(x, y, 24, 24).data);
+    });
+  },
   /** Player capture at `captureT` with a record, then re-render the record. */
   async captureAndReplay(job: Omit<Job, "captureT">, captureT: number) {
     const cv = canvasFor(job.width, job.height);

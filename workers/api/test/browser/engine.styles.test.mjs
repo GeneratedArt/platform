@@ -107,6 +107,25 @@ test(`same-dimension metrics, repeatability and controls: ${names.join(", ")} ·
     const got = await open[name].page.evaluate((v) => window.__engineRef.strokeProbe(v), vs);
     vs.forEach((v, i) => micro.push({ browser: name, variant: v.label, ...pxDiff(got[i], base[i]) }));
   }
+  // ablation of flow's first differing op (engine.ops: frame 1, op 13) on the engine's own canvas
+  const F = [649.7809674739838, 1313.2294262945652], TO = [656.4333045666995, 1318.2415213049828], COL = "hsla(117,75%,39%,0.784)", LW = 7.279215381094073;
+  const ab = [
+    ["as recorded: fade 0.011, short segment", { fade: true, from: F, to: TO, lineWidth: LW, color: COL }],
+    ["no fade", { fade: false, from: F, to: TO, lineWidth: LW, color: COL }],
+    ["fade alpha 0.5", { fade: true, fadeAlpha: 0.5, from: F, to: TO, lineWidth: LW, color: COL }],
+    ["fade alpha 1", { fade: true, fadeAlpha: 1, from: F, to: TO, lineWidth: LW, color: COL }],
+    ["fade, opaque colour", { fade: true, from: F, to: TO, lineWidth: LW, color: "hsla(117,75%,39%,1)" }],
+    ["fade, long segment (×6)", { fade: true, from: F, to: [F[0] + (TO[0] - F[0]) * 6, F[1] + (TO[1] - F[1]) * 6], lineWidth: LW, color: COL }],
+    ["fade, integer endpoints", { fade: true, from: [650, 1314], to: [656, 1318], lineWidth: LW, color: COL }],
+    ["fade, width 2", { fade: true, from: F, to: TO, lineWidth: 2, color: COL }],
+    ["fade, round cap", { fade: true, from: F, to: TO, lineWidth: LW, color: COL, cap: "round" }],
+  ];
+  const abBase = await ref.evaluate((v) => window.__engineRef.flowOpAblation(v), ab.map((x) => x[1]));
+  for (const name of Object.keys(open)) {
+    if (name === "chromium") continue;
+    const got = await open[name].page.evaluate((v) => window.__engineRef.flowOpAblation(v), ab.map((x) => x[1]));
+    ab.forEach(([label], i) => micro.push({ browser: name, variant: `flow op 13 ablation: ${label}`, ...pxDiff(got[i], abBase[i]) }));
+  }
   for (const m of micro.filter((x) => x.browser === "chromium#control")) assert.equal(m.pixels, 0, `control ${m.variant}`);
   for (const m of micro) t.diagnostic(`micro ${JSON.stringify(m)}`);
   if (process.env.STYLES_OUT) writeFileSync(process.env.STYLES_OUT, JSON.stringify({ thresholds: THRESHOLDS, rows, micro }, null, 2));
