@@ -286,12 +286,15 @@ jobs:
       # 7 accounts for the API journey, 6 for the browser projects.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 13
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 17
 
-      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects)
+      # Keep by the recorded API stand-in: this tree has no /make/ Keep mount
+      # (#52: #241/#232). The visible-click journey runs on #231.
+      - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects, Keep by API stand-in)
         working-directory: tests
         env:
           SLICE_A_STATE: ${{ runner.temp }}/slice-a
+          SLICE_A_KEEP: api
         # REL-003 (#24): fail on any skip, failure or missing project (scripts/tap_guard.mjs).
         run: |
           set -o pipefail

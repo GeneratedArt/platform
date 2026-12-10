@@ -171,7 +171,7 @@ test("journey: pay, hold, submit, then a supplier script to delivered, all throu
   assert.equal(sup.count("createOrder"), 1);
 
   r = await t.hook("/supplier/script", { order_id: t.orderId, steps: [{ event: "in_production" }, { after_ms: 1000, event: "ship" }, { after_ms: 2000, event: "deliver" }] });
-  assert.deepEqual(r.json, { scheduled: 3, applied_now: 1, unsupported: 0 });
+  assert.deepEqual(r.json, { scheduled: 3, armed_create_rejections: 0, applied_now: 1, unsupported: 0 });
   r = await t.hook("/tick", { advance_s: 47 * 60 });
   assert.equal(r.json.ran.supplier_script.applied, 2);
   assert.deepEqual(Object.values(r.json.ran.inline_driver)[0], { ended: "delivered" });
@@ -238,13 +238,30 @@ test("supplier/script validates events and waits for an order the supplier does 
   assert.equal((await t.hook("/supplier/script", { order_id: t.orderId, steps: [] })).status, 400);
   assert.equal((await t.hook("/supplier/script", { order_id: "ord_missing", steps: [{ event: "accept" }] })).status, 404);
   const r = await t.hook("/supplier/script", { order_id: t.orderId, steps: [{ event: "in_production" }, { event: "refuse_cancel" }] });
-  assert.deepEqual(r.json, { scheduled: 2, applied_now: 0, unsupported: 0 }, "nothing applies before submission");
+  assert.deepEqual(r.json, { scheduled: 2, armed_create_rejections: 0, applied_now: 0, unsupported: 0 }, "nothing applies before submission");
   assert.equal(W.supplierQueue.length, 2);
   const k = await t.hook("/tick", { advance_s: 46 * 60 });
   assert.equal(k.json.ran.supplier_script.waiting, 2, "the order is created by this tick's driver, after the drain");
   const k2 = await t.hook("/tick", { advance_s: 47 * 60 });
   assert.deepEqual(k2.json.ran.supplier_script, { applied: 1, waiting: 0, unsupported: 1 });
   assert.equal(t.status(), "in_production");
+});
+
+test("supplier/script reject_create: the mock refuses the next create; sku fails the job, address holds it", async () => {
+  for (const [cls, jobState] of [["sku", "failed"], ["address", "held"]]) {
+    const t = await openOrder();
+    await t.hook("/payment/complete", { order_id: t.orderId, outcome: "paid" });
+    assert.equal((await t.hook("/supplier/script", { order_id: t.orderId, steps: [{ event: "reject_create", class: "teleport" }] })).status, 400);
+    const r = await t.hook("/supplier/script", { order_id: t.orderId, steps: [{ event: "reject_create", class: cls }] });
+    assert.deepEqual(r.json, { scheduled: 0, armed_create_rejections: 1, applied_now: 0, unsupported: 0 });
+    const before = sup.count("createOrder");
+    await t.hook("/tick", { advance_s: 46 * 60 });
+    assert.equal(sup.count("createOrder"), before + 1, "the refused create reached the mock once");
+    assert.equal(sup.orders.size, 0, "no supplier order");
+    const job = t.db.raw.prepare("SELECT state, last_error_code FROM production_jobs WHERE order_id = ?").get(t.orderId);
+    assert.deepEqual([job.state, job.last_error_code], [jobState, `rejected_${cls}`]);
+    assert.equal(t.status(), "needs_attention");
+  }
 });
 
 test("check_test_hooks_config: each production refusal, and the committed production vars pass", async () => {
