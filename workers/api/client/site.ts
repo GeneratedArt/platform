@@ -10,6 +10,7 @@
  *                                     its IPFS gateway at ?seed=
  */
 import { GASketches } from "./art/sketches";
+import { saveKept, tabStore } from "./lib/sandboxKeep";
 
 const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => Array.from(el.querySelectorAll<T>(s));
@@ -52,6 +53,16 @@ function sandbox(root: HTMLElement) {
   $("[data-newseed]", root)!.addEventListener("click", () => { seed = Math.floor(Math.random() * 1e6); seedEl.textContent = String(seed); run(); });
   $("[data-reset]", root)!.addEventListener("click", () => { code.value = $<HTMLTemplateElement>("template[data-starter]", root)!.innerHTML.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(); run(); });
   seedEl.textContent = String(seed);
+  // "Keep it": carry the sketch to /studio/new/ in this tab (REL-601, #95).
+  $<HTMLAnchorElement>("a[data-keep]", root)?.addEventListener("click", (e) => {
+    const r = saveKept(tabStore(), code.value, seed);
+    if (r === "ok") return;
+    e.preventDefault();
+    status.className = "ga-meta go-err";
+    status.textContent = r === "empty" ? "The sketch is empty: nothing to keep."
+      : r === "too_large" ? "This sketch is too long to carry over. Copy the code before you leave."
+      : "This browser will not hold the sketch for the next page. Copy the code before you leave.";
+  });
 }
 
 // ── embed builder ─────────────────────────────────────────────────────────

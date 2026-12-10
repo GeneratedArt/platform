@@ -142,7 +142,7 @@ export async function sendReceiptMail(env: Env, orderId: string, now = Math.floo
   let ok = false;
   let code: string | null = null;
   try {
-    const res = await send({ template: "order_receipt", idempotencyKey: key, to: s.contact_email ?? "", params });
+    const res = await send({ template: "order_receipt", idempotencyKey: key, to: s.contact_email ?? "", params }, env);
     ok = res.ok;
     code = res.ok ? null : (res.code ?? "send_failed");
   } catch {

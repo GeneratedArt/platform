@@ -10,7 +10,17 @@ scripts: [/assets/js/ga-makers.js]
   <p class="ga-eyebrow"><a href="/dashboard/">Dashboard</a> / New project</p>
   <h1 class="ga-h1">Start from a prompt — or start blank.</h1>
   <p class="ga-lede">Our models write code; the render comes only from code and seed. Same seed, same image, every time.</p>
-  <div data-signed-out hidden class="ga-notice"><span class="ga-label">Sign in to start a project</span><p>A project is a repository you own. <a href="/connect/">Sign in with your wallet</a>, or try code without an account in the <a href="/sandbox/">sandbox</a>.</p></div>
+  <div data-signed-out hidden class="ga-notice"><span class="ga-label">Sign in to start a project</span><p>A project is a repository you own. <a href="/connect/">Sign in with your wallet</a>, or try code without an account in the <a href="/sandbox/">sandbox</a>.</p><p data-kept-note hidden>Your sandbox sketch is kept in this tab. Sign in, then come back to this page to make it a project.</p></div>
+  <section class="ga-notice" data-from-sandbox hidden aria-labelledby="ga-kept-h" style="margin-bottom:24px">
+    <h2 class="ga-label" id="ga-kept-h" tabindex="-1" style="margin:0">Your sandbox sketch</h2>
+    <p>Make it a project: the code becomes the first version in a repository you own, then opens in the studio. The preview below runs it with seed <span class="ga-mono" data-kept-seed></span>.</p>
+    <form data-keep-form class="ga-row" style="align-items:flex-end;flex-wrap:wrap">
+      <label class="ga-field" style="margin:0"><span class="ga-label">Title</span><input class="ga-input" name="title" maxlength="100" required placeholder="Sandbox sketch" /></label>
+      <button class="ga-btn ga-btn--accent" type="submit">Create project · open in studio</button>
+      <button type="button" class="ga-link-btn" data-discard>Discard the sketch</button>
+    </form>
+    <p class="ga-meta" data-keep-status role="status" style="margin:10px 0 0"></p>
+  </section>
   <div class="ga-cells ga-cells--380" data-auth>
     <div class="ga-cell" style="padding:24px">
       <div class="ga-row" style="justify-content:space-between"><span class="ga-label">Start from a prompt</span><span class="ga-pill">AI-assisted</span></div>
