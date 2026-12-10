@@ -346,17 +346,23 @@ evidence("adapter output (#82 row 2c): one rendered receipt, shipment and cancel
   for (const m of cap.mail_results ?? []) if (RENDERED.includes(m.template) && m.ok) keys.set(m.idempotencyKey, m.template);
   const rendered = [];
   const per = {};
+  const parts = { text: 0, html: 0 };
   for (const [key, template] of keys) {
     const r = await call("GET", `/v1/internal/mail-mock?idempotency_key=${encodeURIComponent(key)}`);
     assert.equal(r.status, 200, r.text);
     const msgs = r.json.messages ?? [];
     assert.equal(msgs.length, 1, `${template} ${key.split(":")[0]}: one rendered message per key, got ${msgs.length}`);
     assert.equal(msgs[0].template, template);
+    // Both parts are captured: the scan below reads subject, text and HTML.
+    for (const part of ["subject", "text", "html"]) assert.ok(typeof msgs[0][part] === "string" && msgs[0][part].length > 0, `${template}: the outbox kept a non-empty ${part}`);
+    parts.text += msgs[0].text.length;
+    parts.html += msgs[0].html.length;
     rendered.push(msgs[0]);
     per[template] = (per[template] ?? 0) + 1;
   }
   for (const t of RENDERED) assert.ok((per[t] ?? 0) >= 1, `the adapter rendered at least one ${t}`);
   notes.push(`rendered (one per key): ${JSON.stringify(per)}`);
+  notes.push(`captured parts: text ${parts.text} chars, html ${parts.html} chars`);
 
   const surface = renderedSurface(rendered);
   const findings = scan([surface], { includeReserved: true });
