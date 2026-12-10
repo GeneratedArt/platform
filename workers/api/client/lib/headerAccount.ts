@@ -5,6 +5,7 @@
  */
 import { accountSlotState, readConsumer, readMaker, renderSlot, signOutConsumer, type Section, type ConsumerState, type MakerState } from "./accountSlot";
 import { announce } from "./a11y";
+import { forgetKeepKeys } from "../consumer/keep-scope";
 import { resolveApiBase } from "./apiBase";
 
 export function headerSection(): Section {
@@ -25,6 +26,7 @@ export async function headerAccount(allow: { consumer: boolean; maker: boolean }
   async function signOut() {
     const ok = await signOutConsumer(api);
     if (!ok) { announce("Sign out did not complete. Try again from your account page.", "alert"); return; }
+    forgetKeepKeys();
     draw("none");
     announce("Signed out.");
   }
