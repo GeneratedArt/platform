@@ -15,6 +15,15 @@ N="${2:-3}"
 PORT="${SLICE_A_PORT:-8787}"
 mkdir -p "$STATE"
 PERSIST="$STATE/wrangler-state"
+# The seed inserts fixed synthetic identities, so a second run on the same
+# local D1 fails on a UNIQUE constraint. FORCE=1 starts from empty local state.
+if [[ -d "$PERSIST" ]]; then
+  if [[ "${FORCE:-0}" != "1" ]]; then
+    echo "slice_a_local: $PERSIST holds an earlier run; use a new STATE_DIR or FORCE=1 to start it empty" >&2
+    exit 1
+  fi
+  rm -rf -- "${PERSIST:?}"
+fi
 
 rnd() { node -e 'process.stdout.write(require("crypto").randomBytes(+process.argv[1]).toString("hex"))' "$1"; }
 
