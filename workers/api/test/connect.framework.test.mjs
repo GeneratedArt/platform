@@ -535,3 +535,29 @@ test("google_health: authorise URL has exactly the three D1 scopes; a refresh_to
   assert.deepEqual(ok.json.scopes_missing, ["health_metrics"]);
   assert.equal(ok.json.api_base, "https://health.googleapis.com/v4");
 });
+
+test("expiry sweep (REL-608b #74)", async () => {
+  const env = cEnv();
+  const acct = seedAccount(env.CONSUMER_DB);
+  const now = 1_700_000_000;
+  const { expireOpenAttempts, EXCHANGE_STUCK_S } = await loadModule("src/db/connect.ts", "expiry-sweep");
+  const { RETURNED_TTL_S } = await loadModule("src/connect/state.ts", "expiry-sweep-state");
+  const ins = (id, provider, status, created, expires, returned) => {
+    env.CONSUMER_DB.raw
+      .prepare(`INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, consent_event_id, created_at, expires_at, returned_at) VALUES (?, ?, 'h', ?, ?, ?, 'make', '[]', 'e', ?, ?, ?)`)
+      .run(id, acct, provider, `sh-${id}`, status, created, expires, returned);
+  };
+  ins("stale-start", "mock", "started", now - 1000, now - 1, null);
+  ins("live-start", "fake", "started", now, now + 600, null);
+  ins("stale-return", "google_health", "returned", now - 1000, now + 600, now - RETURNED_TTL_S);
+  ins("stuck-exchange", "other", "exchanging", now - 1000, now + 600, now - EXCHANGE_STUCK_S);
+  ins("kept-grant", "kept", "granted", now - 1000, now - 1, now - 1000);
+  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, now, RETURNED_TTL_S), { started: 1, returned: 1, exchanging: 1 });
+  const got = Object.fromEntries(rows(env).map((r) => [r.id, [r.status, r.error_code]]));
+  assert.deepEqual(got["stale-start"], ["expired", "expired_unused"]);
+  assert.deepEqual(got["live-start"], ["started", null]);
+  assert.deepEqual(got["stale-return"], ["expired", "expired_before_token"]);
+  assert.deepEqual(got["stuck-exchange"], ["error", "exchange_interrupted"]);
+  assert.deepEqual(got["kept-grant"], ["granted", null]);
+  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, now, RETURNED_TTL_S), { started: 0, returned: 0, exchanging: 0 });
+});

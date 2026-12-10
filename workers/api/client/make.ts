@@ -34,7 +34,7 @@ import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
-import { ENGINE_VERSION as ENGINE_V1, isStyleId, render as renderV1 } from "./engine/v1/index";
+import { ENGINE_VERSION as ENGINE_V1, context2d, isStyleId, render as renderV1 } from "./engine/v1/index";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -123,7 +123,7 @@ const V1_SIZE = { width: 600, height: 800 };
 function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
   if (recipe.length < 2 || !isStyleId(style)) return null;
   const cv = document.createElement("canvas"); cv.width = V1_SIZE.width; cv.height = V1_SIZE.height;
-  renderV1(cv.getContext("2d")!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
+  renderV1(context2d(cv)!, { recipe: { v: 1, points: recipe }, style, captureT: tMs }, V1_SIZE);
   return cv.toDataURL("image/png");
 }
 let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
@@ -155,7 +155,7 @@ const winLabel = () => { if (!hasWin()) return "a window"; const w = curWin(); r
 function sizeCanvas(cv: HTMLCanvasElement) {
   const w = cv.clientWidth || 300, h = cv.clientHeight || 300, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const c = cv.getContext("2d")!; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = context2d(cv)! as CanvasRenderingContext2D; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { c, w, h };
 }
 function dataSig(w: Win) { return seriesFrom(w.samples || []); }

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { createRequire } from "node:module";
 import { loadModule, ORIGIN } from "../helpers/app.mjs";
-import { connectHarness, API } from "../helpers/connect-browser.mjs";
+import { connectHarness } from "../helpers/connect-browser.mjs";
 import { captureLogs } from "../helpers/env.mjs";
 
 let playwright = null;
@@ -143,21 +143,7 @@ if (!playwright) {
   test("[B:privacy_capture] the whole granted journey: no API request carries a window time or reading, and no table or log holds the token", async () => {
     const env = envFor();
     const v = await visitor(env, { consent: true });
-    const { ctx, page } = await open(env, v);
-    const sent = [];
-    const fromProvider = [];
-    let token = null;
-    page.on("request", (req) => {
-      const u = new URL(req.url());
-      if (u.origin !== API) return;
-      if (u.pathname.startsWith("/v1/connect/mock/provider/")) return; // the provider itself (same origin in mock mode)
-      sent.push(`${req.method()} ${u.pathname}${u.search} ${req.postData() ?? ""}`);
-    });
-    page.on("response", async (res) => {
-      const u = new URL(res.url());
-      if (u.pathname.startsWith("/v1/connect/mock/provider/windows")) fromProvider.push(await res.text().catch(() => ""));
-      if (u.pathname.endsWith("/v1/connect/mock/token")) token = (await res.json().catch(() => ({}))).access_token ?? token;
-    });
+    const { ctx, page, exchanges } = await open(env, v);
     const logs = await captureLogs(async () => {
       await goViaProvider(page, "granted");
       await waitState(page, "windows");
@@ -166,6 +152,14 @@ if (!playwright) {
       await waitState(page, "done");
       await waitFor(() => rows(env)[0]?.status === "revoked", "after_import revoke");
     });
+    // Taken from the route interceptor. WebKit does not expose the body of a response that
+    // route.fulfill produced, so page response events cannot supply these.
+    const fromProvider = exchanges.filter((x) => x.pathname.startsWith("/v1/connect/mock/provider/windows")).map((x) => x.body);
+    const token = [...exchanges].reverse().map((x) => {
+      if (!x.pathname.endsWith("/v1/connect/mock/token")) return null;
+      try { return JSON.parse(x.body).access_token ?? null; } catch { return null; }
+    }).find(Boolean);
+    const sent = exchanges.filter((x) => !x.pathname.startsWith("/v1/connect/mock/provider/")).map((x) => `${x.method} ${x.pathname}${x.search} ${x.post}`);
     assert.ok(token && token.length > 10, "the token answer was seen");
     assert.ok(fromProvider.length >= 2, "windows and one window were read");
     // Sentinels from what the provider sent: window start/end times and sample values.

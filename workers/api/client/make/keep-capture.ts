@@ -14,7 +14,7 @@
  * ENGINE_VERSIONS). The style previews on /make/ stay as they are; this is
  * only the image that is kept.
  */
-import { ENGINE_VERSION, isStyleId, quantise, render } from "../engine/v1/index";
+import { ENGINE_VERSION, context2d, isStyleId, quantise, render } from "../engine/v1/index";
 
 /** Draw size of a kept capture: 3:4, within the preview limit (side ≤ 1600 px, ≤ 2 MB). */
 export const KEEP_CAPTURE_SIZE = { width: 600, height: 800 } as const;
@@ -32,7 +32,7 @@ export function renderKeepCapture(p: { recipe: number[]; style: string; tMs: num
   const t_ms = Math.max(0, Math.round(p.tMs));
   const cv = doc.createElement("canvas");
   cv.width = KEEP_CAPTURE_SIZE.width; cv.height = KEEP_CAPTURE_SIZE.height;
-  const c = cv.getContext("2d");
+  const c = context2d(cv);
   if (!c) return null;
   // Canonical recipe: the 16-bit points the server stores and the master decodes (points_q16 / 65535).
   render(c, { recipe: canonicalRecipe(p.recipe), style: p.style, captureT: t_ms }, KEEP_CAPTURE_SIZE);
