@@ -63,6 +63,7 @@ test("journey: checkout → hold → address refused → one audited resubmit (r
   const outbox = () => Object.fromEntries(t.db.q("SELECT template, COUNT(*) n FROM mail_mock_outbox GROUP BY template").map((r) => [r.template, r.n]));
   assert.deepEqual(outbox(), { order_receipt: 1 });
   const P = { order_id: t.orderId, job_id: t.jobId };
+  const orig0 = JSON.parse(t.db.q("SELECT ship_to_json FROM order_snapshots WHERE order_id = ?", t.orderId)[0].ship_to_json);
   const hold = t.db.q("SELECT hold_until FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].hold_until;
 
   // 2. Hold ends; the supplier cannot ship this SKU to DE: held for the address.
@@ -104,6 +105,14 @@ test("journey: checkout → hold → address refused → one audited resubmit (r
   const soid = jobs().at(-1).supplier_order_id;
   assert.ok(soid, "submitted after the fix");
   assert.equal(jobs().filter((j) => j.supplier_order_id).length, 1, "one supplier order");
+  // The supplier saw two creates for this job: the original address, which it
+  // refused (no supplier order), then exactly the corrected address under the
+  // same job reference, which it accepted.
+  const creates = sup.calls.filter((c) => c.op === "createOrder").map((c) => c.input.payload);
+  assert.equal(creates.length, 2);
+  assert.equal(creates[0].recipient.line1, orig0.line1, "the refused create carried the original address");
+  assert.deepEqual(creates[1].recipient, { name: FIX.name, line1: FIX.line1, line2: "", city: FIX.city, region: "", postal_code: FIX.postal_code, country: FIX.country });
+  assert.deepEqual(creates.map((p) => p.reference), [job.id, job.id], "one job reference across the retry");
   sup.advance(soid, "shipped", { id: "shp_j1", tracking_url: "https://track.example.test/j1" });
   await quiet(() => W.tick(t.env, J, at + 60));
   sup.advance(soid, "delivered");
