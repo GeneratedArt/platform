@@ -104,3 +104,24 @@ test("format parity: a one-character typo keeps the shape, so the client sends i
   }
   assert.equal(tried, 17 * 31);
 });
+
+// #259 keeps version-1 ids (the earlier check character) resolvable: the server looks up both. The
+// client must not refuse any id the server would look up. Runs where #259 is present (its
+// `lookupCertificateId`); without it the server accepts only `validCertificateId`, checked above.
+test("format parity: every id the server would look up (version 1 or 2) is sent unchanged by the client", (t) => {
+  const lookup = ISSUE.lookupCertificateId ?? ISSUE.validCertificateId;
+  if (!ISSUE.lookupCertificateId) t.diagnostic("no lookupCertificateId on this tree (#259 not present): checking validCertificateId");
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let seed = 11, looked = 0, versions = new Set();
+  const pick = () => alphabet[((seed = (seed * 1103515245 + 12345) >>> 0) >>> 16) % 32];
+  for (let i = 0; i < 20000; i++) {
+    const id = "GA-C-" + Array.from({ length: 17 }, pick).join("");
+    if (!lookup(id)) continue;
+    looked++;
+    if (ISSUE.certificateIdVersion) versions.add(ISSUE.certificateIdVersion(id));
+    assert.ok(M.looksLikeId(id), `the client sends ${id}`);
+    assert.equal(M.normaliseId(id.toLowerCase()), id);
+  }
+  assert.ok(looked > 400, `enough ids the server looks up (${looked})`);
+  if (ISSUE.certificateIdVersion) assert.deepEqual([...versions].sort(), [1, 2], "both versions were exercised");
+});
