@@ -336,6 +336,13 @@ for (const [i, p] of PROJECTS.entries()) {
         notes.push("keep: POST /v1/pieces 201, replay 200 (API stand-in, SLICE_A_KEEP=api)");
         await page.goto(`${origin}/pieces/proof/?id=${encodeURIComponent(pieceId)}`);
       }
+      // The touch projects really are touch: the page sees touch points (and, in
+      // Chromium's mobile emulation, a coarse pointer); the 1440 projects see none.
+      const touch = await page.evaluate(() => ({ points: navigator.maxTouchPoints, coarse: matchMedia("(pointer: coarse)").matches, width: innerWidth }));
+      assert.equal(touch.points > 0, p.hasTouch, `maxTouchPoints ${touch.points} for ${p.name}`);
+      if (p.hasTouch && p.engine === "chromium") assert.ok(touch.coarse, "coarse pointer under mobile emulation");
+      assert.equal(touch.width, p.viewport.width, "the page is laid out at the project width");
+      notes.push(`touch: ${touch.points} point(s), coarse ${touch.coarse}, width ${touch.width}`);
       // /pieces/proof/: option -> placement -> proof (mock master) -> approve.
       await page.locator('#ga-proof > [data-screen="option"]:not([hidden])').waitFor({ timeout: 20000 });
       await page.locator("#ga-option-next").click();
