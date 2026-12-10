@@ -248,11 +248,13 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - Returns `{issuing: true|false}`. When it is `false`, show the `notissued` state.
 
 **`GET /v1/orders/:id/certificate`**
-- For an owner or grant session.
-- Returns `200 {certificate_id, status, public_title, issued_at}`. Before the first shipment it returns `404 not_found`.
+- Read access is the same as `GET /v1/orders/:id` (`requireOrderAccess("404")`): the owner's session, a session holding an unexpired, unrevoked order grant, or the email status-link cookie `__Host-ga_o`. Each is scoped to this one order.
+- Returns `200 {certificate_id, status, public_title, issued_at}`.
+- Returns the same `404 not_found` before the first shipment, for another order, for a revoked or expired link or grant, and with no credentials.
+- Read-only for every reader except the owner. The client shows the title control only to the owner's session.
 
 **`PATCH /v1/orders/:id/certificate`**
-- For the owner's member session only. A grant holder gets 404.
+- For the owner's member session only. A grant holder gets 404. The status-link cookie is not a consumer session, so it is refused before the handler runs.
 - Body: `{public_title: string (1–60, no markup or control characters) | null}`.
 - Returns `200 {certificate_id, public_title}`.
 - Errors: `400 invalid_title`, `404 not_found`, `409 revoked`.
