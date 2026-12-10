@@ -30,6 +30,24 @@ Before any production migration, `scripts/migrate_with_bookmark.sh` records a bo
    npx wrangler d1 time-travel restore CONSUMER_DB --env <env> --bookmark <undo bookmark>
    ```
 
+## Restore point in the middle of an order: what to expect
+A restore rewinds `CONSUMER_DB` only. The payment provider, the supplier and Workflow instances keep everything that happened after the restore point. For each place an order can be at the restore point, the table lists the expected result after step 4 (the sweeper, `src/orders/sweeper.ts`) and the test that shows it. Every row is a local test with fakes. None of them has been run against a restored staging database (gate G6).
+
+| At the restore point | After the restore point (not in D1) | Expected after the sweeper | Evidence (`workers/api/test/`) |
+|---|---|---|---|
+| `awaiting_payment`, checkout session open | buyer paid; webhook already handled | `sweepUnclaimedSessions` re-fetches the session and claims it: one order, one job, `sweeper_repaired_claim` warn. A late webhook replay changes nothing | `orders.sweeper.test.mjs` "missed webhook: one run claims the paid session" |
+| same, amount differs at the provider | paid a different amount | `paid_unfulfillable` with exactly one refund row | "missed webhook with a mismatched amount" |
+| `awaiting_payment`, session open | session expired at the provider | the attempt closes. No local timer is used | "an open session is left alone; one the provider reports expired closes its attempt" |
+| `paid`, job queued | Workflow instance started (its state is not in D1) | `sweepUnstartedJobs` starts the instance once, with instance id = job id, so an existing instance counts as started. Without a binding: `job_not_started` warn | "fault after_paid_batch_before_workflow_start", "without a Workflow binding" |
+| `paid`, no job row | — | `paid_without_job` **page**. Nothing is automatic | "a paid order with no job pages paid_without_job" |
+| job `submitting` | supplier order created | `sweepStuckSubmitting` looks the order up by reference (`job_…`). It is persisted as `submitted` with no new create | "stuck submitting with the supplier order already made" |
+| job `submitting` | nothing at the supplier | exactly one create | "stuck submitting with no supplier order" |
+| job `submitted` or later | supplier shipped or delivered | D1 is behind until the next supplier callback or poll. The status guard is monotonic (`order-state-machine.md`), so a replayed callback moves it forward once | `notify.outbox.test.mjs` "duplicate and out-of-order callbacks" |
+| any | two supplier orders for one reference | `supplier_duplicate_order` **page**. No cancel, no refund | "two supplier orders for one reference" |
+| refund row `created` or `pending` | refund settled or failed at the provider | re-driven under the same `refund:{row id}` key. Failed becomes `refund_failed` (alert). Stuck becomes `refund_stuck`, at most once a day | "a refund left `created` for two hours", "a pending refund the provider reports failed", "a refund pending past REFUND_STUCK_ALERT_H" |
+| **no refund row** (cancelled or auto-refunded after the restore point) | refund issued at the provider | **Not repaired by the sweeper.** The refund row and its `refund:{row id}` key are gone. A new cancellation would mint a new row id, so a new key, so a second refund. Until the ledger match (REL-407b #79) runs, compare provider refunds since the restore point by `payment_intent` before any operator cancel or refund | none: residual, owner #79 |
+| mail sent (receipt, shipped, cancelled) | message delivered | `mail_messages` rows after the restore point are gone, so the drain can send a second copy under the same key. This is a duplicate notice only, not a money effect | none: residual, owner #33 |
+
 ## Switch on the nightly backup (staging first)
 The Workflow is bound in `[env.staging]` only. Production gets the same block after one green drill. Every step below is an OPS action against staging.
 1. Create the bucket (jurisdiction is fixed at creation) and its 30-day lifecycle rule. The rule is recorded in `docs/release/storage-rules.md`:
