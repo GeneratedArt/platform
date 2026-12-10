@@ -23,7 +23,7 @@ try {
 const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>fixture</title></head>
 <body data-ga-turnstile-mock="1"><main data-flow><h1 tabindex="-1">Make</h1><p data-current></p>
 <button data-go="1">1</button><button data-go="2">2</button><button data-go="3" data-style="geo">3</button><button data-go="4">4</button>
-<button data-clear>Clear this device</button></main><script type="module" src="/fixture.js"></script></body></html>`;
+<button data-capture>Capture</button><button data-clear>Clear this device</button></main><script type="module" src="/fixture.js"></script></body></html>`;
 
 if (!chromium) {
   test("make-draft e2e", { skip: "playwright not installed" }, () => {});
@@ -173,6 +173,85 @@ if (!chromium) {
     await page.reload(); // same URL + hash: goto would be a same-document navigation
     await page.waitForFunction(() => document.body.dataset.draftState === "other_device");
     assert.equal(await idbCount(page), 0, "expired record deleted on load");
+    await ctx.close();
+  });
+  const idbAll = (page) =>
+    page.evaluate(
+      () =>
+        new Promise((res) => {
+          const r = indexedDB.open("ga-make", 1);
+          r.onupgradeneeded = () => r.result.createObjectStore("draft", { keyPath: "draft_id" });
+          r.onsuccess = () => {
+            const q = r.result.transaction("draft").objectStore("draft").getAll();
+            q.onsuccess = () => {
+              res(q.result);
+              r.result.close();
+            };
+          };
+        }),
+    );
+
+  test("REL-306 (#52): the capture chosen for Keep survives a reload with its Keep key; Clear this device forgets the key", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    await page.goto("/make/");
+    await page.click("[data-capture]");
+    const cap = await page.evaluate(() => document.body.dataset.capture);
+    assert.match(cap, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    await page.click('[data-go="2"]');
+    await saved(page, 2);
+    // S05's Keep step mints its key under ga.keep.<capture_id> (a guest here: no owner yet).
+    const key = await page.evaluate((c) => { const v = crypto.randomUUID(); sessionStorage.setItem(`ga.keep.${c}`, v); return v; }, cap);
+    const [rec] = await idbAll(page);
+    assert.deepEqual([rec.schema_version, rec.capture_id], [2, cap]);
+
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.draftState === "restored");
+    assert.equal(await page.evaluate(() => document.body.dataset.capture), cap, "same capture after reload");
+    assert.equal(await page.evaluate((c) => sessionStorage.getItem(`ga.keep.${c}`), cap), key, "so the Keep retry replays the same key");
+
+    await page.click("[data-clear]");
+    await page.waitForFunction(() => document.body.dataset.cleared === "1");
+    assert.equal(await page.evaluate((c) => sessionStorage.getItem(`ga.keep.${c}`), cap), null);
+    await ctx.close();
+  });
+
+  test("REL-306 (#52): a version 1 draft saved before this change is restored and re-saved as version 2 with nothing lost", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    await page.goto("/make/");
+    const id = "6f1c2a4e-1b2c-4d3e-8f40-0123456789ab";
+    const v1 = { draft_id: id, schema_version: 1, entry_path: "import", is_sample: false, style_id: "geo", step: 2, recipe: [0.2, 0.4, 0.6, 0.8], provenance: { source_class: "import", duration_band: "7–8 h" }, capture_time: 42, engine_version: "e2e", updated_at: Date.now(), expires_at: Date.now() + 86400000 };
+    await page.evaluate(
+      (rec) =>
+        new Promise((res) => {
+          const r = indexedDB.open("ga-make", 1);
+          r.onupgradeneeded = () => r.result.createObjectStore("draft", { keyPath: "draft_id" });
+          r.onsuccess = () => {
+            const t = r.result.transaction("draft", "readwrite");
+            t.objectStore("draft").put(rec);
+            t.oncomplete = () => { r.result.close(); res(); };
+          };
+        }),
+      v1,
+    );
+    await page.goto(`/make/?d=${id}#step-2`);
+    await page.waitForFunction(() => document.body.dataset.draftState === "restored");
+    assert.equal(await page.evaluate(() => document.body.dataset.restoredVersion), "1");
+    assert.equal(await page.textContent("[data-current]"), "step 2 · geo");
+    assert.equal(await page.evaluate(() => document.body.dataset.capture ?? null), null, "no capture_id in a v1 record");
+    await page.click('[data-go="4"]');
+    await saved(page, 4);
+    const all = await idbAll(page);
+    assert.equal(all.length, 1, "the same record, not a second one");
+    const [rec] = all;
+    assert.equal(rec.draft_id, id);
+    assert.equal(rec.schema_version, 2);
+    assert.deepEqual(rec.recipe, v1.recipe);
+    assert.equal(rec.style_id, "geo");
+    assert.equal("capture_id" in rec, false);
     await ctx.close();
   });
 }

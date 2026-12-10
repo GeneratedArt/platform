@@ -19,6 +19,8 @@ import { api } from "./api";
 import { loadDraft, purgeExpired, saveDraft, clearLocalDraft, type LocalDraft } from "./draft-store";
 import { renderOtherDevice } from "./other-device";
 import { ensureGuest } from "./session";
+import { bindKeepKeys, forgetKeepKeys } from "./keep-scope";
+import { getSession } from "./api";
 
 export type DraftSnapshot = Omit<LocalDraft, "draft_id" | "updated_at" | "expires_at" | "schema_version" | "step">;
 
@@ -60,6 +62,9 @@ function stepFromHash(): number | null {
 
 export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft> {
   await purgeExpired().catch(() => 0);
+  // A Keep key minted for another member, or before a sign-out, is never
+  // replayed (keep-scope.ts). Reading the session does not create one.
+  await bindKeepKeys(await getSession().catch(() => null)).catch(() => "none");
   const param = new URL(location.href).searchParams.get("d");
   let id: string | null = null;
   let state: MakeDraft["state"] = "fresh";
@@ -96,11 +101,13 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
     // Server side: step only, best effort. A failed guest session or PUT
     // never blocks the flow; the local draft is the source of truth.
     const s = await ensureGuest().catch(() => null);
+    if (s) await bindKeepKeys(s).catch(() => "none");
     if (s) await api("PUT", "/v1/drafts/current", { draft_id: id, entry_path: snap.entry_path, style_id: snap.style_id, step });
   }
 
   async function clear(): Promise<void> {
     await clearLocalDraft().catch(() => undefined);
+    forgetKeepKeys();
     await api("DELETE", "/v1/drafts/current");
     id = null;
     history.replaceState(null, "", urlWith(null, null));
