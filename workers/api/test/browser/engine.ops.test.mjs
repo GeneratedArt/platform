@@ -49,7 +49,7 @@ async function rasterOp(ref, other, n) {
     let d = 0; for (let ch = 0; ch < 4; ch++) d = Math.max(d, Math.abs(da[p + ch] - db[p + ch]));
     if (d) { count++; max = Math.max(max, d); const px = p / 4, x = px % SIZE.width, y = (px / SIZE.width) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   }
-  const ctx = (await ref.evaluate(([f, c]) => window.__engineRef.opsSlice(f, c), [Math.max(0, hi - 12), 12])).ops;
+  const ctx = (await ref.evaluate(([f, c]) => window.__engineRef.opsSlice(f, c), [Math.max(0, hi - 12), Math.min(12, hi)])).ops;
   return { op_index: hi - 1, op: ctx[ctx.length - 1], preceding: ctx.slice(0, -1), pixels_differing: count, max_channel_diff: max, bbox: count ? [x0, y0, x1, y1] : null };
 }
 
