@@ -28,6 +28,7 @@ on:
       - "workers/api/test/browser/keep-joined.test.mjs"
       - "workers/api/test/browser/keep-step.test.mjs"
       - "make/**"
+      - "workers/api/client/make/keep-capture.ts"
       - "workers/api/test/browser/checkout.test.mjs"
       - "workers/api/test/browser/order-status.test.mjs"
       - "workers/api/client/order-status.ts"
