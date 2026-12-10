@@ -215,7 +215,9 @@ test("captures (#82 2a-2c): guarded like every hook; after a delivered journey t
   const r = await capturesOf(t);
   assert.equal(r.status, 200, r.text);
   assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.match(r.json.mail_transport, /^(capture \(no mail adapter|adapter \(REL-110 #33\), captured)/);
+  // #226 registers the REL-110 adapter on main: the capture must wrap it, never stand in for it.
+  assert.equal(r.json.mail_transport, "adapter (REL-110 #33), captured");
+  assert.ok(r.json.mail.length > 0, "order mail was captured");
   assert.equal(r.json.mail_results.length, r.json.mail.length, "one adapter answer per captured mail");
   assert.deepEqual(r.json.mail_results.filter((m) => !m.ok), [], "the adapter sent every order mail");
   delete r.json.mail_results;
