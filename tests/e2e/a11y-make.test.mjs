@@ -24,6 +24,17 @@ const CSV_NO_NUMBERS = "time,label\n2026-01-01T00:00:00Z,a\n2026-01-01T00:01:00Z
 
 async function open(opts = {}) {
   const o = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width: 1280, height: 900 }, ...opts });
+  // Plain http on a non-localhost name is not a secure context, so crypto.randomUUID (S06's
+  // draft ids) is missing here; production is HTTPS. Supplied as openMake does (make-flow.mjs).
+  await o.context.addInitScript(() => {
+    if (typeof crypto.randomUUID === "function") return;
+    crypto.randomUUID = () => {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    };
+  });
   await o.page.goto(url());
   await settle(o.page, 300);
   return o;
@@ -225,7 +236,7 @@ test("entry buttons: each has its own accessible name, stating what it does, and
   await context.close();
 });
 
-test("announcements never overlap: each status message replaces the last whole, and an alert stays in its own region", async () => {
+test("announcements never overlap: each status message replaces the last whole, and the import alert is not repeated as a status", async () => {
   const { context, page } = await open({ reducedMotion: "reduce" });
   await page.evaluate(() => {
     window.__live = [];
@@ -236,7 +247,8 @@ test("announcements never overlap: each status message replaces the last whole, 
   });
   await page.click('button[data-path="import"]');
   await page.setInputFiles("#gk-import-file", { name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from(CSV_NO_NUMBERS) });
-  await waitLive(page, "alert", /No usable signal|could not read/i);
+  await page.waitForFunction(() => /No usable signal|could not read/i.test(document.querySelector("[data-import-host] [role=alert]")?.textContent || ""), null, { timeout: 15000 });
+  await page.locator("[data-import-host] button", { hasText: "Choose another file" }).click();
   await page.setInputFiles("#gk-import-file", { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) });
   const go = page.locator("[data-picker-host] button", { hasText: "Make the artwork" });
   await go.waitFor({ timeout: 15000 });
@@ -258,8 +270,7 @@ test("announcements never overlap: each status message replaces the last whole, 
     for (const prev of status) if (prev !== t && prev.length > 12) assert.ok(!t.includes(prev), `"${t}" contains the earlier "${prev}"`);
     assert.ok(sentences.length <= 4, `one message, not a pile-up: "${t}"`);
   }
-  const alerts = seen.filter(([id]) => id === "ga-alert").map(([, t]) => t);
-  assert.ok(alerts.some((t) => /No usable signal|could not read/i.test(t)), "the import failure was an alert");
+  // The import failure is the panel's own role=alert; it is not repeated in the status region.
   for (const t of status) assert.doesNotMatch(t, /No usable signal|could not read/i, "the alert is not repeated in the status region");
   await context.close();
 });

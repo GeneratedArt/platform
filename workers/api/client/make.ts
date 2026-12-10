@@ -759,7 +759,9 @@ function showSaveOff() {
   p.dataset.saveOff = "";
   first.before(p);
   p.textContent = "This browser is not saving your progress here (storage is blocked or full, as in some private windows). You can carry on and keep the piece now; reloading or leaving this page starts again.";
-  announce(p.textContent);
+  // After the step's own announcement (one status region, latest wins), not in place of it.
+  const text = p.textContent;
+  setTimeout(() => announce(text), 1500);
 }
 /**
  * The capture the draft names (#243 schema 2), rebuilt with its own id from the draft's recipe,
