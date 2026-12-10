@@ -7,7 +7,7 @@ source "https://rubygems.org"
 #
 # This will help ensure the proper Jekyll version is running.
 # Happy Jekylling!
-gem 'jekyll', '~>4.3.2'
+gem 'jekyll', '~>4.4.1'
 # Ruby 3.4 no longer ships csv as an implicitly loadable standard library.
 # Jekyll requires it during startup, so declare it explicitly for Cloudflare
 # Pages/Workers Builds and other clean Ruby environments.
