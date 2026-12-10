@@ -272,7 +272,10 @@ if (!ready) {
       const email = t.db.q("SELECT contact_email FROM order_snapshots WHERE order_id = ?", t.orderId)[0].contact_email;
       const secrets = [email, ...revs.flatMap((r) => Object.entries(JSON.parse(r.ship_to_json)).filter(([k]) => k !== "country").map(([, v]) => String(v)))].filter((v) => v && v.length > 2);
       const all = t.db.q("SELECT * FROM audit_log");
-      for (const r of all) for (const v of secrets) assert.ok(!JSON.stringify(r).includes(v), `audit row ${r.id} holds no address or contact value`);
+      // Random ids, request ids and timestamps are removed first: a short value
+      // such as the 5-digit postal code can otherwise match inside one by chance.
+      const content = (r) => JSON.stringify(r).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "").replace(/[0-9a-f]{16,}/g, "").replace(/\d{9,}/g, "");
+      for (const r of all) for (const v of secrets) assert.ok(!content(r).includes(v), `audit row ${r.id} holds no address or contact value`);
       if (process.env.E2E_AUDIT_EVIDENCE) console.log("AUDIT_EVIDENCE", JSON.stringify(rows));
       assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
       await ctx.close();
