@@ -242,7 +242,7 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
   - `200 {status: "example"}` for ids starting `GA-EXAMPLE-C-`.
   - `404 {error: "not_found"}` for unknown ids, malformed ids, and while issuing is off. It is the same body every time, apart from the per-request `request_id`.
   - `429 rate_limited`.
-- Ids look like `GA-C-` plus 17 Crockford base32 characters, the last being a check character. Uppercase the input before you send it.
+- Ids look like `GA-C-` plus 17 Crockford base32 characters, the last being a check character that rejects any single wrong character and any swap of two neighbouring characters (GF(32) Damm-style check, version 2, issued from #259 on). An id issued before #259 carries the version 1 check (`(s*32 + v) % 31`); the server still looks those up, so no issued record is invalidated. Ids carry no version marker: the server tries version 2, then version 1, and the stored id is the authority. A client must not reject an id on its check character; check the shape only. Uppercase the input before you send it.
 
 **`GET /v1/certificates/status`**
 - Returns `{issuing: true|false}`. When it is `false`, show the `notissued` state.
