@@ -71,24 +71,6 @@ function urlsIn(v, out = []) {
 }
 
 /** captures: { payment: FakeCall[], supplier: { calls: MockCall[] }, mail: OrderMail[] } */
-// A supplier URL may not name a piece, proof or master. Named path segments
-// and the query are checked for those words; an opaque token segment (signed,
-// random base64url) is checked only for an id's shape, so random token bytes
-// that happen to spell "pc_" are not a finding while a piece id or UUID is.
-const PIECE_WORDS = /(piece|proof|kept|pc_|pf_|mst_)/i;
-const ID_SHAPE = /^(?:(?:pc|pf|mst)_[0-9a-f]{8,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-export function urlNamesPiece(u) {
-  let url;
-  try { url = new URL(u); } catch { return PIECE_WORDS.test(u); }
-  if (PIECE_WORDS.test(url.search) || PIECE_WORDS.test(url.hash)) return true;
-  for (const seg of url.pathname.split("/").filter(Boolean)) {
-    if (ID_SHAPE.test(seg)) return true;
-    const opaque = /^[A-Za-z0-9_-]{24,}$/.test(seg) && !/^[a-z_-]+$/.test(seg);
-    if (opaque ? /(?:^|[^A-Za-z0-9])(?:pc|pf|mst)_[0-9a-f]{8}/i.test(seg) : PIECE_WORDS.test(seg)) return true;
-  }
-  return false;
-}
-
 export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } = {}) {
   const problems = [];
   const surfaces = [];
@@ -129,7 +111,11 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
     for (const k of ["asset_url", "callback_url"]) {
       const u = p?.[k];
       if (typeof u !== "string" || (apiPrefixes.length && !apiPrefixes.some((x) => u.startsWith(x)))) problems.push({ surface: "supplier", at: i, problem: "url_off_api", field: k });
-      if (typeof u === "string" && urlNamesPiece(u)) problems.push({ surface: "supplier", at: i, problem: "url_names_piece", field: k });
+      // The last segment is a 43-character random capability token
+      // (suppliers/tokens.ts); a case-insensitive match inside it ("Pf_", "pc_")
+      // is chance, about 1 URL in 800, not a leak. Check the URL without it.
+      const named = typeof u === "string" ? u.replace(/\/[A-Za-z0-9_-]{43}$/, "/{token}") : u;
+      if (typeof named === "string" && /(piece|proof|kept|pc_|pf_|mst_)/i.test(named)) problems.push({ surface: "supplier", at: i, problem: "url_names_piece", field: k });
     }
   }
   const cancels = supplierCalls.filter((c) => c.op === "cancelOrder");

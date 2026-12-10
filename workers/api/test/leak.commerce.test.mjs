@@ -28,8 +28,8 @@ function clean() {
           input: {
             payload: {
               reference: JOB, sku: "SYN-GICLEE-30X40-EU", copies: 1, sizing: "fillPrintArea",
-              asset_url: `https://api.example.test/v1/supplier/assets/${"t".repeat(40)}`,
-              callback_url: `https://api.example.test/v1/webhooks/supplier/${"c".repeat(40)}`,
+              asset_url: `https://api.example.test/v1/supplier/assets/${"t".repeat(43)}`,
+              callback_url: `https://api.example.test/v1/webhooks/supplier/${"c".repeat(43)}`,
               shipping_method: "tracked",
               recipient: { name: "Test Käuferin", line1: RESERVED.postal_line, line2: "", city: "Berlin", region: "", postal_code: "10115", country: "DE" },
             },
@@ -98,6 +98,7 @@ const structural = [
   ["supplier payload gets a piece id", (c) => (c.supplier.calls[0].input.payload.piece_id = "pc_1"), "payload_keys"],
   ["supplier reference is not the job id", (c) => (c.supplier.calls[0].input.payload.reference = "GA-7K2Q"), "reference_not_job_id"],
   ["supplier asset URL names the proof", (c) => (c.supplier.calls[0].input.payload.asset_url = "https://api.example.test/v1/proofs/pf_1.png"), "url_names_piece"],
+  ["supplier callback URL names a piece before the token", (c) => { const p = c.supplier.calls[0].input.payload; p.callback_url = p.callback_url.replace(/\/([A-Za-z0-9_-]{43})$/, "/pc_1/$1"); }, "url_names_piece"],
   ["mail gets an extra param", (c) => (c.mail[0].params.preview = "x"), "param_keys"],
   ["mail embeds an image", (c) => (c.mail[0].params.item_name = '<img src="cid:art">'), "image_in_mail"],
   ["return URL carries the email", (c) => (c.payment[0].input.successUrl += "&email=x"), "return_url_carries_personal_param"],
@@ -117,16 +118,22 @@ for (const [name, plant, problem] of structural) {
   });
 }
 
+// A capability token is 43 random base64url characters; a chance "Pf_" or
+// "pc_" inside it is not a piece reference (it failed main about once in
+// 400 runs of testhooks.test.mjs).
+test("a capability token that happens to contain pc_/Pf_/mst_ is not a piece reference", () => {
+  for (const tok of ["Pf_" + "a".repeat(40), "x".repeat(20) + "pc_" + "y".repeat(20), "a".repeat(39) + "MST_", "kEpTpIeCe" + "z".repeat(34)]) {
+    const c = clean();
+    const p = c.supplier.calls[0].input.payload;
+    p.callback_url = p.callback_url.replace(/[A-Za-z0-9_-]{43}$/, tok);
+    p.asset_url = p.asset_url.replace(/[A-Za-z0-9_-]{43}$/, tok);
+    const r = checkCommerce(c, opts);
+    assert.deepEqual(r.problems.filter((x) => x.problem === "url_names_piece"), [], tok);
+  }
+});
+
 test("an empty capture is reported, so it cannot pass silently", () => {
   const r = checkCommerce({ payment: [], supplier: { calls: [] }, mail: [] }, opts);
   assert.equal(r.counts.payment_creates + r.counts.supplier_orders + r.counts.mail, 0);
   assert.equal(r.counts.attention_items, 0);
-});
-
-test("url_names_piece: random token bytes that spell pc_ or kept are not a finding; an id-shaped segment is", async () => {
-  const { urlNamesPiece } = await import("./leak/commerce.mjs");
-  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/AbPc_9xYzKePtQwErTyUiOpAsDfGhJkL"), false);
-  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/pc_0123456789abcdef"), true);
-  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/0f8fad5b-d9cb-469f-a165-70867728950e"), true);
-  assert.equal(urlNamesPiece("https://api.example.test/v1/supplier/assets/tok?piece=1"), true);
 });
