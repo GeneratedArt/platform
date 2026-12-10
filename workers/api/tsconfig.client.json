@@ -26,6 +26,7 @@
     "client/proof/model.ts",
     "client/pieces/model.ts",
     "client/lib/consumerApi.ts",
+    "client/lib/sessionRead.ts",
     "client/art/preview-match.ts",
     "client/landing.ts",
     "client/moments.ts",
@@ -69,6 +70,9 @@
     "client/make/window-recipe.ts",
     "client/make/window-picker.ts",
     "client/make/import-panel.ts",
+    "client/make/state.ts",
+    "client/make/captures.ts",
+    "client/make/entry.ts",
     "client/order-lookup.ts",
     "client/admin.ts",
     "client/consumer/passkeys.ts",
@@ -79,6 +83,10 @@
     "client/support/model.ts",
     "client/connect/adapter.ts",
     "client/connect/mapV1.ts",
-    "client/connect/googleHealth.ts"
+    "client/connect/googleHealth.ts",
+    "client/connect/flow.ts",
+    "client/connect/mockAdapter.ts",
+    "client/connect/candidates.ts",
+    "client/connect/panel.ts"
   ]
 }
