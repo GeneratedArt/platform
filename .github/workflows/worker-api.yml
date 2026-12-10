@@ -110,17 +110,20 @@ jobs:
       - name: Typecheck browser client
         run: npm run typecheck:client
 
-      # REL-003 (#24): fail on a failure and on any skip except the two known
-      # conditional ones (the built-site checks need SITE_DIR, which this job
+      # REL-003 (#24): fail on a failure and on any skip except the known
+      # conditional ones: the built-site checks need SITE_DIR, which this job
       # does not build; the supplier contract suite needs a sandbox key, which
-      # CI never holds). A new skip reason fails until it is listed here.
+      # CI never holds; on pull requests the checkout has no origin/main for
+      # the frozen-migrations diff (main pushes run it). A new skip reason
+      # fails until it is listed here.
       - name: Unit + bundler-determinism tests
         run: |
           set -o pipefail
           npm test | tee "$RUNNER_TEMP/unit.tap"
           node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/unit.tap" --min-pass 1000 \
             --allow-skip "SITE_DIR not set or not built" \
-            --allow-skip "no sandbox key in this job"
+            --allow-skip "no sandbox key in this job" \
+            --allow-skip "origin/main not available in this checkout"
 
       - name: CI guard self-tests (tap_guard, workflow paths)
         run: node --test ../../scripts/test/tap_guard.test.mjs ../../scripts/test/worker_api_paths.test.mjs
