@@ -168,7 +168,7 @@ if (!chromium) {
       const status = page.locator("[data-connections-status]");
       await page.waitForFunction(() => document.querySelector("[data-connections-status]")?.textContent?.length > 0);
       assert.match(await status.textContent(), /Mock provider \(synthetic data\) is disconnected\. 2 pieces made from it were deleted\./);
-      assert.match(await status.textContent(), /nothing was sent to it/);
+      assert.match(await status.textContent(), /did not confirm that our access ended\. If GeneratedArt still appears in .*connected apps, remove it there\./);
       assert.equal(await page.locator('[data-provider="mock"] [data-disconnect]').count(), 0);
 
       const left = env.CONSUMER_DB.raw.prepare("SELECT id FROM pieces").all().map((r) => r.id);

@@ -63,3 +63,17 @@ test("renewal reminder: 61 days ok, 60 due, last day due, day after expired; imp
   const { lines } = await captureLogs(() => V.checkProviderRenewal(env, at("2027-01-01")));
   assert.ok(lines.some((l) => l.includes('"alert"') && l.includes('"page"')), "open with an impossible date pages");
 });
+
+test("time-zone boundary (S04 item 77): the assessment day is a UTC day in the Worker and in the guard, whatever the host zone", async () => {
+  const v = "2027-06-30";
+  const ms = (s) => Date.parse(s);
+  assert.deepEqual(V.renewalState(v, ms("2027-06-30T23:59:59.999Z")), { state: "due", daysLeft: 1 }, "last UTC millisecond still valid");
+  assert.deepEqual(V.renewalState(v, ms("2027-07-01T00:00:00Z")), { state: "expired", daysLeft: 0 }, "first UTC moment of the next day expired");
+  // The same instants written with offsets give the same answer: the offset never moves the day.
+  assert.deepEqual(V.renewalState(v, ms("2027-06-30T16:59:59.999-07:00")), V.renewalState(v, ms("2027-06-30T23:59:59.999Z")));
+  assert.deepEqual(V.renewalState(v, ms("2027-07-01T09:00:00+09:00")), { state: "expired", daysLeft: 0 }, "already 1 July in Tokyo and in UTC");
+  assert.deepEqual(V.renewalState(v, ms("2027-06-30T20:00:00-07:00")), { state: "expired", daysLeft: 0 }, "still 30 June in California but 1 July UTC: fails closed early, never late");
+  // The guard's today is the UTC date (scripts/check_provider_verification.mjs: toISOString), so the two agree.
+  assert.deepEqual(guard(prodOpen(), approved(), new Date(ms("2027-06-30T23:59:59Z")).toISOString().slice(0, 10)), []);
+  assert.match(guard(prodOpen(), approved(), new Date(ms("2027-06-30T20:00:00-07:00")).toISOString().slice(0, 10)).join(), /in the past/);
+});

@@ -64,7 +64,9 @@ export function resultText(name: string, r: DisconnectResult): string {
     parts.push(r.pieces.kept === 1 ? "1 piece made from it is kept." : `${r.pieces.kept} pieces made from it are kept.`);
   }
   if (r.overridden) parts.push(`${name}'s terms require deleting them, so they were deleted.`);
-  if (r.provider_action === "manual") parts.push(`We held no access to ${name}, so nothing was sent to it.`);
+  // "manual" covers both a grant we no longer held and a revoke the provider refused or did not
+  // answer, so the words must be true in both cases and give the one step that is left.
+  if (r.provider_action === "manual") parts.push(`${name} did not confirm that our access ended. If GeneratedArt still appears in ${name}'s connected apps, remove it there.`);
   return parts.join(" ");
 }
 

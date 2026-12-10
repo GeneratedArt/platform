@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
-import { ORIGIN } from "../helpers/app.mjs";
+import { ORIGIN, caller } from "../helpers/app.mjs";
 import { connectHarness, KEY } from "../helpers/connect-browser.mjs";
 
 let playwright = null;
@@ -20,7 +20,8 @@ if (!playwright) {
   let chromium;
   before(async () => { chromium = await playwright[process.env.GA_BROWSER || "chromium"].launch(); }); // GA_BROWSER=webkit in connect.yml's WebKit job
   after(async () => { await chromium?.close(); });
-  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider } = await connectHarness(() => chromium);
+  const harness = await connectHarness(() => chromium);
+  const { mockProvider, connectApp, inviteCodeHash, envFor, visitor, open, waitState, activeId, rows, goViaProvider, worker } = harness;
 
   test("granted, keyboard only: consent → leaving → provider → picker; focus, status, no connect param; read ends the grant", async () => {
     const env = envFor();
@@ -106,6 +107,18 @@ if (!playwright) {
     await waitState(page, "expired");
     await page.locator("[data-reconnect]").waitFor();
     assert.equal(new URL(page.url()).search, "");
+    // Item 36: the reload replaces the panel; it never adds a second picker or panel.
+    assert.equal(await page.locator("[data-picker-heading]").count(), 0);
+    assert.equal(await page.locator("[data-connect-heading]").count(), 1);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll("[data-connect-heading], [data-picker-heading]").length === 1);
+    // Item 35: Reconnect goes back through the same provider only.
+    if (await page.locator("[data-reconnect]").count()) await page.locator("[data-reconnect]").click();
+    await waitState(page, "leaving");
+    const href = await page.locator("[data-leaving-continue]").getAttribute("href");
+    assert.match(href, /\/v1\/connect\/mock\/start\?return=make$/, href);
+    assert.equal(await page.locator("[data-leaving-continue]").count(), 1, "one way out, to the current provider");
     await ctx.close();
   });
 
@@ -189,6 +202,127 @@ if (!playwright) {
     await page.locator("[data-reconnect]").waitFor();
     for (let i = 0; i < 20 && rows(env)[0].revoke_reason !== "provider_401"; i++) await new Promise((r) => setTimeout(r, 50));
     assert.equal(rows(env)[0].revoke_reason, "provider_401");
+    await ctx.close();
+  });
+
+  test("a stalled provider (item 18): the list read times out to Try again; Cancel on the list does the same at once; the retry reads the list", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await ctx.addInitScript(() => { window.GA_PROVIDER_TIMEOUT_MS = 1500; });
+    let hang = true;
+    const held = [];
+    await page.route("**/v1/connect/mock/provider/windows**", (route) => (hang ? held.push(route) : route.fallback()));
+    await goViaProvider(page, "granted");
+    await waitState(page, "reading");
+    assert.equal(await page.locator("[data-list-cancel]").count(), 1, "the list screen has an action");
+    await waitState(page, "error");
+    assert.equal(await page.locator("[data-connect-heading]").textContent(), "The provider took too long to answer.");
+    assert.equal(await page.locator("[data-try-again]").count(), 1);
+    // Item 34: focus lands on the state heading (contract: every state change), and the next Tab is Try again.
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-try-again")), true);
+    assert.ok(held.length >= 1, "the windows request was held");
+    // Try again while still stalled, then Cancel: same screen at once, nothing read.
+    await page.locator("[data-try-again]").click();
+    await waitState(page, "reading");
+    await page.locator("[data-list-cancel]").click();
+    await waitState(page, "error");
+    assert.equal(await page.locator("[data-connect-heading]").textContent(), "Reading the windows was cancelled.");
+    // The provider answers again: Try again reaches the windows with the same token.
+    hang = false;
+    await page.locator("[data-try-again]").click();
+    await waitState(page, "windows");
+    assert.equal(await page.evaluate(() => window.__series ?? null), null, "nothing was read");
+    for (const r of held) await r.abort().catch(() => {});
+    await ctx.close();
+  });
+
+  test("consent withdrawn while at the provider (item 33): on return the panel asks for consent again, nothing is exchanged or read; agreeing again connects", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page, seen } = await open(env, v);
+    await page.goto("/make/");
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    const call = caller(worker, env);
+    const cookie = `__Host-ga_c=${v.token}`;
+    const given = (await call("GET", "/v1/consents", { cookie, origin: null })).json.consents.find((c) => c.purpose === "make_artwork" && c.state === "given");
+    assert.ok(given, "precondition: a given make_artwork consent");
+    const w = await call("POST", `/v1/consents/${given.id}/withdraw`, { cookie, body: {} });
+    assert.ok(w.status === 200 || w.status === 201, `withdraw: ${w.status}`);
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "consent");
+    assert.match(await page.locator("#gk-panel-wear").textContent(), /Your consent was withdrawn, so nothing was read\./);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    assert.equal(rows(env).length, 1);
+    assert.equal(rows(env)[0].granted_at, null, "the code was never exchanged");
+    assert.deepEqual(seen.filter((x) => /\/provider\/windows/.test(x)), [], "nothing was read");
+    await page.locator("#gk-panel-wear input[type=checkbox]").check();
+    await page.locator("[data-consent-agree]").click();
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").click();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "windows");
+    assert.equal(rows(env).length, 2, "a fresh attempt after the new consent");
+    await ctx.close();
+  });
+
+  test("leaving for the connections page and coming Back (item 96): the old windows never return, and a page restored from the back/forward cache shows the ended connection", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await goViaProvider(page, "granted");
+    await waitState(page, "windows");
+    assert.ok((await page.locator("input[type=radio]").count()) > 0);
+    // Real navigation away and Back: whether the browser restores from its back/forward cache
+    // or loads the page again, no window of the ended grant may be offered.
+    await page.goto("/account/connections/");
+    // The keepalive revoke sent during the unload is not routed by this harness (Playwright stops
+    // routing for a page that is going away), so the row is checked on the driven path below;
+    // the keepalive itself is pinned by connect.disconnect.test 'client flow: … pagehide uses keepalive'.
+    await page.goBack();
+    await page.waitForFunction(() => !!document.querySelector("[data-connect-state]")?.dataset.connectState);
+    const st = await page.locator("[data-connect-state]").first().getAttribute("data-connect-state");
+    assert.ok(!["windows", "reading", "done"].includes(st), `after Back the panel is at "${st}"`);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    // The cache-restore path itself, driven directly (headless Chromium may not keep this page in
+    // its back/forward cache): pagehide with a live token, then pageshow persisted.
+    await goViaProvider(page, "granted");
+    await waitState(page, "windows");
+    await page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await waitState(page, "expired");
+    assert.match(await page.locator("[data-connect-heading]").textContent(), /The connection has ended\./);
+    assert.equal(await page.locator("input[type=radio]").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-connect-heading")), true);
+    assert.equal(await page.locator("[data-reconnect]").count(), 1);
+    for (let i = 0; i < 40 && rows(env).at(-1).status !== "revoked"; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(rows(env).at(-1).status, "revoked");
+    await ctx.close();
+  });
+
+  test("Continue pressed twice (item 14): one provider trip, one granted attempt, the panel ends on the windows", async () => {
+    const env = envFor();
+    const v = await visitor(env, { consent: true });
+    const { ctx, page } = await open(env, v);
+    await page.goto("/make/");
+    const { enterConnect } = harness;
+    await enterConnect(page);
+    await waitState(page, "leaving");
+    await page.locator("[data-leaving-continue]").dblclick();
+    await page.waitForURL((u) => u.pathname.endsWith("/mock/provider/authorize"));
+    await page.getByRole("link", { name: "granted", exact: true }).click();
+    await waitState(page, "windows");
+    const rs = rows(env);
+    assert.equal(rs.filter((r) => r.status === "granted").length, 1, JSON.stringify(rs.map((r) => r.status)));
+    assert.ok(rs.every((r) => ["granted", "expired"].includes(r.status)), "a superseded start is ended, none left open");
+    assert.doesNotMatch(page.url(), /connect=/, "the return parameter is removed");
     await ctx.close();
   });
 
