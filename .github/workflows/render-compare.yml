@@ -17,6 +17,7 @@ on:
       - "workers/api/client/engine-ref.ts"
       - "workers/api/test/browser/engine.test.mjs"
       - "workers/api/test/browser/engine.probe.test.mjs"
+      - "workers/api/test/browser/engine.ops.test.mjs"
       - "workers/api/test/browser/harness.mjs"
       - ".github/workflows/render-compare.yml"
 
@@ -91,7 +92,7 @@ jobs:
   probe:
     name: render probe · chromium + firefox + webkit (diagnostics)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: workers/api
@@ -115,3 +116,24 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
           ENGINE_BROWSERS: chromium,firefox,webkit
         run: node --test --test-concurrency=1 test/browser/engine.probe.test.mjs | tee "$RUNNER_TEMP/probe.tap" || true
+      - name: Classify each browser against Chromium (commands vs rasterisation, first frame and op; Chromium control must be identical)
+        if: success() || failure()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+          ENGINE_BROWSERS: chromium,firefox,webkit
+          OPS_SELF: "1"
+          OPS_OUT: ${{ runner.temp }}/rel005-ops.json
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 --test-timeout=2400000 test/browser/engine.ops.test.mjs | tee "$RUNNER_TEMP/ops.tap"
+          echo "::group::rel005-ops.json"; cat "$OPS_OUT"; echo; echo "::endgroup::"
+          node -e 'const r=require(process.env.OPS_OUT); console.log("| browser | style | class | first commands frame | first pixels frame | first raster op (index: op) | pixels / max diff |\n|---|---|---|---|---|---|---|"); for (const x of r) console.log(`| ${x.browser} | ${x.style} | ${x.class} | ${x.first_ops_frame ?? "-"} | ${x.first_px_frame ?? "-"} | ${x.raster ? x.raster.op_index + ": " + x.raster.op : x.first_op ? "cmd " + x.first_op.op_index + ": " + x.first_op.chromium + " vs " + x.first_op.other : "-"} | ${x.raster ? x.raster.pixels_differing + " / " + x.raster.max_channel_diff : "-"} |`)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rel005-ops
+          path: |
+            ${{ runner.temp }}/rel005-ops.json
+            ${{ runner.temp }}/ops.tap
+          retention-days: 30

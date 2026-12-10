@@ -29,6 +29,65 @@ function toPng(cv: HTMLCanvasElement): Promise<Blob> {
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob returned null"))), "image/png"));
 }
 
+
+/**
+ * Op recorder (REL-005 #29 classification): a Proxy over a real 2D context
+ * that logs every method call and property write, in order, with numbers in
+ * their exact shortest form. Two browsers that log the same stream computed
+ * the same drawing commands; any pixel difference left is the backend's
+ * rasterisation. Gradients are logged by id so a stream can be replayed.
+ */
+type Op = [string, ...unknown[]];
+function recorder(real: CanvasRenderingContext2D, ops: Op[]): CanvasRenderingContext2D {
+  const grads = new Map<object, number>();
+  const enc = (v: unknown): unknown => (typeof v === "number" ? String(v) : v && typeof v === "object" && grads.has(v) ? { g: grads.get(v) } : v);
+  return new Proxy(real, {
+    get(t, k) {
+      const v = Reflect.get(t, k, t);
+      if (typeof v !== "function") return v;
+      return (...args: unknown[]) => {
+        ops.push([String(k), ...args.map(enc)]);
+        const out = (v as (...a: unknown[]) => unknown).apply(t, args);
+        if (out && typeof out === "object" && /Gradient$/.test(String(k))) {
+          const id = grads.size; grads.set(out, id);
+          ops.push(["g.id", id]);
+          const g = out as CanvasGradient;
+          return { addColorStop: (o: number, c: string) => { ops.push(["g.addColorStop", id, String(o), c]); g.addColorStop(o, c); }, __real: g };
+        }
+        return out;
+      };
+    },
+    set(t, k, v) {
+      const real = v && typeof v === "object" && "__real" in (v as object) ? (v as { __real: CanvasGradient }).__real : v;
+      if (real !== v) { const id = [...grads.entries()].find(([o]) => o === real)?.[1]; ops.push(["=", String(k), { g: id }]); }
+      else ops.push(["=", String(k), enc(v)]);
+      return Reflect.set(t, k, real, t);
+    },
+  });
+}
+/** Replays the first `n` ops of a recorded stream on `c`. */
+function replay(c: CanvasRenderingContext2D, ops: Op[], n: number): void {
+  const grads = new Map<number, CanvasGradient>();
+  let made: CanvasGradient | null = null;
+  const dec = (v: unknown): unknown => (typeof v === "string" && /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v) ? Number(v) : v && typeof v === "object" && "g" in (v as object) ? grads.get((v as { g: number }).g) : v);
+  for (let i = 0; i < n && i < ops.length; i++) {
+    const [name, ...args] = ops[i];
+    if (name === "=") { (c as unknown as Record<string, unknown>)[args[0] as string] = dec(args[1]); continue; }
+    if (name === "g.id") { if (made) grads.set(args[0] as number, made); continue; }
+    if (name === "g.addColorStop") { grads.get(args[0] as number)?.addColorStop(Number(args[1]), args[2] as string); continue; }
+    const out = (c as unknown as Record<string, (...a: unknown[]) => unknown>)[name](...args.map(dec));
+    if (/Gradient$/.test(name)) made = out as CanvasGradient;
+  }
+}
+const STATE_KEYS = ["globalCompositeOperation", "globalAlpha", "fillStyle", "strokeStyle", "lineWidth", "lineCap", "lineJoin", "miterLimit", "imageSmoothingEnabled"] as const;
+type CtxState = { t: DOMMatrix; p: Record<string, unknown> };
+const stateOf = (c: CanvasRenderingContext2D): CtxState => ({ t: c.getTransform(), p: Object.fromEntries(STATE_KEYS.map((k) => [k, (c as unknown as Record<string, unknown>)[k]])) });
+function setState(c: CanvasRenderingContext2D, s: CtxState): void {
+  c.setTransform(s.t);
+  for (const k of STATE_KEYS) (c as unknown as Record<string, unknown>)[k] = s.p[k];
+}
+let kept: { key: string; before: ImageData; state: CtxState; ops: Op[] } | null = null;
+
 let last: HTMLCanvasElement | null = null;
 
 const api = {
@@ -147,6 +206,59 @@ const api = {
     }
     cv.remove();
     return out;
+  },
+  /**
+   * Op-stream probe (REL-005 #29 classification). The player's call pattern
+   * without yielding (equal to direct, asserted in engine.probe), through the
+   * recorder: for every frame 1..last, a 16-hex hash of that frame's ops and
+   * of the canvas after it. Keeps frame `keep`'s ops, the canvas before it and
+   * the context state, for opsSlice / rasterCuts.
+   */
+  async opsFrames(job: Omit<Job, "captureT">, last: number, keep = 0) {
+    const cv = canvasFor(job.width, job.height), real = cv.getContext("2d")!;
+    let ops: Op[] = [];
+    const c = recorder(real, { push: (...o: Op[]) => ops.push(...o) } as unknown as Op[]);
+    const size = { width: job.width, height: job.height };
+    const scene = createScene({ ...job, captureT: 0 });
+    const short = async (d: Uint8Array | Uint8ClampedArray) => (await sha256(d)).slice(0, 16);
+    advance(c, scene, 0, size);
+    const frames: Array<{ frame: number; n: number; ops: string; px: string }> = [];
+    for (let f = 1; f <= last; f++) {
+      if (f === keep) kept = { key: `${job.style}:${job.width}`, before: real.getImageData(0, 0, job.width, job.height), state: stateOf(real), ops: [] };
+      ops = [];
+      advance(c, scene, f, size);
+      if (f === keep && kept) kept.ops = ops;
+      frames.push({ frame: f, n: ops.length, ops: await short(new TextEncoder().encode(JSON.stringify(ops))), px: await short(real.getImageData(0, 0, job.width, job.height).data) });
+    }
+    return frames;
+  },
+  /** Ops [from, from+count) of the kept frame, as JSON strings. */
+  opsSlice(from: number, count: number) {
+    const ops = kept?.ops ?? [];
+    return { n: ops.length, ops: ops.slice(from, from + count).map((o) => JSON.stringify(o)) };
+  },
+  /**
+   * Raster bisection on the kept frame: from the canvas and state before it,
+   * replay its first n ops for each n in `cuts` and hash the pixels. With the
+   * same ops and the same starting pixels in two browsers, the first cut where
+   * the hashes part brackets the first op the two backends rasterise apart.
+   * `rgba: true` returns the RGBA (base64) of the last cut as well.
+   */
+  async rasterCuts(cuts: number[], opts: { rgba?: boolean } = {}) {
+    if (!kept) throw new Error("no kept frame");
+    const k = kept;
+    const out: Array<{ n: number; sha: string }> = [];
+    let rgba: string | undefined;
+    for (const n of cuts) {
+      const cv = canvasFor(k.before.width, k.before.height), c = cv.getContext("2d")!;
+      c.putImageData(k.before, 0, 0);
+      setState(c, k.state);
+      replay(c, k.ops, n);
+      const px = c.getImageData(0, 0, cv.width, cv.height).data;
+      out.push({ n, sha: (await sha256(px)).slice(0, 16) });
+      if (opts.rgba && n === cuts[cuts.length - 1]) rgba = b64(px);
+    }
+    return { cuts: out, rgba };
   },
   /** Player capture at `captureT` with a record, then re-render the record. */
   async captureAndReplay(job: Omit<Job, "captureT">, captureT: number) {
