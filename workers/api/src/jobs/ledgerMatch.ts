@@ -251,9 +251,12 @@ export async function checkLedgerStale(env: Env, now = Math.floor(Date.now() / 1
   const first = await db.prepare(`SELECT MIN(started_at) AS s FROM ledger_runs`).first<{ s: number | null }>();
   const since = last?.f ?? first?.s ?? null;
   if (since === null || now - since < STALE_S) return false;
-  const k = `ledger:stale:${Math.floor(now / 86400)}`;
-  if (await env.RATE_LIMIT.get(k)) return false;
-  await env.RATE_LIMIT.put(k, "1", { expirationTtl: 86400 });
+  // At most one page per 24 h, measured on the same clock as the check (a
+  // calendar-day key would page twice a minute apart across UTC midnight).
+  const k = "ledger:stale:last";
+  const prev = Number(await env.RATE_LIMIT.get(k));
+  if (prev && now - prev < 86400) return false;
+  await env.RATE_LIMIT.put(k, String(now), { expirationTtl: 86400 });
   await alert(env, { key: "ledger_match_stale", severity: "page", summary: "ledger_match_stale", fields: { count: Math.floor((now - since) / 3600) } });
   return true;
 }
