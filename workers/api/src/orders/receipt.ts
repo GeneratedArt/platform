@@ -46,7 +46,8 @@ export function receiptFrom(o: OrderRow, s: SnapshotRow, env: Env, cancel: numbe
     tax: { included: true, amount_minor: s.tax_included_minor },
     total: { amount_minor: s.amount_paid_minor ?? s.total_minor, currency: s.currency },
     payment: { method: "card" },
-    ship_to: { name: ship.name, city: ship.city, postal_code: ship.postal_code, country: ship.country },
+    // After REL-309 (#77) erasure only the country is left; the rest is null.
+    ship_to: { name: ship.name ?? null, city: ship.city ?? null, postal_code: ship.postal_code ?? null, country: ship.country },
     printer_receives: PRINTER_RECEIVES,
     cancel_until: cancel,
   };
@@ -141,7 +142,7 @@ export async function sendReceiptMail(env: Env, orderId: string, now = Math.floo
   let ok = false;
   let code: string | null = null;
   try {
-    const res = await send({ template: "order_receipt", idempotencyKey: key, to: s.contact_email ?? "", params });
+    const res = await send({ template: "order_receipt", idempotencyKey: key, to: s.contact_email ?? "", params }, env);
     ok = res.ok;
     code = res.ok ? null : (res.code ?? "send_failed");
   } catch {
