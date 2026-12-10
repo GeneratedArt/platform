@@ -71,9 +71,11 @@ async function open(browser, s, path, { owner = true, viewport = SIZES[1440], ip
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const u = new URL(req.url());
     requests.push({ kind: "api", method: req.method(), url: req.url(), body: req.postData() ?? null });
-    const o = overrides.get(u.pathname);
+    // a key may name the method ("PATCH /v1/…") so a poll on the same path does not take it
+    const ok = overrides.has(`${req.method()} ${u.pathname}`) ? `${req.method()} ${u.pathname}` : u.pathname;
+    const o = overrides.get(ok);
     if (o) {
-      overrides.delete(u.pathname);
+      overrides.delete(ok);
       if (o === "offline") return r.abort("internetdisconnected");
       return r.fulfill({ status: o[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(o[1]) });
     }
@@ -305,6 +307,44 @@ for (const name of BROWSERS) {
     await typeAndCheck(q, s.cert.id);
     await state(q, "limited");
     await ctx.close(); await c2.close();
+  });
+
+  // #86 owner title at 320 px, keyboard only: the save is lost offline (nothing stored, the text kept,
+  // the reason said); Save again stores it once; Remove takes it back to the untitled line.
+  test(`${name} 320: owner title by keyboard: offline save keeps the text and stores nothing; Save again stores it once; Remove`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await shipped();
+    const { page: p, ctx, requests, once } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: SIZES[320] });
+    await p.waitForSelector("#ga-ord-cert:not([hidden])");
+    const stored = () => s.db.raw.prepare("SELECT public_title t FROM certificates WHERE id = ?").get(s.cert.id).t;
+    const tabTo = async (id) => { for (let i = 0; i < 80 && (await active(p)) !== id; i++) await p.keyboard.press("Tab"); assert.equal(await active(p), id, `${id} is reachable with Tab`); };
+    await tabTo("ga-ord-cert-input");
+    await p.keyboard.type("Dusk");
+    once(`PATCH /v1/orders/${s.orderId}/certificate`, "offline");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-cert-err:not([hidden])");
+    assert.equal(await p.textContent("#ga-ord-cert-msg"), "The title was not saved: you are offline. Try again when you are back online.");
+    assert.equal(await active(p), "ga-ord-cert-err", "focus on the reason");
+    assert.equal(await p.inputValue("#ga-ord-cert-input"), "Dusk", "the text is kept");
+    assert.equal(stored(), null, "nothing stored");
+    assert.equal(await p.textContent("#ga-ord-cert-title"), "None: the certificate says “Untitled piece”");
+    await tabTo("ga-ord-cert-save");
+    await p.keyboard.press("Enter");
+    await said(p, /Title saved\. Anyone with the certificate number now sees “Dusk”\./);
+    assert.equal(stored(), "Dusk");
+    assert.equal(await p.isHidden("#ga-ord-cert-err"), true, "the reason clears");
+    const patches = requests.filter((r) => r.method === "PATCH");
+    assert.equal(patches.length, 2, "the lost save and the retry");
+    assert.ok(patches.every((r) => JSON.parse(r.body).public_title === "Dusk"));
+    await tabTo("ga-ord-cert-remove");
+    await p.keyboard.press("Enter");
+    await said(p, /Title removed\. The certificate now says “Untitled piece”\./);
+    assert.equal(stored(), null);
+    assert.equal(await p.textContent("#ga-ord-cert-title"), "None: the certificate says “Untitled piece”");
+    assert.equal(requests.filter((r) => r.method === "PATCH").length, 3);
+    assert.ok(await noSideScroll(p));
+    if (AXE) assert.deepEqual(await axe(p), [], "axe: after remove");
+    await ctx.close();
   });
 
   for (const w of ["1440", "320"]) {
