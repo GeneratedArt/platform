@@ -253,7 +253,10 @@ export async function adminActionHandler(c: AdminCtx) {
     const rules = new Map(catalog.countries.map((r) => [r.country, r]));
     const a = normaliseShipTo(params.address, (cc) => rules.get(cc) ?? null);
     const snap = (await findSnapshot(db, id))!;
-    if (!a.ok || a.value.country !== (JSON.parse(snap.ship_to_json) as ShipTo).country) return c.json({ error: "invalid_params", field: "address" }, 422, NO_STORE);
+    // Field names and codes only, never the submitted values (#40).
+    if (!a.ok) return c.json({ error: "invalid_params", field: "address", fields: a.unknownField ? [{ field: a.unknownField, code: "unknown_field" }] : a.fields }, 422, NO_STORE);
+    if (a.value.country !== (JSON.parse(snap.ship_to_json) as ShipTo).country)
+      return c.json({ error: "invalid_params", field: "address", fields: [{ field: "country", code: "country_change_not_allowed" }] }, 422, NO_STORE);
     address = a.value;
   }
   if (action === "refund" && params.amount_minor !== undefined && (!Number.isInteger(params.amount_minor) || (params.amount_minor as number) <= 0)) return c.json({ error: "invalid_params", field: "amount_minor" }, 422, NO_STORE);
