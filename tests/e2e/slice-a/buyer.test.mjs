@@ -336,13 +336,41 @@ for (const [i, p] of PROJECTS.entries()) {
         notes.push("keep: POST /v1/pieces 201, replay 200 (API stand-in, SLICE_A_KEEP=api)");
         await page.goto(`${origin}/pieces/proof/?id=${encodeURIComponent(pieceId)}`);
       }
-      // The touch projects really are touch: the page sees touch points (and, in
-      // Chromium's mobile emulation, a coarse pointer); the 1440 projects see none.
+      // The touch projects really are touch: a touchscreen tap reaches the page
+      // as a touchstart (its default and the click it would make are blocked, so
+      // nothing moves). Chromium's mobile emulation also reports touch points and
+      // a coarse pointer. Playwright's WebKit on Linux reports maxTouchPoints 0
+      // even with hasTouch, so there the tap is the evidence. The 1440 projects
+      // see no touch points.
       const touch = await page.evaluate(() => ({ points: navigator.maxTouchPoints, coarse: matchMedia("(pointer: coarse)").matches, width: innerWidth }));
-      assert.equal(touch.points > 0, p.hasTouch, `maxTouchPoints ${touch.points} for ${p.name}`);
-      if (p.hasTouch && p.engine === "chromium") assert.ok(touch.coarse, "coarse pointer under mobile emulation");
+      let taps = null;
+      if (p.hasTouch) {
+        await page.evaluate(() => {
+          const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+          const start = (e) => { window.__gaTouch.n++; stop(e); };
+          window.__gaTouch = { n: 0, off: () => {
+            removeEventListener("touchstart", start, { capture: true });
+            removeEventListener("touchend", stop, { capture: true });
+            removeEventListener("click", stop, { capture: true });
+          } };
+          addEventListener("touchstart", start, { capture: true, passive: false });
+          addEventListener("touchend", stop, { capture: true, passive: false });
+          addEventListener("click", stop, { capture: true });
+        });
+        const url = page.url();
+        await page.touchscreen.tap(Math.floor(p.viewport.width / 2), Math.floor(p.viewport.height - 4));
+        taps = await page.evaluate(() => { const n = window.__gaTouch.n; window.__gaTouch.off(); delete window.__gaTouch; return n; });
+        assert.equal(taps, 1, `a touchscreen tap reaches the page as one touchstart on ${p.name}`);
+        assert.equal(page.url(), url, "the probe tap changed nothing");
+        if (p.engine === "chromium") {
+          assert.ok(touch.points > 0, `maxTouchPoints ${touch.points} for ${p.name}`);
+          assert.ok(touch.coarse, "coarse pointer under mobile emulation");
+        }
+      } else {
+        assert.equal(touch.points, 0, `maxTouchPoints ${touch.points} for ${p.name}`);
+      }
       assert.equal(touch.width, p.viewport.width, "the page is laid out at the project width");
-      notes.push(`touch: ${touch.points} point(s), coarse ${touch.coarse}, width ${touch.width}`);
+      notes.push(`touch: tap events ${taps ?? "n/a"}, ${touch.points} point(s), coarse ${touch.coarse}, width ${touch.width}`);
       // /pieces/proof/: option -> placement -> proof (mock master) -> approve.
       await page.locator('#ga-proof > [data-screen="option"]:not([hidden])').waitFor({ timeout: 20000 });
       await page.locator("#ga-option-next").click();
