@@ -54,6 +54,15 @@ test("engine contexts come from context2d() only (option B)", () => {
   // the harness: engine renders use context2d(); raw getContext only in the read-back helper,
   // the pre-option-B diagnostic, and the canvas micro-repros (which do not run the engine)
   const ref = strip(join(root, "client", "engine-ref.ts"));
+  // engine callers outside client/engine (piece-page match, /make/ capture, ...): any file that
+  // imports the v1 engine takes its canvases' contexts from context2d(), or asks for the same
+  // CPU-backed canvas itself (a read-back canvas that never runs the engine)
+  const clientDir = join(root, "client");
+  const callers = walk(clientDir).filter((p) => p.endsWith(".ts") && !p.startsWith(engineDir) && !p.endsWith("engine-ref.ts") && /from "(\.\.?\/)+(engine\/)?v1\/index"|from "\.\.?\/engine\/v1\/index"/.test(readFileSync(p, "utf8")));
+  assert.ok(callers.some((p) => p.endsWith(join("art", "preview-match.ts"))), "the piece-page match check is an engine caller");
+  const off = [];
+  for (const f of callers) for (const line of strip(f).split("\n")) if (/\.getContext\(/.test(line) && !/willReadFrequently:\s*true/.test(line)) off.push(relative(root, f) + ": " + line.trim());
+  assert.deepEqual(off, [], "engine callers acquire contexts through context2d()");
   for (const call of ["render(context2d(cv)!", "const c = context2d(cv)!", "real = context2d(cv)!", "c = context2d(cv)! as CanvasRenderingContext2D", "job.legacyContext ? cv.getContext(\"2d\") : context2d(cv)"]) assert.ok(ref.includes(call), call);
 });
 
