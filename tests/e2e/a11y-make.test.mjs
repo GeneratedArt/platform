@@ -4,8 +4,7 @@
 // All input is synthetic: generated CSV text, no real signal.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { launch, openPage, serveSite, settle, PROD_HOST, mockApi } from "./lib/harness.mjs";
-import { CONSENTED } from "./lib/make-flow.mjs";
+import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
 import { smallTargets } from "./lib/a11y-probes.mjs";
 import { axeViolations } from "./lib/axe.mjs";
 
@@ -24,7 +23,7 @@ function syntheticCsv(n = 400) {
 const CSV_NO_NUMBERS = "time,label\n2026-01-01T00:00:00Z,a\n2026-01-01T00:01:00Z,b\n2026-01-01T00:02:00Z,c\n2026-01-01T00:03:00Z,d\n";
 
 async function open(opts = {}) {
-  const o = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width: 1280, height: 900 }, ...opts });
+  const o = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width: 1280, height: 900 }, ...opts });
   await o.page.goto(url());
   await settle(o.page, 300);
   return o;

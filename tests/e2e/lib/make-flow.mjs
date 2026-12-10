@@ -41,30 +41,6 @@ export const SYNTHETIC_PROVIDER = {
   connection: { state: "none" },
 };
 
-const SYNTHETIC_TERMS = { recipients: [{ role: "operator", name: "Synthetic operator" }], storage: "synthetic storage.", retention: "synthetic retention.", withdraw: "synthetic withdrawal." };
-/** A synthetic receipt in the GET /v1/consents/:id/receipt shape (S08's consent-receipt view). */
-const SYNTHETIC_RECEIPT = {
-  receipt_id: "r-synthetic", purpose: { key: "make_artwork", text: "Make artwork from my data (synthetic)" },
-  recipients: [{ role: "operator", name: "Synthetic operator" }], storage_location: "synthetic storage", retention: "synthetic retention",
-  withdrawal: { method: "synthetic withdrawal" }, notice: { policy_version: "synthetic-1", text_hash: "h-make" },
-  age_declaration: { declared_18_or_older: true }, event: { state: "given", given_at: "2026-01-01T00:00:00Z" },
-};
-/** Synthetic consent texts in the GET /v1/consents/texts shape (not real wording). */
-export const SYNTHETIC_CONSENT_TEXTS = {
-  policy_version: "synthetic-1",
-  age_statement: { text: "I am 18 or older.", text_hash: "h-age" },
-  texts: [
-    { purpose: "make_artwork", title: "Make artwork from my data (synthetic)", body: "Synthetic consent text.", ...SYNTHETIC_TERMS, text_hash: "h-make" },
-    { purpose: "keep_recipe", title: "Keep the recipe of this piece (synthetic)", body: "Synthetic consent text.", ...SYNTHETIC_TERMS, text_hash: "h-keep" },
-  ],
-};
-
-/** Only the consent answers, make_artwork given: for tests that otherwise use the bare mock (REL-302 gate). */
-export const CONSENTED = {
-  "GET /v1/consents/texts": { status: 200, json: SYNTHETIC_CONSENT_TEXTS },
-  "GET /v1/consents": { status: 200, json: { consents: [{ id: "c-synthetic", purpose: "make_artwork", state: "given", policy_version: SYNTHETIC_CONSENT_TEXTS.policy_version }] } },
-};
-
 /**
  * Routes for mockApi(): guest session on demand, make_artwork consent given (so Connect opens
  * on its invite screen), draft writes accepted, events accepted. `member: true` signs in.
@@ -76,11 +52,7 @@ export function makeRoutes({ member = false, guest = false, consentGiven = true,
     "GET /v1/session": member || guest ? { status: 200, json: session } : { status: 401, json: { error: "unauthenticated" } },
     "POST /v1/session/guest": { status: 201, json: session },
     "GET /v1/connect": { status: 200, json: { providers: provider ? [provider] : [] } },
-    // Synthetic consent texts (S08's panel and Keep read them); make_artwork given under that policy.
-    "GET /v1/consents/texts": { status: 200, json: SYNTHETIC_CONSENT_TEXTS },
-    "GET /v1/consents": { status: 200, json: { consents: consentGiven ? [{ id: "c-synthetic", purpose: "make_artwork", state: "given", policy_version: SYNTHETIC_CONSENT_TEXTS.policy_version }] : [] } },
-    "POST /v1/consents": { status: 201, json: { consent: { id: "c-new", purpose: "make_artwork", state: "given", created_at: 0 } } },
-    "GET /v1/consents/c-new/receipt": { status: 200, json: { receipt: SYNTHETIC_RECEIPT } },
+    "GET /v1/consents": { status: 200, json: { consents: consentGiven ? [{ id: "c-synthetic", purpose: "make_artwork", state: "given" }] : [] } },
     "PUT /v1/drafts/current": { status: 200, json: { ok: true } },
     "DELETE /v1/drafts/current": { status: 204, json: {} },
     "POST /v1/events": { status: 202, json: {} },

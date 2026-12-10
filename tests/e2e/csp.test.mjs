@@ -6,8 +6,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { launch, openPage, serveSite, settle, PROD_HOST, SITE_DIR, mockApi } from "./lib/harness.mjs";
-import { importOwn, CONSENTED } from "./lib/make-flow.mjs";
+import { launch, openPage, serveSite, settle, PROD_HOST, SITE_DIR } from "./lib/harness.mjs";
+import { importOwn } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
 
@@ -47,7 +47,7 @@ test("built consumer pages contain no inline <script> and no on* attribute", () 
 });
 
 test("with the policy enforced: import, render and capture on /make/ raise no violation and reach no other host", { timeout: 60_000 }, async () => {
-  const { context, page, log } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin(), reducedMotion: "reduce" });
+  const { context, page, log } = await openPage(browser, { siteOrigin: origin(), reducedMotion: "reduce" });
   await page.addInitScript(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + e.blockedURI)); });
   await page.goto(origin() + "/make/");
   await settle(page);
@@ -66,7 +66,7 @@ test("with the policy enforced: import, render and capture on /make/ raise no vi
 
 for (const path of ["/make/", "/orders/"]) {
   test(`${path} loads no wallet or notification bundle, and no loaded script mentions eth_requestAccounts`, async () => {
-    const { context, page, log, siteLog } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+    const { context, page, log, siteLog } = await openPage(browser, { siteOrigin: origin() });
     await page.goto(origin() + path);
     await settle(page, 500);
     const scripts = siteLog.filter((r) => r.type === "script").map((r) => r.path);
@@ -83,7 +83,7 @@ for (const path of ["/make/", "/orders/"]) {
 }
 
 test("an injected inline script is blocked and fires a violation", async () => {
-  const { context, page } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+  const { context, page } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/make/");
   const r = await page.evaluate(() => new Promise((resolve) => {
     document.addEventListener("securitypolicyviolation", (e) => resolve({ dir: e.violatedDirective, ran: !!window.__ran }), { once: true });
@@ -96,7 +96,7 @@ test("an injected inline script is blocked and fires a violation", async () => {
 });
 
 test("an error on /make/?x=SENTINELQ reaches client-error with neither sentinel", async () => {
-  const { context, page, log } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+  const { context, page, log } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/make/?x=SENTINELQ");
   await settle(page, 300);
   await page.evaluate(() => setTimeout(() => { throw new Error("fail https://generatedart.com/orders/view/?o=SENTINELTOKEN#frag"); }, 0));
@@ -110,7 +110,7 @@ test("an error on /make/?x=SENTINELQ reaches client-error with neither sentinel"
 });
 
 test("leaving /orders/?o=SENTINEL sends no Referer; a POST from /make/ to the API still carries Origin", async () => {
-  const { context, page, log } = await openPage(browser, { api: mockApi(CONSENTED), siteOrigin: origin() });
+  const { context, page, log } = await openPage(browser, { siteOrigin: origin() });
   await page.goto(origin() + "/orders/?o=SENTINEL");
   await page.evaluate(() => { const a = document.createElement("a"); a.href = "https://elsewhere.test/landing"; a.id = "out"; a.textContent = "out"; document.querySelector("main").appendChild(a); });
   await Promise.all([page.waitForRequest("https://elsewhere.test/landing"), page.click("#out")]);
