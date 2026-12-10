@@ -2,8 +2,9 @@
  * Google Health v4 browser adapter (REL-204 #71).
  *
  * Reads straight from health.googleapis.com with the one-shot token; nothing it reads goes
- * to our API. Calls made: dataPoints.list for `sleep` and `exercise` (page size 25, newest
- * first) and dataPoints.rollUp for `heart-rate`. Never: the raw heart-rate list, TCX export,
+ * to our API. Calls made: dataPoints.list for `sleep` and `exercise` (page size 25, the
+ * provider maximum for both; nextPageToken is followed for up to LIST_PAGES pages per type, so a
+ * 14-day list holds up to 100 of each) and dataPoints.rollUp for `heart-rate`. Never: the raw heart-rate list, TCX export,
  * getIdentity, any write, subscriber or webhook method.
  *
  * Errors: 401 → reauth (token and everything read are dropped; never refreshed, never retried
@@ -17,6 +18,7 @@ import { parseOffset, parseTime, rollupsToHeartRate, rollupWindowSeconds, sleepT
 export const READ_BUDGET = 6;
 export const MAX_RETRIES_429 = 3;
 const LIST_DAYS = 14;
+export const LIST_PAGES = 4;
 
 export interface GoogleHealthOptions {
   apiBase: string;
@@ -91,13 +93,20 @@ export function createGoogleHealthAdapter(opts: GoogleHealthOptions): BrowserAda
       clear();
       const since = civilDate(now() - LIST_DAYS * 86400);
       const missing: WindowList["missing"] = [];
-      const budget = { left: 2 * (1 + MAX_RETRIES_429) };
+      const budget = { left: 2 * (LIST_PAGES + MAX_RETRIES_429) };
       const list = async (type: "sleep" | "exercise") => {
         const field = type === "sleep" ? "sleep.interval.civil_end_time" : "exercise.interval.civil_start_time";
-        const q = new URLSearchParams({ pageSize: "25", filter: `${field} >= "${since}"` });
+        const out: { sleep?: GSleep; exercise?: GExercise }[] = [];
+        let pageToken: string | undefined;
         try {
-          const r = (await call(token, "GET", `/users/me/dataTypes/${type}/dataPoints?${q}`, null, sig, budget)) as { dataPoints?: { sleep?: GSleep; exercise?: GExercise }[] };
-          return r.dataPoints ?? [];
+          for (let page = 0; page < LIST_PAGES; page++) {
+            const q = new URLSearchParams({ pageSize: "25", filter: `${field} >= "${since}"`, ...(pageToken ? { pageToken } : {}) });
+            const r = (await call(token, "GET", `/users/me/dataTypes/${type}/dataPoints?${q}`, null, sig, budget)) as { dataPoints?: { sleep?: GSleep; exercise?: GExercise }[]; nextPageToken?: string };
+            out.push(...(r.dataPoints ?? []));
+            pageToken = r.nextPageToken || undefined;
+            if (!pageToken) break;
+          }
+          return out;
         } catch (e) {
           if (e instanceof ConnectError && e.code === "scope_missing") { missing.push(type); return []; }
           throw e;

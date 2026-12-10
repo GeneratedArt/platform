@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { loadWorker, loadModule, caller, ORIGIN } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, seedSession, captureLogs } from "./helpers/env.mjs";
 import { apiDir } from "./helpers/d1.mjs";
+const { validate } = await loadModule("src/analytics/events.ts", "events");
 
 const worker = await loadWorker();
 const { connectApp } = await loadModule("test/helpers/connect-app.ts", "connect-app");
@@ -127,6 +128,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   assert.equal(auth.searchParams.get("redirect_uri"), `${API}/v1/connect/mock/callback`);
   assert.notEqual(auth.searchParams.get("access_type"), "offline");
   assert.ok(!/openid|email|profile/.test(auth.searchParams.get("scope")));
+  // Exactly the mock's three read scopes, in its order: nothing extra is ever asked for (item 17).
+  assert.equal(auth.searchParams.get("scope"), "heart_rate sleep activity");
   const cx = s.setCookies.find((x) => x.startsWith("__Host-ga_cx="));
   assert.match(cx, /HttpOnly/); assert.match(cx, /Secure/); assert.match(cx, /SameSite=Lax/); assert.match(cx, /Max-Age=600/); assert.match(cx, /Path=\//);
   v.jar.add(s.setCookies);
@@ -365,6 +368,9 @@ test("leak scan: sentinel code, state and token appear in no table, KV key or va
   }
   assert.ok(lines.some((l) => l.includes('"msg":"connect"')), "connect log lines exist (fields only)");
   assert.deepEqual(emitted.map(([, p]) => p.result), ["granted", "error"]);
+  // Item 19: every connect event passes the REL-604a allow-list exactly (no provider key, nothing extra).
+  for (const [e, p] of emitted) assert.deepEqual(validate(e, p).ok, true, `${e} ${JSON.stringify(p)}`);
+  assert.ok(emitted.every(([, p]) => Object.keys(p).join() === "result"));
 });
 
 test("configuration: google_health without a client → 503; mock without CONNECT_MOCK → 404; mock in production → 503 everywhere; prod config check", async () => {

@@ -44,7 +44,8 @@ export interface DisconnectDeps {
   provider: (c: C) => ProviderAdapter | null;
   now: () => number;
   fetch: typeof fetch;
-  emit: (event: "connection_revoked", props: { reason: RequestReason }) => void;
+  /** The connect event sink for this request's env; connection_revoked carries no property (REL-604a allow-list). */
+  emit: (env: Env) => (event: "connection_revoked", props: Record<string, never>) => void;
 }
 
 export interface DisconnectResult {
@@ -143,7 +144,7 @@ export function disconnectHandler(deps: DisconnectDeps) {
       const r = await revokeStmt(db, a.id, req.reason as RevokeReason, t).run();
       result.already_disconnected = (r.meta?.changes ?? 0) === 0;
       log({ attempt_id: a.id, provider: p.key, reason: req.reason, provider_revoked: providerRevoked, replay: result.already_disconnected });
-      if (!result.already_disconnected) deps.emit("connection_revoked", { reason: req.reason });
+      if (!result.already_disconnected) deps.emit(c.env)("connection_revoked", {});
       return c.json(result);
     }
 
@@ -195,7 +196,7 @@ export function disconnectHandler(deps: DisconnectDeps) {
     }
 
     log({ attempt_id: a.id, provider: p.key, reason: "user_disconnect", provider_revoked: providerRevoked, deleted: result.pieces.deleted, failed: result.pieces.failed, replay: result.already_disconnected });
-    if (!result.already_disconnected) deps.emit("connection_revoked", { reason: "user_disconnect" });
+    if (!result.already_disconnected) deps.emit(c.env)("connection_revoked", {});
     return c.json(result);
   };
 }

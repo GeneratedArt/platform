@@ -62,11 +62,13 @@ export async function reportProvider401(provider: string): Promise<boolean> {
  * function that disarms the listener (call it once endAfterImport has run). `getToken`
  * returns null once the token has been dropped.
  */
-export function armPagehideRevoke(provider: string, getToken: () => string | null, target: Pick<Window, "addEventListener" | "removeEventListener"> = window): () => void {
+export function armPagehideRevoke(provider: string, getToken: () => string | null, target: Pick<Window, "addEventListener" | "removeEventListener"> = window, onRevoked?: () => void): () => void {
   const onHide = () => {
     const token = getToken();
     if (!token) return;
     void disconnectRequest(provider, { reason: "after_import", access_token: token }, true).catch(() => {});
+    // The grant is over even if the page comes back from the back/forward cache.
+    onRevoked?.();
   };
   target.addEventListener("pagehide", onHide);
   return () => target.removeEventListener("pagehide", onHide);
