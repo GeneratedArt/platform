@@ -1,6 +1,7 @@
-name: Pieces and proof pages
+name: Pieces, proof and checkout pages
 
-# REL-306 (#52) / REL-308 (#54): /pieces/, /pieces/piece/ and /pieces/proof/ against the real
+# REL-306 (#52) / REL-308 (#54) / REL-402-405 (#57, #59, #65) / REL-504 (#68): /pieces/,
+# /pieces/piece/, /pieces/proof/, /checkout/, /checkout/return/ and /orders/view/ against the real
 # worker in-process (D1 and R2 shims, mock master renderer), in Chromium AND WebKit, at
 # 1440 and at 390/320 with touch. Inputs are synthetic. A browser that cannot launch is a
 # skip in the harness, so this job fails on any skip: WebKit must actually have run.
@@ -27,6 +28,19 @@ on:
       - "workers/api/test/browser/keep-joined.test.mjs"
       - "workers/api/test/browser/keep-step.test.mjs"
       - "make/**"
+      - "workers/api/test/browser/checkout.test.mjs"
+      - "workers/api/test/browser/order-status.test.mjs"
+      - "workers/api/client/order-status.ts"
+      - "orders/view/**"
+      - "workers/api/client/checkout.ts"
+      - "workers/api/client/checkout/**"
+      - "workers/api/client/lib/consumerApi.ts"
+      - "workers/api/src/quotes/**"
+      - "workers/api/src/orders/**"
+      - "workers/api/src/payments/**"
+      - "workers/api/test/fixtures/commerce/**"
+      - "checkout/**"
+      - "assets/css/ga-checkout.css"
       - "pieces/**"
       - "assets/css/ga-pieces.css"
       - "assets/css/ga-proof.css"
@@ -48,7 +62,7 @@ permissions:
 
 jobs:
   browser:
-    name: pieces + proof · chromium + webkit
+    name: pieces + proof + checkout · chromium + webkit
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -65,14 +79,16 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1.63.0
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4
           npx playwright install --with-deps chromium webkit
       - name: Built bundles match the source
         run: |
           npm run build:pieces
           npm run build:proof
-          git diff --exit-code -- ../../assets/js/ga-pieces.js ../../assets/js/ga-proof.js
-      - name: Pieces and proof pages, both engines, no skips
+          npm run build:checkout
+          npm run build:order-status
+          git diff --exit-code -- ../../assets/js/ga-pieces.js ../../assets/js/ga-proof.js ../../assets/js/ga-checkout.js ../../assets/js/ga-order-status.js
+      - name: Pieces, proof and checkout pages, both engines, no skips
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
           # The harness imports playwright as ESM (NODE_PATH does not apply) and falls back to this path.
@@ -80,7 +96,7 @@ jobs:
           ENGINE_BROWSERS: chromium,webkit
         run: |
           set -o pipefail
-          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
+          node --test --test-concurrency=1 test/browser/pieces.test.mjs test/browser/proof.test.mjs test/browser/checkout.test.mjs test/browser/order-status.test.mjs test/browser/keep.test.mjs | tee "$RUNNER_TEMP/out.tap"
           grep -q '^# skipped 0$' "$RUNNER_TEMP/out.tap" || { echo "::error::a browser test was skipped (WebKit or Chromium did not launch)"; grep '# SKIP' "$RUNNER_TEMP/out.tap"; exit 1; }
 
   joined:

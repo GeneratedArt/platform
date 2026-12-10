@@ -10,6 +10,8 @@
 // nothing (one open row per order). No address, reason text or token is
 // logged.
 
+import { notificationStatement } from "../notify/outbox";
+import { dedupeKey } from "../notify/kinds";
 import type { Env } from "../types";
 import { findOrder, findSnapshot, newId, type OrderRow } from "../db/orders";
 import { alert } from "../lib/alerts";
@@ -101,10 +103,13 @@ export async function openAttention(env: Env, orderId: string, jobId: string | n
     await moveThrough(db, orderId, (x) => (x.status === "needs_attention" || !isAllowed(x.status, "needs_attention") ? [] : ["needs_attention"]), { kind: "workflow", ref: jobId }, undefined, { code: detailCode ?? reason });
   }
   try {
-    await db
+    const attId = newId("att");
+    const ins = db
       .prepare(`INSERT INTO order_attention (id, order_id, job_id, reason, detail_code, opened_at, deadline_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .bind(newId("att"), orderId, jobId, reason, detailCode, now, now + attentionHours(env) * HOUR)
-      .run();
+      .bind(attId, orderId, jobId, reason, detailCode, now, now + attentionHours(env) * HOUR);
+    // #84: only an address problem needs the customer's action.
+    if (reason === "address") await db.batch([ins, notificationStatement(db, { orderId, kind: "order_issue_action_needed", dedupeKey: dedupeKey.issue_action_needed(orderId, attId), now }, { sql: "EXISTS (SELECT 1 FROM order_attention WHERE id = ?)", binds: [attId] })]);
+    else await ins.run();
   } catch (e) {
     if (/UNIQUE/i.test((e as Error).message)) return "exists";
     throw e;
@@ -189,6 +194,7 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
         )
         .bind(id, orderId, last.seq + 1, snap.supplier, last.address_seq, actionKey, now, now),
       ...(att ? [db.prepare(`UPDATE order_attention SET resolved_at = ?, resolution = 'reprinted', action_id = ? WHERE id = ? AND resolved_at IS NULL`).bind(now, actionKey, att.id)] : []),
+      notificationStatement(db, { orderId, kind: "order_reprint_started", dedupeKey: dedupeKey.reprint_started(orderId, last.seq + 1), now }, { sql: "EXISTS (SELECT 1 FROM production_jobs WHERE id = ?)", binds: [id] }),
     ],
     { code: "reprint" },
   );

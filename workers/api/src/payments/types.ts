@@ -104,6 +104,36 @@ export interface ProviderDispute {
   dueBy: number | null; // 0 or null: no response allowed
 }
 
+// REL-407b (#79): read-only listing for the daily ledger match. Window is
+// [gte, lt) in unix seconds on the provider's creation time; pages follow
+// `next` until it is null. Grade C until REL-004a (#25) confirms the calls.
+export interface ProviderPayment {
+  id: string; // payment intent id
+  status: "succeeded" | "processing" | "requires_payment_method" | "canceled" | "other";
+  amountMinor: number;
+  currency: string;
+  orderId: string | null; // metadata.order_id
+  livemode: boolean;
+  created: number;
+}
+export interface ListedRefund extends ProviderRefund {
+  created: number;
+  livemode: boolean;
+}
+export interface ListedDispute extends ProviderDispute {
+  created: number;
+  livemode: boolean;
+}
+export interface ListWindow {
+  gte: number;
+  lt: number;
+  cursor?: string | null;
+}
+export interface ListPage<T> {
+  items: T[];
+  next: string | null;
+}
+
 export interface PaymentClient {
   readonly name: string;
   readonly apiVersion: string;
@@ -116,4 +146,7 @@ export interface PaymentClient {
   retrieveRefund(id: string): Promise<ProviderRefund>;
   listRefunds(paymentIntentId: string): Promise<ProviderRefund[]>;
   retrieveDispute(id: string): Promise<ProviderDispute>;
+  listPayments(w: ListWindow): Promise<ListPage<ProviderPayment>>;
+  listRefundsCreated(w: ListWindow): Promise<ListPage<ListedRefund>>;
+  listDisputesCreated(w: ListWindow): Promise<ListPage<ListedDispute>>;
 }

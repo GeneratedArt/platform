@@ -18,7 +18,7 @@
 import { logEvent } from "../lib/log";
 import type { Env } from "../types";
 import { renderTemplate } from "./templates/registry";
-import { claimMessage, finishMessage, getMessageByKey, isSuppressed } from "../db/mail";
+import { claimMessage, finishMessage, getMessageByKey, isSuppressed, reclaimFailedMessage } from "../db/mail";
 import { asTransportError, type MailTransport, type OutgoingMail } from "./transports/types";
 import { mockTransport } from "./transports/mock";
 import { cloudflareTransport } from "./transports/cloudflare";
@@ -127,6 +127,10 @@ function logMail(fields: { template: string; id: string; transport: string | nul
 export interface SendMailOptions {
   // Test seam: replace transports by name.
   transports?: Partial<Record<string, MailTransport>>;
+  // A caller with its own retry schedule (order mail drain, S07) may resend
+  // a message whose last send failed under the same idempotency key. Sent,
+  // queued and suppressed messages are still replayed, never resent.
+  retryFailed?: boolean;
 }
 
 export async function sendMail(env: Env, input: SendMailInput, opts: SendMailOptions = {}): Promise<SendMailResult> {
@@ -142,9 +146,16 @@ export async function sendMail(env: Env, input: SendMailInput, opts: SendMailOpt
   if (!to) throw new Error("invalid_recipient");
   const toHmac = await addressHmac(env, to);
   const now = Math.floor(Date.now() / 1000);
-  const id = crypto.randomUUID();
+  let id: string = crypto.randomUUID();
 
-  const claimed = await claimMessage(db, { id, idempotencyKey: input.idempotencyKey, template: input.template, version, toHmac, now });
+  let claimed = await claimMessage(db, { id, idempotencyKey: input.idempotencyKey, template: input.template, version, toHmac, now });
+  if (!claimed && opts.retryFailed) {
+    const reclaimed = await reclaimFailedMessage(db, input.idempotencyKey);
+    if (reclaimed) {
+      id = reclaimed;
+      claimed = true;
+    }
+  }
   if (!claimed) {
     const existing = await getMessageByKey(db, input.idempotencyKey);
     logMail({ template: input.template, id: existing?.id ?? "", transport: existing?.transport ?? null, status: "replayed", last_error_code: null });

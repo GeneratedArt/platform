@@ -7,7 +7,8 @@ import { resolveApiBase } from "./apiBase";
 
 export type FailureKind = "offline" | "timeout" | "http";
 export class ApiError extends Error {
-  constructor(public kind: FailureKind, public status: number, public code: string, public retryAfter: number | null = null) {
+  /** The error body's other fields (e.g. `order_id`, `fields[]`); never logged. */
+  constructor(public kind: FailureKind, public status: number, public code: string, public retryAfter: number | null = null, public detail: Record<string, unknown> | null = null) {
     super(code);
     this.name = "ApiError";
   }
@@ -44,9 +45,13 @@ export async function consumerFetch(path: string, o: ApiOptions = {}): Promise<R
   }
   if (res.ok) return res;
   let code = "error";
-  try { const j = await res.json(); if (j && typeof j.error === "string") code = j.error; } catch { /* not JSON */ }
+  let detail: Record<string, unknown> | null = null;
+  try {
+    const j = await res.json();
+    if (j && typeof j === "object" && !Array.isArray(j)) { detail = j; if (typeof j.error === "string") code = j.error; }
+  } catch { /* not JSON */ }
   const ra = Number(res.headers.get("retry-after"));
-  throw new ApiError("http", res.status, code, Number.isFinite(ra) && ra > 0 ? ra : null);
+  throw new ApiError("http", res.status, code, Number.isFinite(ra) && ra > 0 ? ra : null, detail);
 }
 
 export async function consumerJson<T>(path: string, o: ApiOptions = {}): Promise<T> {
