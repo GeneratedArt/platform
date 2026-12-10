@@ -22,23 +22,23 @@ In the spec columns, `planned: name (#issue)` marks a spec that will be written 
 ## Order transitions
 | From | To | CI method (mock) | CI spec | Staging method (sandbox) | Staging spec |
 |---|---|---|---|---|---|
-| `awaiting_payment` | `paid` | signed `paid` fixture → stubbed payment client | `tests/e2e/slice-a/commerce.test.mjs` happy path (paid webhook ×3), pending return; `tests/e2e/slice-a/buyer.test.mjs` (UI). Still planned: payment-events (#60) | sandbox test card on the hosted page (or manual run, slice-a-manual-pay.md) | planned: slice-a-sandbox |
+| `awaiting_payment` | `paid` | signed `paid` fixture → stubbed payment client; spec: happy path (paid webhook ×3), pending return; buyer.test.mjs (UI). still planned: payment-events (#60) | `tests/e2e/slice-a/commerce.test.mjs` | sandbox test card on the hosted page (or manual run, slice-a-manual-pay.md) | planned: slice-a-sandbox |
 | `awaiting_payment` | `paid_unfulfillable` | amount-mismatch fixture; sample piece; master_missing fault | planned: payment-events, sample-guard (#60) | amount-mismatch session in sandbox | planned: slice-a-sandbox |
 | `awaiting_payment` | `cancelled` | expired fixture; abandon the fake session | planned: payment-events (#59) | session expire call | planned: slice-a-sandbox |
-| `paid` | `in_hold` | workflow start after paid batch | `tests/e2e/slice-a/commerce.test.mjs` happy path; `tests/e2e/slice-a/buyer.test.mjs` (UI). Was planned: journey-happy (#63) | as CI, after a sandbox payment | planned: slice-a-sandbox |
+| `paid` | `in_hold` | workflow start after paid batch; spec: happy path; buyer.test.mjs (UI) | `tests/e2e/slice-a/commerce.test.mjs` | as CI, after a sandbox payment | planned: slice-a-sandbox |
 | `paid` | `cancel_requested` | customer cancel before hold starts | planned: cancel-in-hold (#66) | — | — |
 | `paid_unfulfillable` | `refund_pending` | claim guard refuses → automatic refund (fake client) | planned: payment-events (#60) | sandbox refund API | planned: slice-a-sandbox |
-| `in_hold` | `submitting` | tick past ORDER_HOLD_MINUTES=1 | `tests/e2e/slice-a/commerce.test.mjs` happy path; `tests/e2e/slice-a/buyer.test.mjs` (UI). Was planned: journey-happy (#63) | hold shortened by var | planned: slice-a-sandbox |
-| `in_hold` | `cancel_requested` | POST cancel during hold | `tests/e2e/slice-a/commerce.test.mjs` cancel in hold (#66) | — | — |
+| `in_hold` | `submitting` | tick past ORDER_HOLD_MINUTES=1; spec: happy path; buyer.test.mjs (UI) | `tests/e2e/slice-a/commerce.test.mjs` | hold shortened by var | planned: slice-a-sandbox |
+| `in_hold` | `cancel_requested` | POST cancel during hold; spec: cancel in hold (#66) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
 | `in_hold` | `needs_attention` | mock supplier script `issue_address` before submit | planned: exception-path (#67) | — | — |
-| `submitting` | `in_production` | mock supplier `accept` | `tests/e2e/slice-a/commerce.test.mjs` happy path; `tests/e2e/slice-a/buyer.test.mjs` (UI). Was planned: journey-happy (#62) | supplier sandbox accept | planned: slice-a-sandbox |
-| `submitting` | `needs_attention` | fault `supplier_create_timeout`; script `reject` | `tests/e2e/slice-a/commerce.test.mjs` supplier rejection (script `reject`); the create timeout is retried, not held: partial step (#62) | — | — |
+| `submitting` | `in_production` | mock supplier `accept`; spec: happy path; buyer.test.mjs (UI) | `tests/e2e/slice-a/commerce.test.mjs` | supplier sandbox accept | planned: slice-a-sandbox |
+| `submitting` | `needs_attention` | fault `supplier_create_timeout`; script `reject`; spec: supplier rejection (script `reject`); the create timeout is retried, not held: partial step (#62) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
 | `submitting` | `cancel_requested` | cancel racing submit (one conditional job transition) | planned: cancel-in-hold (#66) | — | — |
-| `in_production` | `shipped` | mock supplier `ship` | `tests/e2e/slice-a/commerce.test.mjs` happy path; `tests/e2e/slice-a/buyer.test.mjs` (UI). Was planned: journey-happy (#62) | supplier sandbox, if it advances (unknown, #25) | planned: slice-a-sandbox |
-| `in_production` | `needs_attention` | mock supplier `hold` | `tests/e2e/slice-a/commerce.test.mjs` attention expiry (mock supplier `hold`) (#67) | — | — |
-| `in_production` | `cancel_requested` | POST cancel after submit | `tests/e2e/slice-a/commerce.test.mjs` cancel after submit (#66) | — | — |
+| `in_production` | `shipped` | mock supplier `ship`; spec: happy path; buyer.test.mjs (UI) | `tests/e2e/slice-a/commerce.test.mjs` | supplier sandbox, if it advances (unknown, #25) | planned: slice-a-sandbox |
+| `in_production` | `needs_attention` | mock supplier `hold`; spec: attention expiry (mock supplier `hold`) (#67) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
+| `in_production` | `cancel_requested` | POST cancel after submit; spec: cancel after submit (#66) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
 | `in_production` | `cancelled` | mock supplier `cancel` (supplier-side) | planned: supplier-failure (#66) | — | — |
-| `shipped` | `delivered` | mock supplier `deliver` | `tests/e2e/slice-a/commerce.test.mjs` happy path; `tests/e2e/slice-a/buyer.test.mjs` (UI). Was planned: journey-happy (#63) | supplier sandbox, if it advances (unknown, #25) | planned: slice-a-sandbox |
+| `shipped` | `delivered` | mock supplier `deliver`; spec: happy path; buyer.test.mjs (UI) | `tests/e2e/slice-a/commerce.test.mjs` | supplier sandbox, if it advances (unknown, #25) | planned: slice-a-sandbox |
 | `shipped` | `needs_attention` | mock supplier `issue_address` after ship | planned: exception-path (#67) | — | — |
 | `delivered` | `needs_attention` | customer 'Report a problem' | planned: exception-path (#68) | — | — |
 | `needs_attention` | `in_hold` | operator fixes address and resubmits | planned: exception-path (#67) | — | — |
@@ -46,11 +46,11 @@ In the spec columns, `planned: name (#issue)` marks a spec that will be written 
 | `needs_attention` | `shipped` | operator records a shipment | planned: exception-path (#67) | — | — |
 | `needs_attention` | `delivered` | operator records delivery | planned: exception-path (#67) | — | — |
 | `needs_attention` | `cancel_requested` | operator cancels | planned: exception-path (#67) | — | — |
-| `needs_attention` | `refund_pending` | deadline refund (ATTENTION_AUTO_REFUND_HOURS shortened) | `tests/e2e/slice-a/commerce.test.mjs` attention expiry, supplier rejection (#67) | — | — |
-| `cancel_requested` | `cancelled` | mock supplier confirms cancel | `tests/e2e/slice-a/commerce.test.mjs` cancel in hold, cancel after submit (#66) | — | — |
+| `needs_attention` | `refund_pending` | deadline refund (ATTENTION_AUTO_REFUND_HOURS shortened); spec: attention expiry, supplier rejection (#67) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
+| `cancel_requested` | `cancelled` | mock supplier confirms cancel; spec: cancel in hold, cancel after submit (#66) | `tests/e2e/slice-a/commerce.test.mjs` | — | — |
 | `cancel_requested` | `in_production` | mock supplier `refuse_cancel` | planned: cancel-in-hold (#66) | — | — |
 | `cancel_requested` | `needs_attention` | supplier cancel unanswered past limit | planned: cancel-in-hold (#66) | — | — |
-| `cancelled` | `refund_pending` | refund after cancel (fake client) | `tests/e2e/slice-a/commerce.test.mjs` cancel in hold, cancel after submit (#66) | sandbox refund API | planned: slice-a-sandbox |
+| `cancelled` | `refund_pending` | refund after cancel (fake client); spec: cancel in hold, cancel after submit (#66) | `tests/e2e/slice-a/commerce.test.mjs` | sandbox refund API | planned: slice-a-sandbox |
 | `cancelled` | `paid_unfulfillable` | pay-after-cancel fixture | planned: payment-events (#60) | — | — |
 | `refund_pending` | `refunded` | signed refund-succeeded fixture | planned: payment-events (#61) | sandbox refund API | planned: slice-a-sandbox |
 | `refund_pending` | `refund_failed` | fault `refund_failed`; failed-refund fixture | planned: payment-events (#61) | — | — |
