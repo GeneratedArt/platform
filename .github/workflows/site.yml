@@ -24,7 +24,7 @@ jobs:
     name: jekyll build · link crawl · bundles · guards
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ruby/setup-ruby@v1
         with:
@@ -85,7 +85,7 @@ jobs:
     name: slice A acceptance (mock) · chromium + webkit · 1440/390/320
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ruby/setup-ruby@v1
         with:
