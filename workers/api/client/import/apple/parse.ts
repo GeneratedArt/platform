@@ -38,12 +38,24 @@ export function sleepState(value: string): SleepState | null {
   }
 }
 
-/** "YYYY-MM-DD hh:mm:ss +hhmm" → epoch seconds and the offset in seconds; null when not that form. */
+/**
+ * "YYYY-MM-DD hh:mm:ss +hhmm" → epoch seconds and the offset in seconds; null when not that form or
+ * not a real time (month 13, 31 February, hour 24, offset beyond ±14:00). Date.UTC would roll such
+ * fields over into a different, real time, so they are checked before it runs.
+ */
 export function appleTime(s: string): { t: number; offset: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})$/.exec(s);
   if (!m) return null;
-  const off = (+m[8] * 3600 + +m[9] * 60) * (m[7] === "-" ? -1 : 1);
-  return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 - off, offset: off };
+  const [y, mo, d, h, mi, se, oh, om] = [+m[1], +m[2], +m[3], +m[4], +m[5], +m[6], +m[8], +m[9]];
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate(); // days in month `mo`
+  if (mo < 1 || mo > 12 || d < 1 || d > days || h > 23 || mi > 59 || se > 59 || om > 59 || oh * 60 + om > 14 * 60) return null;
+  const off = (oh * 3600 + om * 60) * (m[7] === "-" ? -1 : 1);
+  return { t: Date.UTC(y, mo - 1, d, h, mi, se) / 1000 - off, offset: off };
+}
+
+/** A heart-rate value as Health writes it: plain decimal digits, e.g. "62" or "58.5". Anything else is NaN. */
+export function bpm(s: string | null): number {
+  return s !== null && /^\d{1,3}(\.\d+)?$/.test(s) ? Number(s) : NaN;
 }
 
 export interface AppleWindow {
@@ -233,7 +245,7 @@ export async function extractHeartRate(blob: Blob, w: Pick<AppleWindow, "start" 
     if (kind === "close" || name !== "Record" || attr(a, "type") !== HR) return;
     const s = appleTime(attr(a, "startDate") ?? "");
     if (!s || s.t < w.start || s.t > w.end) return;
-    const x = Number(attr(a, "value"));
+    const x = bpm(attr(a, "value")); // a missing or empty value is no reading, not 0 bpm
     if (!Number.isFinite(x)) return;
     t.push(s.t); v.push(x); off.push(s.offset);
   }, opts);
