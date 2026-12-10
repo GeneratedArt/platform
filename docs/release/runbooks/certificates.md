@@ -12,7 +12,7 @@
 - The table holds no piece, account, kept or preview number, hash, window, device or provider.
 - The lookup selects named columns from `certificates` alone.
 - Certificate ids and titles are never logged.
-- On account deletion, REL-309 (#77) runs `clearTitlesStatement(db, accountId)` from `src/certificates/issue.ts`: titles go back to NULL and certificates stay valid.
+- On account deletion, the REL-309 (#77) orders participant (`src/account/orderParticipant.ts`, step 2) runs `clearTitlesStatement(db, accountId)` from `src/certificates/issue.ts` in the same batch that removes the account's order grants: titles go back to NULL and certificates stay valid.
 
 **Rollback.**
 - Turning `CERTIFICATES_ENABLED` off stops new issues, and lookups return 404.
@@ -22,3 +22,12 @@
   wrangler d1 execute CONSUMER_DB --env <env> --command "SELECT id, order_id, status, issued_at FROM certificates" --json
   ```
   Store the output in the private ops bucket under `ops/certificates-export/`.
+
+## Who can read the certificate on the order page
+
+`GET /v1/orders/:id/certificate` uses the same order access as the order page (`requireOrderAccess("404")`):
+- **The owner's session** can read and set the title.
+- **An order-grant session** (#78 lookup) can read only. The grant must be unexpired and unrevoked.
+- **The email status link** (`__Host-ga_o`, one order, one hour) can read only.
+
+Every other case returns the same 404: another order, a revoked or expired link or grant, or no credentials. `PATCH` stays with the owner's member session. Tests: `test/certificates.test.mjs`, the two "read via" tests.
