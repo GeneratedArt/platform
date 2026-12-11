@@ -8,6 +8,8 @@
 //   - the answer to POST /v1/pieces is lost after the server kept the piece,
 //     then the page is reloaded: the recaptured piece replays the same key and
 //     nothing is kept twice;
+//   - a draft restored with a signal kind outside the closed list: Keep is not
+//     offered, the reason says to choose the window again, nothing is sent;
 //   - offline at Keep: the offline notice, nothing sent; back online, Retry;
 //   - consent withdrawn after the page loaded: the server refuses, the Keep
 //     prompt reappears and focus lands on its first box.
@@ -52,7 +54,7 @@ const quietly = async (fn) => { const o = [console.log, console.error, console.w
 let built = true;
 before(() => { built = existsSync(join(site, "make", "index.html")); });
 
-async function member({ consent = false } = {}) {
+async function member({ consent = false, purposes = ["make_artwork", "keep_recipe"] } = {}) {
   const env = makeEnv({
     CONSUMER_BUCKET: new R2Shim(), PIECE_KEY_V1: randomBytes(32).toString("base64"), SIGNAL_SALT: "s".repeat(40),
     CONSUMER_KEEP_ENABLED: "1", MASTER_RENDER_MOCK: "1", PROOFS_ENABLED: "1", SITE_ORIGIN: ORIGIN,
@@ -63,7 +65,7 @@ async function member({ consent = false } = {}) {
   const { cookie } = seedSession(env.CONSUMER_DB, acct);
   if (consent) {
     const t = (await call("GET", "/v1/consents/texts?locale=en", { origin: null })).json;
-    for (const purpose of ["make_artwork", "keep_recipe"]) {
+    for (const purpose of purposes) {
       const text = t.texts.find((x) => x.purpose === purpose);
       await quietly(() => call("POST", "/v1/consents", { cookie, body: { purpose, policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" } }));
     }
@@ -74,6 +76,7 @@ async function member({ consent = false } = {}) {
     pieces: () => db.prepare("SELECT * FROM pieces").all(),
     consents: async () => (await call("GET", "/v1/consents", { cookie })).json.consents.map((c) => ({ purpose: c.purpose, state: c.state })).sort((a, b) => a.purpose.localeCompare(b.purpose)),
     proofs: () => db.prepare("SELECT * FROM proofs").all(),
+    consentEvents: () => db.prepare("SELECT purpose, COUNT(*) AS n FROM consent_events GROUP BY purpose ORDER BY purpose").all(),
   };
 }
 
@@ -99,12 +102,13 @@ async function open(browser, s, size) {
     const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const key = req.headers()["idempotency-key"] ?? null;
-    sent.push({ method: req.method(), path: u.pathname, key });
+    sent.push({ method: req.method(), path: u.pathname, key, body: req.method() === "POST" && u.pathname === "/v1/pieces" ? req.postDataJSON() : undefined });
     if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
     const fk = `${req.method()} ${u.pathname}`;
     const fault = faults.get(fk);
     if (fault) faults.delete(fk);
     if (fault === "offline") return r.abort("internetdisconnected");
+    if (Array.isArray(fault)) return r.fulfill({ status: fault[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(fault[1]) });
     const headers = { Origin: ORIGIN, "cf-connecting-ip": "198.51.100.7", Cookie: s.cookie, "content-type": req.headers()["content-type"] || "application/json", ...(key ? { "Idempotency-Key": key } : {}) };
     const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.postDataBuffer() ?? undefined }), s.env, wctx));
     await wctx.flush();
@@ -149,6 +153,10 @@ for (const name of BROWSERS) {
       const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
       const s = await member();
       const { page, ctx, sent } = await open(l.browser, s, size);
+      await page.waitForLoadState("networkidle");
+      // #201 @ 2fcd2ea: the header and getSession share one read on a fresh /make/ load (the
+      // header-split double read seen on #201 + #243).
+      assert.equal(sent.filter((r) => r.method === "GET" && r.path === "/v1/session").length, 1, "one GET /v1/session per page load");
       await toKeep(page);
       assert.ok(await noSideScroll(page), "no sideways scroll at the Keep step");
       // the server's own texts, unticked; Keep waits for both boxes and the age box
@@ -169,6 +177,8 @@ for (const name of BROWSERS) {
       // the piece page shows the piece; Make a print opens its proof
       await page.waitForSelector('#ga-piece-view[data-view="piece"], #ga-piece-view:not([data-view="loading"])', { timeout: 20000 });
       assert.match(await page.textContent("#ga-piece-heading"), /\S/);
+      assert.equal(await page.isVisible("#ga-piece-kept"), true, "the piece page says Kept once after Keep");
+      await page.waitForFunction(() => window.__said.includes("Kept. Your piece is saved."), null, { timeout: 20000 });
       assert.ok(await noSideScroll(page), "no sideways scroll on the piece page");
       await press(page, "#ga-piece-print");
       await page.waitForURL(/\/pieces\/proof\/\?id=/);
@@ -212,10 +222,9 @@ for (const name of BROWSERS) {
   });
 
   // #243 §2: the key is named by the capture's capture_id, and LocalDraft v2 carries that id so
-  // restore() brings back the capture in use after a reload. Until S03's restore(capture_id) is on
-  // #201 the reload drops the capture and this reports as TODO (it still runs). A recapture is a
-  // new capture by contract, so it is not a stand-in here.
-  test(`${name} 320: the answer is lost, then a reload: the draft restores the capture; Keep replays the same key, one piece`, { todo: "S03 #201: draftSnapshot/restore carry capture_id (#243 §2)" }, async (t) => {
+  // S03's restore() (#201 @ 18f0741) brings back the capture in use after a reload, redrawn by
+  // engine v1. A recapture is a new capture by contract, so it is not a stand-in here.
+  test(`${name} 320: the answer is lost, then a reload: the draft restores the capture; Keep replays the same key, one piece`, async (t) => {
     if (!built) return t.skip("no _site: run bundle exec jekyll build");
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await member({ consent: true });
@@ -232,10 +241,150 @@ for (const name of BROWSERS) {
       await press(page, "[data-keep-own]");
       await keptUrl(page);
       const posts = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
-      assert.equal(posts.length, 2);
+      assert.equal(posts.length, 2, "one send before the reload, exactly one replay after it");
       assert.equal(posts[0].key, posts[1].key, "the reload replays the same Idempotency-Key");
+      // The real capture comes back, not a recapture: same moment, style, engine, recipe and bands.
+      const same = (b) => ({ engine_version: b.engine_version, style_id: b.style_id, capture_t_ms: b.capture_t_ms, recipe: b.recipe, provenance: b.provenance });
+      assert.deepEqual(same(posts[1].body), same(posts[0].body), "the replay sends the restored capture itself");
       assert.equal(s.pieces().length, 1, "nothing kept twice");
+      await page.waitForTimeout(500);
+      assert.equal(sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").length, 2, "no further send after the piece page opened");
     } finally { await ctx.close(); }
+  });
+
+  // #243 §2 closed list: a stored draft whose kind is outside it (an older build, or edited by hand)
+  // is never sent with a guess. After the reload Keep is refused with a reason and nothing reaches
+  // POST /v1/pieces; the server would refuse the same body as well (keep.test contract case).
+  test(`${name} 320: a draft restored with an unknown signal kind: Keep is refused with a reason, nothing is sent`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s, "320");
+    try {
+      await toKeep(page);
+      // The capture's own save is still in flight on a fast engine. Wait until the stored
+      // record stops changing, then rewrite the kind and reload before another save lands.
+      await page.waitForFunction(() => new Promise((done) => {
+        const read = () => new Promise((res) => {
+          const req = indexedDB.open("ga-make");
+          req.onerror = () => res("");
+          req.onsuccess = () => {
+            const db = req.result;
+            const g = db.transaction("draft").objectStore("draft").getAll();
+            g.onsuccess = () => {
+              const d = g.result.find((r) => r.capture_id && r.provenance && r.provenance.signal_kind);
+              db.close();
+              res(d ? `${d.draft_id}|${d.updated_at}|${d.provenance.signal_kind}` : "");
+            };
+          };
+        });
+        read().then((a) => setTimeout(() => read().then((b) => done(!!a && a === b && !a.endsWith("|unknown"))), 400));
+      }), null, { timeout: 20000 });
+      const changed = new URL(page.url()).searchParams.get("d");
+      assert.ok(changed, "the page URL names the draft");
+      const before = sent.length;
+      const wrote = await page.evaluate(() => new Promise((resolve, reject) => {
+        const req = indexedDB.open("ga-make");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("draft", "readwrite");
+          const st = tx.objectStore("draft");
+          const all = st.getAll();
+          all.onsuccess = () => {
+            const d = all.result.find((r) => r.capture_id && r.provenance);
+            if (!d) return reject(new Error("no draft"));
+            d.provenance.signal_kind = "unknown";
+            st.put(d);
+          };
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => reject(tx.error);
+        };
+      }));
+      assert.equal(wrote, true, "a saved draft with the capture in use");
+      await page.reload();
+      await page.waitForSelector("[data-ga-make]");
+      await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]", { timeout: 20000 });
+      const why = await page.waitForFunction(() => {
+        const b = document.querySelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
+        const text = b?.closest("[data-keep-step]")?.textContent || "";
+        return b?.disabled && /choose your window again/i.test(text);
+      }, null, { timeout: 20000 }).then(() => true, () => false);
+      assert.ok(why, "Keep is not offered and says to choose the window again (a new capture would carry the same kind)");
+      await page.locator("[data-keep-own]").click({ force: true, timeout: 2000 }).catch(() => {});
+      await page.waitForTimeout(800);
+      const posts = sent.slice(before).filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+      assert.deepEqual(posts.map((p) => p.body?.provenance?.signal_kind), [], "no Keep body is sent with an unknown kind");
+      assert.equal(s.pieces().length, 0, "nothing kept");
+      assert.match(page.url(), /\/make\//, "the visitor stays on /make/");
+    } finally { await ctx.close(); }
+  });
+
+  test(`${name} 320: a second capture kept later is a new piece with its own key; the first is not replayed`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, sent } = await open(l.browser, s, "320");
+    await toKeep(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    await page.goto(ORIGIN + "/make/");
+    await page.waitForSelector("[data-ga-make]");
+    await toKeep(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    const keys = sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces").map((r) => r.key);
+    assert.equal(keys.length, 2);
+    assert.notEqual(keys[0], keys[1], "a new capture, a new key (#243 §2)");
+    assert.equal(s.pieces().length, 2);
+    assert.match(page.url(), new RegExp(`id=${s.pieces()[1].id}`));
+    await ctx.close();
+  });
+
+  test(`${name} 320: the session ended before Keep: Sign in again carries the draft; its return path reopens /make/ at step 3 with the draft`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, fault } = await open(l.browser, s, "320");
+    await toKeep(page);
+    const d = new URL(page.url()).searchParams.get("d");
+    assert.ok(d, "the draft is in the address");
+    fault("POST /v1/pieces", [401, { error: "unauthorized" }]);
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+    assert.equal(await active(page), "ga-keep-signin", "focus on Sign in again");
+    const href = await page.getAttribute("#ga-keep-signin", "href");
+    const u = new URL(href, ORIGIN);
+    assert.equal(u.pathname, "/account/");
+    const back = u.searchParams.get("return_to");
+    assert.equal(back, `/make/?d=${d}#step-3`, "return_to carries the draft and the step");
+    assert.equal(s.pieces().length, 0);
+    // what /account/ sends the visitor back to after signing in: the same draft, at step 3
+    await page.goto("about:blank"); // a real load, not a same-document hash change
+    await page.goto(ORIGIN + back);
+    await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored", null, { timeout: 20000 });
+    assert.equal(new URL(page.url()).searchParams.get("d"), d);
+    assert.equal(await page.isVisible('[data-step="3"]'), true, "step 3 is shown");
+    await ctx.close();
+  });
+
+  test(`${name} desktop: make_artwork already given (as #249's gate records it): Keep asks only for keep_recipe and writes one consent, not two`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true, purposes: ["make_artwork"] });
+    const before = s.consentEvents();
+    const { page, ctx } = await open(l.browser, s, "desktop");
+    await toKeep(page);
+    await page.waitForSelector("[data-keep-consent-purpose]", { timeout: 20000 });
+    assert.deepEqual(await page.$$eval("[data-keep-consent-purpose]", (e) => e.map((x) => x.getAttribute("data-keep-consent-purpose"))), ["keep_recipe"], "only the missing purpose is asked");
+    await tickPrompt(page);
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    const after = Object.fromEntries(s.consentEvents().map((r) => [r.purpose, r.n]));
+    assert.equal(after.make_artwork, Object.fromEntries(before.map((r) => [r.purpose, r.n])).make_artwork, "make_artwork not written again");
+    assert.equal(after.keep_recipe, 1);
+    assert.equal(s.pieces().length, 1);
+    await ctx.close();
   });
 
   test(`${name} desktop: offline at Keep: the offline notice, nothing kept; back online, Retry keeps it once`, async (t) => {
