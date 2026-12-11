@@ -36,6 +36,8 @@ const ADAPTERS = [
       return new URL(back.headers.get("location")).searchParams.get("code");
     },
     upstream: null,
+    // The mock refuses a token it did not sign.
+    refuseRevoke: (_up, token) => token.replace(/.$/, (ch) => (ch === "0" ? "1" : "0")),
   },
   {
     adapter: googleHealth,
@@ -44,11 +46,13 @@ const ADAPTERS = [
     code: async () => "4/0-synthetic-code",
     upstream: (state) => async (url, init) => {
       state.log.push(String(url));
-      if (/revoke/.test(String(url))) return new Response("{}", { status: 200 });
+      if (/revoke/.test(String(url))) { state.revokes = (state.revokes ?? 0) + 1; return new Response("{}", { status: state.revokeStatus ?? 200 }); }
       const body = { access_token: SENT.token, expires_in: 3599, token_type: "Bearer", scope: Object.values(GOOGLE_SCOPES).join(" ") };
       if (state.refresh) body.refresh_token = SENT.refresh;
       return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     },
+    // Google answers the revoke with an error.
+    refuseRevoke: (up, token) => { up.revokeStatus = 400; return token; },
   },
 ];
 
@@ -230,6 +234,150 @@ for (const c of ADAPTERS) {
     const cols = db.prepare("PRAGMA table_info(connect_attempts)").all().map((x) => x.name);
     // Times and hashes only: no column can hold a token, a code, a verifier or a secret.
     assert.ok(!cols.some((n) => /^(access_token|refresh_token|id_token|token|code|auth_code|code_verifier|verifier|state)$|_secret$/.test(n)), cols.join(","));
+  });
+}
+
+// ---------------------------------------------------------------- disconnect (REL-207 #73)
+// DELETE /v1/connect/{key}: at most one provider revoke and only with the token the page holds;
+// local state ends either way; one connection event; a replay writes nothing new. After a
+// disconnect the old flow is dead and a fresh connect works, through the same redirect contract
+// (303 to ?connect=...). The issue text says 400 for state mismatch, replay and expiry; the
+// framework answers navigations with a 303 instead (flagged on #93 for a decision).
+const events = (h) => h.env.CONSUMER_DB.raw.prepare("SELECT * FROM connection_events").all();
+const disconnect = (h, c, v, body) => h.call("DELETE", `/v1/connect/${c.adapter.key}`, { cookie: v.jar.header(), body });
+
+async function connected(h, c) {
+  const v = await visitor(h);
+  const { auth, startCookie } = await start(h, c, v);
+  const state = auth.searchParams.get("state");
+  const code = await c.code(h.call, new URL(auth));
+  await callback(h, c, v, { code, state });
+  const t = await token(h, c, v);
+  assert.equal(t.status, 200, JSON.stringify(t.json));
+  v.jar.add(t.setCookies);
+  return { v, state, code, startCookie, tok: t.json.access_token };
+}
+
+for (const c of ADAPTERS) {
+  const k = c.adapter.key;
+
+  test(`[${k}] disconnect with the page's token: one revoke, attempt revoked, one event; a replay revokes nothing and writes nothing`, async () => {
+    const h = harness(c);
+    const { v, tok } = await connected(h, c);
+    const r = await disconnect(h, c, v, { reason: "user_disconnect", pieces: "keep", access_token: tok });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual([r.json.provider_revoked, r.json.provider_action, r.json.already_disconnected, r.json.choice_applied], [true, null, false, "keep"]);
+    assert.equal(h.counts.revoke, 1);
+    assert.equal(rows(h)[0].status, "revoked");
+    assert.equal(events(h).length, 1);
+    const again = await disconnect(h, c, v, { reason: "user_disconnect", pieces: "keep" });
+    assert.deepEqual([again.status, again.json.already_disconnected, again.json.consent_event_id], [200, true, null]);
+    assert.equal(h.counts.revoke, 1, "no token, no second revoke");
+    assert.equal(events(h).length, 1, "no second event");
+  });
+
+  test(`[${k}] failed revoke: the provider refuses, the answer says manual, and local state still ends with one event`, async () => {
+    const h = harness(c);
+    const { v, tok } = await connected(h, c);
+    const sent = c.refuseRevoke(h.up, tok);
+    const r = await disconnect(h, c, v, { reason: "user_disconnect", pieces: "keep", access_token: sent });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual([r.json.provider_revoked, r.json.provider_action], [false, "manual"]);
+    assert.equal(h.counts.revoke, 1, "one attempt, not retried");
+    assert.equal(rows(h)[0].status, "revoked");
+    assert.equal(events(h).length, 1);
+  });
+
+  test(`[${k}] after a disconnect: the old callback and flow cookie are dead (303 ?connect=error, no exchange, token 409); a fresh connect then works`, async () => {
+    const h = harness(c);
+    const { v, state, code, startCookie, tok } = await connected(h, c);
+    await disconnect(h, c, v, { reason: "user_disconnect", pieces: "keep", access_token: tok });
+    const exchanges = h.counts.exchange;
+    for (const cookie of [`${v.jar.header()}; __Host-ga_cx=${startCookie}`, v.jar.header()]) {
+      const r = await h.call("GET", `/v1/connect/${k}/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`, { cookie, origin: null });
+      assert.equal(r.status, 303);
+      assert.equal(r.headers.get("location"), `${ORIGIN}/make/?connect=error`);
+    }
+    assert.equal((await token(h, c, v, `${v.jar.header()}; __Host-ga_cx=${startCookie}`)).status, 409);
+    assert.equal(h.counts.exchange, exchanges, "no exchange after the disconnect");
+
+    // A fresh connect: new state, a new attempt, one more exchange, a new one-shot token.
+    const again = await start(h, c, v);
+    const state2 = again.auth.searchParams.get("state");
+    assert.notEqual(state2, state);
+    const cb = await callback(h, c, v, { code: await c.code(h.call, new URL(again.auth)), state: state2 });
+    assert.equal(cb.headers.get("location"), `${ORIGIN}/make/?connect=returned`);
+    const t2 = await token(h, c, v);
+    assert.equal(t2.status, 200);
+    assert.equal(h.counts.exchange, exchanges + 1);
+    assert.deepEqual(rows(h).map((r) => r.status).sort(), ["granted", "revoked"]);
+  });
+
+  test(`[${k}] disconnect edge cases: no connection → 404; after_import ends the grant with no event; a bad body → 400; another session cannot disconnect`, async () => {
+    const h = harness(c);
+    const lone = await visitor(h);
+    assert.deepEqual([(await disconnect(h, c, lone, { reason: "user_disconnect", pieces: "keep" })).json.error], ["no_connection"]);
+    const { v, tok } = await connected(h, c);
+    assert.equal((await disconnect(h, c, v, { reason: "user_disconnect" })).status, 400, "the choice is required");
+    assert.equal((await disconnect(h, c, v, { reason: "after_import", pieces: "keep" })).status, 400);
+    const other = await visitor(h);
+    assert.deepEqual([(await disconnect(h, c, other, { reason: "user_disconnect", pieces: "keep" })).json.error], ["no_connection"], "another account's connection reads as none");
+    const r = await disconnect(h, c, v, { reason: "after_import", access_token: tok });
+    assert.deepEqual([r.status, r.json.provider_revoked], [200, true]);
+    assert.equal(rows(h)[0].revoke_reason, "after_import");
+    assert.equal(events(h).length, 0, "after_import records no disconnect event");
+  });
+}
+
+// Integrated (REL-207 #73 on #211 + #223 + #228): two accounts connected through the same adapter.
+// A's failed provider revoke and its repeated disconnect touch nothing of B's; A's fresh connect
+// works; B then disconnects normally. Events and attempts stay with their own account.
+const attemptsOf = (h, v) => h.env.CONSUMER_DB.raw.prepare("SELECT status, revoke_reason, pieces_choice FROM connect_attempts WHERE account_id = ? ORDER BY created_at, rowid").all(v.acct).map((r) => ({ ...r }));
+const eventsOf = (h, v) => h.env.CONSUMER_DB.raw.prepare("SELECT e.choice FROM connection_events e JOIN connect_attempts a ON a.id = e.attempt_id WHERE a.account_id = ?").all(v.acct).map((r) => r.choice);
+
+for (const c of ADAPTERS) {
+  const k = c.adapter.key;
+  test(`[${k}] two accounts: A's failed revoke and repeat disconnect leave B untouched; A connects again; B disconnects on its own`, async () => {
+    const h = harness(c);
+    const A = await connected(h, c);
+    const B = await connected(h, c);
+    assert.notEqual(A.v.acct, B.v.acct);
+
+    // B's session cannot end A's grant, and A's cannot end B's: each only ever sees its own row.
+    const sent = c.refuseRevoke(h.up, A.tok);
+    const fa = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "delete", access_token: sent });
+    assert.equal(fa.status, 200, JSON.stringify(fa.json));
+    assert.deepEqual([fa.json.provider_revoked, fa.json.provider_action, fa.json.choice_applied], [false, "manual", "delete"]);
+    delete h.up.revokeStatus; // the provider answers normally again
+    assert.deepEqual(attemptsOf(h, A.v), [{ status: "revoked", revoke_reason: "user_disconnect", pieces_choice: "delete" }]);
+    assert.deepEqual(attemptsOf(h, B.v), [{ status: "granted", revoke_reason: null, pieces_choice: null }], "B's grant is untouched");
+
+    // Repeat from A (a second tab, a retry): the stored choice wins and no event is written.
+    // Without a token nothing reaches the provider. With the token, #73's order of work makes one
+    // more provider revoke (step 1 runs whenever a token is supplied), which is how a person
+    // retries after "manual"; local state does not change either way.
+    const revokes = h.counts.revoke;
+    const bare = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "keep" });
+    assert.deepEqual([bare.status, bare.json.already_disconnected, bare.json.choice_applied, bare.json.consent_event_id], [200, true, "delete", null]);
+    assert.equal(h.counts.revoke, revokes, "no token, no provider call");
+    const retry = await disconnect(h, c, A.v, { reason: "user_disconnect", pieces: "keep", access_token: A.tok });
+    assert.deepEqual([retry.status, retry.json.already_disconnected, retry.json.choice_applied, retry.json.consent_event_id], [200, true, "delete", null]);
+    assert.equal(h.counts.revoke, revokes + 1, "with the token: exactly one more provider attempt");
+    assert.deepEqual([eventsOf(h, A.v), eventsOf(h, B.v)], [["delete"], []]);
+
+    // A connects again through the supported redirect contract; B is still as it was.
+    const again = await start(h, c, A.v);
+    const cb = await callback(h, c, A.v, { code: await c.code(h.call, new URL(again.auth)), state: again.auth.searchParams.get("state") });
+    assert.deepEqual([cb.status, cb.headers.get("location")], [303, `${ORIGIN}/make/?connect=returned`]);
+    assert.equal((await token(h, c, A.v)).status, 200);
+    assert.deepEqual(attemptsOf(h, A.v).map((r) => r.status), ["revoked", "granted"]);
+    assert.deepEqual(attemptsOf(h, B.v).map((r) => r.status), ["granted"]);
+
+    // B disconnects with its own token: one revoke that succeeds, B's own event only.
+    const rb = await disconnect(h, c, B.v, { reason: "user_disconnect", pieces: "keep", access_token: B.tok });
+    assert.deepEqual([rb.status, rb.json.provider_revoked, rb.json.already_disconnected], [200, true, false]);
+    assert.deepEqual([eventsOf(h, A.v), eventsOf(h, B.v)], [["delete"], ["keep"]]);
+    assert.deepEqual(attemptsOf(h, A.v).map((r) => r.status), ["revoked", "granted"], "A's new connection is untouched by B");
   });
 }
 

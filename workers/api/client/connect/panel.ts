@@ -81,6 +81,8 @@ export interface ConnectPanelOptions {
   connectStatement?: string;
   /** Where focus goes after a return; the shell resolves the saved origin id to an element. */
   onReturnFocus?: (originId: string | null) => void;
+  /** Longest wait for one provider call (list or read) before the panel offers Try again; default 30 s. */
+  providerTimeoutMs?: number;
 }
 
 export interface ConnectPanel {
@@ -117,6 +119,15 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   let windows: WindowList | null = null;
   let disarm: (() => void) | null = null;
   let destroyed = false;
+  // Set when leaving the page ended a live grant. If the page is restored from the back/forward
+  // cache (Back from /account/connections/, say), the old window list must not come back.
+  let revokedOnHide = false;
+  const onShow = (e: PageTransitionEvent) => {
+    if (!e.persisted || !revokedOnHide || destroyed) return;
+    revokedOnHide = false;
+    screen("expired", "The connection has ended.", ["Leaving the page ended this connection, so nothing more can be read. Connect again to choose a window."], [reconnect()]);
+  };
+  if (typeof addEventListener === "function") addEventListener("pageshow", onShow as EventListener);
 
   root.textContent = "";
   root.classList.add("gk-connect");
@@ -125,6 +136,19 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   root.append(body, status);
 
   const name = () => PROVIDER_NAMES[provider?.key ?? ""] ?? provider?.key ?? "your wearable account";
+
+  /**
+   * A provider call that stalls (network gone, provider hanging) must not leave the panel on a
+   * "Reading…" screen with nothing to press: past the limit the read is aborted and the call
+   * rejects with "timeout", which lands on the same Try again screens as any other failure.
+   */
+  const bounded = <T,>(p: Promise<T>): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => { adapter?.abort(); reject(new ConnectError("timeout")); }, opts.providerTimeoutMs ?? 30_000);
+    });
+    return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+  };
 
   const dropToken = () => {
     token = null;
@@ -165,7 +189,20 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     provider =
       list.find((p) => p.key === opts.provider) ??
       (opts.provider ? null : list.find((p) => p.key === "google_health" && p.configured) ?? list.find((p) => p.configured) ?? null);
+    publishAccess();
     return "ok";
+  }
+
+  /**
+   * REL-213 (#87): tells the shell which access mode the server reported, so the Connect card's
+   * tag can follow it. "closed" unless the provider is configured; "invite_only" unless the
+   * server says "open". The shell owns the card; the panel only reports.
+   */
+  function publishAccess() {
+    const access = !provider?.configured ? "closed" : provider.access === "open" ? "open" : "invite_only";
+    if (root.dataset.connectAccess === access) return;
+    root.dataset.connectAccess = access;
+    root.dispatchEvent(new CustomEvent("ga:connect-access", { bubbles: true, detail: { provider: provider?.key ?? null, access } }));
   }
 
   async function consentGiven(): Promise<boolean> {
@@ -338,7 +375,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
         // scenario may come from the page (tests and local runs on the real /make/ shell).
         ? createMockAdapter({ apiBase: providerApi, data: opts.mockData ?? (globalThis as { GA_MOCK_DATA?: string }).GA_MOCK_DATA, granted: o.scopes_granted })
         : createGoogleHealthAdapter({ apiBase: providerApi, now: () => now() * 1000 });
-    disarm = armPagehideRevoke(provider!.key, () => token);
+    disarm = armPagehideRevoke(provider!.key, () => token, window, () => { revokedOnHide = true; dropToken(); });
   }
 
   async function lostAccess() {
@@ -349,11 +386,14 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
 
   async function granted(o: ReturnOutcome) {
     holdToken(o);
-    screen("reading", "Reading your windows…", ["Your browser is asking the provider for the list of nights and workouts."], []);
+    let cancelled = false;
+    screen("reading", "Reading your windows…", ["Your browser is asking the provider for the list of nights and workouts."], [
+      button("Cancel", () => { cancelled = true; adapter?.abort(); screen("error", "Reading the windows was cancelled.", ["Nothing was kept."], [button("Try again", () => granted(o), true, "data-try-again"), importInstead()]); }, false, "data-list-cancel"),
+    ]);
     try {
-      windows = await adapter!.listWindows(token!);
+      windows = await bounded(adapter!.listWindows(token!));
     } catch (e) {
-      if (destroyed) return;
+      if (destroyed || cancelled) return;
       if (e instanceof ConnectError && e.code === "reauth") return lostAccess();
       if (e instanceof ConnectError && e.code === "no_device") {
         dropToken();
@@ -362,7 +402,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
         ], [importInstead(true), reconnect(false)]);
         return;
       }
-      screen("error", "The windows could not be read.", ["Nothing was kept. Try again in a moment."], [button("Try again", () => granted(o), true, "data-try-again"), importInstead()]);
+      const slow = e instanceof ConnectError && e.code === "timeout";
+      screen("error", slow ? "The provider took too long to answer." : "The windows could not be read.", ["Nothing was kept. Try again in a moment."], [button("Try again", () => granted(o), true, "data-try-again"), importInstead()]);
       return;
     }
     if (destroyed) return;
@@ -428,7 +469,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     const title = (windowListToPicker(windows!, name(), now()).candidates.find((c) => c.id === id)?.title) ?? "The window";
     screen("reading", `Reading ${title.toLowerCase()}…`, ["Your browser is reading only this window. Nothing is sent to us."], [button("Cancel", () => { adapter?.abort(); showWindows(); }, false, "data-read-cancel")]);
     try {
-      const r = await adapter!.readWindow(token, w);
+      const r = await bounded(adapter!.readWindow(token, w));
       if (destroyed) return;
       const series = timeSeriesToSeries(r.heart_rate, deviceZone);
       const spent = token;
@@ -440,7 +481,10 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       if (destroyed) return;
       if (e instanceof ConnectError && e.code === "aborted") return;
       if (e instanceof ConnectError && e.code === "reauth") return lostAccess();
-      screen("error", "This window could not be read.", [e instanceof ConnectError && e.code === "rate_limited" ? "The provider asked us to slow down. Wait a minute, then try again." : "Nothing was kept. Try again, or choose another window."], [
+      const why = e instanceof ConnectError && e.code === "rate_limited" ? "The provider asked us to slow down. Wait a minute, then try again."
+        : e instanceof ConnectError && e.code === "timeout" ? "The provider took too long to answer. Nothing was kept. Try again, or choose another window."
+        : "Nothing was kept. Try again, or choose another window.";
+      screen("error", "This window could not be read.", [why], [
         button("Back to the windows", () => showWindows(), true, "data-back-windows"),
       ]);
     }
@@ -454,6 +498,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     state: () => current,
     destroy() {
       destroyed = true;
+      if (typeof removeEventListener === "function") removeEventListener("pageshow", onShow as EventListener);
       if (token && provider) void endAfterImport(provider.key, token);
       dropToken();
       root.textContent = "";

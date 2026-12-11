@@ -71,6 +71,7 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
     const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width, height: 900 }, hasTouch: touch });
     const wctx = makeCtx();
     const seen = [];
+    const exchanges = [];
     const redirects = [];
     await ctx.addInitScript(([api, d, p]) => { window.GA_API_BASE = api; if (d) window.GA_MOCK_DATA = d; if (p) window.GA_PROVIDER = p; }, [API, data ?? null, provider ?? null]);
     await ctx.addCookies([{ name: "__Host-ga_c", value: v.token, domain: "api.generatedart.com", path: "/", secure: true, httpOnly: true, sameSite: "Lax" }]);
@@ -90,6 +91,12 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
       }
       if (url.origin === API) {
         const headers = new Headers(await req.allHeaders());
+        // Playwright WebKit hands intercepted requests over before it attaches cookies (Chromium attaches them,
+        // and its job checks real cookie sending). In WebKit only, add the context's cookies for this URL.
+        if (process.env.GA_BROWSER === "webkit" && !headers.has("cookie")) {
+          const jar = await ctx.cookies(req.url());
+          if (jar.length) headers.set("cookie", jar.map((c) => `${c.name}=${c.value}`).join("; "));
+        }
         const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
         const target = connectHandler && url.pathname.startsWith("/v1/connect") ? connectHandler : worker;
         const res = await target.fetch(new Request(req.url(), { method: req.method(), headers, body, redirect: "manual" }), env, wctx);
@@ -98,6 +105,16 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
         res.headers.forEach((val, k) => { if (k !== "set-cookie") out[k] = val; });
         const sc = res.headers.getSetCookie();
         if (sc.length) out["set-cookie"] = sc.join("\n");
+        const raw = Buffer.from(await res.arrayBuffer());
+        // The privacy check reads these. WebKit does not surface a body for a response that
+        // route.fulfill produced, so the bytes are kept here, where the Worker answered.
+        exchanges.push({
+          method: req.method(),
+          pathname: url.pathname,
+          search: url.search,
+          post: ["GET", "HEAD"].includes(req.method()) ? "" : (req.postData() ?? ""),
+          body: raw.toString("utf8"),
+        });
         // Chromium behind this sandbox's proxy does not follow a 3xx that route.fulfill returns
         // for a navigation; the redirect is replayed as one location.replace (same cookies).
         const loc = res.headers.get("location");
@@ -107,14 +124,14 @@ export async function connectHarness(chromium, extraEnv = {}, opts = {}) {
           out["content-type"] = "text/html";
           return route.fulfill({ status: 200, headers: out, body: `<!doctype html><script>location.replace(${JSON.stringify(loc)})</script>` });
         }
-        return route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
+        return route.fulfill({ status: res.status, headers: out, body: raw });
       }
       // Other origins (e.g. a stand-in for the provider's own pages and API) when the test serves them.
       if (extra && (await extra(route, url, req))) return;
       return route.abort();
     });
     const page = await ctx.newPage();
-    return { ctx, page, seen, redirects };
+    return { ctx, page, seen, exchanges, redirects };
   }
 
   // The panel root carries data-connect-state: #gk-panel-wear in the harness, [data-connect-host] on /make/.

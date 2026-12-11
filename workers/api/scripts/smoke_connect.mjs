@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // REL-203 (#70): smoke for the one-shot connection against a running Worker with
 // CONNECT_MOCK=1 (wrangler dev). Guest session → make_artwork consent → start → mock
-// provider (granted) → callback → token → second token refused → windows → revoke.
+// provider (granted) → callback → token → second token refused → windows → disconnect
+// with the token (REL-207 #73) → 401, replay, another visitor's 404.
 //
 // Usage: BASE=http://127.0.0.1:8788 ORIGIN=http://localhost:4000 node scripts/smoke_connect.mjs
 // or:    bash scripts/connect_dev_smoke.sh   (starts wrangler dev with a temporary config)
@@ -52,8 +53,21 @@ check("second token → 409 connect_already_used", again.status === 409 && again
 const bearer = { authorization: `Bearer ${tok.json?.access_token}` };
 const ws = await req("GET", "/v1/connect/mock/provider/windows", { headers: bearer });
 check("mock windows with the one-shot token", ws.status === 200 && ws.json?.windows?.length > 0, `${ws.status}`);
-await req("POST", "/v1/connect/mock/provider/revoke", { body: { token: tok.json?.access_token } });
+// REL-207 (#73): disconnect with the token → one provider revoke, later data call 401.
+const noOrigin = await fetch(BASE + "/v1/connect/mock", { method: "DELETE", headers: { "Content-Type": "application/json", Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }, body: JSON.stringify({ reason: "user_disconnect", pieces: "keep" }) });
+check("disconnect without Origin → 403", noOrigin.status === 403, `${noOrigin.status}`);
+const dc = await req("DELETE", "/v1/connect/mock", { body: { reason: "user_disconnect", pieces: "keep", access_token: tok.json?.access_token } });
+check("disconnect → 200 provider_revoked, keep, one event", dc.status === 200 && dc.json?.provider_revoked === true && dc.json?.choice_applied === "keep" && typeof dc.json?.consent_event_id === "string" && dc.headers.get("cache-control") === "no-store", `${dc.status} ${dc.text.slice(0, 200)}`);
 const gone = await req("GET", "/v1/connect/mock/provider/windows", { headers: bearer });
-check("after revoke → 401", gone.status === 401, `${gone.status}`);
+check("after disconnect → 401", gone.status === 401, `${gone.status}`);
+const replay = await req("DELETE", "/v1/connect/mock", { body: { reason: "user_disconnect", pieces: "delete" } });
+check("replay → already_disconnected, stored choice, no new event", replay.status === 200 && replay.json?.already_disconnected === true && replay.json?.choice_applied === "keep" && replay.json?.consent_event_id === null, `${replay.status} ${replay.text.slice(0, 200)}`);
+const list = await req("GET", "/v1/connect");
+const mockRow = list.json?.providers?.find((p) => p.key === "mock");
+check("list shows disconnected with the choice", mockRow?.connection?.state === "disconnected" && mockRow?.connection?.pieces_choice === "keep", JSON.stringify(mockRow?.connection));
+jar.clear();
+await req("POST", "/v1/session/guest", { body: { turnstile_token: "mock-pass" } });
+const other = await req("DELETE", "/v1/connect/mock", { body: { reason: "user_disconnect", pieces: "keep" } });
+check("another visitor → 404 no_connection", other.status === 404 && other.json?.error === "no_connection", `${other.status} ${other.text}`);
 console.log(fails ? `\n${fails} failed` : "\nall passed");
 process.exit(fails ? 1 : 0);

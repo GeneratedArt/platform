@@ -34,6 +34,13 @@ export interface ProviderAdapter {
   scopes: ScopeInfo[];
   access: "invite_only" | "open";
   deleteOnRevoke: "provider_keeps" | "provider_deletes" | "unknown";
+  /**
+   * REL-207 (#73), the issue's deleteOnRevoke: true when the provider's terms require us to
+   * delete pieces made from its data when the visitor disconnects. The keep-or-delete choice is
+   * then not offered and delete is applied. (`deleteOnRevoke` above is what the provider does
+   * with its own copy, from REL-203.)
+   */
+  deletePiecesOnDisconnect: boolean;
   /** Base URL the browser reads windows from with the one-shot token. */
   apiBase(env: Env): string;
   isConfigured(env: Env): boolean;

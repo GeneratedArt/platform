@@ -259,6 +259,8 @@ export interface Env {
   GOOGLE_HEALTH_CLIENT_SECRET?: string;
   // "invite_only" (default) until REL-213 (#87); "open" lifts the invite gate for google_health.
   CONNECT_GOOGLE_HEALTH_MODE?: string;
+  // REL-213 (#87): last day (YYYY-MM-DD) the security assessment is valid; drives the renewal alert.
+  GOOGLE_HEALTH_ASSESSMENT_VALID_UNTIL?: string;
   // ENVIRONMENT (declared above by REL-002 #23): mail also treats
   // SENTRY_ENVIRONMENT=production as production.
   // --- Supplier (REL-502a #55) ---------------------------------------------

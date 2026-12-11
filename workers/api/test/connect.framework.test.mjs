@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { loadWorker, loadModule, caller, ORIGIN } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, seedSession, captureLogs } from "./helpers/env.mjs";
 import { apiDir } from "./helpers/d1.mjs";
+const { validate } = await loadModule("src/analytics/events.ts", "events");
 
 const worker = await loadWorker();
 const { connectApp } = await loadModule("test/helpers/connect-app.ts", "connect-app");
@@ -117,6 +118,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
 
   const s = await call("GET", "/v1/connect/mock/start?return=make", { cookie: v.jar.header(), origin: null });
   assert.equal(s.status, 302);
+  const conn = async () => (await call("GET", "/v1/connect", { cookie: v.jar.header(), origin: null })).json.providers.find((p) => p.key === "mock").connection.state;
+  assert.equal(await conn(), "pending", "at the provider, not back yet");
   const auth = new URL(s.headers.get("location"));
   assert.equal(auth.origin + auth.pathname, `${API}/v1/connect/mock/provider/authorize`);
   assert.match(auth.searchParams.get("state"), /^[A-Za-z0-9_-]{43}$/);
@@ -125,6 +128,8 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   assert.equal(auth.searchParams.get("redirect_uri"), `${API}/v1/connect/mock/callback`);
   assert.notEqual(auth.searchParams.get("access_type"), "offline");
   assert.ok(!/openid|email|profile/.test(auth.searchParams.get("scope")));
+  // Exactly the mock's three read scopes, in its order: nothing extra is ever asked for (item 17).
+  assert.equal(auth.searchParams.get("scope"), "heart_rate sleep activity");
   const cx = s.setCookies.find((x) => x.startsWith("__Host-ga_cx="));
   assert.match(cx, /HttpOnly/); assert.match(cx, /Secure/); assert.match(cx, /SameSite=Lax/); assert.match(cx, /Max-Age=600/); assert.match(cx, /Path=\//);
   v.jar.add(s.setCookies);
@@ -146,6 +151,9 @@ test("mock smoke: start 302 with state and S256 and no offline access → callba
   assert.equal(cb.headers.get("cache-control"), "no-store");
   assert.match(cb.setCookies.find((x) => x.startsWith("__Host-ga_cx=")), /Max-Age=120/);
   v.jar.add(cb.setCookies);
+  // Back on the page but not exchanged yet (e.g. the token request was lost): not "pending",
+  // so the Connect card never calls a returned person "abandoned".
+  assert.equal(await conn(), "none", "returned, not exchanged");
 
   const tok = await call("POST", "/v1/connect/mock/token", { cookie: v.jar.header(), body: {} });
   assert.equal(tok.status, 200, JSON.stringify(tok.json));
@@ -282,7 +290,7 @@ test("expiry (fake clock): callback at 601 s → expired; token 121 s after the 
   assert.equal(calls.exchange, 0);
 });
 
-test("session binding and consent: other session refused with no exchange; no consent → 403 and no row; withdrawn before token → 403", async () => {
+test("session binding and consent: other session refused with no exchange; no consent → 403 and no row; withdrawn before token → attempt ended, 403 consent_required", async () => {
   const env = cEnv();
   const { provider, calls } = fakeProvider();
   const { call } = fakeApp(env, { provider });
@@ -308,8 +316,11 @@ test("session binding and consent: other session refused with no exchange; no co
   // Consent withdrawn between callback and token: 403, no exchange.
   const w = await real("POST", `/v1/consents/${v.consentId}/withdraw`, { cookie: v.jar.header() });
   assert.equal(w.status, 200);
+  // REL-608b (#74): the withdrawal itself ends the returned attempt (error/consent_withdrawn);
+  // the token step says why (403 consent_required), so the page asks for consent again.
   const tok = await call("POST", "/v1/connect/fake/token", { cookie: v.jar.header(), body: {} });
   assert.deepEqual([tok.status, tok.json.error], [403, "consent_required"]);
+  assert.deepEqual(rows(env).map((r) => [r.status, r.error_code]), [["error", "consent_withdrawn"]]);
   assert.equal(calls.exchange, 0);
 
   // No consent at start: 403 consent_required and no row.
@@ -357,6 +368,9 @@ test("leak scan: sentinel code, state and token appear in no table, KV key or va
   }
   assert.ok(lines.some((l) => l.includes('"msg":"connect"')), "connect log lines exist (fields only)");
   assert.deepEqual(emitted.map(([, p]) => p.result), ["granted", "error"]);
+  // Item 19: every connect event passes the REL-604a allow-list exactly (no provider key, nothing extra).
+  for (const [e, p] of emitted) assert.deepEqual(validate(e, p).ok, true, `${e} ${JSON.stringify(p)}`);
+  assert.ok(emitted.every(([, p]) => Object.keys(p).join() === "result"));
 });
 
 test("configuration: google_health without a client → 503; mock without CONNECT_MOCK → 404; mock in production → 503 everywhere; prod config check", async () => {
@@ -520,4 +534,30 @@ test("google_health: authorise URL has exactly the three D1 scopes; a refresh_to
   assert.equal(ok.status, 200);
   assert.deepEqual(ok.json.scopes_missing, ["health_metrics"]);
   assert.equal(ok.json.api_base, "https://health.googleapis.com/v4");
+});
+
+test("expiry sweep (REL-608b #74)", async () => {
+  const env = cEnv();
+  const acct = seedAccount(env.CONSUMER_DB);
+  const now = 1_700_000_000;
+  const { expireOpenAttempts, EXCHANGE_STUCK_S } = await loadModule("src/db/connect.ts", "expiry-sweep");
+  const { RETURNED_TTL_S } = await loadModule("src/connect/state.ts", "expiry-sweep-state");
+  const ins = (id, provider, status, created, expires, returned) => {
+    env.CONSUMER_DB.raw
+      .prepare(`INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, consent_event_id, created_at, expires_at, returned_at) VALUES (?, ?, 'h', ?, ?, ?, 'make', '[]', 'e', ?, ?, ?)`)
+      .run(id, acct, provider, `sh-${id}`, status, created, expires, returned);
+  };
+  ins("stale-start", "mock", "started", now - 1000, now - 1, null);
+  ins("live-start", "fake", "started", now, now + 600, null);
+  ins("stale-return", "google_health", "returned", now - 1000, now + 600, now - RETURNED_TTL_S);
+  ins("stuck-exchange", "other", "exchanging", now - 1000, now + 600, now - EXCHANGE_STUCK_S);
+  ins("kept-grant", "kept", "granted", now - 1000, now - 1, now - 1000);
+  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, now, RETURNED_TTL_S), { started: 1, returned: 1, exchanging: 1 });
+  const got = Object.fromEntries(rows(env).map((r) => [r.id, [r.status, r.error_code]]));
+  assert.deepEqual(got["stale-start"], ["expired", "expired_unused"]);
+  assert.deepEqual(got["live-start"], ["started", null]);
+  assert.deepEqual(got["stale-return"], ["expired", "expired_before_token"]);
+  assert.deepEqual(got["stuck-exchange"], ["error", "exchange_interrupted"]);
+  assert.deepEqual(got["kept-grant"], ["granted", null]);
+  assert.deepEqual(await expireOpenAttempts(env.CONSUMER_DB, now, RETURNED_TTL_S), { started: 0, returned: 0, exchanging: 0 });
 });

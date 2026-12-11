@@ -25,6 +25,8 @@ test("decideEntry follows the state table", () => {
 test("outcomeOf: the token answer decides, never the query value", () => {
   assert.deepEqual(flow.outcomeOf(200, { access_token: "t", api_base: "b", scopes_granted: ["a"], scopes_missing: [] }), { state: "granted", token: "t", api_base: "b", scopes_granted: ["a"], scopes_missing: [] });
   assert.equal(flow.outcomeOf(200, { access_token: "t", scopes_missing: ["sleep"] }).state, "partial");
+  assert.equal(flow.outcomeOf(403, { error: "consent_required", purpose: "make_artwork" }).state, "consent_required", "withdrawn while at the provider");
+  assert.equal(flow.outcomeOf(500, { error: "consent_required" }).state, "error");
   assert.equal(flow.outcomeOf(409, { error: "connect_denied" }).state, "denied");
   assert.equal(flow.outcomeOf(409, { error: "connect_expired" }).state, "expired");
   assert.equal(flow.outcomeOf(409, { error: "connect_already_used" }).state, "expired", "a reload after a grant");
