@@ -15,6 +15,8 @@ Never send, attach, upload or commit a Health export, or any extract of one, to 
 | Example report from a synthetic archive (shape only) | `docs/release/spikes/apple-export-structure.synthetic.json` | `"source": "synthetic"` |
 | Browser acceptance (Chromium): sentinels, offline with zero requests, heap bound, Cancel within 1 s | `scripts/test/apple-inspector.browser.test.mjs` | Run results are in PR. |
 
+**REL-209b (#75) depends on this report.** Its parser (`workers/api/client/import/apple/`) is built to the synthetic layout below. The names it relies on are listed in `APPLE_ASSUMPTIONS` in `parse.ts`, with `verified: false`. When the owner's report lands, compare it with that list. Only then may `verified` become `true`.
+
 The synthetic layout (`apple_health_export/export.xml`, `export_cda.xml`, `workout-routes/`, `electrocardiograms/`) comes from third-party reports (grade B/C). The inspector does not depend on it. It reports whatever the archive holds, as masked patterns.
 
 ## Owner-only verification step

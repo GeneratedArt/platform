@@ -2,7 +2,7 @@
 // rotation, safe import-urls and per-route rate limits. Synthetic data
 // only; outbound fetches are stubbed (no network).
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, mock } from "node:test";
 import { loadWorker, loadModule, caller, ORIGIN } from "./helpers/app.mjs";
 import { makeEnv as baseEnv, JWT_SECRET } from "./helpers/env.mjs";
 
@@ -358,20 +358,41 @@ test("import-urls: per-URL statuses come from the safe fetcher", async () => {
 
 // ---------------------------------------------------------------- rate limits
 
+// The limiter keys a fixed window on floor(now / window) (rateLimit.ts). A
+// burst that crosses a window boundary is split over two buckets, so these
+// tests pin Date.now (#245): every burst starts at :30.5 past a minute and
+// half an hour into the hour, mid-window for the 60 s and 3600 s limits, and
+// each call advances 1 ms. The limiter itself is unchanged.
+const MIN = 60_000;
+const HOUR = 3_600_000;
+function pinClock(startMs) {
+  let t = startMs;
+  mock.method(Date, "now", () => t++);
+  return { at: (ms) => (t = ms) };
+}
+const midWindow = () => (Math.floor(Date.now() / HOUR) + 1) * HOUR + 30 * MIN + 30_500;
+
 test("rate limit: 101 rapid searches from one address end in 429", async () => {
-  const env = makeEnv();
-  const call = caller(worker, env);
-  let last;
-  for (let i = 0; i < 101; i++) last = await call("GET", "/v1/search?q=probe", { ip: "198.51.100.7" });
-  assert.equal(last.status, 429);
-  assert.equal(last.json.error, "rate_limited");
-  assert.ok(last.headers.get("retry-after"));
-  // Another address is unaffected.
-  const other = await call("GET", "/v1/search?q=probe", { ip: "198.51.100.8" });
-  assert.notEqual(other.status, 429);
+  pinClock(midWindow());
+  try {
+    const env = makeEnv();
+    const call = caller(worker, env);
+    let last;
+    for (let i = 0; i < 101; i++) last = await call("GET", "/v1/search?q=probe", { ip: "198.51.100.7" });
+    assert.equal(last.status, 429);
+    assert.equal(last.json.error, "rate_limited");
+    assert.ok(last.headers.get("retry-after"));
+    // Another address is unaffected.
+    const other = await call("GET", "/v1/search?q=probe", { ip: "198.51.100.8" });
+    assert.notEqual(other.status, 429);
+  } finally {
+    mock.restoreAll();
+  }
 });
 
 test("rate limit: explore, OG, capture GET, mint prepare and freeze are throttled", async () => {
+  pinClock(midWindow());
+  try {
   const env = makeEnv();
   const call = caller(worker, env);
   const { cookie } = await maker(env);
@@ -387,5 +408,33 @@ test("rate limit: explore, OG, capture GET, mint prepare and freeze are throttle
     let r;
     for (let i = 0; i <= limit; i++) r = await call(m, p, { ip: "203.0.113.9", ...opts });
     assert.equal(r.status, 429, `${m} ${p} after ${limit + 1}`);
+  }
+  } finally {
+    mock.restoreAll();
+  }
+});
+
+test("rate limit at a window boundary (#245): a feed burst that crosses the minute splits over two buckets, and the next window limits again", async () => {
+  const clock = pinClock((Math.floor(Date.now() / HOUR) + 1) * HOUR + 30 * MIN - 30);
+  try {
+    const env = makeEnv();
+    const call = caller(worker, env);
+    const { cookie } = await maker(env);
+    const statuses = [];
+    for (let i = 0; i <= 60; i++) statuses.push((await call("GET", "/v1/feed", { ip: "203.0.113.9", cookie })).status);
+    // The fixed window as implemented: the 61 calls straddle the boundary, so
+    // none is refused (this is the CI flake #245 reports, made deterministic).
+    assert.deepEqual(statuses.filter((x) => x === 429), []);
+    // Each request reads the clock at least once and the clock starts 30 ms
+    // before the boundary, so the crossing falls inside the first 30 calls:
+    // neither bucket reaches 60.
+    // A fresh minute (mid-window) limits exactly as specified: 60 pass, the 61st is 429.
+    clock.at((Math.floor(Date.now() / MIN) + 1) * MIN + 30_000);
+    const fresh = [];
+    for (let i = 0; i <= 60; i++) fresh.push((await call("GET", "/v1/feed", { ip: "203.0.113.9", cookie })).status);
+    assert.deepEqual(fresh.slice(0, 60).filter((x) => x !== 200), [], "60 pass in a fresh window");
+    assert.equal(fresh[60], 429, "the 61st in one window is refused");
+  } finally {
+    mock.restoreAll();
   }
 });

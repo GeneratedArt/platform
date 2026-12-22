@@ -130,8 +130,14 @@ test("POST /v1/events: the 61st request in a minute from one /24 gets 429", asyn
   const env = makeEnv({ ANALYTICS_MOCK: "1" });
   const call = caller(worker, env);
   const statuses = [];
-  await captureLogs(async () => {
-    for (let i = 0; i < 61; i++) statuses.push((await call("POST", "/v1/events", { body: { event: "render_completed", props: { style: "flow" } }, ip: `192.0.2.${i}` })).status);
-  });
+  const now = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    await captureLogs(async () => {
+      for (let i = 0; i < 61; i++) statuses.push((await call("POST", "/v1/events", { body: { event: "render_completed", props: { style: "flow" } }, ip: `192.0.2.${i}` })).status);
+    });
+  } finally {
+    Date.now = now;
+  }
   assert.deepEqual([statuses.slice(0, 60).every((s) => s === 204), statuses[60]], [true, 429]);
 });

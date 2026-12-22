@@ -103,6 +103,7 @@ test("0047 over a populated database: every row of every table unchanged; down r
   const before = dumpAll(db, { skip: ["d1_migrations"] });
   const trigBefore = triggers(db);
   assert.ok(before.pieces.length === 2 && before.proofs.length === 2 && before.master_renders.length === 2, "real piece, master and proof rows for both tenants");
+  assert.equal(before.order_snapshots.length, 12, "an immutable snapshot for each of the 12 orders, compared row for row below");
   assert.deepEqual(applyPending(db), ["0047_order_contact_erasure.sql"], "the ledger lists 0001-0046; only 0047 is pending");
   const after = dumpAll(db, { skip: ["d1_migrations"] });
   after.orders = db.q("SELECT * FROM orders").map(({ contact_erase_after, contact_erased_at, ...r }) => (assert.equal(contact_erased_at, null), assert.equal(contact_erase_after, null), JSON.stringify(r))).sort();

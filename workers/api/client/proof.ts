@@ -218,11 +218,26 @@ async function drawProof(view: "ready" | "approved") {
   const art = $("ga-proof-art")!;
   if (p.preview_url && art.dataset.proofId !== p.id) {
     art.dataset.proofId = p.id;
-    art.textContent = "";
+    art.dataset.image = "loading";
+    art.setAttribute("aria-busy", "true");
+    art.textContent = "Loading the proof image…";
     try {
       const blob = await (await consumerFetch(p.preview_url)).blob();
+      if (art.dataset.proofId !== p.id) return;
+      art.textContent = "";
       art.append(el("img", { src: URL.createObjectURL(blob), alt: `Proof ${p.version} on the sheet. ${readout(p.crop)}` }));
-    } catch { art.textContent = "The proof image could not be loaded."; }
+      art.dataset.image = "shown";
+    } catch {
+      if (art.dataset.proofId !== p.id) return;
+      // Recoverable in place: forget the id so the next draw fetches again.
+      art.dataset.image = "failed";
+      delete art.dataset.proofId;
+      const again = el("button", { type: "button", class: "ga-btn", id: "ga-proof-art-retry" }, "Load the proof image again");
+      again.addEventListener("click", () => { void drawProof(proofView(crop, proof) === "approved" ? "approved" : "ready").then(() => focusHeading($("ga-proof-heading"))); });
+      art.textContent = "";
+      art.append(el("p", {}, "The proof image could not be loaded. Your proof is not changed."), again);
+      announce("The proof image could not be loaded.", "alert");
+    } finally { art.removeAttribute("aria-busy"); }
   }
   const approved = view === "approved";
   $("ga-proof-approve-block")!.hidden = approved;

@@ -111,7 +111,11 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
     for (const k of ["asset_url", "callback_url"]) {
       const u = p?.[k];
       if (typeof u !== "string" || (apiPrefixes.length && !apiPrefixes.some((x) => u.startsWith(x)))) problems.push({ surface: "supplier", at: i, problem: "url_off_api", field: k });
-      if (typeof u === "string" && /(piece|proof|kept|pc_|pf_|mst_)/i.test(u)) problems.push({ surface: "supplier", at: i, problem: "url_names_piece", field: k });
+      // The last segment is a 43-character random capability token
+      // (suppliers/tokens.ts); a case-insensitive match inside it ("Pf_", "pc_")
+      // is chance, about 1 URL in 800, not a leak. Check the URL without it.
+      const named = typeof u === "string" ? u.replace(/\/[A-Za-z0-9_-]{43}$/, "/{token}") : u;
+      if (typeof named === "string" && /(piece|proof|kept|pc_|pf_|mst_)/i.test(named)) problems.push({ surface: "supplier", at: i, problem: "url_names_piece", field: k });
     }
   }
   const cancels = supplierCalls.filter((c) => c.op === "cancelOrder");

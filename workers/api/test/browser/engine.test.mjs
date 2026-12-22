@@ -62,17 +62,34 @@ for (const name of BROWSERS) {
     assert.deepEqual(fails, []);
   });
 
-  test(`[${name}] live play to 12.0 s at ~10 fps equals a direct render at 12.0 s`, { skip }, async () => {
+  test(`[${name}] live play to 12.0 s at ~10 fps equals a direct render at 12.0 s`, { skip }, async (t) => {
     // throttle requestAnimationFrame to ~10 fps before the engine loads
     // every callback in an allowed frame runs; frames closer than 95 ms to the last allowed one are skipped
     const init = () => { const raf = window.requestAnimationFrame.bind(window); let allowed = -1e9; window.requestAnimationFrame = (cb) => raf(function tick(now) { if (now !== allowed && now - allowed < 95) return raf(tick); allowed = now; cb(now); }); };
     const { page, close } = await openRef(browser, { init });
     const job = { recipe: R1, style: "flow", width: 600, height: 800 };
     const live = await page.evaluate(([j, t]) => window.__engineRef.playUntil(j, t), [job, 12000]);
+    const liveD = await page.evaluate(() => window.__engineRef.lastDownscaled(600, 800));
     const direct = await page.evaluate((j) => window.__engineRef.render(j), { ...job, captureT: 12000 });
+    const directD = await page.evaluate(() => window.__engineRef.lastDownscaled(600, 800));
+    // on a mismatch, say how far apart the two are before failing
+    if (live.sha256_pixels !== direct.sha256_pixels) t.diagnostic(`live vs direct: ${JSON.stringify(await page.evaluate(([a, b]) => window.__engineRef.compare(a, b, 0), [liveD, directD]))}`);
+    await close();
     assert.equal(live.frame, 360);
     assert.equal(live.sha256_pixels, direct.sha256_pixels);
+  });
+
+  test(`[${name}] live play on a detached canvas to 12.0 s equals a direct render at 12.0 s`, { skip }, async () => {
+    // same as above without adding the canvas to the page, to tell a
+    // presentation (attached-canvas) effect from an accumulation one
+    const init = () => { const raf = window.requestAnimationFrame.bind(window); let allowed = -1e9; window.requestAnimationFrame = (cb) => raf(function tick(now) { if (now !== allowed && now - allowed < 95) return raf(tick); allowed = now; cb(now); }); };
+    const { page, close } = await openRef(browser, { init });
+    const job = { recipe: R1, style: "flow", width: 600, height: 800 };
+    const live = await page.evaluate(([j, t]) => window.__engineRef.playUntil(j, t, { attach: false }), [job, 12000]);
+    const direct = await page.evaluate((j) => window.__engineRef.render(j), { ...job, captureT: 12000 });
     await close();
+    assert.equal(live.frame, 360);
+    assert.equal(live.sha256_pixels, direct.sha256_pixels);
   });
 
   test(`[${name}] a capture at 0.5 s records the contract fields and replays to the same pixels`, { skip }, async () => {

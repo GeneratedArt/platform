@@ -1,0 +1,4619 @@
+[
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "connect",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "full"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "sample",
+   "sparse"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "partial"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "connect"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "render_completed"
+  ],
+  "blobs": [
+   "render_completed",
+   "flow"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "import"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "window_selected"
+  ],
+  "blobs": [
+   "window_selected",
+   "import",
+   "most"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ },
+ {
+  "indexes": [
+   "entry_path_chosen"
+  ],
+  "blobs": [
+   "entry_path_chosen",
+   "sample"
+  ],
+  "doubles": [
+   1
+  ]
+ }
+]

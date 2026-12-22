@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "files": ["client/import/worker.ts"]
+  "files": ["client/import/worker.ts", "client/import/apple/worker.ts"]
 }

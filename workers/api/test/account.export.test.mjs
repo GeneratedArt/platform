@@ -43,7 +43,7 @@ async function freshMember(call, email = `member${++ipN}@example.com`) {
 }
 
 const SENTINEL_POINTS = [7340033, 7340034, 7340035, 1234567];
-const SENTINEL_KEPT = 4242;
+const SENTINEL_KEPT = "4242aa";
 
 function seedFixtures(env, accountId) {
   const previewKey = `previews/pc_${randomBytes(6).toString("hex")}.png`;
@@ -97,7 +97,7 @@ test("reauth: a member session without a code in the last 10 minutes gets 403 re
 
 // ---------------------------------------------------------------- full flow
 
-test("sections not yet registered are reported as unavailable, not as empty", async () => {
+test("every section is registered: a member with nothing gets empty arrays, not unavailable", async () => {
   const env = envFor();
   const call = caller(worker, env);
   const m = await freshMember(call);
@@ -105,9 +105,11 @@ test("sections not yet registered are reported as unavailable, not as empty", as
   assert.equal(r.status, 202);
   const man = await get(call, m.cookie, `/v1/account/exports/${r.json.id}/manifest`);
   assert.equal(man.status, 200, man.text);
-  // Orders are registered by src/index.ts (account/orderParticipant.ts);
-  // pieces and proofs wait for REL-305/308.
-  assert.deepEqual(man.json.section_status, { pieces: "unavailable", proofs: "unavailable", orders: "included" });
+  // All three are registered by src/index.ts (account/pieceParticipant.ts for
+  // pieces and proofs, account/orderParticipant.ts for orders). A member with
+  // nothing gets empty arrays; "unavailable" is for an unregistered section.
+  assert.deepEqual(man.json.section_status, { pieces: "included", proofs: "included", orders: "included" });
+  assert.deepEqual([man.json.pieces, man.json.proofs, man.json.orders], [[], [], []]);
   assert.deepEqual(validate(schema, man.json), []);
 });
 

@@ -26,7 +26,13 @@ export interface AttemptRow {
   token_expires_at: number | null;
   revoked_at: number | null;
   revoke_reason: string | null;
+  /** REL-207 (#73): set once, by the visitor's own disconnect. */
+  disconnected_at: number | null;
+  pieces_choice: PiecesChoice | null;
 }
+
+export type PiecesChoice = "keep" | "delete";
+export type RevokeReason = "after_import" | "user_disconnect" | "provider_401" | "consent_withdrawn";
 
 /** Allowed transitions (the issue's data contract). */
 export const TRANSITIONS: Record<AttemptStatus, AttemptStatus[]> = {
@@ -95,6 +101,87 @@ export async function transition(db: D1Database, id: string, from: AttemptStatus
   return (r.meta?.changes ?? 0) === 1;
 }
 
+// ---- disconnect (REL-207 #73) ----
+
+/** The account's latest attempt for this provider that ever held a grant. */
+export async function latestConnection(db: D1Database, accountId: string, provider: string): Promise<AttemptRow | null> {
+  return db
+    .prepare("SELECT * FROM connect_attempts WHERE account_id = ? AND provider = ? AND status IN ('granted','revoked') ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    .bind(accountId, provider)
+    .first<AttemptRow>();
+}
+
+/** The previous visitor disconnect for this account and provider, before `before` (lower bound for piece selection). */
+export async function previousDisconnectAt(db: D1Database, accountId: string, provider: string, attemptId: string, before: number): Promise<number> {
+  const r = await db
+    .prepare("SELECT MAX(disconnected_at) AS t FROM connect_attempts WHERE account_id = ? AND provider = ? AND id <> ? AND disconnected_at IS NOT NULL AND disconnected_at < ?")
+    .bind(accountId, provider, attemptId, before)
+    .first<{ t: number | null }>();
+  return r?.t ?? 0;
+}
+
+/**
+ * granted → revoked with our reason. A row the provider adapter itself already marked
+ * revoked a moment ago (the mock's revoke, reason provider_revoke) takes our reason too.
+ * Any other revoked row keeps the reason its grant ended with.
+ */
+export function revokeStmt(db: D1Database, id: string, reason: RevokeReason, at: number): D1PreparedStatement {
+  return db
+    .prepare(
+      "UPDATE connect_attempts SET status = 'revoked', revoked_at = COALESCE(revoked_at, ?), revoke_reason = ? WHERE id = ? AND (status = 'granted' OR (status = 'revoked' AND revoke_reason = 'provider_revoke'))",
+    )
+    .bind(at, reason, id);
+}
+
+/** Sets the visitor's disconnect once: a repeated call never moves the time or the choice. */
+export function markDisconnectedStmt(db: D1Database, id: string, choice: PiecesChoice, at: number): D1PreparedStatement {
+  return db
+    .prepare("UPDATE connect_attempts SET disconnected_at = ?, pieces_choice = ? WHERE id = ? AND status = 'revoked' AND disconnected_at IS NULL")
+    .bind(at, choice, id);
+}
+
+export interface ConnectionEvent {
+  id: string;
+  principal_id: string;
+  attempt_id: string;
+  provider: string;
+  choice: PiecesChoice;
+  overridden: boolean;
+  created_at: number;
+}
+
+/** At most one connection_revoked event per attempt (UNIQUE attempt_id; this insert skips quietly). */
+export function insertConnectionEventStmt(db: D1Database, e: ConnectionEvent): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO connection_events (id, principal_id, attempt_id, event_type, provider, choice, overridden, reason, created_at)
+       SELECT ?, ?, ?, 'connection_revoked', ?, ?, ?, 'user_disconnect', ?
+       WHERE NOT EXISTS (SELECT 1 FROM connection_events WHERE attempt_id = ?)`,
+    )
+    .bind(e.id, e.principal_id, e.attempt_id, e.provider, e.choice, e.overridden ? 1 : 0, e.created_at, e.attempt_id);
+}
+
+export async function connectionEventFor(db: D1Database, attemptId: string): Promise<{ id: string; choice: PiecesChoice; overridden: number } | null> {
+  return db.prepare("SELECT id, choice, overridden FROM connection_events WHERE attempt_id = ?").bind(attemptId).first();
+}
+
+/**
+ * Pieces of the account made from a connection (piece_inputs.source_class, D4: no provider
+ * key on a piece) between the previous disconnect and this one. Any status, so a piece a
+ * crashed deletion left in `deleting` is finished.
+ */
+export async function connectPieceIds(db: D1Database, accountId: string, after: number, upTo: number): Promise<{ id: string; status: string }[]> {
+  const r = await db
+    .prepare(
+      `SELECT p.id, p.status FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id
+       WHERE p.account_id = ? AND i.source_class = 'connect' AND p.created_at > ? AND p.created_at <= ?
+       ORDER BY p.created_at, p.id`,
+    )
+    .bind(accountId, after, upTo)
+    .all<{ id: string; status: string }>();
+  return r.results ?? [];
+}
+
 // ---- invites ----
 
 export async function inviteFor(db: D1Database, provider: string, accountId: string): Promise<boolean> {
@@ -128,4 +215,49 @@ export async function redeemInvite(db: D1Database, provider: string, codeHash: s
 
 export async function insertInvite(db: D1Database, id: string, provider: string, codeHash: string, now: number): Promise<void> {
   await db.prepare("INSERT INTO connect_invites (id, provider, code_hash, created_at) VALUES (?, ?, ?, ?)").bind(id, provider, codeHash, now).run();
+}
+
+// ---- consent withdrawal (REL-608b #74) ----
+
+/**
+ * Withdrawing make_artwork ends every connection of the account: granted rows become revoked
+ * (consent_withdrawn), so the mock provider's data calls answer 401 at once; rows still in
+ * started or returned end as error, so no token can be exchanged for them. The server never
+ * holds a provider token, so a real provider's grant ends at its token expiry (one hour) or
+ * when the page next calls DELETE; the panel drops its token on the next 401.
+ */
+export async function endConnectionsForWithdrawal(db: D1Database, accountId: string, at: number): Promise<{ revoked: number; ended: number }> {
+  const [a, b] = await db.batch([
+    db
+      .prepare("UPDATE connect_attempts SET status = 'revoked', revoked_at = ?, revoke_reason = 'consent_withdrawn' WHERE account_id = ? AND status = 'granted'")
+      .bind(at, accountId),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'error', error_code = 'consent_withdrawn' WHERE account_id = ? AND status IN ('started', 'returned')")
+      .bind(accountId),
+  ]);
+  return { revoked: a.meta?.changes ?? 0, ended: b.meta?.changes ?? 0 };
+}
+
+// ---- expiry sweep (REL-608b #74) ----
+
+/** An exchange that has not finished after this long was interrupted (the request died). */
+export const EXCHANGE_STUCK_S = 300;
+
+/**
+ * Ends open attempts that can no longer finish, so no row stays in started, returned or
+ * exchanging past its expiry: a start the visitor never came back from (expired_unused), a
+ * return whose token was never asked for (expired_before_token) and an exchange whose request
+ * died (exchange_interrupted). Each UPDATE only matches rows still in that status.
+ */
+export async function expireOpenAttempts(db: D1Database, now: number, returnedTtlS: number): Promise<{ started: number; returned: number; exchanging: number }> {
+  const [a, b, c] = await db.batch([
+    db.prepare("UPDATE connect_attempts SET status = 'expired', error_code = 'expired_unused' WHERE status = 'started' AND expires_at <= ?").bind(now),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'expired', error_code = 'expired_before_token' WHERE status = 'returned' AND (COALESCE(returned_at, created_at) + ? <= ? OR expires_at <= ?)")
+      .bind(returnedTtlS, now, now),
+    db
+      .prepare("UPDATE connect_attempts SET status = 'error', error_code = 'exchange_interrupted' WHERE status = 'exchanging' AND COALESCE(returned_at, created_at) + ? <= ?")
+      .bind(EXCHANGE_STUCK_S, now),
+  ]);
+  return { started: a.meta?.changes ?? 0, returned: b.meta?.changes ?? 0, exchanging: c.meta?.changes ?? 0 };
 }

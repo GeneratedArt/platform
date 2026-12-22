@@ -42,8 +42,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b) =>
     const s = Number(b.dataset.go);
     if (b.dataset.style) style = b.dataset.style;
     show(s);
-    await draft.onStep(s);
-    document.body.dataset.saved = String(s);
+    // As make.ts saveStep: a failed save never blocks the flow.
+    try {
+      await draft.onStep(s);
+      document.body.dataset.saved = String(s);
+    } catch {
+      document.body.dataset.saveFailed = String(s);
+    }
   }),
 );
 document.querySelector("[data-clear]")?.addEventListener("click", async () => {

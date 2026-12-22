@@ -16,7 +16,7 @@ const disc = load("discovery-v4.subset.json");
 
 const M = await bundleClient({
   "client/connect/mapV1": ["parseOffset", "parseTime", "sleepToStages", "rollupsToHeartRate", "rollupWindowSeconds", "stagesUsable"],
-  "client/connect/googleHealth": ["createGoogleHealthAdapter", "READ_BUDGET"],
+  "client/connect/googleHealth": ["createGoogleHealthAdapter", "READ_BUDGET", "LIST_PAGES"],
   "client/connect/adapter": ["ConnectError"],
 });
 
@@ -127,7 +127,7 @@ function stub(routes) {
     const key = `${init.method ?? "GET"} ${u.pathname}`;
     log.push({ key, url: String(url), headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
     const h = routes[key];
-    const r = typeof h === "function" ? h(log.filter((x) => x.key === key).length, JSON.parse(init.body ?? "null")) : h;
+    const r = typeof h === "function" ? h(log.filter((x) => x.key === key).length, JSON.parse(init.body ?? "null"), String(url)) : h;
     if (!r) return new Response(JSON.stringify({ error: { code: 404, status: "NOT_FOUND" } }), { status: 404 });
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200, headers: { "content-type": "application/json" } });
   };
@@ -136,6 +136,39 @@ function stub(routes) {
 const ok = (f) => ({ body: load(f) });
 const NOW = Date.UTC(2027, 2, 30) / 1000;
 const LIST = { "GET /v4/users/me/dataTypes/sleep/dataPoints": ok("sleep-list.json"), "GET /v4/users/me/dataTypes/exercise/dataPoints": ok("exercise-list.json") };
+
+test("adapter (#71 items 21-22): night and workout lists follow nextPageToken across page boundaries, same filter, bounded pages", async () => {
+  const sl = load("sleep-list.json").dataPoints;
+  const ex = load("exercise-list.json").dataPoints;
+  const split = (all, k) => (n, _b, url) => {
+    const tok = new URL(url).searchParams.get("pageToken");
+    return tok === null ? { body: { dataPoints: all.slice(0, k), nextPageToken: "syn-2" } } : { body: { dataPoints: all.slice(k) } };
+  };
+  const { fetchFn, log } = stub({
+    "GET /v4/users/me/dataTypes/sleep/dataPoints": split(sl, 2),
+    "GET /v4/users/me/dataTypes/exercise/dataPoints": split(ex, 1),
+  });
+  const a = M.createGoogleHealthAdapter({ apiBase: BASE, fetch: fetchFn, now: () => NOW, sleep: async () => {} });
+  const list = await a.listWindows("TOKEN-1");
+  assert.deepEqual(list.windows.map((w) => w.id), ["n1", "w1", "n2", "n3", "w2", "n4"], "same windows as the one-page list");
+  for (const type of ["sleep", "exercise"]) {
+    const calls = log.filter((l) => l.key.includes(`/${type}/`)).map((l) => new URL(l.url).searchParams);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].get("pageToken"), "syn-2");
+    assert.equal(calls[1].get("filter"), calls[0].get("filter"), "every other field unchanged on the next page");
+    assert.equal(calls[1].get("pageSize"), "25");
+  }
+
+  // A provider that never stops paging: the list stops at LIST_PAGES per type and still returns.
+  const endless = stub({
+    "GET /v4/users/me/dataTypes/sleep/dataPoints": () => ({ body: { dataPoints: [], nextPageToken: "again" } }),
+    "GET /v4/users/me/dataTypes/exercise/dataPoints": () => ({ body: { dataPoints: [], nextPageToken: "again" } }),
+  });
+  const b = M.createGoogleHealthAdapter({ apiBase: BASE, fetch: endless.fetchFn, now: () => NOW, sleep: async () => {} });
+  const empty = await b.listWindows("TOKEN-1");
+  assert.deepEqual(empty.windows, []);
+  assert.equal(endless.log.length, 2 * M.LIST_PAGES);
+});
 
 test("adapter: lists nights and workouts ascending with index ids; reads one night with roll-ups only, within budget", async () => {
   const { fetchFn, log } = stub({

@@ -7,7 +7,7 @@
  */
 import type { IntervalSeriesV1, TimeSeriesV1 } from "../../src/signals/schema";
 
-export type ConnectErrorCode = "reauth" | "no_device" | "scope_missing" | "rate_limited" | "provider_error" | "aborted";
+export type ConnectErrorCode = "reauth" | "no_device" | "scope_missing" | "rate_limited" | "provider_error" | "aborted" | "timeout";
 
 export class ConnectError extends Error {
   constructor(public code: ConnectErrorCode, public detail?: { scope?: "sleep" | "exercise" | "heart_rate" }) {

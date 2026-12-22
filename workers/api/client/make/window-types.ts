@@ -57,7 +57,8 @@ export interface WindowCandidate {
   sample_count: number;
   /** 0..1, computed with the REL-301 v1 rule (gap = max(3 × median interval, 60 s)). */
   coverage: number;
-  coverage_band: CoverageBand;
+  /** null for a connect window listed but not read yet (coverage is NaN then). */
+  coverage_band: CoverageBand | null;
   gap_count: number;
   gap_seconds_total: number;
   expected_interval_s: number;

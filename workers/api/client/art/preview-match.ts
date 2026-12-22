@@ -4,7 +4,7 @@
  * REL-005 (#29) measure: box-downscale both to compare_w × compare_h and
  * count pixels whose largest channel difference exceeds `channel`.
  */
-import { ENGINE_VERSION, render, isStyleId, type RecipeV1 } from "../engine/v1/index";
+import { ENGINE_VERSION, context2d, render, isStyleId, type RecipeV1 } from "../engine/v1/index";
 import { boxDownscale, diffMetrics, type Rgba } from "../engine/compare";
 import T from "../engine/thresholds.json";
 
@@ -33,7 +33,7 @@ export function matchPreview(
   const w = stored.width, h = stored.height;
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
-  render(cv.getContext("2d")!, { recipe: recipeFromQ16(piece.recipe.points_q16), style: piece.style_id, captureT: piece.capture_t_ms }, { width: w, height: h });
+  render(context2d(cv)!, { recipe: recipeFromQ16(piece.recipe.points_q16), style: piece.style_id, captureT: piece.capture_t_ms }, { width: w, height: h });
   const a = boxDownscale(rgbaOf(stored.source, w, h), T.compare_w, T.compare_h);
   const b = boxDownscale(rgbaOf(cv, w, h), T.compare_w, T.compare_h);
   const m = diffMetrics(a, b, T.channel);

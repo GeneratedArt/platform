@@ -71,6 +71,15 @@ if [ -f migrations-consumer/0006_consent.sql ]; then
   expect_fail "second withdrawal of one event" "INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, supersedes_id, created_at) VALUES ('w1','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',2), ('w2','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',3);" "UNIQUE"
 fi
 
+# REL-207 (#73): one append-only disconnect record per attempt.
+if [ -f migrations-consumer/0016_connect_disconnect.sql ]; then
+  expect_ok   "seed connection event" "INSERT INTO consent_principals VALUES ('p7', NULL, 1); INSERT INTO connection_events VALUES ('ce1','p7','att1','connection_revoked','mock','keep',0,'user_disconnect',1);"
+  expect_fail "second connection event for one attempt" "INSERT INTO connection_events VALUES ('ce2','p7','att1','connection_revoked','mock','delete',0,'user_disconnect',2);" "UNIQUE"
+  expect_fail "connection_events.choice CHECK" "INSERT INTO connection_events VALUES ('ce3','p7','att3','connection_revoked','mock','maybe',0,'user_disconnect',2);" "CHECK"
+  expect_fail "connection_events UPDATE aborts" "UPDATE connection_events SET choice = 'delete';" "append-only"
+  expect_fail "connection_events DELETE aborts" "DELETE FROM connection_events;" "append-only"
+fi
+
 # Down files, newest first.
 for f in $(ls migrations-consumer/down/*.down.sql | sort -r); do
   run execute CONSUMER_DB --file "$f" >/dev/null

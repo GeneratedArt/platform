@@ -58,6 +58,7 @@ export const mockProvider: ProviderAdapter = {
   scopes: MOCK_SCOPES,
   access: "open",
   deleteOnRevoke: "provider_deletes",
+  deletePiecesOnDisconnect: false,
   apiBase: (env) => `${(env.CONNECT_CALLBACK_BASE ?? "").replace(/\/+$/, "")}/v1/connect/mock/provider`,
   isConfigured: (env) => env.CONNECT_MOCK === "1",
   authorizeUrl(env, p) {

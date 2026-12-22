@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { launch, openPage, serveSite, settle, PROD_HOST, SITE_DIR } from "./lib/harness.mjs";
+import { importOwn } from "./lib/make-flow.mjs";
 
 const API = "https://api.generatedart.com";
 
@@ -51,9 +52,7 @@ test("with the policy enforced: import, render and capture on /make/ raise no vi
   await page.goto(origin() + "/make/");
   await settle(page);
   const csv = ["time,value", ...Array.from({ length: 300 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString()},${(50 + 10 * Math.sin(i / 20)).toFixed(2)}`)].join("\n");
-  await page.setInputFiles("[data-file]", { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await page.waitForSelector(".ga-notice--ok");
-  await page.click('[data-next="2"]');
+  await importOwn(page, { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.click('[data-next="3"]');
   await page.locator("[data-scrub]").fill("6");
   await page.click("[data-capture]");

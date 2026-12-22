@@ -27,6 +27,8 @@ before(async () => {
   const files = {
     "/h.js": ["text/javascript", await bundle(join(here, "harness.ts"), "iife")],
     "/w.js": ["text/javascript", await bundle(join(api, "client/import/worker.ts"), "iife")],
+    // The Apple export Worker (REL-209b) at the URL the panel uses for a .zip.
+    "/assets/js/ga-apple-worker.js": ["text/javascript", await bundle(join(api, "client/import/apple/worker.ts"), "iife")],
     // A worker that dies on its first message, with the file name in its own error text.
     "/crash.js": ["text/javascript", `self.onmessage = (e) => { throw new Error("crash in " + (e.data && e.data.file && e.data.file.name)); };`],
     "/ui.css": ["text/css", readFileSync(join(repo, "assets/css/ga-ui.css"), "utf8")],
@@ -249,7 +251,8 @@ test("import errors: one alert, a next action, the row number, focus on the head
   const { ctx, page } = await open();
   await page.evaluate(() => window.mountImport(false));
   const cases = [
-    ["export.zip", "PK", /Health app exports are not supported yet/, "health_export_unsupported"],
+    // A .zip goes to the Apple export path (REL-209b); two bytes are not an archive.
+    ["export.zip", "PK", /We could not read this export\./, "not_xml"],
     ["notes.pdf", "%PDF", /./, "unsupported_type"],
     ["broken.csv", 'timestamp,hr\n2026-01-01T00:00:00Z,60\n2026-01-01T00:01:00Z,"61\n', /./, "csv_unterminated_quote"],
     ["flat.csv", "timestamp,hr\n" + Array.from({ length: 20 }, (_, i) => `2026-01-01T00:${String(i).padStart(2, "0")}:00Z,70`).join("\n"), /./, "constant_column"],

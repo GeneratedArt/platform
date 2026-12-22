@@ -42,6 +42,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   mail: [...BASE, "template", "id", "transport", "status", "last_error_code", "error_code"],
   // One-shot wearable connection (REL-203 #70): never a code, state, verifier, token or provider text.
   connect: [...BASE, "attempt_id", "provider", "status", "error_code", "scopes", "upstream_status"],
+  // Disconnect (REL-207 #73): never the request body or its access_token.
+  connect_disconnect: [...BASE, "attempt_id", "provider", "reason", "provider_revoked", "deleted", "failed", "replay"],
   // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
   export_failed: [...BASE, "error_code"],
   deletion_incomplete: [...BASE, "alert", "participants"],
@@ -50,8 +52,10 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   reprint_window_unset: [...BASE, "alert"],
   // REL-108 (#91): outcome code only; never an address.
   wallet_link: [...BASE, "outcome"],
-  // REL-309 (#77): a paid order before production waits for REL-406 cancel.
-  deletion_order_cancel_pending: [...BASE, "alert", "order_id"],
+  // REL-309 (#77): a paid order before production is cancelled through
+  // REL-406 requestCancel; outcome and refusal codes only.
+  deletion_order_cancel: [...BASE, "order_id", "outcome"],
+  deletion_order_cancel_pending: [...BASE, "alert", "order_id", "reason"],
 };
 
 // The unmatched-route marker; access lines never carry the raw request path.

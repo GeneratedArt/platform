@@ -37,13 +37,13 @@ cd workers/api && npm ci && npx wrangler deploy --env production --dry-run --out
 ```
 
 ## Deploy static site
-- **Production** deploys automatically: Workers Builds (`generatedart`) builds every push to `main` with `scripts/cf-build.sh` and deploys `_site/`. To deploy by hand:
+- **Production** deploys automatically: Workers Builds (`generatedart`) builds every push to `main` with `scripts/cf-build.sh` and deploys `_site/`. To deploy by hand, from the repository root with the wrangler pinned in `workers/api/package-lock.json` (the root has no `package.json`, so a bare `npx wrangler` there fetches whatever version is latest):
   ```bash
-  npx wrangler deploy --env ""
+  (cd workers/api && npm ci) && npx --prefix workers/api wrangler deploy --env ""
   ```
 - **Staging**:
   ```bash
-  npx wrangler deploy --env staging
+  (cd workers/api && npm ci) && npx --prefix workers/api wrangler deploy --env staging
   ```
 - **GitHub Pages** (`pages build and deployment`) also builds every push to `main`, to `generatedart.github.io/platform/`. It reports no custom domain, so it probably does not serve generatedart.com (#22 F1, inference).
   - OPS: confirm, then disable it under Settings → Pages, and record the setting here.
@@ -63,12 +63,18 @@ Before the first production deploy after a schema change, run the migrations ste
 ## Roll back
 - **Worker code:** list the versions, then roll back to the previous one:
   ```bash
-  npx wrangler versions list --env production
+  cd workers/api && npx wrangler versions list --env production
   ```
   ```bash
-  npx wrangler rollback <version-id> --env production
+  cd workers/api && npx wrangler rollback <version-id> --env production
   ```
-  Run these from `workers/api/` for the API. For the static site, run them from the repository root with `--env ""`. Workers Builds keeps building `main`, so revert the commit as well, or the next push redeploys the fault.
+  For the static site, from the repository root with the same pinned wrangler:
+  ```bash
+  npx --prefix workers/api wrangler versions list --env ""
+  ```
+  ```bash
+  npx --prefix workers/api wrangler rollback <version-id> --env ""
+  ``` Workers Builds keeps building `main`, so revert the commit as well, or the next push redeploys the fault.
 - **Configuration:** revert the `wrangler.toml` commit and redeploy. A var such as `UPTIME_PROJECT_PROBE_URL` is reset to `""`, never to a known-broken value (#41).
 - **Schema:** schema changes are never rolled back by Worker rollback. See Migrations and Restore.
 

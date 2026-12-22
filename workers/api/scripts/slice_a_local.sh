@@ -50,6 +50,13 @@ OPS="$(rnd 24)"
   echo "TEST_HOOKS_KEY=$KEY"
   # Ops queue (#67) for the journey's exception-artifact scan; random per run.
   echo "OPS_ACTION_TOKEN=$OPS"
+  # Keep and proofs (REL-303/305/307/308) for the buyer journey's own piece:
+  # random per run, synthetic, the mock master renderer.
+  echo "CONSUMER_KEEP_ENABLED=1"
+  echo "SIGNAL_SALT=$(rnd 32)"
+  echo "PIECE_KEY_V1=$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))')"
+  echo "PROOFS_ENABLED=1"
+  echo "MASTER_RENDER_MOCK=1"
   # Order mail through the REL-110 adapter (#33) when the tree registers it:
   # the mock transport writes to the local mail_mock_outbox; synthetic
   # recipients only.

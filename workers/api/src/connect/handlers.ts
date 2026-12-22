@@ -6,10 +6,12 @@
 //   POST /v1/connect/:provider/token      the one moment a token exists in the Worker: exchanged,
 //                                         handed to the page once, never stored
 //   POST /v1/connect/:provider/invite     binds one invite code to the account
+//   DELETE /v1/connect/:provider          disconnect: revoke, keep-or-delete choice (REL-207, disconnect.ts)
 //
 // Nothing secret is written to a table, KV key or log: not the code, state, verifier, token,
 // provider error text, callback query string, Authorization header, cookie or invite code.
 // Allowed in logs: attempt id, provider key, status, error_code, scope keys, upstream status.
+import { logEvent } from "../lib/log";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../types";
@@ -21,7 +23,6 @@ import { findSession } from "../db/consumer";
 import { checkConsents } from "../consent/service";
 import { latestEventForAccount } from "../db/consents";
 import { checkRateLimit } from "../lib/rateLimit";
-import { logEvent } from "../lib/log";
 import {
   createAttempt,
   getAttempt,
@@ -49,6 +50,8 @@ import {
 } from "./state";
 import { accessFor, defaultProviders, isProductionEnv, mockEnabled, ProviderError, type ProviderAdapter, type ProviderResolver } from "./providers";
 import { callbackUrl, mockRoutes } from "./providers/mock";
+import { disconnectHandler } from "./disconnect";
+import { emit as analyticsEmit } from "../analytics/emit";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 type C = Context<Ctx>;
@@ -59,9 +62,20 @@ export interface ConnectOptions {
   now?: () => number;
   /** fetch used for provider token and revoke calls (tests pass a counting fake). */
   fetch?: typeof fetch;
-  /** Sink for the REL-604a event provider_auth_result; defaults to none until that emitter exists. */
-  emit?: (event: "provider_auth_result", props: { provider: string; result: "granted" | "partial" | "denied" | "error" | "expired" }) => void;
+  /**
+   * Sink for the connect events (tests pass a recorder). Default: the REL-604a emitter
+   * (src/analytics/emit.ts), which validates every event against the allow-list in
+   * src/analytics/events.ts. The props here are exactly that list's: provider_auth_result carries
+   * `result` only, connection_revoked carries nothing.
+   */
+  emit?: ConnectEmit;
 }
+
+export type ConnectEmit = {
+  (event: "provider_auth_result", props: { result: "granted" | "partial" | "denied" | "error" | "expired" }): void;
+  /** REL-207 (#73): no property (events.ts allows none; the reason stays in the row and the log). */
+  (event: "connection_revoked", props: Record<string, never>): void;
+};
 
 const RESULT_PARAM = ["returned", "denied", "error", "expired"] as const;
 type ResultParam = (typeof RESULT_PARAM)[number];
@@ -98,7 +112,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
   const resolve = opts.providers ?? defaultProviders;
   const now = opts.now ?? nowSeconds;
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const emit = opts.emit ?? (() => {});
+  const emitFor = (env: Env): ConnectEmit => opts.emit ?? (((event: string, props: Record<string, string>) => { analyticsEmit(env, event, props); }) as ConnectEmit);
   const r = new Hono<Ctx>();
 
   // CONNECT_MOCK in production is refused on every /v1/connect route.
@@ -125,7 +139,10 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       const a = await latestAttempt(db, consumer.accountId, p.key);
       let state: "none" | "pending" | "live" | "ended" | "disconnected" = "none";
       if (a) {
-        if (a.status === "started" || a.status === "returned" || a.status === "exchanging") state = a.expires_at > t ? "pending" : "none";
+        // pending = went to the provider and has not come back. An attempt that returned but was
+        // never exchanged (the token request was lost, the tab closed) is not "abandoned": the
+        // person came back, so the Connect card opens normally and a retry starts afresh.
+        if (a.status === "started") state = a.expires_at > t ? "pending" : "none";
         else if (a.status === "granted") state = a.token_expires_at && a.token_expires_at > t ? "live" : "ended";
         else if (a.status === "revoked") state = "disconnected";
       }
@@ -136,7 +153,14 @@ export function connectRoutes(opts: ConnectOptions = {}) {
         invited: accessFor(c.env, p) === "open" ? true : await inviteFor(db, p.key, consumer.accountId),
         scopes: p.scopes,
         delete_on_revoke: p.deleteOnRevoke,
-        connection: { state, attempt_id: a && state !== "none" ? a.id : null },
+        delete_pieces_on_disconnect: p.deletePiecesOnDisconnect === true,
+        connection: {
+          state,
+          attempt_id: a && state !== "none" ? a.id : null,
+          revoke_reason: a?.status === "revoked" ? a.revoke_reason : null,
+          disconnected_at: a?.status === "revoked" ? (a.disconnected_at ?? null) : null,
+          pieces_choice: a?.status === "revoked" ? (a.pieces_choice ?? null) : null,
+        },
       });
     }
     return c.json({ providers });
@@ -230,20 +254,20 @@ export function connectRoutes(opts: ConnectOptions = {}) {
     if (!stateOk) {
       await transition(db, a.id, "started", "error", { error_code: "state_mismatch" });
       log({ attempt_id: a.id, provider: p.key, status: "error", error_code: "state_mismatch" });
-      emit("provider_auth_result", { provider: p.key, result: "error" });
+      emitFor(c.env)("provider_auth_result", { result: "error" });
       return done(to, "error");
     }
     if (t >= a.expires_at || cookie.exp <= t) {
       await transition(db, a.id, "started", "expired", { error_code: "expired_at_callback" });
       log({ attempt_id: a.id, provider: p.key, status: "expired" });
-      emit("provider_auth_result", { provider: p.key, result: "expired" });
+      emitFor(c.env)("provider_auth_result", { result: "expired" });
       return done(to, "expired");
     }
     if (typeof q.error === "string") {
       const denied = q.error === "access_denied";
       await transition(db, a.id, "started", denied ? "denied" : "error", { error_code: denied ? "access_denied" : "provider_error" });
       log({ attempt_id: a.id, provider: p.key, status: denied ? "denied" : "error", error_code: denied ? "access_denied" : "provider_error" });
-      emit("provider_auth_result", { provider: p.key, result: denied ? "denied" : "error" });
+      emitFor(c.env)("provider_auth_result", { result: denied ? "denied" : "error" });
       return done(to, denied ? "denied" : "error");
     }
     if (typeof q.code !== "string" || q.code.length === 0 || q.code.length > 2048) {
@@ -288,12 +312,15 @@ export function connectRoutes(opts: ConnectOptions = {}) {
     if (!a) return c.json({ error: "connect_not_returned" }, 409);
     if (a.status === "returned" && (a.returned_at ?? 0) + RETURNED_TTL_S <= t) {
       await transition(db, a.id, "returned", "expired", { error_code: "expired_before_token" });
-      emit("provider_auth_result", { provider: p.key, result: "expired" });
+      emitFor(c.env)("provider_auth_result", { result: "expired" });
       a = { ...a, status: "expired" };
     }
     if (a.status !== "returned") {
       if (a.status === "started" && a.expires_at <= t) return c.json({ error: "connect_expired" }, 409);
       clear();
+      // make_artwork was withdrawn while the person was at the provider (REL-608b #74): say so,
+      // so the page asks for consent again instead of reporting a failed connection.
+      if (a.status === "error" && a.error_code === "consent_withdrawn") return c.json({ error: "consent_required", purpose: "make_artwork" }, 403);
       return c.json({ error: STATUS_ERROR[a.status] ?? "connect_error" }, 409);
     }
     if (!cookie || cookie.phase !== "returned" || cookie.exp <= t) return c.json({ error: "connect_not_returned" }, 409);
@@ -315,7 +342,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       const code = e instanceof ProviderError ? e.code : "provider_exchange_failed";
       await transition(db, a.id, "exchanging", "error", { error_code: code });
       log({ attempt_id: a.id, provider: p.key, status: "error", error_code: code, upstream_status: e instanceof ProviderError ? e.upstreamStatus : undefined });
-      emit("provider_auth_result", { provider: p.key, result: "error" });
+      emitFor(c.env)("provider_auth_result", { result: "error" });
       clear();
       return c.json({ error: code }, 502);
     }
@@ -324,7 +351,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       await p.revoke(result.access_token, { env: c.env, fetch: doFetch });
       await transition(db, a.id, "exchanging", "error", { error_code: "provider_misconfigured" });
       log({ attempt_id: a.id, provider: p.key, status: "error", error_code: "provider_misconfigured" });
-      emit("provider_auth_result", { provider: p.key, result: "error" });
+      emitFor(c.env)("provider_auth_result", { result: "error" });
       clear();
       return c.json({ error: "provider_misconfigured" }, 502);
     }
@@ -334,7 +361,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
     const expiresIn = Math.max(0, Math.min(Math.floor(result.expires_in), 3600));
     await transition(db, a.id, "exchanging", "granted", { granted_at: t, token_expires_at: t + expiresIn, scopes_granted: JSON.stringify(granted) });
     log({ attempt_id: a.id, provider: p.key, status: "granted", scopes: granted });
-    emit("provider_auth_result", { provider: p.key, result: missing.length ? "partial" : "granted" });
+    emitFor(c.env)("provider_auth_result", { result: missing.length ? "partial" : "granted" });
     clear();
     return c.json({
       access_token: result.access_token,
@@ -346,6 +373,9 @@ export function connectRoutes(opts: ConnectOptions = {}) {
       attempt_id: a.id,
     });
   });
+
+  // ---------- disconnect (REL-207 #73) ----------
+  r.delete("/:provider", requireAllowedOrigin, requireConsumer, disconnectHandler({ provider, now, fetch: doFetch, emit: (env) => emitFor(env) }));
 
   // ---------- invite ----------
   r.post("/:provider/invite", requireAllowedOrigin, requireConsumer, async (c) => {

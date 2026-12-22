@@ -86,6 +86,10 @@ async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasT
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const u = new URL(req.url());
     if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
+    // `s.hook(path)` may hold a request (a promise) or drop it ("abort"), for the image-loading states
+    const h = s.hook?.(u.pathname);
+    if (h === "abort") return r.abort("connectionreset");
+    if (h) await h;
     const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers: { Origin: ORIGIN, Cookie: s.cookie, "content-type": "application/json" }, body: req.postData() ?? undefined }), s.env, s.ctx);
     await s.ctx.flush();
     const headers = Object.fromEntries(res.headers);
@@ -205,5 +209,57 @@ for (const name of BROWSERS) {
     await two.page.waitForSelector('[data-screen="closed"]:not([hidden])');
     assert.equal(b.env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) AS n FROM proofs").get().n, 0);
     await two.ctx.close();
+  });
+}
+
+// #54: the proof image's loading and failure states, the print size shown, and focus after approval.
+for (const name of BROWSERS) {
+  test(`${name}: proof image: loading text until it arrives; a failed load says so and loads again in place; the print file matches the variant; focus moves to Continue after approval`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    let release, seen = 0;
+    const held = new Promise((ok) => { release = ok; });
+    s.hook = (path) => {
+      if (!/\/preview$/.test(path) || path.startsWith(`/v1/pieces/${s.piece.id}/preview`)) return null;
+      seen++;
+      return seen === 1 ? held : seen === 2 ? "abort" : null;
+    };
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 390, height: 844 }, hasTouch: true });
+    await page.waitForSelector('[data-screen="option"]:not([hidden])');
+    await page.focus("#ga-option-next"); await page.keyboard.press("Enter");
+    await page.focus("#ga-place-next"); await page.keyboard.press("Enter");
+    // ready, image held: the loading text is shown and the box is busy
+    await page.waitForSelector('#ga-proof-art[data-image="loading"]', { timeout: 15000 });
+    assert.equal((await page.textContent("#ga-proof-art")).trim(), "Loading the proof image…");
+    assert.equal(await page.getAttribute("#ga-proof-art", "aria-busy"), "true");
+    release();
+    await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
+    assert.equal(await page.getAttribute("#ga-proof-art", "aria-busy"), null);
+    // the print file and the image are the chosen variant's size and shape (var_test_small: 360 × 480, 3:4)
+    const v = s.env.CONSUMER_DB.raw.prepare("SELECT * FROM variants WHERE id = 'var_test_small'").get();
+    const facts = await page.$$eval("#ga-proof-facts dt", (d) => Object.fromEntries(d.map((x) => [x.textContent, x.nextElementSibling.textContent])));
+    const row = s.env.CONSUMER_DB.raw.prepare("SELECT m.width_px, m.height_px FROM proofs p JOIN master_renders m ON m.id = p.master_id").get();
+    assert.equal(facts["Print file"], `${row.width_px} × ${row.height_px} px`);
+    assert.ok(JSON.stringify(v).includes(String(row.width_px)) && JSON.stringify(v).includes(String(row.height_px)), "the master's size is the variant's setting");
+    const img = await page.$eval("#ga-proof-art img", (i) => [i.naturalWidth, i.naturalHeight]);
+    assert.equal(img[0] * 4, img[1] * 3, "the shown image is 3:4 like the variant");
+    // a second draw fails: the message, an alert, and a button that loads it again in place
+    await page.evaluate(() => { const a = document.getElementById("ga-proof-art"); delete a.dataset.proofId; });
+    await page.focus("#ga-proof-change"); await page.keyboard.press("Enter");
+    await page.focus("#ga-place-next"); await page.keyboard.press("Enter");
+    await page.waitForSelector('#ga-proof-art[data-image="failed"]');
+    assert.match(await page.textContent("#ga-proof-art"), /The proof image could not be loaded\. Your proof is not changed\./);
+    await page.waitForFunction(() => window.__said.includes("The proof image could not be loaded."));
+    await page.focus("#ga-proof-art-retry"); await page.keyboard.press("Enter");
+    await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
+    assert.equal(await active(page), "ga-proof-heading", "focus lands on the heading, not on the removed button");
+    assert.equal(seen, 3);
+    // approve by keyboard: focus moves to Continue
+    await page.focus("#ga-proof-ack"); await page.keyboard.press("Space");
+    await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__said.includes("Proof 1 approved."));
+    assert.equal(await active(page), "ga-proof-continue");
+    assert.ok(await noSideScroll(page));
+    await ctx.close();
   });
 }

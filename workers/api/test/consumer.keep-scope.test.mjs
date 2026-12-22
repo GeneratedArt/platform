@@ -126,3 +126,18 @@ test("LocalDraft: provenance.signal_kind is the server's closed list only (no co
   assert.doesNotThrow(() => D.validateDraft(base({ provenance: { source_class: "import" } })), "optional: older v2 drafts without it stay valid");
   assert.throws(() => D.validateDraft(base({ provenance: { device: "x" } })), /draft_unknown_provenance:device/);
 });
+
+test("LocalDraft: raw source readings can never be stored: no series field, no raw values, at most 600 normalised points", () => {
+  for (const field of ["series", "readings", "samples", "raw", "rows", "timestamps"]) {
+    assert.throws(() => D.validateDraft(base({ [field]: [72, 75, 80] })), new RegExp(`draft_unknown_field:${field}`), field);
+  }
+  assert.throws(() => D.validateDraft(base({ recipe: [62, 71, 88] })), /draft_recipe_not_normalised/, "beats per minute are not a recipe");
+  assert.throws(() => D.validateDraft(base({ recipe: [0.5, -0.1] })), /draft_recipe_not_normalised/);
+  assert.throws(() => D.validateDraft(base({ recipe: [0.5, Number.NaN] })), /draft_recipe_not_normalised/);
+  assert.throws(() => D.validateDraft(base({ recipe: ["0.5"] })), /draft_recipe_not_normalised/);
+  assert.throws(() => D.validateDraft(base({ recipe: Array(D.MAX_RECIPE_POINTS + 1).fill(0.5) })), /draft_recipe_too_long/);
+  assert.doesNotThrow(() => D.validateDraft(base({ recipe: Array(D.MAX_RECIPE_POINTS).fill(0.5) })));
+  for (const k of ["unit", "device", "start_time", "column"]) {
+    assert.throws(() => D.validateDraft(base({ provenance: { source_class: "import", [k]: "x" } })), new RegExp(`draft_unknown_provenance:${k}`), k);
+  }
+});

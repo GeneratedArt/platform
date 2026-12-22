@@ -3,10 +3,10 @@ layout: ga
 title: Make a piece — GeneratedArt
 meta_title: Make a piece from your moment — GeneratedArt
 meta_description: >-
-  Bring a moment — a file you export or your voice — choose a style, watch
+  Bring a moment — a file you export, or try an example — choose a style, watch
   the piece render in your browser, capture the instant you want, and see it
   on jewellery, cloth, a print and an optional edition.
-styles: [/assets/css/ga-make.css]
+styles: [/assets/css/ga-make.css, /assets/css/ga-window-picker.css, /assets/css/ga-connect.css]
 scripts: [/assets/js/ga-make.js]
 surface: consumer
 ---
@@ -16,7 +16,10 @@ surface: consumer
   in _data/ga_copy.yml, exposed to ga-make.js as data-copy-* (REL-202). What the
   platform cannot do yet (wearable account connections, the server-side
   one-way number, card checkout, minting) is shown as unavailable, never
-  simulated.
+  simulated. Step 1 is three ways in with nothing chosen (REL-106 #48): the
+  import panel and window picker are S04's modules (REL-208, REL-206), and the
+  Connect panel (REL-205) mounts in #gk-panel-wear. The draft (REL-102, S06's
+  make-draft) keeps ?d= and #step-N; the sign-in link returns to them.
 {%- endcomment -%}
 <main class="gk" data-ga-make data-copy-before-keep="{{ site.data.ga_copy.stage.before_keep | escape }}" data-copy-connect="{{ site.data.ga_copy.stage.connect | escape }}" data-copy-at-keep="{{ site.data.ga_copy.stage.at_keep | escape }}" data-copy-at-order="{{ site.data.ga_copy.stage.at_order | escape }}">
   <div class="gk-steps" data-steps>
@@ -28,85 +31,76 @@ surface: consumer
         <button type="button" data-go="4"><b>04</b> · See it on things</button>
         <button type="button" data-go="5"><b>05</b> · Choose &amp; pay</button>
       </nav>
-      <span class="ga-meta gk-balance" data-balance>Sign in to see your render-token balance</span>
+    </div>
+    <div class="gk-example-band" data-example-band hidden>
+      <div class="ga-wrap gk-example-band-in">
+        <span class="gk-example-tag">Example · not real data</span>
+        <span class="ga-meta">An example cannot be kept or ordered.</span>
+        <button type="button" class="ga-btn ga-btn--sm" data-own-data>Use your own data</button>
+      </div>
     </div>
   </div>
 
   <noscript><div class="ga-wrap ga-main"><div class="ga-notice ga-notice--warn"><span class="ga-label">JavaScript is off</span><p>Making a piece runs in your browser, so it needs JavaScript. {{ site.data.ga_copy.stage.before_keep }}</p></div></div></noscript>
 
-  <!-- 01 · Bring the moment -->
+  <!-- 01 · Bring the moment: three ways in, nothing chosen (REL-106 #48, board B1) -->
   <section class="ga-wrap ga-main" data-step="1" aria-labelledby="gk-h1">
-    <p class="ga-eyebrow"><b>01</b> · Bring the moment</p>
-    <h1 class="ga-h1" id="gk-h1" tabindex="-1" data-step-title="Bring the moment">Bring the moment.</h1>
-    <p class="ga-lede" style="margin-bottom:32px">Files and recordings are read in this browser. {{ site.data.ga_copy.stage.before_keep }}</p>
+    <p class="ga-eyebrow"><b>01</b> · Start</p>
+    <h1 class="ga-h1" id="gk-h1" tabindex="-1" data-step-title="Choose how to begin">Choose how to begin.</h1>
+    <p class="ga-lede" style="margin-bottom:32px">A piece is drawn from one window of data, such as a night of heart rate or a workout. There are three ways in, and nothing is chosen for you.</p>
 
-    <div class="ga-cells gk-entries" role="tablist" aria-label="How to bring it">
-      <button type="button" role="tab" class="gk-entry" id="gk-tab-file" aria-controls="gk-panel-file" data-entry="file" aria-selected="true">
-        <span class="ga-label">Import</span>
-        <span class="gk-entry-title">A file you already have</span>
-        <span class="gk-entry-body">The export your device or app gives you, parsed in this tab.</span>
-        <span class="ga-meta">.csv · .gpx · .json · .tcx</span>
+    <div class="ga-cells gk-entries" role="group" aria-label="Three ways in">
+      <button type="button" class="gk-entry" data-path="connect" aria-pressed="false" aria-describedby="gk-entry-connect-note">
+        <span class="gk-tag">Invite-only preview</span>
+        <span class="gk-entry-title">Connect a wearable</span>
+        <span class="gk-entry-body">{{ site.data.ga_copy.stage.connect }}</span>
+        <span class="ga-meta" id="gk-entry-connect-note">Only invited accounts can connect for now.</span>
       </button>
-      <button type="button" role="tab" class="gk-entry" id="gk-tab-voice" aria-controls="gk-panel-voice" data-entry="voice" aria-selected="false" tabindex="-1">
-        <span class="ga-label">Record</span>
-        <span class="gk-entry-title">Your voice</span>
-        <span class="gk-entry-body">The microphone in this browser. Analysed while you speak, then discarded.</span>
-        <span class="ga-meta">20 s minimum · 2 min recommended</span>
+      <button type="button" class="gk-entry" data-path="import" aria-pressed="false" aria-describedby="gk-entry-import-note">
+        <span class="ga-label">Open to everyone</span>
+        <span class="gk-entry-title">Import a file</span>
+        <span class="gk-entry-body">An export from your watch or phone, such as a CSV, GPX or TCX file. The file is read in this browser. It is not uploaded.</span>
+        <span class="ga-meta" id="gk-entry-import-note">No account needed to start.</span>
       </button>
-      <button type="button" role="tab" class="gk-entry" id="gk-tab-wear" aria-controls="gk-panel-wear" data-entry="wear" aria-selected="false" tabindex="-1">
-        <span class="ga-label">Connect</span>
-        <span class="gk-entry-title">An account you already have</span>
-        <span class="gk-entry-body">One window read from a wearable account, not your history.</span>
-        <span class="ga-meta">not open yet</span>
+      <button type="button" class="gk-entry" data-path="example" aria-pressed="false" aria-describedby="gk-entry-example-note">
+        <span class="ga-label">Example · not your data</span>
+        <span class="gk-entry-title">Try an example</span>
+        <span class="gk-entry-body">See how a piece is drawn from a synthetic series that we made up. Nothing to connect or upload.</span>
+        <span class="ga-meta" id="gk-entry-example-note">An example cannot be kept or ordered.</span>
       </button>
     </div>
 
-    <div class="gk-panel" id="gk-panel-file" role="tabpanel" aria-labelledby="gk-tab-file" data-panel="file">
-      <label class="ga-drop" data-drop tabindex="0" role="button" aria-describedby="gk-drop-help">
-        <input type="file" accept=".csv,.gpx,.json,.tcx,text/csv,application/json,application/gpx+xml" hidden data-file />
-        <span class="gk-drop-title">Drop the export here, or choose a file</span>
-        <span class="ga-meta" id="gk-drop-help">.csv · .gpx · .json · .tcx · read in this browser. A Health app export is not supported yet.</span>
-      </label>
-      <div data-file-result></div>
+    <div class="gk-panel" data-path-panel="connect" hidden>
+      <div id="gk-panel-wear"><noscript><p>Connecting needs JavaScript.</p></noscript></div>
+      <div data-connect-picker-host></div>
     </div>
 
-    <div class="gk-panel" id="gk-panel-voice" role="tabpanel" aria-labelledby="gk-tab-voice" data-panel="voice" hidden>
-      <div class="gk-voice">
-        <div class="ga-panel ga-panel-pad gk-consent">
-          <div class="ga-label" style="color:var(--ga-ink)">Your voice is biometric</div>
-          <p class="ga-small ga-muted" style="margin:6px 0 14px">So each permission is separate, and none of them is assumed.</p>
-          <div class="gk-toggle"><div><div class="gk-toggle-title">Analyse the recording</div><div class="ga-meta">required · read once, in this tab, while you speak</div></div><button type="button" class="ga-switch" role="switch" aria-checked="false" data-consent="derive" aria-label="Analyse the recording"></button></div>
-          <div class="gk-toggle"><div><div class="gk-toggle-title">Keep the recording</div><div class="ga-meta">not offered · this page never stores audio</div></div><button type="button" class="ga-switch" role="switch" aria-checked="false" disabled aria-label="Keep the recording (not offered)"></button></div>
-          <div class="gk-toggle"><div><div class="gk-toggle-title">Show the piece publicly</div><div class="ga-meta">not yet available · publishing opens at launch</div></div><button type="button" class="ga-switch" role="switch" aria-checked="false" disabled aria-label="Show the piece publicly (not yet available)"></button></div>
-        </div>
-        <div class="ga-box">
-          <div class="gk-rec-head"><span class="ga-label">Record in this browser</span><span class="ga-mono ga-small" data-rec-time>0:00 / 2:00</span></div>
-          <canvas class="gk-level" data-level aria-hidden="true"></canvas>
-          <div class="ga-row ga-row--tight" style="margin-top:12px">
-            <button type="button" class="ga-btn ga-btn--accent ga-btn--sm" data-rec disabled>Record</button>
-            <span class="ga-meta" data-rec-note>Turn on “Analyse the recording” first. Then speak or sing for at least 20 seconds.</span>
-          </div>
-        </div>
-      </div>
+    <div class="gk-panel" id="gk-panel-import" data-path-panel="import" hidden>
+      <div data-import-host></div>
+      <div data-picker-host></div>
     </div>
 
-    <div class="gk-panel" id="gk-panel-wear" role="tabpanel" aria-labelledby="gk-tab-wear" data-panel="wear" hidden>
-      <div class="ga-row ga-row--tight" style="margin-bottom:14px">
-        <button type="button" class="ga-chip ga-chip--lg" disabled>Oura</button>
-        <button type="button" class="ga-chip ga-chip--lg" disabled>Whoop</button>
-        <button type="button" class="ga-chip ga-chip--lg" disabled>Garmin</button>
-      </div>
-      <div class="ga-unavail"><span class="ga-label">Not open yet</span>{{ site.data.ga_copy.stage.connect }} A connection can be removed at any time. Today, export the window from the app as a file and import it; it is read in this browser.</div>
+    <div class="gk-panel" id="gk-panel-example" data-path-panel="example" hidden>
+      <h2 class="ga-h3" id="gk-windows-h" data-panel-heading tabindex="-1">Choose an example.</h2>
+      <p class="ga-lede" style="margin-bottom:16px;font-size:15px">Each one is a synthetic series made up for this page. None of them is anyone's data.</p>
+      <div class="ga-list gk-windows" data-windows role="listbox" aria-labelledby="gk-windows-h"></div>
     </div>
-
-    <h2 class="ga-h3" id="gk-windows-h" style="margin-top:40px">Choose the window.</h2>
-    <p class="ga-lede" style="margin-bottom:16px;font-size:15px">The race, the night, the hour, the dive. You are choosing the subject of a portrait, not a date range.</p>
-    <div class="ga-list gk-windows" data-windows role="listbox" aria-labelledby="gk-windows-h"></div>
     <div data-nosignal></div>
+    <!-- The visitor's own chosen window, with a way to change it (REL-106 #48). Filled by ga-make.js. -->
+    <section class="gk-chosen" data-own-chosen aria-labelledby="gk-chosen-h" hidden></section>
+
     <div class="ga-row" style="margin-top:28px">
-      <button type="button" class="ga-btn ga-btn--accent" data-next="2">Continue with <span data-win-label>the race</span></button>
-      <span class="ga-meta">Your own windows are read in this browser. The examples are synthesized for this page.</span>
+      <button type="button" class="ga-btn ga-btn--accent" data-next="2" aria-describedby="gk-cont1">Continue with <span data-win-label>a window</span></button>
+      <span class="ga-meta" id="gk-cont1" data-cont1>Choose one of the three ways in first.</span>
     </div>
+
+    <div data-draft-notice></div>
+
+    <div class="ga-panel ga-panel-pad gk-before-keep">
+      <p class="ga-label">Before you keep anything</p>
+      <p>{{ site.data.ga_copy.stage.before_keep }}</p>
+    </div>
+    <p class="ga-meta gk-signin-line">Already kept a piece? <a href="/account/?return_to=%2Fmake%2F" data-make-signin>Sign in with your email</a></p>
   </section>
 
   <!-- 02 · Choose a style -->
@@ -117,7 +111,7 @@ surface: consumer
     <div class="ga-cells ga-cells--300" data-styles></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="3">Render with <span data-style-name>Thread</span> · preview</button>
-      <span class="ga-meta"><span data-win-label>the race</span> · <span data-balance-short>sign in to see your balance</span></span>
+      <span class="ga-meta"><span data-win-label>a window</span></span>
     </div>
   </section>
 
@@ -141,19 +135,30 @@ surface: consumer
       <aside class="ga-split-side ga-panel">
         <div class="ga-panel-pad ga-kv">
           <span>style</span><span data-style-name>Thread</span>
-          <span>window</span><span data-win-label>the race</span>
+          <span>window</span><span data-win-label>a window</span>
           <span>elapsed</span><span class="gk-elapsed"><span class="gk-dot ga-pulse" aria-hidden="true"></span><span data-elapsed>0:00</span></span>
           <span>render</span><span>in this browser · no charge</span>
-          <span>number</span><span data-gen-seed>…</span>
+          <span>preview number</span><span data-gen-seed>…</span>
         </div>
         <div class="ga-panel-pad">
-          <button type="button" class="ga-btn ga-btn--block" data-capture disabled>Capture · after the first pass</button>
-          <div class="ga-meta" style="margin-top:8px" data-cap-note role="status">Still rendering. You can pause and scrub now; capturing waits for the first full pass so no piece is a half-drawn one.</div>
+          <button type="button" class="ga-btn ga-btn--block ga-btn--accent" data-capture>Capture this instant</button>
+          <div class="ga-meta" style="margin-top:8px" data-cap-note>You can capture at any time. Several captures allowed; each is its own piece.</div>
         </div>
         <div class="ga-panel-pad">
           <div class="ga-label" style="margin-bottom:8px">Captures · <span data-cap-count>0</span></div>
           <div data-captures></div>
           <div class="ga-meta" data-no-captures>none yet — the piece keeps moving until you take one</div>
+        </div>
+        <!-- Keep for the visitor's own capture mounts here (S05 #232 mountKeep, via keep-step). Hidden for an example. -->
+        <div class="ga-panel-pad" data-keep-own-host></div>
+        <div class="ga-panel-pad gk-guard" data-example-guard hidden>
+          <div class="ga-row ga-row--tight">
+            <button type="button" class="ga-btn ga-btn--sm" aria-disabled="true" aria-describedby="gk-example-why" data-guarded="keep">Keep this piece</button>
+            <button type="button" class="ga-btn ga-btn--sm" aria-disabled="true" aria-describedby="gk-example-why" data-guarded="print">Make a print</button>
+          </div>
+          <p class="ga-meta" id="gk-example-why" style="margin-top:8px">An example cannot be kept or ordered. If one were sent to us anyway, our server would refuse it.</p>
+          <button type="button" class="ga-btn ga-btn--sm" style="margin-top:8px" data-own-data>Use your own data</button>
+          <p class="ga-meta" style="margin-top:6px">You go back to the three ways in. {{ site.data.ga_copy.stage.before_keep }}</p>
         </div>
       </aside>
     </div>

@@ -76,7 +76,8 @@
           "style_id": { "type": "string" },
           "engine_version": { "type": "string" },
           "captured_at": { "type": "integer" },
-          "kept_number": { "type": ["integer", "null"] },
+          "kept_number": { "type": ["string", "null"], "description": "REL-303 kept number (hex), shown to the owner only." },
+          "provenance": { "type": "object", "description": "Bands only: source_class, signal_kind, duration_band, coverage_band." },
           "provenance_bands": { "type": "array" },
           "recipe": {
             "type": "object",
@@ -94,14 +95,21 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "piece_id", "master_sha256", "renderer_version"],
+        "required": ["id", "piece_id", "variant_id", "version", "approved", "created_at", "master_sha256", "renderer_version", "file_n"],
+        "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "piece_id": { "type": "string" },
+          "variant_id": { "type": "string" },
+          "version": { "type": "integer" },
           "crop": { "type": ["object", "null"] },
-          "master_sha256": { "type": "string" },
-          "renderer_version": { "type": "string" },
-          "file_n": { "type": ["integer", "null"] }
+          "engine_version": { "type": "string" },
+          "approved": { "type": "boolean" },
+          "approved_at": { "type": ["integer", "null"] },
+          "created_at": { "type": "integer" },
+          "master_sha256": { "type": ["string", "null"], "description": "Set once approved (REL-308): the bytes the member approved." },
+          "renderer_version": { "type": ["string", "null"] },
+          "file_n": { "type": ["integer", "null"], "description": "The approved proof image, while the object exists." }
         }
       }
     },

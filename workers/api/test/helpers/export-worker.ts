@@ -4,7 +4,7 @@
 import worker from "../../src/index";
 import { registerExportSection, runExportJobs, buildExport } from "../../src/account/export";
 
-type Piece = { id: string; accountId: string; style_id: string; engine_version: string; captured_at: number; kept_number: number | null; points_q16: number[]; previewKey: string | null };
+type Piece = { id: string; accountId: string; style_id: string; engine_version: string; captured_at: number; kept_number: string | null; points_q16: number[]; previewKey: string | null };
 type Proof = { id: string; accountId: string; piece_id: string; master_sha256: string; renderer_version: string; crop: Record<string, number> | null; imageKey: string | null };
 type Order = { ref: string; accountId: string; snapshot: Record<string, unknown>; events: unknown[]; address: Record<string, unknown> | null };
 
@@ -36,7 +36,13 @@ export function registerFixtures(): void {
         .map((p) => ({
           id: p.id,
           piece_id: p.piece_id,
+          variant_id: "synthetic-variant",
+          version: 1,
           crop: p.crop,
+          engine_version: "1.0.0",
+          approved: true,
+          approved_at: 1,
+          created_at: 1,
           master_sha256: p.master_sha256,
           renderer_version: p.renderer_version,
           file_n: p.imageKey ? addFile({ kind: "proof_image", key: p.imageKey, content_type: "image/png" }) : null,
