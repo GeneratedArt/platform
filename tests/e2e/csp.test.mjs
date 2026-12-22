@@ -105,7 +105,12 @@ test("an error on /make/?x=SENTINELQ reaches client-error with neither sentinel"
   assert.equal(reports.length, 1, "one report sent");
   assert.equal(reports[0].origin, API);
   assert.doesNotMatch(reports[0].body, /SENTINEL|#frag/);
-  assert.match(reports[0].body, /orders\/view\//);
+  // A consumer page sends no error text at all: name, frames, page id (#40).
+  const sent = JSON.parse(reports[0].body);
+  assert.deepEqual(Object.keys(sent).sort(), ["frames", "name", "page"]);
+  assert.equal(sent.name, "Error");
+  assert.equal(sent.page, "make");
+  assert.ok(Array.isArray(sent.frames));
   await context.close();
 });
 
