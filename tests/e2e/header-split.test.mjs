@@ -142,30 +142,58 @@ test("member signs out from the drawer: POST /v1/session/logout, signed-out head
   await context.close();
 });
 
-// #49 with S06: signing out on /account/ (the page's own button, client/account.ts) must not leave
-// the header showing the member's links. The header redraws on "ga:signed-out" (lib/accountSlot.ts
-// signedOut()); account.ts calls signedOut() after its logout. That one line is S06's: until it lands
-// this case is a todo, and it passes with the line applied (checked locally).
-const ACCOUNT_SIGNOUT_TODO = "S06: client/account.ts calls signedOut() after POST /v1/session/logout (GeneratedArt/platform#49)";
-test("member signs out on /account/: the header turns to Sign in as well, with no member links", { todo: ACCOUNT_SIGNOUT_TODO }, async () => {
+// #49: the session ending on /account/ (its own button, or the header's menu) redraws both the
+// page and the header, through "ga:signed-out" (lib/accountSlot.ts signedOut()).
+function accountApi(logout) {
   let out = false;
-  const api = (url, method) => {
-    if (method === "POST" && url.pathname === "/v1/session/logout") { out = true; return { status: 204, json: {} }; }
+  return (url, method) => {
+    if (method === "POST" && url.pathname === "/v1/session/logout") { const r = logout(); if (r.status === 204) out = true; return r; }
     if (url.pathname === "/v1/session") return out ? unauth : member;
     if (url.pathname === "/v1/pieces") return { status: 200, json: { pieces: [] } };
     if (url.pathname === "/v1/drafts/current") return { status: 404, json: { error: "not_found" } };
     if (url.pathname === "/v1/auth/passkeys") return { status: 200, json: { passkeys: [] } };
     return mockApi()(url, method);
   };
-  const { context, page } = await openPage(browser, { siteOrigin: origin(), viewport: { width: 1440, height: 900 }, api });
-  await page.goto(origin() + "/account/");
-  await page.waitForFunction(() => document.body.dataset.gaSignedIn === "member");
-  const pageSignOut = page.locator("main button", { hasText: /^Sign out$/i });
-  await pageSignOut.waitFor({ state: "visible" });
-  await pageSignOut.click();
-  await page.waitForFunction(() => /Signed out/.test(document.body.textContent || ""));
+}
+async function openAccount(logout, viewport = { width: 1440, height: 900 }) {
+  const o = await openPage(browser, { siteOrigin: origin(), viewport, api: accountApi(logout) });
+  await o.page.goto(origin() + "/account/");
+  await o.page.waitForFunction(() => document.body.dataset.gaSignedIn === "member");
+  await o.page.locator("[data-account-signout]").waitFor({ state: "visible" });
+  return o;
+}
+async function assertSignedOut(page) {
   await page.waitForFunction(() => !document.body.dataset.gaSignedIn, null, { timeout: 3000 });
   assert.equal(await page.locator("[data-ga-account]").textContent(), "Sign in");
   assert.equal(await page.locator("[data-ga-member] a").count(), 0, "no member links left in the header");
+  assert.equal(await page.locator("[data-account-signout]").count(), 0, "the account is no longer shown");
+  assert.equal(await page.locator("main input[type=email]").count(), 1, "the page offers sign-in");
+}
+
+test("member signs out on /account/: the header turns to Sign in as well, with no member links", async () => {
+  const { context, page } = await openAccount(() => ({ status: 204, json: {} }));
+  await page.locator("[data-account-signout]").click();
+  await assertSignedOut(page);
+  await page.waitForFunction(() => document.querySelector("[data-account-status]")?.textContent === "Signed out.", null, { timeout: 3000 });
+  await context.close();
+});
+
+test("member signs out from the menu while on /account/: the page goes back to sign-in too", async () => {
+  const { context, page } = await openAccount(() => ({ status: 204, json: {} }), { width: 390, height: 844 });
+  await page.locator("[data-ga-menu]").click();
+  await page.locator(".ga-drawer-btn", { hasText: "Sign out" }).click();
+  await assertSignedOut(page);
+  await context.close();
+});
+
+test("a sign-out that fails on /account/ is not reported as done: still signed in, said so, and a retry works", async () => {
+  let n = 0;
+  const { context, page } = await openAccount(() => (n++ ? { status: 204, json: {} } : { status: 503, json: { error: "unavailable" } }));
+  await page.locator("[data-account-signout]").click();
+  await page.waitForFunction(() => /still signed in/.test(document.querySelector("[data-account-status]")?.textContent || ""));
+  assert.equal(await page.evaluate(() => document.body.dataset.gaSignedIn), "member");
+  assert.equal(await page.locator("[data-account-signout]").count(), 1);
+  await page.locator("[data-account-signout]").click();
+  await assertSignedOut(page);
   await context.close();
 });

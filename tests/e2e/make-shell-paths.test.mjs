@@ -6,6 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { launch, serveSite, settle } from "./lib/harness.mjs";
 import { chooseExample, importOwn, openMake, syntheticCsv } from "./lib/make-flow.mjs";
+import { savedAt } from "./lib/keep-flow.mjs";
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
@@ -63,6 +64,35 @@ test("step 5 prices only the print, from GET /v1/catalog; the other forms say pr
     assert.ok(log.some((r) => r.method === "GET" && r.path === "/v1/catalog"), "the price comes from the catalogue");
     await context.close();
   }
+});
+
+test("step 5 with the catalogue down: no price, Retry asks again and keeps focus; when it answers, the server's name and price show and are announced", async () => {
+  const { context, page, log, routes } = await openMake(browser, site, { routes: { guest: true, "GET /v1/catalog": { status: 503, json: { error: "unavailable" } } }, viewport: { width: 320, height: 640 }, hasTouch: true });
+  await importOwn(page, CSV());
+  await toCapture(page);
+  await page.click('[data-next="4"]');
+  const b = page.locator('[data-form-toggle="print"]');
+  if ((await b.getAttribute("aria-pressed")) !== "true") await b.click();
+  await page.click('[data-next="5"]');
+  const retry = page.locator("[data-catalog-retry]");
+  await retry.waitFor();
+  assert.match(await page.textContent("[data-catalog-down]"), /Print options are not available right now/);
+  assert.doesNotMatch(await page.textContent('[data-step="5"]'), /[€$£]\s?\d|\d\s?(€|EUR)/, "no price anywhere on the step");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), "no sideways scroll");
+  const asked = () => log.filter((r) => r.path === "/v1/catalog").length;
+  const n = asked();
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => /still not available/.test(document.body.textContent));
+  assert.equal(asked(), n + 1, "one request per Retry");
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-catalog-retry")), true, "focus stays on Retry");
+  routes["GET /v1/catalog"] = { status: 200, json: { ...CATALOG.json, products: CATALOG.json.products.map((p) => ({ ...p, name: "Another print", variants: p.variants.map((v) => ({ ...v, price: { ...v.price, amount_minor: 6700 } })) })) } };
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => /67/.test(document.querySelector("[data-print-price]")?.textContent || ""));
+  assert.equal(await retry.count(), 0);
+  assert.match(await page.textContent("[data-items]"), /Another print/);
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-print-price")), true, "focus moves to the price");
+  await context.close();
 });
 
 test("own data captured at 8 s: the capture says 0:08, its engine v1 image differs from a capture at 0 s, and the draft stores 8000 ms", async () => {
@@ -154,7 +184,7 @@ test("Back after switching from own data to the example moves between steps of t
   await page.click('[data-go="1"]');
   await chooseExample(page);
   await page.click('[data-next="2"]');
-  await page.waitForFunction(() => location.hash === "#step-2");
+  await savedAt(page, 2);
   const seen = [];
   for (let i = 0; i < 2; i++) {
     await page.goBack();
@@ -176,7 +206,7 @@ test("reload never turns the example on by itself: a fresh /make/ and an own-dat
   assert.deepEqual(s.pressed, []);
   assert.equal(s.example, false);
   await importOwn(page, CSV());
-  await page.waitForFunction(() => location.hash === "#step-2");
+  await savedAt(page, 2);
   await page.reload();
   await page.waitForSelector('[data-step="2"]:not([hidden])');
   s = await state(page);

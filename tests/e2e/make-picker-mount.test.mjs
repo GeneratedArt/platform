@@ -88,8 +88,6 @@ test("the data's UTC offsets survive a step back: the chosen window's times read
   const when = await page.locator(`${PICK} .gk-win-when`).nth(1).textContent();
   await go(page).click();
   await page.waitForSelector('[data-step="2"]:not([hidden])');
-  // S06's save pushes the step-2 entry once the local draft is written (about 130 ms here).
-  await page.waitForFunction(() => location.hash === "#step-2");
   await page.goBack();
   await page.waitForSelector('[data-step="1"]:not([hidden])');
   await page.waitForSelector("[data-own-chosen]:not([hidden])");
@@ -105,16 +103,64 @@ test("the data's UTC offsets survive a step back: the chosen window's times read
   await context.close();
 });
 
-test("Adjust this window reopens the picker on the window already chosen", { todo: "S04: mountPicker has no initial selection, so the picker reopens with nothing chosen (window-picker.ts, #50)" }, async () => {
+test("Adjust this window reopens the picker on the window already chosen, with its trim; continuing unchanged keeps it", async () => {
   const { context, page } = await phone();
   await readFile(page, twoNights());
+  const trims = () => page.locator(`${PICK} [data-trim]`).evaluateAll((rs) => rs.map((r) => [r.value, r.getAttribute("aria-valuetext")]));
+  await radios(page).nth(1).check();
+  const whole = await trims();
+  await page.click(`${PICK} [data-trim-step="start:1"]`);
+  await page.click(`${PICK} [data-trim-step="start:1"]`);
+  await page.click(`${PICK} [data-trim-step="end:-1"]`);
+  const trimmed = await trims();
+  assert.notDeepEqual(trimmed, whole);
+  await go(page).click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  for (let i = 0; i < 2; i++) {
+    await page.click('[data-go="1"]');
+    await page.click("[data-adjust-window]");
+    await go(page).waitFor();
+    assert.deepEqual(await radios(page).evaluateAll((rs) => rs.map((r) => r.checked)), [false, true, false]);
+    assert.deepEqual(await trims(), trimmed, "the trim is as it was left");
+    assert.equal(await go(page).isDisabled(), false);
+    await go(page).click();
+    await page.waitForSelector('[data-step="2"]:not([hidden])');
+  }
+  await context.close();
+});
+
+test("Back pressed before the first draft save finishes returns to step 1, not to the page before /make/", async () => {
+  const { context, page } = await phone();
+  await readFile(page, twoNights());
+  // Hold every IndexedDB open: the save cannot finish until the test lets it.
+  await page.evaluate(() => {
+    const real = indexedDB.open.bind(indexedDB), held = [];
+    window.__release = () => { IDBFactory.prototype.open = window.__realOpen; held.splice(0).forEach((f) => f()); };
+    window.__realOpen = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...a) {
+      const fake = {};
+      held.push(() => { const r = real(...a); for (const k of ["onsuccess", "onerror", "onupgradeneeded", "onblocked"]) r[k] = (e) => { Object.defineProperty(fake, "result", { configurable: true, get: () => r.result }); fake[k]?.(e); }; });
+      return fake;
+    };
+  });
   await radios(page).nth(1).check();
   await go(page).click();
   await page.waitForSelector('[data-step="2"]:not([hidden])');
-  await page.click('[data-go="1"]');
-  await page.click("[data-adjust-window]");
-  await go(page).waitFor();
-  assert.deepEqual(await radios(page).evaluateAll((rs) => rs.map((r) => r.checked)), [false, true, false]);
+  assert.deepEqual(await page.evaluate(() => [location.hash, new URL(location.href).searchParams.has("d")]), ["#step-2", false], "the entry exists at once and names no unsaved draft");
+  await page.goBack();
+  await page.waitForSelector('[data-step="1"]:not([hidden])');
+  assert.equal(new URL(page.url()).pathname, "/make/");
+  assert.equal(await page.isVisible("[data-own-chosen]"), true);
+  await page.evaluate(() => window.__release());
+  await page.waitForFunction(() => new URL(location.href).searchParams.has("d"));
+  assert.equal(await page.evaluate(() => location.hash), "#step-1", "the late save names the draft on the entry shown and moves nothing");
+  const id = await page.evaluate(() => new URL(location.href).searchParams.get("d"));
+  await page.goForward();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  assert.equal(await page.evaluate(() => new URL(location.href).searchParams.get("d")), id, "the entry made before the save is named when it is shown");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored");
+  assert.equal(await page.isVisible('[data-step="2"]'), true);
   await context.close();
 });
 
