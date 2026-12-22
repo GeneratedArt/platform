@@ -63,10 +63,23 @@ export function stripJpeg(b: Uint8Array): Uint8Array {
       return Uint8Array.from(out);
     }
     if (marker === 0xda) {
-      // Start of scan: the rest is entropy-coded data up to EOI; copy as is.
+      // Start of scan: copy its header, then the entropy-coded bytes up to the
+      // next real marker (FF00 is a stuffed byte, FFD0-FFD7 are restarts). A
+      // progressive file has more segments after it, so the loop goes on;
+      // nothing after EOI is kept.
+      if (i + 1 >= b.length) throw new PhotoError("corrupt");
+      const head = (b[i] << 8) | b[i + 1];
+      if (head < 2 || i + head > b.length) throw new PhotoError("corrupt");
       out.push(0xff, 0xda);
-      for (let k = i; k < b.length; k++) out.push(b[k]);
-      return Uint8Array.from(out);
+      let k = i;
+      for (; k < i + head; k++) out.push(b[k]);
+      while (k < b.length && !(b[k] === 0xff && b[k + 1] !== 0x00 && b[k + 1] !== 0xff && !(b[k + 1] >= 0xd0 && b[k + 1] <= 0xd7))) out.push(b[k++]);
+      if (k >= b.length) {
+        out.push(0xff, 0xd9); // no end marker in the file: close it
+        return Uint8Array.from(out);
+      }
+      i = k;
+      continue;
     }
     if (marker >= 0xd0 && marker <= 0xd7) {
       out.push(0xff, marker);
