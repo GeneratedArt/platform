@@ -14,7 +14,6 @@
 // observability that's an acceptable gap given the size budget.
 
 import { scrubUrl as scrubOneUrl, scrubUrls } from "../../src/lib/scrub";
-import { errorFrames, pageId, safeErrorName, safeFrames } from "../../src/lib/clientReport";
 
 const SEEN = new Set<string>();
 const MAX_REPORTS_PER_PAGE = 10;
@@ -26,10 +25,11 @@ export interface ClientErrorReporterConfig {
   /** Short page identifier — "studio", "dashboard", "galleries" etc. */
   page: string;
   /**
-   * Consumer pages draw health data, so an error's text never leaves them:
-   * reports carry only its name, frames and the page id (REL-510a #40).
+   * Builds the whole report instead of the default message and stack.
+   * Consumer pages pass consumerReport (lib/consumerReport.ts, #40); it is
+   * injected so maker bundles do not carry its code.
    */
-  surface?: "consumer";
+  body?: (page: string, stack: string, name?: string) => object;
 }
 
 export function installClientErrorReporter(cfg: ClientErrorReporterConfig): void {
@@ -73,15 +73,13 @@ async function report(message: string, stack: string, name?: string): Promise<vo
   if (SEEN.size >= MAX_REPORTS_PER_PAGE) return;
   const cfg = configured;
   const body =
-    cfg.surface === "consumer"
-      ? { name: safeErrorName(name), frames: safeFrames(errorFrames(String(stack))), page: pageId(cfg.page) }
-      : {
-          message: scrubUrls(String(message)).slice(0, 500),
-          stack: scrubUrls(String(stack)).slice(0, 4000),
-          page: scrubUrls(cfg.page),
-          url: scrubUrl(location.href),
-          ts: Date.now(),
-        };
+    cfg.body?.(cfg.page, String(stack), name) ?? {
+      message: scrubUrls(String(message)).slice(0, 500),
+      stack: scrubUrls(String(stack)).slice(0, 4000),
+      page: scrubUrls(cfg.page),
+      url: scrubUrl(location.href),
+      ts: Date.now(),
+    };
   const key = `${message}::${stack.slice(0, 80)}`;
   if (SEEN.has(key)) return;
   SEEN.add(key);

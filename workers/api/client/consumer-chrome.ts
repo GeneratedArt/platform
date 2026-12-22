@@ -9,6 +9,7 @@
  */
 import { menu, searchShortcut } from "./lib/chromeCommon";
 import { installClientErrorReporter } from "./lib/clientErrors";
+import { consumerReport } from "./lib/consumerReport";
 import { resolveApiBase } from "./lib/apiBase";
 import { headerAccount } from "./lib/headerAccount";
 
@@ -16,4 +17,4 @@ menu();
 searchShortcut();
 void headerAccount({ consumer: true, maker: false });
 const api = resolveApiBase();
-if (api) installClientErrorReporter({ apiBase: api, page: location.pathname, surface: "consumer" });
+if (api) installClientErrorReporter({ apiBase: api, page: location.pathname, body: consumerReport });
