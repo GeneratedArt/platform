@@ -24,7 +24,7 @@
 // re-fetch run as in production), signed with this environment's
 // STRIPE_WEBHOOK_SECRET. Nothing here logs a body, a key or an address.
 
-import { Hono, type Context } from "hono";
+import { Hono, type Context, type ExecutionContext as HonoExecutionContext } from "hono";
 import type { Env } from "../types";
 import { isProduction, mockSupplier } from "../suppliers";
 import { fakePayments } from "../payments";
@@ -41,7 +41,11 @@ import type { SupplierStage } from "../suppliers/types";
 import { commerceAlert } from "../lib/commerceLog";
 
 export const MIN_KEY_LENGTH = 24;
-type Dispatch = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
+// Hono's ExecutionContext is the stub its Context exposes. workers-types v5
+// made the runtime ExecutionContext generic and added required members, so the
+// stub is no longer assignable to that type. Dispatch only needs what Hono
+// hands back, and app.fetch accepts the same stub.
+type Dispatch = (req: Request, env: Env, ctx: HonoExecutionContext) => Promise<Response>;
 type C = Context<{ Bindings: Env }>;
 
 export function hooksEnabled(env: Env): boolean {
