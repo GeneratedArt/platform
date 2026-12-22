@@ -16,4 +16,4 @@ menu();
 searchShortcut();
 void headerAccount({ consumer: true, maker: false });
 const api = resolveApiBase();
-if (api) installClientErrorReporter({ apiBase: api, page: location.pathname.split("/")[1] || "home" });
+if (api) installClientErrorReporter({ apiBase: api, page: location.pathname, surface: "consumer" });

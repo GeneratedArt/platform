@@ -14,7 +14,7 @@ Sentinel classes are defined in `workers/api/test/leak/scan.mjs` (`SENTINEL_CLAS
 | 2c | Mail messages (headers, text, HTML, attachments) | #33 | mock mail transport | pending (on #158) | recipient field |
 | 2d | Alert messages | #41, #81 | `mockAlerts` (ALERT_MOCK=1) | captured in unit tests (#164) | none |
 | 2e | Analytics datapoints | #41 | mock sink (`ANALYTICS_MOCK=1`) | captured (#146) | none |
-| 2f | Error-report envelopes, client error sink | #40, #132 | worker log `client_error` lines | captured (known leaks until #132) | none |
+| 2f | Error-report envelopes, client error sink | #40, #132 | worker log `client_error` lines | captured; consumer pages keep the error name, frames and page id only | none |
 | 3 | Consumer D1 dump; nightly export | #23, #80 | `wrangler d1 export --local`; backup manifest | captured (dump); export pending (#80 part 2) | `identities.subject` (email), order contact (email, name, address); kept number in its one column |
 | 4 | R2 listing (keys, custom metadata, content-disposition) and image metadata of previews, proofs, masters | #23, #53, #54 | R2 listing; `test/leak/imageMeta.mjs` (PNG text/zTXt/iTXt/eXIf, JPEG APPn/COM); recipe objects checked as ciphertext | keys captured; image metadata scanner ready, images pending | none; images carry an ICC profile only |
 | 5 | Workflow instance params and step outputs | #53, #62 | Workflow test harness | pending | none (ids and R2 keys only) |

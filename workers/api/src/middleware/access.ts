@@ -82,16 +82,17 @@ export const accessMiddleware: MiddlewareHandler<{
     }
 
     try {
+      const consumer = isConsumerRoute(c.req.path);
       logAccess({
         request_id: requestId,
         route,
         method: c.req.method,
         status,
         latency_ms,
-        user_id: c.get("user")?.uid ?? null,
-        // Consumer routes log only the /24 or /48 (REL-510a #40); maker
-        // routes keep the existing behaviour.
-        ip: isConsumerRoute(c.req.path)
+        // Consumer routes log no user id and only the /24 or /48 (REL-510a
+        // #40); maker routes keep the existing behaviour.
+        user_id: consumer ? null : (c.get("user")?.uid ?? null),
+        ip: consumer
           ? ipPrefix(c.req.header("cf-connecting-ip"))
           : (c.req.header("cf-connecting-ip") ?? null),
         error_code: failure ? errorCode(failure) : null,
