@@ -173,6 +173,31 @@ if (!ready) {
     });
   }
 
+  test("a slow refresh after an action never moves focus away from the next control", async () => {
+    const t = await setup();
+    const { ctx, page } = await open(t, "support@example.test", { width: 1440, height: 900 });
+    await page.goto(`/admin/orders/view/#${t.orderId}`);
+    await page.getByRole("heading", { level: 1 }).filter({ hasText: "Order" }).waitFor();
+    await tabTo(page, "Resend an email");
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.type("Customer asked for the receipt again");
+    let refreshed = 0;
+    await page.route(`**/v1/admin/orders/${t.orderId}`, async (route) => {
+      await new Promise((r) => setTimeout(r, 400));
+      await route.fallback();
+      refreshed++;
+    });
+    await page.getByRole("dialog").getByRole("button", { name: "Resend an email" }).press("Enter");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.equal((await focused(page)).text, "Resend an email");
+    await tabTo(page, "Add a note");
+    await page.waitForTimeout(700);
+    assert.equal(refreshed, 1, "the order was read again");
+    assert.equal((await focused(page)).text, "Add a note");
+    await ctx.close();
+  });
+
   // The supplier refuses the address: job held, order needs_attention (#67).
   async function heldForAddress() {
     const t = await setup();
