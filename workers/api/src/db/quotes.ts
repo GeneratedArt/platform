@@ -84,9 +84,9 @@ export async function redeemQuote(
 }
 
 // Daily: mark lapsed quotes expired, then drop the delivery address from
-// any quote that was never redeemed and is older than the retention window.
+// any quote that was never redeemed and is older than 24 h (#57).
 // A redeemed quote's address lives on in the order snapshot (REL-400 #58).
-export async function purgeQuotes(db: D1Database, now: number, addressRetentionS = 7 * 86400): Promise<{ expired: number; scrubbed: number }> {
+export async function purgeQuotes(db: D1Database, now: number, addressRetentionS = 86400): Promise<{ expired: number; scrubbed: number }> {
   const [a, b] = await db.batch([
     db.prepare(`UPDATE quotes SET state = 'expired' WHERE state = 'open' AND expires_at <= ?`).bind(now),
     db
