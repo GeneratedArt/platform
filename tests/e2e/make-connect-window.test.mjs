@@ -78,7 +78,7 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(d.provenance.coverage_band, "full");
       assert.ok(d.recipe.length >= 8 && d.recipe.every((v) => v >= 0 && v <= 1));
 
-      await page.waitForFunction(() => location.hash === "#step-2");
+      await atSavedStep2(page);
       await page.goBack();
       await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "1");
       const chosen = page.locator("[data-own-chosen]");
@@ -104,7 +104,7 @@ for (const engine of ["chromium", "webkit"]) {
       const { context, page, siteOrigin } = await openMake(browser, site, { ...PHONE, routes, query: "?connect=granted" });
       await chooseAtProvider(page, "night-keep");
       await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
-      await page.waitForFunction(() => location.hash === "#step-2");
+      await atSavedStep2(page);
       const id = draftId(page);
 
       await page.reload();

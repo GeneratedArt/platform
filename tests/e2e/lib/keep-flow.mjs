@@ -20,6 +20,19 @@ export const storedDraft = (page, id) => page.evaluate((id) => new Promise((res)
     } catch { res(null); }
   };
 }), id);
+/**
+ * Waits until the local draft in the address is stored at `step` (and passes `ok`, if given).
+ * The step's history entry is made before its save lands (#42), so `#step-N` alone does not mean saved.
+ */
+export async function savedAt(page, step, ok = () => true) {
+  let d = null;
+  for (let i = 0; i < 100; i++) {
+    d = await storedDraft(page, draftId(page));
+    if (d?.step === step && ok(d)) return d;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`the draft was not saved at step ${step} within 5 s (stored step: ${d?.step ?? "none"})`);
+}
 export const posts = (log, path) => log.filter((r) => r.method === "POST" && r.path === path);
 
 /**

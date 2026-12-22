@@ -11,7 +11,9 @@
  *   signed-in member can be told the draft exists elsewhere.
  * - ?d=<draft_id> names the local record (random UUID, nothing personal);
  *   each step is a history entry, so Back/Forward move between steps and a
- *   reload lands on the same step.
+ *   reload lands on the same step. The entry is made as the step changes and
+ *   gets ?d= once the record is written, so Back works while a save is slow
+ *   and the address never names a draft that does not exist.
  * - ?d= with no local record → the "Return to your original tab" state:
  *   same-browser only, by design (D12).
  */
@@ -37,6 +39,7 @@ export interface MakeDraftHooks {
 
 export interface MakeDraft {
   draftId(): string | null;
+  /** Makes the history entry before it returns; resolves when saved, rejects when the local save fails. */
   onStep(step: number): Promise<void>;
   clear(): Promise<void>;
   /** "restored" | "other_device" | "fresh" — what attach found. */
@@ -68,11 +71,14 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
   const param = new URL(location.href).searchParams.get("d");
   let id: string | null = null;
   let state: MakeDraft["state"] = "fresh";
+  /** The local record for `id` exists, so the address may name it. */
+  let saved = false;
 
   if (param && /^[0-9a-f-]{36}$/i.test(param)) {
     const rec = await loadDraft(param).catch(() => null);
     if (rec) {
       id = rec.draft_id;
+      saved = true;
       hooks.restore(rec, stepFromHash() ?? rec.step);
       state = "restored";
     } else {
@@ -86,30 +92,60 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
   window.addEventListener("popstate", (e) => {
     const step = (e.state && typeof e.state.step === "number" ? e.state.step : stepFromHash()) ?? 1;
     hooks.goStep(step);
+    nameDraft();
   });
 
-  async function onStep(step: number): Promise<void> {
-    if (state === "other_device") return;
+  /** Put ?d= on the entry being shown; one made before the first save finished has none yet. */
+  function nameDraft(): void {
+    const step = history.state?.step;
+    if (!id || !saved || typeof step !== "number") return;
+    if (new URL(location.href).searchParams.get("d") !== id) history.replaceState(history.state, "", urlWith(id, step));
+  }
+
+  /** The history entry for `step`, made synchronously. The same step adds none. */
+  function enter(step: number): void {
+    const named = saved ? id : null;
+    const at = typeof history.state?.step === "number" ? history.state.step : stepFromHash() ?? 1;
+    // The entry the visitor arrived on carries no step yet.
+    if (typeof history.state?.step !== "number") history.replaceState({ step: at }, "", urlWith(named, at));
+    if (at !== step) history.pushState({ step }, "", urlWith(named, step));
+  }
+
+  // Saves run one after another, in the order the steps changed: side by side, an earlier step's
+  // save could finish last and leave the record on the wrong step.
+  let chain: Promise<unknown> = Promise.resolve();
+
+  function onStep(step: number): Promise<void> {
+    if (state === "other_device") return Promise.resolve();
     const snap = hooks.snapshot();
-    if (!snap) return;
-    const first = !id;
-    if (!id) id = uuid();
-    await saveDraft({ ...snap, draft_id: id, step });
-    const url = urlWith(id, step);
-    if (first) history.replaceState({ step }, "", url);
-    else if (history.state?.step !== step) history.pushState({ step }, "", url);
+    if (!snap) return Promise.resolve();
+    const draft_id = (id ??= uuid());
+    enter(step);
+    const run = chain.then(() => save(snap, draft_id, step));
+    chain = run.catch(() => undefined);
+    return run;
+  }
+
+  async function save(snap: DraftSnapshot, draft_id: string, step: number): Promise<void> {
+    if (id !== draft_id) return; // cleared while waiting
+    await saveDraft({ ...snap, draft_id, step });
+    if (id !== draft_id) return;
+    saved = true;
+    nameDraft();
     // Server side: step only, best effort. A failed guest session or PUT
     // never blocks the flow; the local draft is the source of truth.
     const s = await ensureGuest().catch(() => null);
     if (s) await bindKeepKeys(s).catch(() => "none");
-    if (s) await api("PUT", "/v1/drafts/current", { draft_id: id, entry_path: snap.entry_path, style_id: snap.style_id, step });
+    if (s) await api("PUT", "/v1/drafts/current", { draft_id, entry_path: snap.entry_path, style_id: snap.style_id, step });
   }
 
   async function clear(): Promise<void> {
+    // First, so a save still waiting its turn does not write the draft back.
+    id = null;
+    saved = false;
     await clearLocalDraft().catch(() => undefined);
     forgetKeepKeys();
     await api("DELETE", "/v1/drafts/current");
-    id = null;
     history.replaceState(null, "", urlWith(null, null));
   }
 
