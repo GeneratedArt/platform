@@ -33,7 +33,7 @@ export const EVENTS: Readonly<Record<string, EventSpec>> = {
   payment_result: { browser: false, props: { result: ["paid", "pending", "declined", "expired", "abandoned", "unfulfillable"] } },
   order_shipped: { browser: false, props: {} },
   order_delivered: { browser: false, props: {} },
-  order_issue: { browser: false, props: { type: ["address", "supplier_hold", "damage", "not_received", "other"] } },
+  order_issue: { browser: false, props: { type: ["address", "supplier_hold", "damage", "not_received", "other", "refund_failed", "dispute"] } },
   connection_revoked: { browser: false, props: {} },
   piece_deleted: { browser: false, props: {} },
 };
