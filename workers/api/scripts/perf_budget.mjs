@@ -71,6 +71,10 @@ function main() {
     if (css > C.style_gzip_max) breaches.push(`${route}: styles ${css} B gzip > ${C.style_gzip_max} (${styles.map((s) => `${s} ${sum([s])}`).join(", ")})`);
     if (thirdParty.length > C.third_party_origins_max) breaches.push(`${route}: third-party origins ${thirdParty.join(", ")}`);
   }
+  // A page added to a consumer section must be on the list, or nothing above checks it.
+  for (const route of byRoute.keys()) {
+    if ((C.sections ?? []).some((x) => route.startsWith(x)) && !C.routes.includes(route)) breaches.push(`${route}: consumer page not listed in perf-budget.json (consumer.routes)`);
+  }
   // Maker bundles: pinned baseline, growth limit.
   const M = budget.maker;
   const jsDir = join(site, "assets/js");

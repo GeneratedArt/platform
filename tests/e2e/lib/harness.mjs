@@ -94,10 +94,10 @@ export async function openPage(browser, { siteOrigin, api = mockApi(), viewport,
     const origin = siteOrigin;
     return route.fulfill({
       status: reply.status ?? 200,
-      contentType: "application/json",
+      contentType: reply.contentType ?? "application/json",
       headers: { "access-control-allow-origin": origin, "access-control-allow-credentials": "true",
         "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS" },
-      body: JSON.stringify(reply.json ?? {}),
+      body: reply.bytes ?? JSON.stringify(reply.json ?? {}),
     });
   });
   return { context, page, log, siteLog };
