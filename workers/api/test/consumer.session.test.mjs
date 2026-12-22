@@ -231,3 +231,44 @@ test("access log: consumer routes log the IP prefix, never the full address", as
   const access = lines.map((l) => JSON.parse(l)).find((o) => o.msg === "access");
   assert.equal(access.ip, "203.0.113.0/24");
 });
+
+test("access log (#40): every consumer prefix logs the IP prefix and no user id; a maker route keeps both", async () => {
+  const env = guestEnv();
+  const call = caller(worker, env);
+  const line = async (path) => {
+    const { lines } = await captureLogs(() => call("GET", path, { ip: "203.0.113.99" }));
+    return lines.map((l) => JSON.parse(l)).find((o) => o.msg === "access");
+  };
+  for (const p of ["/v1/orders/ord_x", "/v1/quotes/q_x", "/v1/connect/x", "/v1/events", "/v1/pieces/x", "/v1/auth/passkeys"]) {
+    const a = await line(p);
+    assert.equal(a.ip, "203.0.113.0/24", p);
+    assert.equal(a.user_id, null, p);
+  }
+  assert.equal((await line("/v1/projects/mine")).ip, "203.0.113.99", "maker routes are unchanged");
+});
+
+test("server error on a consumer route (#40): no message text in the log or the error tracker; a maker route keeps it", async () => {
+  const boom = { prepare() { throw new TypeError("read ZZ-SENTINEL-WATCH-7Q at nine"); }, batch() { throw new TypeError("read ZZ-SENTINEL-WATCH-7Q at nine"); } };
+  const run = async (path, over) => {
+    const env = { ...guestEnv(), SENTRY_DSN: "https://key@sentry.example.test/1", ...over };
+    const sent = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (_url, init) => { sent.push(String(init?.body ?? "")); return new Response("{}"); };
+    try {
+      const { lines } = await captureLogs(async () => {
+        const r = await caller(worker, env)("GET", path, { cookie: "__Host-ga_c=" + "a".repeat(43) });
+        assert.equal(r.status, 500, path);
+        await new Promise((res) => setTimeout(res, 5));
+      });
+      return { all: lines.join("\n"), err: lines.filter((l) => l.startsWith("{")).map((l) => JSON.parse(l)).find((o) => o.msg === "unhandled_exception"), sent: sent.join("\n") };
+    } finally { globalThis.fetch = realFetch; }
+  };
+  const c = await run("/v1/pieces", { CONSUMER_DB: boom });
+  assert.equal(c.err.error_code, "TypeError");
+  assert.ok(c.err.error_frames.length > 0);
+  assert.equal("error_message" in c.err, false);
+  assert.match(c.sent, /"type":"TypeError","value":"TypeError"/);
+  assert.ok(!(c.all + c.sent).includes("SENTINEL"), "no log line and no tracker event quotes the message");
+  const m = await run("/v1/users/someone", { DB: boom });
+  assert.match(m.err.error_message, /SENTINEL/, "maker debugging text is unchanged");
+});

@@ -16,7 +16,6 @@ const LEGACY = new Set([
   "src/briefs/handlers.ts",
   "src/datasets/handlers.ts",
   "src/galleries/handlers.ts",
-  "src/internal/stats.ts",
   "src/jobs/frozenAudit.ts",
   "src/lib/freeze.ts",
   "src/lib/github.ts",

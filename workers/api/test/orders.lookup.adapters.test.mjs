@@ -24,8 +24,10 @@ const LOOKUP_ENV = {
   EMAIL_CODE_KEY: "e".repeat(48),
   MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.test",
 };
-// The acceptance address from #78: a reserved street in a fictional city.
-const SENTINEL = { name: "Test Buyer", line1: "7 Sentinel Street", line2: "", city: "Example City", region: "", postal_code: "8000", country: "CH" };
+// The acceptance address from #78: a reserved street in a fictional city. The
+// response must not contain the postcode, so no random id may spell it (#294):
+// a Dutch one has a space, which ids and order numbers never have.
+const SENTINEL = { name: "Test Buyer", line1: "7 Sentinel Street", line2: "", city: "Example City", region: "", postal_code: "8000 UL", country: "NL" };
 
 let ipN = 0;
 const ip = () => `203.0.113.${(ipN = (ipN % 250) + 1)}`;
@@ -71,11 +73,11 @@ test("paid order: number + snapshot email mails a code; the code attaches a 'loo
   // The grant opens the order read with a masked destination and email only.
   const o = await t.call("GET", `/v1/orders/${t.orderId}`, { cookie: `__Host-ga_c=${guest}`, origin: null });
   assert.equal(o.status, 200, o.text);
-  for (const leak of ["Sentinel", "8000", t.email, "Test Buyer", "pi_", "cs_"]) assert.ok(!o.text.includes(leak), `response leaks ${leak}`);
+  for (const leak of ["Sentinel", SENTINEL.postal_code, t.email, "Test Buyer", "pi_", "cs_"]) assert.ok(!o.text.includes(leak), `response leaks ${leak}`);
   // The order view (REL-403/504, S07) masks to country + masked postcode
   // today; #78's initials/city/country format is the owner's call.
-  assert.equal(o.json.order.destination_masked.country, "CH");
-  assert.ok(!JSON.stringify(o.json.order.destination_masked).includes("8000"));
+  assert.equal(o.json.order.destination_masked.country, "NL");
+  assert.ok(!JSON.stringify(o.json.order.destination_masked).includes(SENTINEL.postal_code));
 });
 
 test("an O typed for 0 or I/L for 1 still finds the order", async () => {

@@ -10,6 +10,10 @@
 //   logError(rid, msg, err, x) ad-hoc server errors: code and frames, no text
 //   logEvent(msg, fields)      any other message type listed in LOG_FIELDS
 
+import { errorFrames } from "./clientReport";
+
+export { errorFrames };
+
 export type LogLevel = "info" | "warn" | "error";
 
 const BASE = ["ts", "level", "msg", "request_id", "dropped_fields"] as const;
@@ -18,7 +22,9 @@ const BASE = ["ts", "level", "msg", "request_id", "dropped_fields"] as const;
 export const LOG_FIELDS: Record<string, readonly string[]> = {
   access: [...BASE, "route", "method", "status", "latency_ms", "surface", "ip", "user_id", "error_code", "error_frames"],
   error: [...BASE, "route", "error_code", "error_message", "error_frames", "job_id", "project_id"],
+  // Consumer pages: name, frames, page. The rest is maker pages only (#40).
   client_error: [...BASE, "name", "frames", "page", "message", "stack", "ua", "user_id"],
+  csp_violation: [...BASE, "violated_directive", "blocked_origin", "document_path"],
   uptime: [...BASE, "checked", "failed", "results"],
   uptime_skip: [...BASE, "reason"],
   uptime_muted: [...BASE, "url"],
@@ -155,20 +161,6 @@ export function logEvent(msg: string, fields: Record<string, unknown> = {}, leve
   emit(msg, level, { ...fields, msg });
 }
 
-/** Stack frames as "file:line:column" only: no function names, no message. */
-export function errorFrames(stack: string | undefined | null, max = 8): string[] {
-  if (!stack) return [];
-  const out: string[] = [];
-  for (const line of stack.split("\n")) {
-    const m = /\(?((?:[a-z]+:\/\/)?[^\s()]*?):(\d+):(\d+)\)?\s*$/.exec(line.trim());
-    if (!m || !/^\s*at\s|@/.test(line)) continue;
-    const file = m[1].replace(/^.*\//, "").replace(/[?#].*$/, "");
-    out.push(`${file}:${m[2]}:${m[3]}`);
-    if (out.length >= max) break;
-  }
-  return out;
-}
-
 export function errorCode(err: unknown): string | null {
   if (!err) return null;
   const code = (err as { code?: unknown }).code;
@@ -189,13 +181,14 @@ export function errorMessage(err: unknown): string | null {
     .slice(0, 200);
 }
 
-export function logError(request_id: string, msg: string, err: unknown, extra?: Record<string, unknown>): void {
+/** `text: false` leaves the message out altogether: consumer routes (#40). */
+export function logError(request_id: string, msg: string, err: unknown, extra?: Record<string, unknown>, opts: { text?: boolean } = {}): void {
   emit("error", "error", {
     ...(extra ?? {}),
     msg,
     request_id,
     error_code: errorCode(err),
-    error_message: errorMessage(err),
+    error_message: opts.text === false ? undefined : errorMessage(err),
     error_frames: err instanceof Error ? errorFrames(err.stack) : [],
   });
 }

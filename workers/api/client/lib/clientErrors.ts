@@ -18,12 +18,18 @@ import { scrubUrl as scrubOneUrl, scrubUrls } from "../../src/lib/scrub";
 const SEEN = new Set<string>();
 const MAX_REPORTS_PER_PAGE = 10;
 let installed = false;
-let configured: { apiBase: string; page: string } | null = null;
+let configured: ClientErrorReporterConfig | null = null;
 
 export interface ClientErrorReporterConfig {
   apiBase: string;
   /** Short page identifier — "studio", "dashboard", "galleries" etc. */
   page: string;
+  /**
+   * Builds the whole report instead of the default message and stack.
+   * Consumer pages pass consumerReport (lib/consumerReport.ts, #40); it is
+   * injected so maker bundles do not carry its code.
+   */
+  body?: (page: string, stack: string, name?: string) => object;
 }
 
 export function installClientErrorReporter(cfg: ClientErrorReporterConfig): void {
@@ -35,8 +41,8 @@ export function installClientErrorReporter(cfg: ClientErrorReporterConfig): void
       (ev.error && ev.error.message) || ev.message || "unknown_error";
     const stack =
       (ev.error && ev.error.stack) ||
-      `${ev.filename ?? ""}:${ev.lineno ?? 0}:${ev.colno ?? 0}`;
-    void report(message, stack);
+      `at ${ev.filename ?? ""}:${ev.lineno ?? 0}:${ev.colno ?? 0}`;
+    void report(message, stack, ev.error?.name);
   });
   window.addEventListener("unhandledrejection", (ev) => {
     const reason = (ev as PromiseRejectionEvent).reason;
@@ -47,7 +53,7 @@ export function installClientErrorReporter(cfg: ClientErrorReporterConfig): void
         ? reason
         : "unhandled_rejection";
     const stack = reason instanceof Error ? reason.stack ?? "" : "";
-    void report(message, stack);
+    void report(message, stack, reason instanceof Error ? reason.name : "UnhandledRejection");
   });
 }
 
@@ -60,27 +66,30 @@ function scrubUrl(raw: string): string {
   return scrubOneUrl(raw, location.origin).slice(0, 200);
 }
 
-async function report(message: string, stack: string): Promise<void> {
+async function report(message: string, stack: string, name?: string): Promise<void> {
   if (!configured) return;
   // Per-page de-dupe + cap so a hot-loop error doesn't DoS the
   // /v1/internal/client-error endpoint.
   if (SEEN.size >= MAX_REPORTS_PER_PAGE) return;
+  const cfg = configured;
+  const body =
+    cfg.body?.(cfg.page, String(stack), name) ?? {
+      message: scrubUrls(String(message)).slice(0, 500),
+      stack: scrubUrls(String(stack)).slice(0, 4000),
+      page: scrubUrls(cfg.page),
+      url: scrubUrl(location.href),
+      ts: Date.now(),
+    };
   const key = `${message}::${stack.slice(0, 80)}`;
   if (SEEN.has(key)) return;
   SEEN.add(key);
 
   try {
-    await fetch(`${configured.apiBase}/v1/internal/client-error`, {
+    await fetch(`${cfg.apiBase}/v1/internal/client-error`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: scrubUrls(String(message)).slice(0, 500),
-        stack: scrubUrls(String(stack)).slice(0, 4000),
-        page: scrubUrls(configured.page),
-        url: scrubUrl(location.href),
-        ts: Date.now(),
-      }),
+      body: JSON.stringify(body),
       keepalive: true,
     });
   } catch {
