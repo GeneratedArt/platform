@@ -36,6 +36,7 @@ import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { track, type BrowserEvent } from "./lib/events";
 import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
 import { renderKeepCapture } from "./make/keep-capture";
 import { ensureGuest } from "./consumer/session";
@@ -289,6 +290,11 @@ function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
   openPicker(host);
 }
 
+/** The picker's `window_selected` event (REL-206 #50): the source class and coverage band, nothing else. */
+function windowSelected(_: "window_selected", p: { source_class: string; coverage_band: string | null }) {
+  if (p.coverage_band) track("window_selected", { source_class: p.source_class, coverage_band: p.coverage_band } as Extract<BrowserEvent, { event: "window_selected" }>["props"]);
+}
+
 /** The shell's picker over the read data: import, a connect window in several parts, or "Adjust this window". */
 function openPicker(host: HTMLElement) {
   if (!ownSource) return;
@@ -306,6 +312,8 @@ function openPicker(host: HTMLElement) {
   mountPicker(holder, { source_class: series.source_class, source_line: line, candidates, status: "ok", dropped_runs: dropped }, {
     series,
     initial: source.selection,
+    // Once per choice: the connect panel's own picker has already counted it, and an adjustment is not a new one.
+    emit: path === "import" && !source.selection ? windowSelected : undefined,
     onContinue: ({ selection, recipe, summary }) => { source.selection = selection; takeOwn(path, recipe, summary, "Your window is chosen."); },
   });
   focusHeading($<HTMLElement>("[data-picker-heading]", holder));
@@ -374,6 +382,7 @@ function mountConnect() {
   connectPanel = mountConnectPanel(host, {
     originId: "make-connect-card",
     onSeries: (series, line) => showPicker(pickHost, series, line),
+    emit: windowSelected,
     onImportInstead: () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click(),
     onBackToEntry: () => entry?.focusCard("connect"),
     onReturnFocus: () => entry?.focusCard("connect"),
@@ -675,6 +684,23 @@ function loadCatalogOnce() {
   const api = (document.body.dataset.gaApiBase || "").trim();
   fetchCatalog(api).then((result) => { catalogState = { state: "done", result }; if (S.step === 5) renderOrder(); });
 }
+/** The catalogue could not be read: ask again. The button stays, and keeps focus, while it is asked. */
+async function retryCatalog() {
+  if (catalogRetrying) return;
+  catalogRetrying = true;
+  announce("Asking for the print price again.");
+  const result = await fetchCatalog((document.body.dataset.gaApiBase || "").trim());
+  catalogRetrying = false;
+  catalogState = { state: "done", result };
+  if (S.step !== 5) return;
+  const held = !!document.activeElement?.closest("[data-catalog-retry]");
+  renderOrder();
+  if (result.ok) {
+    if (held) $<HTMLElement>("[data-print-price]", root!)?.focus();
+    announce(`The print price is ${printPrice()}.`);
+  } else announce("The print price is still not available. Try again in a moment.", "alert");
+}
+let catalogRetrying = false;
 function printPrice(): string {
   if (catalogState.state !== "done") return "loading price…";
   const r = catalogState.result;
@@ -698,12 +724,14 @@ function renderOrderInner() {
     const isPrint = f.id === "print";
     return `
     <div class="ga-box" style="margin-bottom:14px">
-      <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(isPrint ? printName(f) : f.title)}</span><span class="ga-mono" ${isPrint ? "data-print-price" : ""}>${isPrint ? esc(printPrice()) : "Preview · cannot be ordered"}</span></div>
+      <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(isPrint ? printName(f) : f.title)}</span><span class="ga-mono" ${isPrint ? `data-print-price tabindex="-1"` : ""}>${isPrint ? esc(printPrice()) : "Preview · cannot be ordered"}</span></div>
       <div class="ga-meta" style="margin:4px 0 12px">${esc(f.lead)} · ${esc(f.spec)}${isPrint ? "" : " · not in our catalogue"}</div>
+      ${isPrint && catalogState.state === "done" && !catalogState.result.ok ? `<div class="ga-unavail" style="margin-bottom:12px" data-catalog-down><span class="ga-label">Print options are not available right now</span>We could not read our catalogue, so no price is shown. Your capture is not affected.<div class="ga-actions" style="margin-top:10px"><button type="button" class="ga-btn ga-btn--sm" data-catalog-retry data-focus-key="catalog-retry">Retry</button></div></div>` : ""}
       ${f.groups.map(([label, opts]) => `<div class="ga-row ga-row--tight" style="margin-bottom:8px"><span class="ga-label" style="width:64px">${esc(label)}</span>${opts.map((o, k) => { const cur = S.opts[f.id + ":" + label] ?? opts[0]; return `<button type="button" class="ga-seg" data-opt="${f.id}:${esc(label)}" data-val="${esc(o)}" data-focus-key="opt:${f.id}:${esc(label)}:${esc(o)}" aria-pressed="${cur === o || (!S.opts[f.id + ":" + label] && k === 0)}">${esc(o)}</button>`; }).join("")}</div>`).join("")}
     </div>`;
   }).join("") : `<div class="ga-unavail" style="margin-bottom:14px"><span class="ga-label">No objects chosen</span>Go back a step and pick the forms you want to see more of.</div>`;
   $$<HTMLButtonElement>("[data-opt]", root!).forEach((b) => b.addEventListener("click", () => { S.opts[b.dataset.opt!] = b.dataset.val!; renderOrder(); }));
+  $("[data-catalog-retry]", root!)?.addEventListener("click", () => void retryCatalog());
   const hasPrint = items.some((f) => f.id === "print");
   $("[data-lines]", root!)!.innerHTML = items.map((f) => `<span>${esc(f.title.toLowerCase())}</span><span>${f.id === "print" ? esc(printPrice()) : "preview"}</span>`).join("")
     + (S.nft ? `<span>edition · wallet</span><span>at launch</span>` : "")
