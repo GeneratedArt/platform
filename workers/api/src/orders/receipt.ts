@@ -120,28 +120,30 @@ export async function sendReceiptMail(env: Env, orderId: string, now = Math.floo
     const row = await db.prepare(`SELECT state FROM order_mail WHERE order_id = ? AND kind = 'receipt'`).bind(orderId).first<{ state: string }>();
     return row?.state === "sent" ? "already" : "busy";
   }
-  const s = (await findSnapshot(db, orderId))!;
-  const r = receiptFrom(o, s, env, await cancelUntil(env, o));
-  const params: ReceiptMailParams = {
-    order_number: r.order.number,
-    item_name: r.items[0].name,
-    size_label: r.items[0].size_label,
-    item_minor: r.items[0].amount_minor,
-    shipping_minor: r.shipping.amount_minor,
-    total_minor: r.total.amount_minor,
-    currency: r.total.currency,
-    ship_name: r.ship_to.name,
-    ship_city: r.ship_to.city,
-    ship_postal_code: r.ship_to.postal_code,
-    ship_country: r.ship_to.country,
-    cancel_until: r.cancel_until,
-    status_url: await mintStatusLink(env, orderId, now),
-    terms_url: `${siteOrigin(env)}/terms/`,
-  };
-  orderReceipt.validate(params as unknown as Record<string, unknown>);
   let ok = false;
   let code: string | null = null;
   try {
+    // All inside the try: a receipt that cannot be built is recorded on its
+    // own row and does not stop the rest of the drain.
+    const s = (await findSnapshot(db, orderId))!;
+    const r = receiptFrom(o, s, env, await cancelUntil(env, o));
+    const params: ReceiptMailParams = {
+      order_number: r.order.number,
+      item_name: r.items[0].name,
+      size_label: r.items[0].size_label,
+      item_minor: r.items[0].amount_minor,
+      shipping_minor: r.shipping.amount_minor,
+      total_minor: r.total.amount_minor,
+      currency: r.total.currency,
+      ship_name: r.ship_to.name,
+      ship_city: r.ship_to.city,
+      ship_postal_code: r.ship_to.postal_code,
+      ship_country: r.ship_to.country,
+      cancel_until: r.cancel_until,
+      status_url: await mintStatusLink(env, orderId, now),
+      terms_url: `${siteOrigin(env)}/terms/`,
+    };
+    orderReceipt.validate(params as unknown as Record<string, unknown>);
     const res = await send({ template: "order_receipt", idempotencyKey: key, to: s.contact_email ?? "", params }, env);
     ok = res.ok;
     code = res.ok ? null : (res.code ?? "send_failed");
