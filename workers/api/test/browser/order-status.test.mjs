@@ -461,6 +461,11 @@ for (const name of BROWSERS) {
     await p.keyboard.press("Enter"); await p.keyboard.press("Escape");
     await p.waitForFunction(() => document.activeElement?.id === "ga-ord-cx-open");
     assert.equal(requests.filter((r) => r.url.endsWith("/cancel")).length, 0, "keeping the order sends nothing");
+    // "close" is a queued event: when it arrives after the buyer has moved on, it must not pull them back
+    await p.focus("#ga-ord-rp-damage");
+    await p.evaluate(() => document.getElementById("ga-ord-cx-dlg").dispatchEvent(new Event("close")));
+    assert.equal(await active(p), "ga-ord-rp-damage");
+    await p.focus("#ga-ord-cx-open");
     // report a problem, by keyboard, lands on the confirmation heading
     await press(p, "ga-ord-rp-damage"); await p.keyboard.press("Space");
     await press(p, "ga-ord-rp-text"); await p.keyboard.type("Synthetic report.");

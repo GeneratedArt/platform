@@ -45,7 +45,12 @@ export function cancelSection(id: string, tz: string, store: CancelStore, reload
   no.addEventListener("click", () => dlg.close());
   // Escape must not hide a request that is on its way.
   dlg.addEventListener("cancel", (ev) => { if (busy) ev.preventDefault(); });
-  dlg.addEventListener("close", () => { if (!open.hidden) open.focus(); });
+  // The browser gives the focus back to the button itself. "close" arrives
+  // later, so it only helps when the focus was lost, never when it has moved on.
+  dlg.addEventListener("close", () => {
+    const at = document.activeElement;
+    if (!open.hidden && (!at || at === document.body || dlg.contains(at))) open.focus();
+  });
 
   yes.addEventListener("click", async () => {
     if (busy) return;
