@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { serveSite } from "./lib/harness.mjs";
 import { engineUnavailable, launchEngine } from "./slice-a/projects.mjs";
 import { chooseExample, connectRoutes, importOwn, openMake, syntheticNight } from "./lib/make-flow.mjs";
-import { CSV, HR_CSV, draftId, storedDraft, posts, loadKeepParser, accepted, BOTH, MEMBER, PIECE, keepRoutes, keepControls, ownKeep, why, toStep3, capture } from "./lib/keep-flow.mjs";
+import { CSV, HR_CSV, draftId, storedDraft, savedAt, posts, loadKeepParser, accepted, BOTH, MEMBER, PIECE, keepRoutes, keepControls, ownKeep, why, toStep3, capture } from "./lib/keep-flow.mjs";
 
 let PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" };
 // Each case opens its own browser context (own storage, routes and IndexedDB), so cases run three
@@ -145,7 +145,7 @@ for (const engine of ["chromium", "webkit"]) {
       const { context, page, log } = await open(keepRoutes({ given: ["make_artwork", "keep_recipe"] }));
       await importOwn(page, CSV(300));
       await toStep3(page);
-      await page.waitForFunction(() => location.hash === "#step-3");
+      await savedAt(page, 3);
       const first = (await storedDraft(page, draftId(page)))?.recipe.length;
       assert.ok(first >= 8, "the first window is saved");
       await capture(page);
@@ -154,8 +154,7 @@ for (const engine of ["chromium", "webkit"]) {
       await page.getByRole("button", { name: "Choose another file" }).click();
       await importOwn(page, CSV(40));
       await toStep3(page);
-      await page.waitForFunction(() => location.hash === "#step-3");
-      const second = (await storedDraft(page, draftId(page)))?.recipe.length;
+      const second = (await savedAt(page, 3, (d) => d.recipe.length !== first)).recipe.length;
       assert.notEqual(second, first, "the second window differs");
       // The first capture, taken from the first window, keeps the first window.
       await page.click('[data-use="0"]');
@@ -185,7 +184,7 @@ for (const engine of ["chromium", "webkit"]) {
       const { context, page, log } = await open(keepRoutes({ given: ["make_artwork", "keep_recipe"] }));
       await importOwn(page, HR_CSV());
       await toStep3(page);
-      await page.waitForFunction(() => location.hash === "#step-3");
+      await savedAt(page, 3);
       const id = draftId(page);
       await page.reload();
       await page.waitForSelector('[data-step="3"]:not([hidden])');
@@ -296,7 +295,7 @@ for (const engine of ["chromium", "webkit"]) {
       await importOwn(page, CSV(40));
       await toStep3(page);
       await page.click('[data-use="0"]');
-      await page.waitForFunction(() => location.hash === "#step-3");
+      await savedAt(page, 3);
       const id = draftId(page);
       await page.waitForFunction(async (id) => await new Promise((res) => {
         const r = indexedDB.open("ga-make");
@@ -317,7 +316,7 @@ for (const engine of ["chromium", "webkit"]) {
       await importOwn(page, CSV());
       await toStep3(page);
       await capture(page);
-      await page.waitForFunction(() => location.hash === "#step-3");
+      await savedAt(page, 3);
       const id = draftId(page);
       // The capture's own save (same address) must land first, or it can write capture_id back
       // after the rewrite below (seen in WebKit in CI).

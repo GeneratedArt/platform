@@ -6,6 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { launch, openPage, serveSite, settle, PROD_HOST } from "./lib/harness.mjs";
+import { chooseExample } from "./lib/make-flow.mjs";
 
 const HOSTS = JSON.parse(readFileSync(new URL("./third-party-hosts.json", import.meta.url), "utf8"));
 const VIEWPORTS = [
@@ -118,24 +119,25 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// Present as known failures of today's pages; REL-602 (#38) turns them on.
-test("focus moves to the step heading after a /make/ step change", { todo: "REL-602 (#38)" }, async () => {
+test("focus moves to the step heading after a /make/ step change", async () => {
   const { context, page } = await open("/make/", VIEWPORTS[0]);
+  await chooseExample(page); // step 2 opens once a window is chosen (REL-106 #48)
   await page.locator("nav[aria-label='Steps'] button").nth(1).click();
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
   await settle(page, 200);
   const tag = await page.evaluate(() => document.activeElement?.tagName.toLowerCase());
   await context.close();
   assert.match(tag || "", /^h[1-3]$/);
 });
 
-test("step changes are announced through a live region", { todo: "REL-602 (#38)" }, async () => {
+test("step changes are announced through a live region", async () => {
   const { context, page } = await open("/make/", VIEWPORTS[0]);
   const n = await page.locator("[aria-live='polite'], [role='status']").count();
   await context.close();
   assert.ok(n > 0);
 });
 
-test("the skip link is visible when focused", { todo: "REL-602 (#38)" }, async () => {
+test("the skip link is visible when focused", async () => {
   const { context, page } = await open("/", VIEWPORTS[0]);
   await page.keyboard.press("Tab");
   const box = await page.evaluate(() => {

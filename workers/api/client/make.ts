@@ -27,7 +27,7 @@ import { mountImportPanel, phoneFromDevice } from "./make/import-panel";
 import { mountPicker } from "./make/window-picker";
 import { selectionSummary, trimToRecipe } from "./make/window-recipe";
 import { segmentWindows } from "./make/window-segment";
-import type { Series, WindowCandidate } from "./make/window-types";
+import type { Series, WindowCandidate, WindowSelection } from "./make/window-types";
 import type { WindowSummary } from "../src/signals/schema";
 import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captures";
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
@@ -246,7 +246,7 @@ function ownWin(path: Path, points: number[], words: string): Win & { reason?: s
   return { id: "own-" + path, label: "Your window", when: words ? words.replace(/_/g, " ") : path === "connect" ? "from your account" : "your file", signals: "read in this browser", example: false, ok, samples: points, reason: ok ? undefined : "the window has fewer than eight readings." };
 }
 /** The visitor's read data, in this tab only (never stored): lets "Adjust this window" reopen the picker. */
-let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number } | null = null;
+let ownSource: { series: Series; line: string; path: Path; candidates: WindowCandidate[]; dropped: number; selection?: WindowSelection } | null = null;
 
 /**
  * The window's kind as Keep and the draft name it: S05's canonical mapping (keep-model
@@ -277,6 +277,7 @@ function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
     if (candidates.length === 1) {
       host.replaceChildren();
       const c = candidates[0], sel = { candidate_id: c.id, trim_start_s: c.start_s, trim_end_s: c.end_s };
+      ownSource.selection = sel;
       takeOwn(path, trimToRecipe(series, c, sel), selectionSummary(series, c, sel), "The window you chose is ready.");
       return;
     }
@@ -291,7 +292,7 @@ function showPicker(host: HTMLElement, series: Series, sourceLine: string) {
 /** The shell's picker over the read data: import, a connect window in several parts, or "Adjust this window". */
 function openPicker(host: HTMLElement) {
   if (!ownSource) return;
-  const { series, line, path, candidates, dropped } = ownSource;
+  const source = ownSource, { series, line, path, candidates, dropped } = source;
   host.replaceChildren();
   if (path === "connect" && candidates.length > 1) {
     const p = document.createElement("p");
@@ -304,7 +305,8 @@ function openPicker(host: HTMLElement) {
   host.append(holder);
   mountPicker(holder, { source_class: series.source_class, source_line: line, candidates, status: "ok", dropped_runs: dropped }, {
     series,
-    onContinue: ({ recipe, summary }) => takeOwn(path, recipe, summary, "Your window is chosen."),
+    initial: source.selection,
+    onContinue: ({ selection, recipe, summary }) => { source.selection = selection; takeOwn(path, recipe, summary, "Your window is chosen."); },
   });
   focusHeading($<HTMLElement>("[data-picker-heading]", holder));
 }
@@ -748,17 +750,12 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
 // ── draft (S06, REL-102 #42) ────────────────────────────────────────────────
 let draft: MakeDraft | null = null;
 let restoring = false;
-/**
- * S06's first save replaces the current history entry. Moving past step 1 for the first time,
- * record step 1 first, so Back from step 2 returns to the choice instead of leaving /make/.
- */
-/**
- * Saves run one after another, in the order the steps changed. Run side by side, a later step's
- * save could finish first, and the earlier one would then push its own URL last: the address
- * would say #step-2 while step 3 is shown, and a reload or the sign-in return would go back.
- */
-let saveChain: Promise<void> = Promise.resolve();
-function queueSave(d: MakeDraft, step: number) { saveChain = saveChain.then(() => saveStep(d, step)); }
+/** The step's history entry is made at once; the draft module runs the saves behind it in order. */
+function queueSave(d: MakeDraft, step: number) {
+  // A failed save never blocks the flow, but the visitor is told once: with storage blocked or
+  // full (some private windows), a reload or the sign-in return cannot bring this piece back.
+  d.onStep(step).catch(showSaveOff);
+}
 /** The capture in use changed: save the draft at the current step (same address, no new history entry). */
 function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }
 
@@ -773,16 +770,6 @@ const DRAFT_FIELDS: DraftFields = {
   captureId: draftAccepts({ capture_id: "00000000-0000-4000-8000-000000000000" }),
   signalKind: (kind: string) => draftAccepts({ provenance: { signal_kind: kind } as unknown as LocalDraft["provenance"] }),
 };
-async function saveStep(d: MakeDraft, step: number) {
-  try {
-    if (!d.draftId() && step > 1) await d.onStep(1);
-    await d.onStep(step);
-  } catch {
-    // A failed save never blocks the flow, but the visitor is told once: with storage blocked or
-    // full (some private windows), a reload or the sign-in return cannot bring this piece back.
-    showSaveOff();
-  }
-}
 function showSaveOff() {
   const first = $<HTMLElement>('[data-step="1"]', root!);
   if (!first?.parentElement || $("[data-save-off]", root!)) return;

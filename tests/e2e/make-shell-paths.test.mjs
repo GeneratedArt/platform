@@ -6,6 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { launch, serveSite, settle } from "./lib/harness.mjs";
 import { chooseExample, importOwn, openMake, syntheticCsv } from "./lib/make-flow.mjs";
+import { savedAt } from "./lib/keep-flow.mjs";
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });
@@ -154,7 +155,7 @@ test("Back after switching from own data to the example moves between steps of t
   await page.click('[data-go="1"]');
   await chooseExample(page);
   await page.click('[data-next="2"]');
-  await page.waitForFunction(() => location.hash === "#step-2");
+  await savedAt(page, 2);
   const seen = [];
   for (let i = 0; i < 2; i++) {
     await page.goBack();
@@ -176,7 +177,7 @@ test("reload never turns the example on by itself: a fresh /make/ and an own-dat
   assert.deepEqual(s.pressed, []);
   assert.equal(s.example, false);
   await importOwn(page, CSV());
-  await page.waitForFunction(() => location.hash === "#step-2");
+  await savedAt(page, 2);
   await page.reload();
   await page.waitForSelector('[data-step="2"]:not([hidden])');
   s = await state(page);
