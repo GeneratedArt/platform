@@ -14,6 +14,9 @@ gem 'jekyll', '~>4.4.1'
 gem "csv", "~> 3.3"
 # safe_yaml requires base64, which is also no longer implicit on Ruby 3.4.
 gem "base64", "~> 0.2"
+# Liquid requires bigdecimal. Ruby 3.4 dropped it from the default gems, and
+# the Jekyll 4.4 lock no longer pulls it in through google-protobuf.
+gem "bigdecimal", "~> 3.1"
 # This is the default theme for new Jekyll sites. You may change this to anything you like.
 # gem "minima", "~> 2.5.1"
 # If you want to use GitHub Pages, remove the "gem "jekyll"" above and
