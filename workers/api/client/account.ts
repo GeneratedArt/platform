@@ -14,6 +14,7 @@ import { mountConsentList } from "./consumer/consent-receipt";
 import { mountExportBlock } from "./consumer/export-block";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
 import { forgetKeepKeys } from "./consumer/keep-scope";
+import { SIGNED_OUT_EVENT, signedOut } from "./lib/accountSlot";
 import { turnstileToken } from "./consumer/turnstile";
 import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
 
@@ -81,15 +82,26 @@ function renderSignIn(): void {
 }
 
 async function signOutButton(): Promise<HTMLElement> {
-  const b = h("button", { type: "button", class: "ga-btn" }, "Sign out");
+  const b = h("button", { type: "button", class: "ga-btn", "data-account-signout": true }, "Sign out");
   b.addEventListener("click", async () => {
-    await api("POST", "/v1/session/logout");
+    const r = await api("POST", "/v1/session/logout");
+    // 401: the session had already ended, which is what was asked for.
+    if (!r.ok && r.status !== 401) {
+      announce(status, "Sign out did not complete. You are still signed in. Try again.");
+      status?.focus();
+      return;
+    }
     forgetKeepKeys();
-    renderSignIn();
+    signedOut(); // this page and the header both redraw on the event (#49)
     announce(status, "Signed out.");
   });
   return b;
 }
+
+// Signed out here or from the header's menu: a page still showing the account goes back to sign-in.
+window.addEventListener(SIGNED_OUT_EVENT, () => {
+  if (root?.querySelector("[data-account-signout]")) renderSignIn();
+});
 
 async function passkeySection(): Promise<HTMLElement | null> {
   const list = await listPasskeys();
@@ -272,6 +284,7 @@ function renderDeleted(ref: string, tails: Preview["tails"], live: number): void
     h("p", { class: "ga-meta" }, `Reference: ${ref}`),
     h("a", { class: "ga-btn", href: "/" }, "Go to the home page"),
   );
+  signedOut(); // the session went with the account: the header drops the member links (#49)
   focusHeading(root);
 }
 

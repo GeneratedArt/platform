@@ -19,6 +19,8 @@ export interface PickerOptions {
   series?: Series;
   locale?: string;
   deviceZone?: string;
+  /** A choice made earlier over the same data ("Adjust this window"): its radio is checked and its trim set. */
+  initial?: WindowSelection;
   onContinue?: (r: { selection: WindowSelection; recipe: { points: number[] }; summary: WindowSummary }) => void;
   onAction?: (action: "import" | "refresh" | "reconnect") => void;
   emit?: (event: "window_selected", payload: { source_class: string; coverage_band: string | null }) => void;
@@ -225,9 +227,13 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
     trim.hidden = !c.timed || !series;
   }
 
-  function choose(c: WindowCandidate) {
+  function choose(c: WindowCandidate, trimTo?: WindowSelection) {
     selected = c;
     sel = { candidate_id: c.id, trim_start_s: c.start_s, trim_end_s: c.end_s };
+    if (trimTo && series && c.timed) {
+      const b = trimBounds(series, c, trimTo.trim_start_s, trimTo.trim_end_s);
+      sel = { ...sel, trim_start_s: b.start, trim_end_s: b.end };
+    }
     renderDetail(c);
     syncRanges();
     cont.disabled = false;
@@ -266,6 +272,12 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   });
 
   // Nothing is preselected: Continue stays disabled, with its reason, until the person chooses.
+  // The one exception is their own earlier choice, handed back by the caller.
+  const again = opts.initial && input.candidates.find((c) => c.id === opts.initial!.candidate_id && (c.state === "ok" || c.state === "partial"));
+  if (again) {
+    fs.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((r) => { r.checked = r.value === again.id; });
+    choose(again, opts.initial);
+  }
 
   return {
     destroy() { if (statusTimer) clearTimeout(statusTimer); root.textContent = ""; },
