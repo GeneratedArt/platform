@@ -228,6 +228,27 @@ export interface OrderRead {
   actions?: { can_cancel?: boolean; cancel_until?: number | null; can_fix_address?: boolean; can_report?: boolean };
   attention?: { reason: "address" | "supplier_hold" | "asset" | "master_unavailable" | "other"; deadline_at: number | null } | null;
   cancellation?: { state: string; refusal_reason: string | null } | null;
+  /** #68: words for every reader; the picture only for the owner of a kept piece. */
+  artwork?: { description: string; preview_url: string | null } | null;
+}
+
+/** #66: why a cancellation was refused, in words. Never "failed": the order simply goes on. */
+const REFUSED: Record<string, string> = {
+  in_production: "Your print is already being made, so the order can no longer be cancelled.",
+  shipped: "Your print has already been sent, so the order can no longer be cancelled.",
+  delivered: "Your print has already been delivered, so the order can no longer be cancelled.",
+  supplier_refused: "Our print partner had already started, so the order can no longer be cancelled.",
+  dispute_open: "Your bank has an open question about this payment. The order cannot be cancelled here until that is settled.",
+  already_cancelled_or_refunded: "This order is already cancelled or refunded.",
+};
+export const refusalText = (reason: string | null | undefined): string => REFUSED[reason ?? ""] ?? "The order can no longer be cancelled.";
+
+export function cancelFailure(status: number, code: string): string {
+  if (code === "not_paid") return "This order is not paid, so there is nothing to cancel.";
+  if (status === 401 || status === 403) return "Sign in with the email you ordered with to cancel this order.";
+  if (status === 404) return "We could not find this order. Sign in with the email you ordered with.";
+  if (status === 429) return "Too many tries. Wait a few minutes, then try again.";
+  return "We could not cancel just now. The order is unchanged. Try again.";
 }
 
 export type Action = "receipt" | "track" | "check" | "retry" | "newpage" | "resume";
@@ -260,7 +281,7 @@ const STATUS_WORDS: Record<string, string> = {
   submitting: "Your print is being made.",
   needs_attention: "Needs attention.",
   cancel_requested: "Cancellation requested.",
-  refund_pending: "Refund in progress.",
+  refund_pending: "Refund pending.",
   refund_failed: "Refund delayed.",
 };
 export const statusWords = (s: string) => STATUS_WORDS[s] ?? "In progress";

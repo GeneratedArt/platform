@@ -97,6 +97,7 @@ order {
   shipments [{ carrier, tracking_number, tracking_url (https or null), shipped_at }],
   delivery { estimate {from, to} | null, delivered_at, basis: carrier|supplier|estimate|null },
   destination { name, city, postal_code, country }   // name and postal_code null unless owner
+  artwork { description, preview_url }  // preview_url null unless owner, and once the piece is deleted
 }
 ```
 

@@ -25,3 +25,5 @@ Anyone with the certificate ID can verify it
 No certificate found
 Nothing about the window is kept
 render tokens · sign in
+GA-EXAMPLE-0001
+signature on delivery
