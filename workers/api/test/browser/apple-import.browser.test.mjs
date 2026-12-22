@@ -138,7 +138,18 @@ if (!playwright) {
     assert.deepEqual([...new Set(off.map((r) => new URL(r.url).pathname))].filter((p) => !["/v1/session", "/v1/events", "/v1/consents", "/v1/consents/texts"].includes(p)), [], "no other request off the page");
     const detail = [".zip", "Workout", "Night", G.SENTINELS.value, ...labels, ...Object.values(G.SENTINELS)];
     assert.deepEqual(off.filter((r) => detail.some((d) => r.url.includes(d) || r.body.includes(d))), [], "no export detail in any request");
-    for (const r of off.filter((x) => x.body)) assert.deepEqual(Object.keys(JSON.parse(r.body).props ?? {}).filter((k) => k !== "path"), [], `event props: ${r.body}`);
+    // Product events: exactly the registry's keys and closed values (src/analytics/events.ts), one per choice.
+    const events = off.filter((r) => new URL(r.url).pathname === "/v1/events").map((r) => JSON.parse(r.body));
+    const EVENT_VALUES = { entry_path_chosen: { path: ["connect", "import", "sample"] }, window_selected: { source_class: ["import"], coverage_band: ["full", "most", "partial", "sparse"] } };
+    for (const e of events) {
+      const spec = EVENT_VALUES[e.event];
+      assert.ok(spec, `unexpected event: ${JSON.stringify(e)}`);
+      assert.deepEqual(Object.keys(e).sort(), ["event", "props"]);
+      assert.deepEqual(Object.keys(e.props).sort(), Object.keys(spec).sort(), `event props: ${JSON.stringify(e)}`);
+      for (const [k, v] of Object.entries(e.props)) assert.ok(spec[k].includes(v), `event value: ${k}=${v}`);
+    }
+    assert.equal(events.filter((e) => e.event === "window_selected").length, 1, "one window_selected for the window used");
+    for (const r of off.filter((x) => x.body && new URL(x.url).pathname !== "/v1/events")) assert.deepEqual(Object.keys(JSON.parse(r.body).props ?? {}), [], `no props elsewhere: ${r.body}`);
     assert.deepEqual(own.filter((r) => r.method !== "GET" || r.body || /SENTINEL|173\.31|export/.test(r.url)), [], "own-origin requests are static GETs");
     const stored = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }) + document.cookie);
     assert.deepEqual(sentinelsIn(stored), []);
