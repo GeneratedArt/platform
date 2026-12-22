@@ -94,6 +94,32 @@ test("refund batch fails once: neither the refund row nor the audit row exists; 
   t.db.batch = orig;
 });
 
+test("refund: a statement failing late in the real D1 batch rolls back the refund and audit rows already inserted; the retry writes both", async () => {
+  const t = await setup();
+  const orig = t.db.batch.bind(t.db);
+  let injected = 0;
+  t.db.batch = (stmts) => {
+    if (injected || !stmts.some((s) => /INSERT INTO refunds/.test(s.sql))) return orig(stmts);
+    injected++;
+    // NOT NULL failure only if both rows are visible inside the transaction,
+    // so this proves they were written before the abort.
+    return orig([...stmts, t.db.prepare("INSERT INTO roles (id) SELECT r.id FROM refunds r JOIN audit_log a ON a.target_id = r.order_id AND a.outcome = 'requested'")]);
+  };
+  const body = { action: "refund", reason: "partial refund for a scuff", idempotency_key: key(), params: { amount_minor: 100 } };
+  const r = await t.act(t.A(), body);
+  assert.equal(r.status, 500, r.text);
+  assert.equal(injected, 1, "the refund went through a batch that aborted late");
+  assert.equal(refunds(t).length, 0);
+  assert.equal(audit(t).length, 0);
+  assert.equal(pay.count("createRefund"), 0, "no money moved");
+  const ok = await t.act(t.A(), body);
+  assert.equal(ok.status, 200, ok.text);
+  assert.deepEqual(refunds(t).map((x) => x.amount_minor), [100]);
+  assert.deepEqual(audit(t).map((x) => x.outcome), ["requested", "applied"]);
+  assert.equal(JSON.parse(audit(t)[0].after_json).refund_id, refunds(t)[0].id);
+  assert.equal(pay.count("createRefund"), 1);
+});
+
 test("refund on a disputed order: 409 dispute_open, nothing written", async () => {
   const t = await setup();
   assert.equal(await W.advanceOrderStatus(t.env, t.orderId, "disputed", { kind: "payment_webhook" }), "moved");
@@ -104,8 +130,7 @@ test("refund on a disputed order: 409 dispute_open, nothing written", async () =
   assert.equal(pay.count("createRefund"), 0);
 });
 
-test("reprint on a delivered order, twice with one key and once more: one seq-2 reprint job", async () => {
-  const t = await setup();
+async function delivered(t) {
   const hold = t.db.q("SELECT hold_until FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].hold_until;
   const P = { order_id: t.orderId, job_id: t.jobId };
   await quiet(() => W.tick(t.env, P, hold + 1));
@@ -115,6 +140,11 @@ test("reprint on a delivered order, twice with one key and once more: one seq-2 
   sup.advance(soid, "delivered");
   await quiet(() => W.tick(t.env, P, hold + 86400));
   assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "delivered");
+}
+
+test("reprint on a delivered order, twice with one key and once more: one seq-2 reprint job", async () => {
+  const t = await setup();
+  await delivered(t);
   const k = key();
   const body = { action: "reprint", reason: "arrived creased, reprint approved", idempotency_key: k };
   const [a, b] = await Promise.all([t.act(t.A(), body), t.act(t.A(), body)]);
@@ -126,6 +156,30 @@ test("reprint on a delivered order, twice with one key and once more: one seq-2 
   assert.deepEqual(jobs, [{ seq: 1, kind: "original" }, { seq: 2, kind: "reprint" }]);
   // The support role cannot reprint.
   assert.equal((await t.act(t.S(), { ...body, idempotency_key: key() })).status, 403);
+});
+
+test("reprint on a delivered order with an open issue, submitted twice: one seq-2 job and, once it runs, one supplier create for it", async () => {
+  const t = await setup();
+  await delivered(t);
+  const open = await t.act(t.S(), { action: "open_issue", reason: "customer reports a dent on arrival", idempotency_key: key(), params: { type: "damage" } });
+  assert.equal(open.status, 200, open.text);
+  const body = { action: "reprint", reason: "arrived dented, reprint approved", idempotency_key: key() };
+  const first = await t.act(t.A(), body);
+  assert.equal(first.status, 200, first.text);
+  assert.deepEqual([first.json.result, first.json.order_status], ["reprinted", "in_hold"]);
+  assert.deepEqual((await t.act(t.A(), body)).json, first.json);
+  const jobs = t.db.q("SELECT id, seq, kind FROM production_jobs WHERE order_id = ? ORDER BY seq", t.orderId);
+  assert.deepEqual(jobs.map((j) => [j.seq, j.kind]), [[1, "original"], [2, "reprint"]]);
+  assert.equal(t.db.q("SELECT state FROM order_issues WHERE id = ?", open.json.issue_id)[0].state, "open");
+  const creates = (id) => sup.calls.filter((c) => c.op === "createOrder" && c.input.payload.reference === id).length;
+  assert.equal(creates(jobs[1].id), 0, "nothing sent before the job runs");
+  const P2 = { order_id: t.orderId, job_id: jobs[1].id };
+  const hold = t.db.q("SELECT hold_until FROM job_fulfilment WHERE job_id = ?", jobs[1].id)[0].hold_until;
+  for (let i = 1; i <= 3; i++) await quiet(() => W.tick(t.env, P2, hold + i * 60));
+  assert.equal(creates(jobs[1].id), 1);
+  assert.equal(creates(jobs[0].id), 1);
+  assert.equal(sup.count("createOrder"), 2);
+  assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "in_production");
 });
 
 test("note, open_issue and resolve_issue: one applied row each, in the same batch as the change", async () => {
