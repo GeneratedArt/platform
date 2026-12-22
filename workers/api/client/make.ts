@@ -4,8 +4,8 @@
  *   01 bring the moment   three ways in, nothing chosen (REL-106 #48): connect
  *                         (invite-only preview), import (S04's import panel and
  *                         window picker, read in a worker here), or an example
- *   02 choose a style     example windows → the six moment styles;
- *                         your own window → six painters driven by your series
+ *   02 choose a style     the six engine painters, drawn from the chosen window,
+ *                         an example or your own (make/engine-preview.ts, #35)
  *   03 generate & capture live render in this tab · pause · scrub · capture
  *   04 see it on things   seven forms at their real size, painted from the capture
  *   05 choose & pay       indicative order; checkout and minting are not live
@@ -17,9 +17,7 @@
  * never write a second copy of them here.
  */
 import { fetchCatalog, formatMoney, printVariant, type CatalogResult } from "./lib/catalog";
-import { BioArt } from "./art/bioart";
-import { Moments } from "./art/moments";
-import { prefersStill } from "./art/mount";
+import { prefersStill } from "./art/still";
 import { announce, focusHeading, preserveFocus, rovingListbox } from "./lib/a11y";
 import { describeArtwork } from "./lib/describe";
 import { ImportClient } from "./import/client";
@@ -33,12 +31,14 @@ import { DOWNLOAD_NAME, EXAMPLE_GUARD, keepable, newCapture } from "./make/captu
 import { mountKeepStep, type KeepStep } from "./make/keep-step";
 import { keepSignalKind } from "./make/keep-model";
 import { mountEntry, type Entry } from "./make/entry";
-import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, type Action, type MakeState, type Path } from "./make/state";
+import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, sameRecipe, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
 import { track, type BrowserEvent } from "./lib/events";
 import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
 import { renderKeepCapture } from "./make/keep-capture";
+import { paintStylePreviews, previewPalette, previewSeed, startPlayer, type Player } from "./make/engine-preview";
+import { EXAMPLES, exampleById } from "./engine/examples";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
@@ -53,32 +53,25 @@ const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = docum
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // ── data ──────────────────────────────────────────────────────────────────
-interface Win { id: string; label: string; when: string; signals: string; example: boolean; ok: boolean; moment?: string; samples?: number[] }
-interface Style { id: string; name: string; character: string; kind: "moment" | "data" }
+interface Win { id: string; label: string; when: string; signals: string; example: boolean; ok: boolean; samples?: number[] }
+interface Style { id: string; name: string; character: string }
 
 const EXAMPLE_WINDOWS: Win[] = [
-  { id: "marathon", moment: "marathon", label: "The race", when: "a marathon · 3 h 51 · 42.195 km", signals: "steps · cadence · pace · heart", example: true, ok: true },
-  { id: "sleepless", moment: "sleepless", label: "The night", when: "a sleepless night · 23:00 → 07:00", signals: "wake · restlessness · heart", example: true, ok: true },
-  { id: "wedding", moment: "wedding", label: "The hour", when: "a wedding · one hour", signals: "heart · one peak", example: true, ok: true },
-  { id: "himalaya", moment: "himalaya", label: "The climb", when: "an ascent · 12 days", signals: "altitude · oxygen · heart · temperature", example: true, ok: true },
-  { id: "dive", moment: "dive", label: "The dive", when: "a free dive · 2 min 36", signals: "depth · breath · pressure · heart", example: true, ok: true },
-  { id: "stage", moment: "stage", label: "The song", when: "a first song on stage · 3 min", signals: "voice · breath · heart", example: true, ok: true },
-];
-const MOMENT_STYLES: Style[] = [
-  { id: "marathon", name: "Thread", character: "One continuous line, stitched. Suits a distance or a long day.", kind: "moment" },
-  { id: "sleepless", name: "Fracture", character: "Layered and broken where you were awake. Suits a restless window.", kind: "moment" },
-  { id: "wedding", name: "Bloom", character: "A radial unfolding. Suits one hour and one peak.", kind: "moment" },
-  { id: "himalaya", name: "Strata", character: "Contours climbing the frame. Suits an ascent over days.", kind: "moment" },
-  { id: "dive", name: "Column", character: "Light dying with depth. Suits a descent and a return.", kind: "moment" },
-  { id: "stage", name: "Chorus", character: "Sound as light, phrase by phrase. Suits a voice.", kind: "moment" },
-];
-const DATA_STYLES: Style[] = [
-  { id: "flow", name: "Flow", character: "Long strokes that follow your series. Loud stretches fill; quiet ones keep their paper.", kind: "data" },
-  { id: "pigment", name: "Pigment", character: "Layered washes turning slowly. Your variation sets the edges.", kind: "data" },
-  { id: "diffuse", name: "Diffuse", character: "Soft fields of colour that breathe with your level.", kind: "data" },
-  { id: "light", name: "Light", character: "Points of light drifting at your series' own tempo.", kind: "data" },
-  { id: "geo", name: "Geometry", character: "A grid of cut tiles. Quiet samples stay paper.", kind: "data" },
-  { id: "type", name: "Type", character: "Your numbers themselves, set in mono, scrolling.", kind: "data" },
+  { id: "marathon", label: "The race", when: "a marathon · 3 h 51 · 42.195 km", signals: "steps · cadence · pace · heart", example: true, ok: true },
+  { id: "sleepless", label: "The night", when: "a sleepless night · 23:00 → 07:00", signals: "wake · restlessness · heart", example: true, ok: true },
+  { id: "wedding", label: "The hour", when: "a wedding · one hour", signals: "heart · one peak", example: true, ok: true },
+  { id: "himalaya", label: "The climb", when: "an ascent · 12 days", signals: "altitude · oxygen · heart · temperature", example: true, ok: true },
+  { id: "dive", label: "The dive", when: "a free dive · 2 min 36", signals: "depth · breath · pressure · heart", example: true, ok: true },
+  { id: "stage", label: "The song", when: "a first song on stage · 3 min", signals: "voice · breath · heart", example: true, ok: true },
+].map((w) => ({ ...w, samples: exampleById(w.id)!.recipe.points }));
+/** The engine's six painters, for examples and own data alike (#35). */
+const STYLES: Style[] = [
+  { id: "flow", name: "Flow", character: "Long strokes that follow the series. Loud stretches fill; quiet ones keep their paper." },
+  { id: "pigment", name: "Pigment", character: "Layered washes turning slowly. Its variation sets the edges." },
+  { id: "diffuse", name: "Diffuse", character: "Soft fields of colour that breathe with its level." },
+  { id: "light", name: "Light", character: "Points of light drifting at the series' own tempo." },
+  { id: "geo", name: "Geometry", character: "A grid of cut tiles. Quiet samples stay paper." },
+  { id: "type", name: "Type", character: "The numbers themselves, set in mono, scrolling." },
 ];
 const DATA_PERIOD = 20;
 const FORM_DEFS = [
@@ -91,20 +84,6 @@ const FORM_DEFS = [
   { id: "edition", title: "Edition", scale: "1 : 1 px", spec: "token · 1 of 1 · on Base", lead: "at launch", groups: [] as [string, string[]][] },
 ];
 
-// ── series from your own samples (mirrors BioArt.series' binning) ─────────
-function hash32(arr: number[]) { let h = 2166136261 >>> 0; for (let i = 0; i < arr.length; i++) { h ^= Math.round(arr[i] * 4096) & 0xffff; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
-function seriesFrom(samples: number[]) {
-  const n = samples.length, nb = Math.max(4, Math.min(12, Math.round(n / 40))), bins = [];
-  for (let b = 0; b < nb; b++) {
-    const seg = samples.slice(Math.floor((b * n) / nb), Math.max(Math.floor((b * n) / nb) + 1, Math.floor(((b + 1) * n) / nb)));
-    const mean = seg.reduce((x, y) => x + y, 0) / seg.length;
-    let sd = 0; for (const x of seg) sd += (x - mean) * (x - mean); sd = Math.sqrt(sd / seg.length);
-    let jumps = 0; for (let i = 1; i < seg.length; i++) if (Math.abs(seg[i] - seg[i - 1]) > 0.18) jumps++;
-    bins.push({ mean, sd, jumps, broke: jumps > 2 });
-  }
-  const sdAvg = bins.reduce((a, b) => a + b.sd, 0) / bins.length;
-  return { samples, bins, seed: hash32(samples), def: null, tempo: 0.35 + sdAvg * 5 };
-}
 // ── state ─────────────────────────────────────────────────────────────────
 const root = $("[data-ga-make]");
 /** Stage statements rendered from _data/ga_copy.yml (REL-202, #37). */
@@ -115,18 +94,18 @@ const COPY = {
   atOrder: root?.dataset.copyAtOrder || "",
 };
 const still = prefersStill();
-/** Engine label stored with each capture; bumps when the painters change. */
-const ENGINE_VERSION = "make-preview-1";
 /**
- * An own-data capture is S05's Keep capture (make/keep-capture.ts, REL-304 #35 / REL-306 #52): the
- * engine v1 image of the canonical 16-bit recipe, style and capture time at 600×800, the image the
- * master reproduces, so a draft can rebuild the same capture after a reload. The live preview in
- * steps 2 and 3 is still the shell's renderer (#35's open row). Null when it cannot be drawn.
+ * Every capture is S05's (make/keep-capture.ts, REL-304 #35 / REL-306 #52): the engine v1 image of
+ * the canonical 16-bit recipe, style and capture time at 600×800, the image the master reproduces,
+ * so a draft can rebuild the same capture after a reload. Null when it cannot be drawn.
  */
-function ownCaptureImage(recipe: number[], style: string, tMs: number): string | null {
+function captureImage(recipe: number[], style: string, tMs: number): string | null {
   return renderKeepCapture({ recipe, style, tMs })?.src ?? null;
 }
-let M: MakeState = initialState(location.search, [...MOMENT_STYLES, ...DATA_STYLES].map((x) => x.id));
+/** `/make/?style=<example id>` (the links on /moments/) and older drafts name an example; it stands for its painter. */
+const painterOf = (style: string) => exampleById(style)?.painter ?? style;
+let M: MakeState = initialState(location.search, [...STYLES, ...EXAMPLES].map((x) => x.id));
+if (M.style) M = reduce(M, { type: "style", id: painterOf(M.style) });
 function dispatch(a: Action) { M = reduce(M, a); }
 /**
  * The flow's view of the state. Step, captures, the chosen window and style live in the
@@ -147,8 +126,7 @@ const S = {
 const winById = (id: string | null) => (id ? [...S.own, ...EXAMPLE_WINDOWS].find((w) => w.id === id) : undefined);
 const curWin = () => winById(M.windowPath === M.path ? M.windowId : null) || EXAMPLE_WINDOWS[0];
 const hasWin = () => !continueBlocker(M);
-const stylesFor = (w: Win) => (w.example ? MOMENT_STYLES : DATA_STYLES);
-const curStyle = () => stylesFor(curWin()).find((s) => s.id === S.style) || stylesFor(curWin())[0];
+const curStyle = () => STYLES.find((s) => s.id === S.style) || STYLES[0];
 const winLabel = () => { if (!hasWin()) return "a window"; const w = curWin(); return w.example ? w.label.toLowerCase() : w.label; };
 
 // ── rendering helpers ─────────────────────────────────────────────────────
@@ -158,10 +136,9 @@ function sizeCanvas(cv: HTMLCanvasElement) {
   const c = context2d(cv)! as CanvasRenderingContext2D; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { c, w, h };
 }
-function dataSig(w: Win) { return seriesFrom(w.samples || []); }
 /** Visible text description: style form and palette colour names only (no values, times or devices). */
 function describeFor(styleId: string, w: Win): string {
-  return describeArtwork(styleId, w.example ? null : BioArt.palette(dataSig(w).seed, undefined));
+  return describeArtwork(styleId, previewPalette(w.samples ?? [], styleId));
 }
 
 function setText(sel: string, text: string) { $$(sel, root!).forEach((el) => (el.textContent = text)); }
@@ -187,8 +164,8 @@ function chooseWindow(id: string) {
   const w = winById(id);
   if (!w) return;
   dispatch({ type: "window", id: w.id, path: w.example ? "example" : M.path ?? "import" });
-  // ?style= preselects a style only; keep it when it fits this window, else the window's own.
-  if (!stylesFor(w).some((s) => s.id === M.style)) dispatch({ type: "style", id: w.example ? w.moment! : "flow" });
+  // ?style= preselects a style only; keep it, else take the example's own.
+  if (!M.style) dispatch({ type: "style", id: painterOf(w.id) });
   $("[data-nosignal]", root!)!.innerHTML = "";
   renderWindows(); syncStep1();
   announce(`${w.label} chosen${w.example ? " · example, not your data" : ""}.`);
@@ -204,7 +181,7 @@ function addOwn(w: Win, path: Path) {
   S.own.unshift(w);
   if (!w.ok) { showNoSignal(w, true); return; }
   dispatch({ type: "window", id: w.id, path });
-  if (!DATA_STYLES.some((s) => s.id === M.style)) dispatch({ type: "style", id: "flow" });
+  if (!M.style) dispatch({ type: "style", id: "flow" });
   $("[data-nosignal]", root!)!.innerHTML = "";
   syncStep1();
 }
@@ -436,9 +413,9 @@ function useOwnData() {
 
 // ── step 2 ────────────────────────────────────────────────────────────────
 function renderStyles() {
-  const w = curWin(), list = stylesFor(w), host = $("[data-styles]", root!)!;
+  const w = curWin(), list = STYLES, host = $("[data-styles]", root!)!;
   $("[data-style-lede]", root!)!.textContent = w.example
-    ? "Each of our models is shown by what it makes, from this example window. This preview renders in your browser and costs nothing."
+    ? "Each painter is shown working from this example window, not your data. This preview renders in your browser and costs nothing."
     : "Each painter is shown working from your own series — painted here, in this tab. This preview costs nothing.";
   preserveFocus(host, () => { host.innerHTML = list.map((st) => `
     <button type="button" class="gk-style" data-style="${st.id}" data-focus-key="style:${st.id}" aria-pressed="${S.style === st.id}" aria-describedby="gk-style-desc-${st.id}">
@@ -446,7 +423,7 @@ function renderStyles() {
       <span class="gk-style-head"><span class="gk-style-name">${esc(st.name)}</span><span class="ga-mono ga-small">preview · free</span></span>
       <span class="ga-small ga-muted" style="margin-top:4px">${esc(st.character)}</span>
       <span class="ga-small ga-muted gk-desc" id="gk-style-desc-${st.id}">${esc(describeFor(st.id, w))}</span>
-      <span class="ga-meta" style="margin-top:12px;${!w.example || st.id === w.moment ? "color:var(--ga-accent-text)" : ""}">${w.example ? (st.id === w.moment ? "suggested for " + esc(winLabel()) : "example piece · rendered by this model") : "painted from " + esc(w.label)}</span>
+      <span class="ga-meta" style="margin-top:12px;${!w.example || st.id === painterOf(w.id) ? "color:var(--ga-accent-text)" : ""}">${w.example ? (st.id === painterOf(w.id) ? "suggested for " + esc(winLabel()) : "painted from the example") : "painted from " + esc(w.label)}</span>
     </button>`).join(""); });
   $$<HTMLButtonElement>("[data-style]", host).forEach((b) => b.addEventListener("click", () => {
     S.style = b.dataset.style!;
@@ -457,88 +434,23 @@ function renderStyles() {
   const gen = ++previewGen;
   requestAnimationFrame(() => {
     const cvs = $$<HTMLCanvasElement>("canvas[data-example]", host);
-    if (w.example) {
-      cvs.forEach((cv) => { const { c, w: cw, h } = sizeCanvas(cv); (Moments.R as Record<string, (c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean) => void>)[cv.dataset.example!](c, cw, h, 0, true); });
-      return;
-    }
-    paintOwnPreviews(cvs, w, gen);
+    paintStylePreviews(cvs, w.samples ?? [], () => gen === previewGen);
   });
 }
 
 /** Bumped on every step 2 render, so a superseded preview job stops. */
 let previewGen = 0;
-const PREVIEW_STEPS = 110, SLICE_MS = 16;
-/**
- * Own-data style previews, painted in slices with a yield between them (REL-603 #96): the same
- * PREVIEW_STEPS draws per preview as one run would make, in the same order, so the pictures are
- * unchanged, but no single task blocks input on a slow phone. Painting all previews in one frame
- * took 2.3–2.8 s of main thread at 4× CPU for an eight-hour night.
- *
- * A canvas records draws and rasterises them when its picture is copied out (show), so a slice
- * is sized by steps, not by script time: each slice times its steps and the copy together and
- * sets the next slice's step count to fit SLICE_MS. Timing the script alone left 140–310 ms
- * copy tasks at 4× CPU.
- */
-function paintOwnPreviews(cvs: HTMLCanvasElement[], w: Win, gen: number) {
-  type Job = { c: CanvasRenderingContext2D; cw: number; h: number; a: ReturnType<typeof BioArt.offscreen>; left: number };
-  const queue = cvs.slice();
-  let job: Job | null = null;
-  let perSlice = 1;
-  const show = (j: Job) => { j.c.clearRect(0, 0, j.c.canvas.width, j.c.canvas.height); j.c.drawImage(j.a.cv, 0, 0, j.cw, j.h); };
-  const tick = () => {
-    if (gen !== previewGen) return;
-    if (!job) {
-      let cv: HTMLCanvasElement | undefined;
-      while ((cv = queue.shift()) && !cv.isConnected) { /* skip a canvas that left the page */ }
-      if (!cv) return;
-      const { c, w: cw, h } = sizeCanvas(cv);
-      job = { c, cw, h, a: BioArt.offscreen(Math.round(cw), Math.round(h), { kind: cv.dataset.example!, sig: dataSig(w), margin: 0.08, key: "ex" + cv.dataset.example }), left: PREVIEW_STEPS };
-      // Setting a preview up is a task of its own; its first steps start in the next one.
-      setTimeout(tick, 0);
-      return;
-    }
-    const t0 = performance.now();
-    const n = Math.min(perSlice, job.left);
-    for (let i = 0; i < n; i++) job.a.step(0.033);
-    job.left -= n;
-    show(job);
-    const took = performance.now() - t0;
-    perSlice = Math.max(1, Math.min(PREVIEW_STEPS, Math.round(n * SLICE_MS / Math.max(1, took))));
-    if (!job.left) job = null;
-    setTimeout(tick, 0);
-  };
-  tick();
-}
 
 // ── step 3 ────────────────────────────────────────────────────────────────
-const gen = { mode: "moment" as "moment" | "data", period: 20, t: 0, paused: false, last: 0, raf: 0, timer: 0, data: null as ReturnType<typeof BioArt.offscreen> | null, shownAt: 0, announcedReady: false };
+const gen = { player: null as Player | null, period: DATA_PERIOD, paused: false, timer: 0, shownAt: 0, announcedReady: false };
 function genCanvas() { return $<HTMLCanvasElement>("[data-gen]", root!)!; }
 function startGen() {
   stopGen();
-  const cv = genCanvas(), w = curWin(), st = curStyle();
-  gen.mode = st.kind; gen.t = 0; gen.paused = false; gen.last = 0; gen.shownAt = performance.now();
-  if (st.kind === "moment") {
-    gen.period = (Moments.byId as Record<string, { period: number }>)[st.id].period;
-    const m = Moments.mount(cv, st.id, { still });
-    if (m) { m.t0 = performance.now(); m.paused = false; m.scrub = null; }
-    setText("[data-gen-seed]", Moments.hex((Moments.SIG as Record<string, { seed: number }>)[st.id].seed) + " · example");
-  } else {
-    gen.period = DATA_PERIOD;
-    const { w: cw, h } = sizeCanvas(cv);
-    gen.data = BioArt.offscreen(Math.round(cw), Math.round(h), { kind: st.id, sig: dataSig(w), margin: 0.06, key: "gen" + st.id });
-    setText("[data-gen-seed]", hex(hash32(w.samples || [])) + " · local preview");
-    if (still) { gen.data.run(DATA_PERIOD * 30); gen.t = DATA_PERIOD; paintData(); }
-    else {
-      const loop = (now: number) => {
-        gen.raf = requestAnimationFrame(loop);
-        if (now - gen.last < 33) return;
-        const dt = gen.last ? Math.min(0.1, (now - gen.last) / 1000) : 0.033; gen.last = now;
-        if (!gen.paused) { gen.data!.step(dt); gen.t += dt; paintData(); }
-      };
-      gen.raf = requestAnimationFrame(loop);
-    }
-  }
-  const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = st.kind === "data" && still ? String(DATA_PERIOD) : "0";
+  const cv = genCanvas(), w = curWin(), st = curStyle(), points = w.samples ?? [];
+  gen.paused = false; gen.shownAt = performance.now();
+  gen.player = startPlayer(cv, points, st.id, { still, periodS: gen.period });
+  setText("[data-gen-seed]", hex(previewSeed(points, st.id)) + (w.example ? " · example" : " · local preview"));
+  const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = still ? String(gen.period) : "0";
   $("[data-pause]", root!)!.textContent = "Pause";
   ($("[data-pause]", root!) as HTMLElement).hidden = still;
   ($("[data-still-note]", root!) as HTMLElement).hidden = !still;
@@ -548,9 +460,10 @@ function startGen() {
   gen.announcedReady = false;
   gen.timer = window.setInterval(tickGen, 250); tickGen();
 }
-function paintData() { const cv = genCanvas(), { c, w, h } = sizeCanvas(cv); c.drawImage(gen.data!.cv, 0, 0, w, h); }
-function stopGen() { cancelAnimationFrame(gen.raf); clearInterval(gen.timer); }
-function playT() { return gen.mode === "moment" ? Moments.elapsed(genCanvas()) : gen.t; }
+function stopGen() { gen.player?.stop(); gen.player = null; clearInterval(gen.timer); }
+/** Capture time of the frame on screen, in ms: whole engine frames, so a capture is that very frame. */
+function playMs() { return gen.player?.captureT ?? 0; }
+function playT() { return playMs() / 1000; }
 function ready() { return still || playT() >= gen.period || (performance.now() - gen.shownAt) / 1000 >= gen.period; }
 function tickGen() {
   const t = playT(), r = ready();
@@ -565,34 +478,23 @@ function wireGen() {
   const pause = $<HTMLButtonElement>("[data-pause]", root!)!, scrub = $<HTMLInputElement>("[data-scrub]", root!)!;
   pause.addEventListener("click", () => {
     gen.paused = !gen.paused;
-    if (gen.mode === "moment") Moments.pause(genCanvas(), gen.paused);
+    if (gen.paused) gen.player?.pause(); else gen.player?.play();
     pause.textContent = gen.paused ? "Resume" : "Pause";
   });
   scrub.addEventListener("input", () => {
-    const t = Number(scrub.value); gen.paused = true; pause.textContent = "Resume";
-    if (gen.mode === "moment") Moments.scrub(genCanvas(), t);
+    const t = Number(scrub.value); gen.paused = true; gen.player?.pause(); pause.textContent = "Resume";
     $("[data-scrub-label]", root!)!.textContent = fmt(t) + " / " + fmt(gen.period);
     scrub.setAttribute("aria-valuetext", fmt(t) + " of " + fmt(gen.period) + " into the drawing");
   });
-  scrub.addEventListener("change", () => {
-    if (gen.mode !== "data") return;
-    // The painters accumulate, so scrubbing replays deterministically to t.
-    const cv = genCanvas(), { w, h } = sizeCanvas(cv), t = Number(scrub.value);
-    gen.data = BioArt.offscreen(Math.round(w), Math.round(h), { kind: curStyle().id, sig: dataSig(curWin()), margin: 0.06, key: "gen" + curStyle().id });
-    gen.data.run(Math.max(1, Math.round(t * 30))); gen.t = t; paintData();
-  });
+  // The painters accumulate, so scrubbing replays deterministically to t, once the handle rests.
+  scrub.addEventListener("change", () => gen.player?.seek(Math.round(Number(scrub.value) * 1000)));
   $("[data-capture]", root!)!.addEventListener("click", () => {
     if (!hasWin() || !M.windowPath) return;
-    const cv = genCanvas(), t = playT();
-    let src: string, seed: string;
-    if (gen.mode === "moment") { const c = Moments.capture(cv); src = c.dataURL; seed = c.seed; }
-    else { src = cv.toDataURL("image/png"); seed = hex((hash32(curWin().samples || []) ^ Math.round(t * 1000)) >>> 0); }
-    const w = curWin(), style = curStyle().id;
-    const own = w.example ? undefined : { recipe: w.samples ?? [], bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    let engineVersion = ENGINE_VERSION;
-    const v1 = own ? ownCaptureImage(own.recipe, style, Math.max(0, Math.round(t * 1000))) : null;
-    if (v1) { src = v1; engineVersion = ENGINE_V1; }
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion, tSeconds: t, src, preview: seed, desc: describeFor(style, w), own }) });
+    const w = curWin(), style = curStyle().id, points = w.samples ?? [], tMs = playMs(), t = tMs / 1000;
+    const src = captureImage(points, style, tMs);
+    if (!src) return;
+    const own = w.example ? undefined : { recipe: points, bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
+    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion: ENGINE_V1, tSeconds: t, src, preview: hex((previewSeed(points, style) ^ tMs) >>> 0), desc: describeFor(style, w), own }) });
     renderCaptures();
     saveInPlace();
     const ex = M.captures[M.useCap].is_example;
@@ -819,7 +721,7 @@ function showSaveOff() {
  */
 function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: Win) {
   if (!d.capture_id || d.capture_time === null || d.engine_version !== ENGINE_V1) return;
-  const src = ownCaptureImage(d.recipe, d.style_id, d.capture_time);
+  const src = captureImage(d.recipe, d.style_id, d.capture_time);
   if (!src) return;
   const pv = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
   // A stored kind Keep would refuse (e.g. "unknown" from an older build) counts as missing, so the
@@ -827,7 +729,7 @@ function restoreCapture(d: LocalDraft & { capture_id?: string }, path: Path, w: 
   const kind = canonicalKind(path, pv.signal_kind);
   dispatch({ type: "capture", capture: newCapture({
     path, style: d.style_id, engineVersion: ENGINE_V1, tSeconds: d.capture_time / 1000, src,
-    preview: hex((hash32(d.recipe) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
+    preview: hex((previewSeed(d.recipe, d.style_id) ^ d.capture_time) >>> 0), desc: describeFor(d.style_id, w),
     own: { recipe: d.recipe, bands: { signal_kind: kind, duration_band: pv.duration_band, coverage_band: pv.coverage_band } },
     capture_id: d.capture_id,
   }) });
@@ -838,15 +740,15 @@ function draftHooks() {
     snapshot: (): DraftSnapshot | null => {
       if (!hasWin() || !M.windowPath) return null;
       const w = curWin();
-      return draftSnapshot(M, w.example ? [] : w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_VERSION, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
+      return draftSnapshot(M, w.samples ?? [], w.example ? { source_class: "sample" } : ownProvenance, ENGINE_V1, DRAFT_FIELDS, ENGINE_V1) as DraftSnapshot | null;
     },
     restore: (d: LocalDraft, step: number) => {
       restoring = true;
       try {
         const path = fromDraftPath(d.entry_path);
         if (path === "example" || d.is_sample) {
-          // An example draft names its style; the example with that moment is the window.
-          const w = EXAMPLE_WINDOWS.find((x) => x.moment === d.style_id) ?? EXAMPLE_WINDOWS[0];
+          // An example draft holds the example's recipe; older ones named the example as their style.
+          const w = EXAMPLE_WINDOWS.find((x) => sameRecipe(x.samples ?? [], d.recipe)) ?? EXAMPLE_WINDOWS.find((x) => x.id === d.style_id) ?? EXAMPLE_WINDOWS[0];
           dispatch({ type: "window", id: w.id, path: "example" });
         } else {
           const restored = d.provenance as LocalDraft["provenance"] & { signal_kind?: string };
@@ -858,7 +760,7 @@ function draftHooks() {
           dispatch({ type: "style", id: d.style_id });
           restoreCapture(d, path, w);
         }
-        dispatch({ type: "style", id: d.style_id });
+        dispatch({ type: "style", id: painterOf(d.style_id) });
         entry?.set(M.path);
         renderWindows(); syncStep1();
         // Captures are images held in this tab only, so a restored draft resumes at most at step 3.
