@@ -379,10 +379,10 @@ jobs:
           (cd tests && npm ci)
           (cd tests && bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit)
 
-      # 7 accounts for the API journey, 6 for the browser projects.
+      # 11 accounts for the API journey, 6 for the browser projects, 1 for the keyboard journey.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 17
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 18
 
       - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects, Keep by API stand-in)
         working-directory: tests
@@ -416,6 +416,19 @@ jobs:
           node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-2.tap" --min-pass 6 \
             --project chromium-1440 --project chromium-390 --project chromium-320 \
             --project webkit-1440 --project webkit-390 --project webkit-320
+
+      # The same purchase with the keyboard only, under reduced motion (#69):
+      # every control reached with Tab, focus on each step's heading, a still
+      # frame at capture.
+      - name: Buyer journey by keyboard, reduced motion (Chromium 1440)
+        if: success() || failure()
+        working-directory: tests
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 e2e/slice-a/keyboard.test.mjs | tee "$RUNNER_TEMP/slice-a-4.tap"
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-4.tap" --min-pass 1 --project chromium-1440-keyboard
 
       # The journeys above drive the order steps with the inline driver on an
       # injected clock. This one leaves them to OrderWorkflow on the Workflows
