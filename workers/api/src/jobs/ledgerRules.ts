@@ -1,7 +1,7 @@
 // REL-407b (#79): one pure function per mismatch family, on plain objects.
 // They only describe differences; the job writes them and nothing else.
 
-import type { ListedDispute, ListedRefund, ProviderPayment } from "../payments/types";
+import { CLOSED_DISPUTE, type ListedDispute, type ListedRefund, type ProviderDispute, type ProviderPayment } from "../payments/types";
 import type { SupplierOrder, SupplierStage } from "../suppliers/types";
 
 export type Severity = "critical" | "warn";
@@ -9,10 +9,13 @@ export type MismatchKind =
   | "orphan_charge"
   | "duplicate_charge"
   | "amount_or_currency_mismatch"
+  | "missing_payment"
   | "orphan_refund"
+  | "missing_refund"
   | "refund_state_mismatch"
   | "refund_sum_exceeds_captured"
   | "dispute_unflagged"
+  | "dispute_state_mismatch"
   | "duplicate_supplier_order"
   | "orphan_supplier_order"
   | "missing_supplier_order"
@@ -24,10 +27,13 @@ export const SEVERITY: Record<MismatchKind, Severity> = {
   orphan_charge: "critical",
   duplicate_charge: "critical",
   amount_or_currency_mismatch: "critical",
+  missing_payment: "critical",
   orphan_refund: "critical",
+  missing_refund: "critical",
   refund_state_mismatch: "critical",
   refund_sum_exceeds_captured: "critical",
   dispute_unflagged: "critical",
+  dispute_state_mismatch: "critical",
   duplicate_supplier_order: "critical",
   orphan_supplier_order: "critical",
   missing_supplier_order: "critical",
@@ -86,13 +92,16 @@ export interface D1Job {
   created_at: number;
 }
 
-// Payments: their side to ours, plus amount, currency and mode.
-export function checkPayment(p: ProviderPayment, byPi: D1Order | null, byOrderId: D1Order | null, live: boolean): Mismatch[] {
+// Payments: their side to ours, plus amount, currency and mode. `givenBack` is
+// what our own refund rows return on this payment: a surplus payment is
+// refunded in full without ever becoming an order's payment (#60).
+export function checkPayment(p: ProviderPayment, byPi: D1Order | null, byOrderId: D1Order | null, live: boolean, givenBack = 0): Mismatch[] {
   const out: Mismatch[] = [];
   const at = p.created;
   if (p.livemode !== live) out.push(mk("mode_mismatch", "payment", p.id, { provider_ref: p.id, expected: { livemode: live }, actual: { livemode: p.livemode }, object_at: at }));
   if (p.status !== "succeeded") return out;
   if (!byPi) {
+    if (givenBack >= p.amountMinor) return out;
     if (byOrderId && byOrderId.payment_intent_id && byOrderId.payment_intent_id !== p.id)
       out.push(mk("duplicate_charge", "payment", p.id, { order_id: byOrderId.id, provider_ref: p.id, expected: { payment_intent: byOrderId.payment_intent_id }, actual: { payment_intent: p.id, amount_minor: p.amountMinor }, object_at: at }));
     else out.push(mk("orphan_charge", "payment", p.id, { order_id: byOrderId?.id ?? null, provider_ref: p.id, actual: { amount_minor: p.amountMinor, currency: p.currency }, object_at: at }));
@@ -132,6 +141,21 @@ export function checkDispute(d: ListedDispute, flagged: boolean, order: D1Order 
   if (d.livemode !== live) out.push(mk("mode_mismatch", "payment", d.id, { provider_ref: d.id, expected: { livemode: live }, actual: { livemode: d.livemode }, object_at: d.created }));
   if (!flagged) out.push(mk("dispute_unflagged", "payment", d.id, { order_id: order?.id ?? null, provider_ref: d.id, actual: { status: d.status, amount_minor: d.amountMinor }, object_at: d.created }));
   return out;
+}
+
+// Payments, refunds and disputes: our side to theirs. The provider does not
+// know an id we store, or did not take the money we think it took.
+export function checkOurPayment(o: D1Order & { paid_at: number }, p: ProviderPayment | null): Mismatch[] {
+  if (p?.status === "succeeded") return []; // its amount is compared from the other side
+  return [mk("missing_payment", "payment", o.payment_intent_id!, { order_id: o.id, provider_ref: o.payment_intent_id, expected: { amount_minor: o.captured_minor, currency: o.currency }, actual: { status: p?.status ?? "not_found" }, object_at: o.paid_at })];
+}
+export function checkOurRefund(r: D1Refund & { created_at: number }, found: boolean): Mismatch[] {
+  if (found) return [];
+  return [mk("missing_refund", "payment", r.provider_refund_id!, { order_id: r.order_id, provider_ref: r.provider_refund_id, expected: { state: r.state, amount_minor: r.amount_minor }, actual: { status: "not_found" }, object_at: r.created_at })];
+}
+export function checkOurDispute(d: { id: string; order_id: string; status: string; opened_at: number }, p: ProviderDispute | null): Mismatch[] {
+  if (p && !CLOSED_DISPUTE.has(p.status)) return [];
+  return [mk("dispute_state_mismatch", "payment", d.id, { order_id: d.order_id, provider_ref: d.id, expected: { status: d.status }, actual: { status: p?.status ?? "not_found" }, object_at: d.opened_at })];
 }
 
 const JOB_RANK: Record<string, number> = { submitted: 10, in_production: 20, shipped: 30, delivered: 40 };

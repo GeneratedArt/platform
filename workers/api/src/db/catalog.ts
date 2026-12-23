@@ -23,6 +23,8 @@ export interface VariantRow {
   master_px_w: number;
   master_px_h: number;
   safe_area_mm: number;
+  sheet_w_mm: number | null;
+  sheet_h_mm: number | null;
   currency: string;
   unit_amount_minor: number;
   tax_behavior: "inclusive";
@@ -72,7 +74,7 @@ export async function loadCatalog(db: D1Database): Promise<CatalogData> {
     ),
     db.prepare(
       `SELECT v.id, v.product_id, v.sku, v.name, v.paper, v.aspect_w, v.aspect_h, v.master_px_w, v.master_px_h,
-              v.safe_area_mm, v.currency, v.unit_amount_minor, v.tax_behavior, v.sort
+              v.safe_area_mm, v.sheet_w_mm, v.sheet_h_mm, v.currency, v.unit_amount_minor, v.tax_behavior, v.sort
          FROM variants v JOIN products p ON p.id = v.product_id
         WHERE v.active = 1 AND p.active = 1
         ORDER BY v.sort, v.id`,
@@ -117,8 +119,12 @@ export interface PublicVariant {
   unavailable_reason?: "not_shippable" | "region_unavailable";
   // Print geometry for the maker's safe-area overlay: the master the
   // supplier receives and the inset (mm) from the trimmed edge that must
-  // hold no essential mark. Inset px = round(safe_area_mm * master_px.w / width_mm).
+  // hold no essential mark. Inset px = round(safe_area_mm * master_px.w / sheet_mm.w).
   print: { master_px: { w: number; h: number }; safe_area_mm: number };
+  // The printed sheet and the same inset, in mm. Both null until the reviewed
+  // catalogue file has set the sheet size (migration 0048).
+  sheet_mm: { w: number; h: number } | null;
+  safe_inset_mm: number | null;
 }
 
 export interface PublicCatalog {
@@ -173,6 +179,7 @@ export function toPublicCatalog(data: CatalogData, country: string | null, versi
         .filter((v) => v.product_id === p.id)
         .map((v): PublicVariant => {
           const g = gcd(v.aspect_w, v.aspect_h);
+          const sheet = v.sheet_w_mm && v.sheet_h_mm ? { w: v.sheet_w_mm, h: v.sheet_h_mm } : null;
           const base = {
             id: v.id,
             sku: v.sku,
@@ -181,6 +188,8 @@ export function toPublicCatalog(data: CatalogData, country: string | null, versi
             aspect: `${v.aspect_w / g}:${v.aspect_h / g}`,
             price: { amount_minor: v.unit_amount_minor, currency: v.currency, tax_included: true as const },
             print: { master_px: { w: v.master_px_w, h: v.master_px_h }, safe_area_mm: v.safe_area_mm },
+            sheet_mm: sheet,
+            safe_inset_mm: sheet ? v.safe_area_mm : null,
           };
           if (country) {
             if (!shippable) return { ...base, size_label: null, available: false, unavailable_reason: "not_shippable" };

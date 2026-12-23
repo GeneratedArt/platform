@@ -6,14 +6,19 @@
 //      SITE_CSP_MODE report-only (default) | enforce: every other page
 //      RPC_ORIGIN    chain RPC that /mint/ reads (default https://sepolia.base.org,
 //                    the origin of GA_RPC_URL in workers/api/wrangler.toml)
+//      TURNSTILE_SITE_KEY  set: the pages that show the Turnstile widget may load
+//                    it. The command takes it from the built account page, so the
+//                    one setting is `turnstile_site_key` in _config.yml.
 //      SITE_NOINDEX  1 adds X-Robots-Tag: noindex, nofollow to every route (staging)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const consumerCsp = (api) => [
+const TURNSTILE = "https://challenges.cloudflare.com";
+const consumerCsp = (api, turnstile = false) => [
   "default-src 'none'",
-  "script-src 'self'",
+  `script-src 'self'${turnstile ? ` ${TURNSTILE}` : ""}`,
+  ...(turnstile ? [`frame-src ${TURNSTILE}`] : []),
   "style-src 'self'",
   "style-src-attr 'unsafe-inline'",
   `img-src 'self' data: blob: ${api}`,
@@ -69,6 +74,7 @@ export function renderHeaders(env = {}) {
     __CSP_HEADER__: headerFor("CSP_MODE", env.CSP_MODE || "enforce"),
     __SITE_CSP_HEADER__: headerFor("SITE_CSP_MODE", env.SITE_CSP_MODE || "report-only"),
     __CONSUMER_CSP__: consumerCsp(api),
+    __CONSUMER_FORM_CSP__: consumerCsp(api, !!env.TURNSTILE_SITE_KEY),
     __SITE_CSP__: siteCsp(api),
     __MINT_CSP__: siteCsp(api, { connect: rpc, frame: DWEB }),
     __TOKEN_CSP__: siteCsp(api, { frame: DWEB }),
@@ -87,10 +93,16 @@ export function renderHeaders(env = {}) {
   }).join("\n\n") + "\n";
 }
 
+/** The site key the pages were built with ("" when none). */
+export function siteKeyOf(site) {
+  const html = readFileSync(join(site, "account/index.html"), "utf8");
+  return /<body[^>]*\sdata-ga-turnstile-sitekey="([^"]+)"/.exec(html)?.[1] ?? "";
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const site = process.argv[2] || "_site";
   let text;
-  try { text = renderHeaders(process.env); } catch (e) { console.error(`render-headers: ${e.message}`); process.exit(2); }
+  try { text = renderHeaders({ ...process.env, TURNSTILE_SITE_KEY: siteKeyOf(site) }); } catch (e) { console.error(`render-headers: ${e.message}`); process.exit(2); }
   writeFileSync(join(site, "_headers"), text);
   console.log(`render-headers: wrote ${join(site, "_headers")} (consumer ${process.env.CSP_MODE || "enforce"}, rest of site ${process.env.SITE_CSP_MODE || "report-only"})`);
 }

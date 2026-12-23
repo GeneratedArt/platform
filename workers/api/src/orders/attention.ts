@@ -13,15 +13,17 @@
 import { notificationStatement } from "../notify/outbox";
 import { dedupeKey } from "../notify/kinds";
 import type { Env } from "../types";
-import { findOrder, findSnapshot, newId, type OrderRow } from "../db/orders";
+import { findOrder, findSnapshot, jobIdFor, newId, type OrderRow } from "../db/orders";
 import { alert } from "../lib/alerts";
 import { emit } from "../analytics/emit";
-import { commerceLog } from "../lib/commerceLog";
+import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { isAllowed, transitionStatements, type ActorKind, type OrderStatus } from "./state";
 import { startOrderWorkflow, WorkflowStartError } from "./start";
-import { requestCancel } from "./cancel";
+import { JOB_NOT_SHIPPED, openCancellation, requestCancel } from "./cancel";
+import { adoptLostOrder } from "./adopt";
+import { reconcileSubmitting } from "../suppliers/jobs";
 import { autoRefund } from "./failsafe";
-import { requestRefund, RefundError } from "./refunds";
+import { refundableMinor, requestRefund, RefundError } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import type { ShipTo } from "../quotes/address";
 
@@ -178,7 +180,7 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
   if (!last) throw new AttentionError("invalid_state", "no_job");
   const o = (await findOrder(db, orderId))!;
   if (o.status === "disputed" || ["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"].includes(o.status)) throw new AttentionError("invalid_state", `order_${o.status}`);
-  const id = newId("job");
+  const id = await jobIdFor(orderId, last.seq + 1);
   const snap = (await findSnapshot(db, orderId))!;
   const att = await openAttentionRow(db, orderId);
   const ok = await moveThrough(
@@ -205,28 +207,29 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
 }
 
 // ── operator refund ─────────────────────────────────────────────────────────
-// A live supplier order is cancelled and confirmed first (through #66),
-// unless the operator sets without_supplier_cancel with a reason.
+// A full refund cancels the print first (through #66): the job is locked
+// before it is submitted, or the supplier confirms the cancel. The operator
+// can set without_supplier_cancel, with a reason, for a known supplier order.
+// A partial refund leaves the print alone.
 export async function opsRefund(env: Env, orderId: string, input: { amountMinor?: number; withoutSupplierCancel?: boolean; operator: string; actionKey: string }, now = nowS()): Promise<{ result: string; refund_id?: string }> {
   const db = env.CONSUMER_DB!;
   const o = (await findOrder(db, orderId))!;
   if (o.status === "disputed" || (await hasOpenDispute(db, orderId))) throw new AttentionError("invalid_state", "dispute_open");
-  const owed = await db
-    .prepare(`SELECT COALESCE(SUM(amount_minor), 0) s FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')`)
-    .bind(o.payment_intent_id)
-    .first<{ s: number }>();
-  const remaining = o.captured_minor - (owed?.s ?? 0);
+  const remaining = await refundableMinor(db, o);
   const amount = input.amountMinor ?? remaining;
   if (!Number.isInteger(amount) || amount <= 0 || amount > remaining) throw new AttentionError("invalid_state", "amount_exceeds_remaining");
   const job = await activeJob(db, orderId);
-  if (job?.supplier_order_id && !input.withoutSupplierCancel) {
+  const cancelFirst = !!job && (job.supplier_order_id ? !input.withoutSupplierCancel : JOB_NOT_SHIPPED.has(job.state));
+  if (amount === remaining && cancelFirst) {
     const r = await requestCancel(env, orderId, "ops", `ops:${input.actionKey}`, "ops", now);
     if (r.outcome === "cancelled") {
       const att = await openAttentionRow(db, orderId);
       if (att) await resolve(db, att, "refunded", input.actionKey, now);
-      return { result: "cancelled_and_refunded" };
+      // "cancelled": the supplier had the order. Without one it is just the refund.
+      const refundId = (await openCancellation(db, orderId))?.refund_id;
+      return { result: job.supplier_order_id ? "cancelled_and_refunded" : "refund_requested", ...(refundId ? { refund_id: refundId } : {}) };
     }
-    if (r.outcome === "cancel_pending") return { result: "supplier_cancel_pending" };
+    if (r.outcome === "cancel_pending") return { result: "supplier_cancel_pending" }; // refunded once it settles
     throw new AttentionError("invalid_state", `supplier_cancel_${r.outcome === "refused" ? r.reason : r.outcome}`);
   }
   let row;
@@ -237,8 +240,8 @@ export async function opsRefund(env: Env, orderId: string, input: { amountMinor?
     throw e;
   }
   if (amount === remaining) {
-    // A full refund closes the job that never reached the supplier.
-    if (job && !job.supplier_order_id) await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state IN ('queued', 'held', 'failed')`).bind(now, job.id).run();
+    // A full refund closes a refused job that never reached the supplier.
+    if (job && !job.supplier_order_id) await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'failed'`).bind(now, job.id).run();
     const att = await openAttentionRow(db, orderId);
     if (att) await resolve(db, att, "refunded", input.actionKey, now);
   }
@@ -249,7 +252,13 @@ export async function closeJob(env: Env, orderId: string, now = nowS()): Promise
   const db = env.CONSUMER_DB!;
   const job = await activeJob(db, orderId);
   if (!job || job.supplier_order_id || !["queued", "held"].includes(job.state)) throw new AttentionError("invalid_state", "no_closable_job");
-  await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state IN ('queued', 'held') AND supplier_order_id IS NULL`).bind(now, job.id).run();
+  const lost = await adoptLostOrder(env, orderId, job.id, now);
+  if (lost !== "none") throw new AttentionError("invalid_state", lost === "live" ? "supplier_order_live" : "supplier_unavailable");
+  const r = await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state IN ('queued', 'held') AND supplier_order_id IS NULL`).bind(now, job.id).run();
+  if ((r.meta.changes ?? 0) === 0) throw new AttentionError("invalid_state", "no_closable_job"); // submitted meanwhile
+  // A paid order without a job needs a reprint or a refund: give it a deadline.
+  await moveThrough(db, orderId, (x) => (x.status === "paid" ? ["in_hold"] : []), { kind: "ops", ref: job.id });
+  await openAttention(env, orderId, job.id, "other", "job_closed", now);
   return { result: "job_closed" };
 }
 
@@ -269,26 +278,38 @@ export async function expireAttention(env: Env, now = nowS(), limit = 20): Promi
   if (!db) return {};
   const rows = await db.prepare(`SELECT * FROM order_attention WHERE resolved_at IS NULL AND deadline_at <= ? ORDER BY deadline_at LIMIT ?`).bind(now, limit).all<AttentionRow>();
   const out: Record<string, number> = { auto_refunded: 0, cleared: 0, pending: 0, blocked: 0 };
-  for (const att of rows.results ?? []) {
-    const job = att.job_id ? await readJob(db, att.job_id) : null;
+  const block = async (att: AttentionRow) => {
+    if (!att.blocked_at) {
+      await db.prepare(`UPDATE order_attention SET blocked_at = ? WHERE id = ?`).bind(now, att.id).run();
+      await alert(env, { key: `attention_deadline_blocked:${att.order_id}`, severity: "page", summary: "attention_deadline_blocked", fields: { order_id: att.order_id, job_id: att.job_id } });
+    }
+    out.blocked++;
+  };
+  const one = async (att: AttentionRow) => {
+    let job = att.job_id ? await readJob(db, att.job_id) : null;
     if (job && (job.state === "shipped" || job.state === "delivered")) {
       await resolve(db, att, "cleared", null, now);
       out.cleared++;
-      continue;
+      return;
+    }
+    if (job?.state === "submitting" && !job.supplier_order_id) {
+      // The create was lost, or the supplier holds more than one order: no
+      // refund until we know that nothing will be printed.
+      const at = await reconcileSubmitting(env, job.id, now);
+      if (at === "unknown") return block(att);
+      job = await readJob(db, job.id);
+    }
+    if (job && !job.supplier_order_id) {
+      const lost = await adoptLostOrder(env, att.order_id, job.id, now);
+      if (lost === "unknown") return block(att);
+      if (lost === "live") job = await readJob(db, job.id);
     }
     if (job?.supplier_order_id && !["cancelled", "failed"].includes(job.state)) {
-      const r = await requestCancel(env, att.order_id, "system", `attn:${att.id}`, null, now);
-      if (r.outcome === "refused") {
-        if (!att.blocked_at) {
-          await db.prepare(`UPDATE order_attention SET blocked_at = ? WHERE id = ?`).bind(now, att.id).run();
-          await alert(env, { key: `attention_deadline_blocked:${att.order_id}`, severity: "page", summary: "attention_deadline_blocked", fields: { order_id: att.order_id, job_id: att.job_id } });
-        }
-        out.blocked++;
-        continue;
-      }
+      const r = await requestCancel(env, att.order_id, "system", `attn:${att.id}:${att.deadline_at}`, null, now); // one try per deadline: an extended one asks again
+      if (r.outcome === "refused") return block(att);
       if (r.outcome !== "cancelled") {
         out.pending++;
-        continue;
+        return;
       }
     } else if (job && ["queued", "held"].includes(job.state)) {
       await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state IN ('queued', 'held') AND supplier_order_id IS NULL`).bind(now, job.id).run();
@@ -296,11 +317,20 @@ export async function expireAttention(env: Env, now = nowS(), limit = 20): Promi
     const res = await autoRefund(env, att.order_id, "attention_timeout", att.job_id ?? `order:${att.order_id}`);
     if (res === "blocked") {
       out.blocked++;
-      continue;
+      return;
     }
     await resolve(db, att, "auto_refunded", null, now);
     commerceLog("attention_resolved", { order_id: att.order_id, job_id: att.job_id, outcome: "auto_refunded" });
     out.auto_refunded++;
+  };
+  for (const att of rows.results ?? []) {
+    // One bad row must not keep the rows behind it past their deadline.
+    try {
+      await one(att);
+    } catch (e) {
+      out.errors = (out.errors ?? 0) + 1;
+      commerceAlert("attention_expiry_failed", { order_id: att.order_id, code: (e as { code?: string }).code ?? "error" });
+    }
   }
   return out;
 }

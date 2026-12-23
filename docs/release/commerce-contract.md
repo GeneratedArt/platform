@@ -16,18 +16,20 @@ Every order route answers `Cache-Control: no-store`.
 Public, with no cookie. It is the only price source. Each variant now also carries:
 
 ```json
-"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 }
+"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 },
+"sheet_mm": { "w": 300, "h": 400 }, "safe_inset_mm": 5
 ```
 
 **Safe inset.** `safe_area_mm` is the inset from the trimmed edge that must hold
 no essential mark. In master pixels the inset is
-`round(safe_area_mm * master_px.w / width_mm)`.
+`round(safe_area_mm * master_px.w / sheet_mm.w)`.
 
 For the staging giclée 30×40 cm, that is 12 px/mm × 5 mm = **60 px** on each
 edge of the 3600×4800 master, or 1.67% of the width and 1.25% of the height.
 
-Draw the overlay as a fraction of the preview: `inset_x = safe_area_mm / width_mm` and
-`inset_y = safe_area_mm / height_mm`.
+Draw the overlay as a fraction of the preview: `inset_x = safe_inset_mm / sheet_mm.w` and
+`inset_y = safe_inset_mm / sheet_mm.h`. Both fields are null until the catalogue file that sets
+the sheet size is applied (migration `0048`, then `catalog_apply.mjs`): draw no line then.
 
 Do not hard-code 5 mm. Read it per variant (`src/db/catalog.ts`).
 

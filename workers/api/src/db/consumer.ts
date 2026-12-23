@@ -54,13 +54,15 @@ export function insertSessionStmt(
 
 // 'acc_unlinked' is S07's reserved account for kept orders of deleted
 // accounts (src/orders/contact.ts UNLINKED_ACCOUNT, migration 0047): no
-// session ever resolves to it, so it cannot sign in, buy or export.
+// session ever resolves to it, so it cannot sign in, buy or export. The same
+// holds for an account whose deletion has started: a session made in the
+// moment its sessions were revoked never works.
 export async function findSession(db: D1Database, idHash: string): Promise<SessionLookupRow | null> {
   return db
     .prepare(
       `SELECT s.id_hash, s.account_id, a.kind, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at
          FROM sessions s JOIN accounts a ON a.id = s.account_id
-        WHERE s.id_hash = ? AND s.account_id <> 'acc_unlinked'`,
+        WHERE s.id_hash = ? AND a.deletion_state = 'active' AND s.account_id <> 'acc_unlinked'`,
     )
     .bind(idHash)
     .first<SessionLookupRow>();

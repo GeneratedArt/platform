@@ -201,7 +201,7 @@ test("delete without a token: both connect pieces gone (404, no R2 objects), imp
   assert.deepEqual(r.json.pieces, { deleted: 2, deferred_live_order: 0, kept: 0, failed: 0 });
   for (const id of [c1, c2]) {
     assert.equal((await call("GET", `/v1/pieces/${id}`, { cookie: v.cookie, origin: null })).status, 404);
-    assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => k.includes(id)), []);
+    assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => k.includes(id)), env.CONSUMER_BUCKET.keys("ops/deletion-ledger/").filter((k) => k.endsWith(`/piece-${id}.json`)), "only the ledger entry");
   }
   assert.equal((await call("GET", `/v1/pieces/${imp}`, { cookie: v.cookie, origin: null })).status, 200);
   assert.ok(env.CONSUMER_BUCKET.keys().some((k) => k.includes(imp)));
@@ -265,7 +265,7 @@ test("replay after interruption: no second event, already_disconnected, stored c
   assert.equal(r2.json.choice_applied, "delete");
   assert.deepEqual(r2.json.pieces, { deleted: 1, deferred_live_order: 0, kept: 0, failed: 0 });
   assert.equal(rows(env, "pieces").length, 0);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => k.includes(c1) || k.includes(c2)), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => (k.includes(c1) || k.includes(c2)) && !k.startsWith("ops/deletion-ledger/")), []);
   assert.equal(rows(env, "connection_events").length, 1);
   assert.equal(emitted.filter(([e]) => e === "connection_revoked").length, 1);
 });

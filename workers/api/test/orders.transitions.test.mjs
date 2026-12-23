@@ -173,15 +173,17 @@ test("a parcel that left while the cancel was pending: refused as shipped, and t
   assert.equal(refunds(t).length, 0);
 });
 
-test("cancel while the create outcome is unknown: pending, one supplier order, then cancelled with one refund", async () => {
+test("cancel while the create outcome is unknown: pending, the supplier turns out not to have it, cancelled with one refund and never ordered again", async () => {
   const t = await reach.submitting();
   assert.equal((await cancel(t)).status, 202);
   await tick(t, holdUntil(t) + 600).catch(() => {});
   await quiet(() => W.settleOpenCancellations(t.env));
   await quiet(() => W.settleOpenCancellations(t.env));
-  drove(t, "submitting > in_production", "in_production > cancel_requested", "cancel_requested > cancelled", "cancelled > refund_pending");
+  drove(t, "submitting > cancel_requested", "cancel_requested > cancelled", "cancelled > refund_pending");
   assert.equal(refunds(t).length, 1);
-  assert.equal(sup.orders.size, 1);
+  // The other case, where the lost create did arrive, is in orders.refund-safety.test.mjs.
+  assert.equal(sup.calls.filter((c) => c.op === "createOrder").length, 1);
+  assert.equal(sup.orders.size, 0);
 });
 
 test("cancel after a Worker died between saving the supplier order and moving the order: submitting > cancel_requested, one refund", async () => {
