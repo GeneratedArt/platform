@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadModule } from "../helpers/app.mjs";
 import { makeEnv } from "../helpers/env.mjs";
+import { loadCommerceWorker, paidOrder } from "../fixtures/commerce/builders.mjs";
 import { playwright, routedContext, SITE, ORIGIN, LAYOUT_HOSTS } from "./harness.mjs";
 
 const pw = playwright();
@@ -47,6 +48,43 @@ if (!pw) {
     assert.ok(cookie?.httpOnly, "guest session cookie carries the grant");
     assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
     await ctx.close();
+  });
+
+  test("a real order: the right code opens it, the address stays bare, a reload keeps it; with storage blocked the page says what to do", async () => {
+    const W = await loadCommerceWorker();
+    W.resetFakePayments(new W.FakePayments());
+    W.resetMockSupplier(new W.MockSupplier());
+    const t = await paidOrder({ env: { ORDER_LOOKUP_ENABLED: "1", TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48), MAIL_ALLOWED_RECIPIENT_DOMAINS: "example.test" } });
+    const number = t.db.q("SELECT public_number n FROM orders WHERE id = ?", t.orderId)[0].n;
+    const enter = async (page) => {
+      await page.goto("/orders/lookup/");
+      await page.getByLabel("Order number").fill(number);
+      await page.getByLabel("Email used for the order").fill(t.email);
+      await page.getByRole("button", { name: "Send the code" }).click();
+      await page.getByLabel("6-digit code").waitFor(); // the mail has gone
+      await page.getByLabel("6-digit code").fill(code(t.env));
+      await page.getByRole("button", { name: "Open the order" }).click();
+    };
+    const { ctx, calls } = await routedContext(browser, { worker: W.default, env: t.env });
+    const page = await ctx.newPage();
+    const urls = [];
+    page.on("framenavigated", (f) => urls.push(f.url()));
+    await enter(page);
+    await page.getByRole("heading", { level: 1, name: `Order ${number}` }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { level: 1, name: `Order ${number}` }).waitFor();
+    assert.deepEqual([...new Set(urls)], [`${ORIGIN}/orders/lookup/`, `${ORIGIN}/orders/view/`]);
+    assert.doesNotMatch(await page.innerText("main"), /Musterstra/, "a visitor never sees the street");
+    assert.ok(calls.some((c) => c.path === `/v1/orders/${t.orderId}`));
+    await ctx.close();
+
+    const shut = await routedContext(browser, { worker: W.default, env: t.env });
+    await shut.ctx.addInitScript(() => Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
+    const p2 = await shut.ctx.newPage();
+    await enter(p2);
+    await p2.getByRole("alert").filter({ hasText: "The code was right, but this browser does not let the site open the order." }).waitFor();
+    assert.equal(p2.url(), `${ORIGIN}/orders/lookup/`);
+    await shut.ctx.close();
   });
 
   for (const width of [1440, 390, 320]) {

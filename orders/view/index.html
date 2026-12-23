@@ -12,7 +12,8 @@ scripts: [/assets/js/ga-order-status.js]
   design B4 screen 8 `receipt` and B5 screen 3 `order`. A status link
   (#t=…) is removed from the address bar before any request and exchanged
   once by POST for a one-order session; the token is never put in a URL.
-  The order is addressed as ?o=<id>; the id is not a credential.
+  The order is addressed as ?o=<id>; the id is not a credential. After a
+  lookup (#78) the id stays in this tab and the address stays bare.
 {%- endcomment -%}
 <main id="ga-order" class="ga-wrap ga-main ga-checkout" data-view="loading">
   <p class="ga-eyebrow"><a href="/orders/">Orders</a> / Order</p>
@@ -20,7 +21,7 @@ scripts: [/assets/js/ga-order-status.js]
   <p data-view-only="loading">Reading the order from our server…</p>
 
   <div id="ga-ord-band" class="ga-ord-band" hidden>
-    <p>Opened with the link from your email. This session shows this one order only.</p>
+    <p id="ga-ord-band-text">Opened with the link from your email. This session shows this one order only.</p>
     <button type="button" class="ga-btn" id="ga-ord-end">End this session</button>
   </div>
 

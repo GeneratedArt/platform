@@ -197,6 +197,151 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  // ── an unpaid order and new details ──
+  const priced = async (page, a) => {
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await typeAddress(page, a);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+  };
+  const pay1 = async (page) => { await page.click("#ga-co-continue"); await page.click("#ga-co-go"); };
+  const orders = (s) => s.db.q("SELECT o.id, o.public_number, o.status, o.total_minor, json_extract(n.ship_to_json, '$.country') country FROM orders o JOIN order_snapshots n ON n.order_id = o.id ORDER BY o.rowid");
+  /** One unpaid order to Germany, then the summary for the UK in another browser. */
+  async function changed(browser, opts = {}) {
+    const s = setup({ consent: true });
+    const one = await open(browser, s);
+    await priced(one.page, ADDRESSES.DE);
+    await pay1(one.page);
+    await one.page.waitForURL(PAY + "/**");
+    const two = await open(browser, s, opts);
+    await priced(two.page, ADDRESSES.GB);
+    return { s, one, ...two, old: orders(s)[0] };
+  }
+  const text = (page, id) => page.textContent(`#ga-co-${id}`);
+
+  test(`${name}: unpaid order, other address, other device: both orders are shown before anything opens; "Cancel it and use the new details" makes one order for the new address`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { s, one, page, ctx, requests, old } = await changed(l.browser);
+    const total = await text(page, "total");
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    assert.equal(await active(page), "ga-co-earlier-h");
+    assert.equal(pay.sessions.size, 1, "no page opened, no order made");
+    assert.equal(await text(page, "old-number"), old.public_number);
+    assert.match(await text(page, "old-to"), /10115 Berlin, Germany/);
+    assert.match(await text(page, "old-prints"), /^1 print · 30 × 40 cm$/);
+    assert.equal(await text(page, "old-total"), new Intl.NumberFormat("en", { style: "currency", currency: "EUR" }).format(old.total_minor / 100));
+    assert.equal(await text(page, "new-total"), total);
+    assert.match(await text(page, "new-to"), /United Kingdom/);
+    assert.notEqual(await text(page, "new-to"), await text(page, "old-to"));
+    if (AXE) assert.deepEqual(await axe(page), []);
+
+    await page.focus("#ga-co-replace");
+    await Promise.all([page.waitForURL(PAY + "/**"), page.keyboard.press("Enter"), page.keyboard.press("Enter").catch(() => {})]);
+    const all = orders(s);
+    assert.deepEqual(all.map((o) => [o.status, o.country]), [["cancelled", "DE"], ["awaiting_payment", "GB"]]);
+    const live = [...pay.sessions.values()].filter((x) => x.status === "open");
+    assert.deepEqual(live.map((x) => [x.clientReferenceId, x.url]), [[all[1].id, page.url()]]);
+    for (const r of requests) assert.ok(!r.url.includes(old.public_number), r.url);
+    assert.deepEqual(requests.filter((r) => r.url.endsWith("/cancel")).map((r) => JSON.parse(r.body)), [{ unpaid_only: true }]);
+
+    // The first device: its order is gone, the address it typed is still there.
+    await one.page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+    await one.page.waitForSelector('[data-screen="details"]:not([hidden])');
+    assert.equal(await one.page.inputValue("#ga-co-line1"), ADDRESSES.DE.line1);
+    await one.ctx.close(); await ctx.close();
+  });
+
+  test(`${name}: unpaid order, new tab of the same browser: "Pay the earlier order" opens its own page and cancels nothing`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { s, one, ctx, old } = await changed(l.browser);
+    const tab = await one.ctx.newPage();
+    await tab.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+    await priced(tab, ADDRESSES.GB);
+    await pay1(tab);
+    await tab.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    await tab.click("#ga-co-earlier-back");
+    await tab.waitForSelector('[data-screen="quote"]:not([hidden])');
+    await pay1(tab);
+    await tab.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    await Promise.all([tab.waitForURL(PAY + "/**"), tab.click("#ga-co-pay-old")]);
+    assert.equal(tab.url(), one.page.url());
+    assert.deepEqual(orders(s).map((o) => [o.id, o.status]), [[old.id, "awaiting_payment"]]);
+    await ctx.close(); await one.ctx.close();
+  });
+
+  test(`${name}: same page: nothing changed is still one press; after "Change the address" the choice is shown, never the old payment page`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    const { page, ctx } = await open(l.browser, s);
+    // The page stays, as a stopped load or a Back from the browser's cache leaves it.
+    const went = [];
+    await ctx.route(PAY + "/**", (r) => { went.push(r.request().url()); return r.fulfill({ status: 204 }); });
+    const gone = async (n) => { for (let i = 0; i < 250 && went.length < n; i++) await page.waitForTimeout(20); assert.equal(went.length, n, "payment pages opened"); };
+    await priced(page, ADDRESSES.DE);
+    await pay1(page); await gone(1);
+    await page.click("#ga-co-go"); await gone(2);
+    assert.equal(went[0], went[1], "one press reopens the same page");
+    await page.click("#ga-co-stay");
+    await page.click("#ga-co-change");
+    await priced(page, ADDRESSES.GB);
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    assert.equal(went.length, 2, "the old page did not open again");
+    await page.click("#ga-co-replace"); await gone(3);
+    assert.notEqual(went[2], went[0]);
+    assert.deepEqual(orders(s).map((o) => [o.status, o.country]), [["cancelled", "DE"], ["awaiting_payment", "GB"]]);
+    await ctx.close();
+  });
+
+  test(`${name}: the earlier order was paid meanwhile: nothing is cancelled or made, and the return page is told why`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { s, one, page, ctx, old } = await changed(l.browser);
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    pay.complete([...pay.sessions.keys()][0]);
+    await Promise.all([page.waitForURL(`${ORIGIN}/checkout/return/?o=${old.id}`), page.click("#ga-co-replace")]);
+    assert.deepEqual(orders(s).map((o) => o.status), ["paid"]);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("ga.checkout.kept")), old.id);
+    await one.ctx.close(); await ctx.close();
+  });
+
+  test(`${name}: the provider cannot confirm: nothing changes and both choices stay; a price that ran out cancels nothing, or says what was cancelled`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { s, one, page, ctx, old } = await changed(l.browser);
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    pay.script = { expireSession: () => { throw new W.PaymentError("timeout"); } };
+    await page.click("#ga-co-replace");
+    await page.waitForFunction(() => document.activeElement?.id === "ga-co-earlier-note");
+    assert.match(await text(page, "earlier-note"), /could not cancel the earlier order just now\. Nothing was changed\./);
+    assert.deepEqual(orders(s).map((o) => o.status), ["awaiting_payment"]);
+    pay.script = {};
+    // The price ends on the server while the cancel is on its way.
+    s.db.raw.prepare("UPDATE quotes SET expires_at = ? WHERE state = 'open'").run(Math.floor(Date.now() / 1000) - 1);
+    await page.click("#ga-co-replace");
+    await page.waitForSelector("#ga-co-expired:not([hidden])");
+    assert.equal(await page.textContent("#ga-co-expired [data-msg]"), `Order ${old.public_number} is cancelled. This price has expired`);
+    await page.click("#ga-co-renew");
+    await page.waitForSelector("#ga-co-renewed:not([hidden])");
+    await pay1(page);
+    await page.waitForURL(PAY + "/**");
+    assert.deepEqual(orders(s).map((o) => [o.status, o.country]), [["cancelled", "DE"], ["awaiting_payment", "GB"]]);
+    await one.ctx.close(); await ctx.close();
+  });
+
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    test(`${name}: ${w} px with touch: the two orders fit, 44 px targets`, async (t) => {
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const { one, page, ctx } = await changed(l.browser, { viewport: { width: w, height: h }, hasTouch: true });
+      await page.tap("#ga-co-continue"); await page.tap("#ga-co-go");
+      await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+      assert.ok(await noSideScroll(page));
+      assert.deepEqual(await page.$$eval("section[data-screen='earlier'] button", (bs) => bs.filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.id)), []);
+      await one.ctx.close(); await ctx.close();
+    });
+  }
+
   test(`${name}: refusals: sample proof, unconfirmed email, checkout closed`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const a = setup({ consent: true, sample: true });
