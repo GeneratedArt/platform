@@ -57,6 +57,26 @@ test("a failed post is unrouted, not silent", async () => {
   assert.ok(lines.some((l) => l.includes('"alert_unrouted"') && l.includes("status_500")));
 });
 
+test("a post that did not arrive does not mute the next one; one that did still does", async () => {
+  const env = makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" });
+  const send = (fetch) => captureLogs(() => A.alert(env, { key: "cron:z", severity: "page", summary: "cron_failed" }, { fetch }));
+  const down = async () => { throw new TypeError("fetch failed: https://hooks.example/x"); };
+  const failed = await send(down);
+  assert.equal(failed.result, "unrouted");
+  assert.ok(!failed.lines.some((l) => l.includes("hooks.example")), "the webhook URL is a secret and stays out of the log");
+  assert.equal((await send(fakeFetch(500))).result, "unrouted");
+  const up = fakeFetch();
+  assert.equal((await send(up)).result, "sent");
+  assert.equal((await send(up)).result, "muted");
+  assert.equal(up.calls.length, 1);
+});
+
+test("a webhook that hangs is given a deadline", async () => {
+  let signal;
+  await captureLogs(() => A.alert(makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" }), { key: "cron:h", severity: "page", summary: "cron_failed" }, { fetch: async (_u, init) => { signal = init.signal; return new Response(null, { status: 200 }); } }));
+  assert.ok(signal instanceof AbortSignal);
+});
+
 test("ALERT_MOCK records instead of posting", async () => {
   const env = makeEnv({ ALERT_MOCK: "1", SLACK_WEBHOOK_URL: "https://hooks.example/x" });
   const f = fakeFetch();
