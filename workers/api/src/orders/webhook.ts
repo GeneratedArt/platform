@@ -43,6 +43,7 @@ function storedOutcome(o: ClaimOutcome): Outcome {
     case "duplicate": return "duplicate";
     case "unfulfillable":
     case "surplus_refunded": return "unfulfillable";
+    case "surplus_held":
     case "not_paid": return "deferred";
     default: return "ignored";
   }

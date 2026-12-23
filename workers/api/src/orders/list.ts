@@ -21,7 +21,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   needs_attention: "Needs attention",
   cancel_requested: "Cancellation requested",
   cancelled: "Cancelled",
-  refund_pending: "Refund in progress",
+  refund_pending: "Refund pending",
   refunded: "Refunded",
   refund_failed: "Refund delayed",
   disputed: "Under review",

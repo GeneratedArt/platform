@@ -3,6 +3,7 @@ layout: ga
 title: Your order — GeneratedArt
 permalink: /orders/view/
 robots: noindex, nofollow
+surface: consumer
 styles: [/assets/css/ga-checkout.css]
 scripts: [/assets/js/ga-order-status.js]
 ---
@@ -49,11 +50,35 @@ scripts: [/assets/js/ga-order-status.js]
       </section>
       <aside class="ga-co-side" aria-labelledby="ga-ord-panel-h">
         <h2 id="ga-ord-panel-h" class="ga-h3">Order</h2>
+        <figure id="ga-ord-art" class="ga-ord-art" hidden>
+          <img id="ga-ord-art-img" alt="" hidden>
+          <figcaption id="ga-ord-art-text" class="ga-co-help"></figcaption>
+        </figure>
         <dl class="ga-co-dl" id="ga-ord-panel"></dl>
         <h3 class="ga-label">What our print partner has</h3>
         <p class="ga-co-help">The image file, the print size, your name and delivery address. Nothing else.</p>
       </aside>
     </div>
+
+    <section id="ga-ord-cancel" aria-labelledby="ga-ord-cx-h" hidden>
+      <h2 id="ga-ord-cx-h" class="ga-h3">Cancel</h2>
+      <p id="ga-ord-cx-text"></p>
+      <p class="ga-co-actions"><button type="button" class="ga-btn" id="ga-ord-cx-open" aria-haspopup="dialog">Cancel this order</button></p>
+      <div id="ga-ord-cx-refused" class="ga-notice ga-notice--warn" tabindex="-1" hidden>
+        <span class="ga-label">Not cancelled</span>
+        <p id="ga-ord-cx-reason"></p>
+        <p>If something is wrong with it, <a href="#ga-ord-rp-h">report a problem</a>.</p>
+      </div>
+      <dialog id="ga-ord-cx-dlg" class="ga-ord-dlg" aria-labelledby="ga-ord-cx-dh" aria-describedby="ga-ord-cx-sum">
+        <h3 id="ga-ord-cx-dh" class="ga-h3" tabindex="-1">Cancel this order?</h3>
+        <p id="ga-ord-cx-sum"></p>
+        <div id="ga-ord-cx-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not cancelled</span><p id="ga-ord-cx-msg"></p></div>
+        <p class="ga-co-actions">
+          <button type="button" class="ga-btn ga-btn--ink" id="ga-ord-cx-yes">Cancel the order</button>
+          <button type="button" class="ga-btn" id="ga-ord-cx-no">Keep the order</button>
+        </p>
+      </dialog>
+    </section>
 
     <section id="ga-ord-cert" aria-labelledby="ga-ord-cert-h" hidden>
       <h2 id="ga-ord-cert-h" class="ga-h3" tabindex="-1">Certificate</h2>
@@ -96,6 +121,10 @@ scripts: [/assets/js/ga-order-status.js]
 
     <section id="ga-ord-report" aria-labelledby="ga-ord-rp-h" hidden>
       <h2 id="ga-ord-rp-h" class="ga-h3" tabindex="-1">Report a problem</h2>
+      <div id="ga-ord-rp-done" class="ga-notice ga-notice--ok" hidden>
+        <h3 id="ga-ord-rp-done-h" class="ga-co-strong" tabindex="-1">We have your report.</h3>
+        <p>We read it and reply by email. It is listed below with its state.</p>
+      </div>
       <ul id="ga-ord-issues" class="ga-ord-issues"></ul>
       <div id="ga-ord-rp-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not sent</span><p id="ga-ord-rp-msg"></p></div>
       <form id="ga-ord-rp-form" novalidate>

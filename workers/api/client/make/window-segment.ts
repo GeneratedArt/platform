@@ -19,6 +19,26 @@ export const SPLIT_MIN_S = 15 * 60;
 /** Minimum finite samples for a run to be offered (the existing floor, make.ts:106). */
 export const MIN_SAMPLES = 8;
 
+// ---------- slices ----------
+
+/**
+ * A 60 MB file holds about 2.4 million readings; working through them in one go holds the main
+ * thread for 300 ms on a slow device (#96). The long passes are generators that pause every
+ * SLICE_ROWS rows: `runAll` drives one to the end at once, `runSliced` lets the page breathe
+ * at each pause. The result is the same either way.
+ */
+const SLICE_ROWS = 262_144;
+function runAll<T>(g: Generator<void, T>): T {
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+async function runSliced<T>(g: Generator<void, T>): Promise<T> {
+  let r = g.next();
+  while (!r.done) { await new Promise((res) => setTimeout(res, 0)); r = g.next(); }
+  return r.value;
+}
+
 // ---------- building a series ----------
 
 export interface ColumnsInput {
@@ -30,16 +50,27 @@ export interface ColumnsInput {
   timed: boolean;
 }
 
+export interface SeriesMeta { kind: string; unit: string; source_class: SourceClass; deviceZone: string }
+
 /**
  * Sort by time, drop exact duplicate timestamps (first kept), resolve offsets.
  * When no offset was written anywhere, times are wall-clock and are read in `deviceZone`.
  */
-export function fromColumns(c: ColumnsInput, meta: { kind: string; unit: string; source_class: SourceClass; deviceZone: string }): Series {
+export function fromColumns(c: ColumnsInput, meta: SeriesMeta): Series {
+  return runAll(buildSeries(c, meta));
+}
+/** The same series, built in slices so a large import never holds the main thread. */
+export function fromColumnsSliced(c: ColumnsInput, meta: SeriesMeta): Promise<Series> {
+  return runSliced(buildSeries(c, meta));
+}
+
+function* buildSeries(c: ColumnsInput, meta: SeriesMeta): Generator<void, Series> {
   const n = c.n;
   const idx = new Uint32Array(n);
   for (let i = 0; i < n; i++) idx[i] = i;
   let sorted = true;
   for (let i = 1; i < n; i++) if (c.t[i] < c.t[i - 1]) { sorted = false; break; }
+  yield;
   if (!sorted) idx.sort((a, b) => c.t[a] - c.t[b] || a - b);
   const t = new Float64Array(n), v = new Float64Array(n), off = new Int32Array(n);
   let anyOffset = false;
@@ -49,6 +80,7 @@ export function fromColumns(c: ColumnsInput, meta: { kind: string; unit: string;
   let lastOff = 0;
   const offCache = new Map<number, number>(); // hour bucket -> offset, for wall-clock times
   for (let k = 0; k < n; k++) {
+    if (k % SLICE_ROWS === 0 && k > 0) yield;
     const i = idx[k];
     let ti = c.t[i];
     let oi: number;
@@ -192,7 +224,17 @@ function makeCandidate(series: Series, i0: number, i1: number, label: CandidateL
  * numbered per label), a "Whole file" candidate when there is more than one run, and how many
  * runs were dropped for having fewer than 8 samples.
  */
-export function segmentWindows(series: Series): { candidates: WindowCandidate[]; dropped: number } {
+export function segmentWindows(series: Series): Segments {
+  return prepared.get(series) ?? runAll(findWindows(series));
+}
+type Segments = { candidates: WindowCandidate[]; dropped: number };
+const prepared = new WeakMap<Series, Segments>();
+/** Finds the windows of a large series in slices; `segmentWindows` then answers at once. */
+export async function prepareWindows(series: Series): Promise<void> {
+  prepared.set(series, await runSliced(findWindows(series)));
+}
+
+function* findWindows(series: Series): Generator<void, Segments> {
   const t = series.t;
   const n = t.length;
   if (n === 0) return { candidates: [], dropped: 0 };
@@ -201,18 +243,24 @@ export function segmentWindows(series: Series): { candidates: WindowCandidate[];
     return { candidates: [c], dropped: 0 };
   }
   const split = Math.max(SPLIT_FACTOR * medianDelta(t, 0, n), SPLIT_MIN_S);
+  yield;
   const runs: [number, number][] = [];
   let s = 0;
   for (let i = 1; i < n; i++) if (t[i] - t[i - 1] > split) { runs.push([s, i]); s = i; }
   runs.push([s, n]);
   const kept = runs.filter(([a, b]) => b - a >= MIN_SAMPLES);
   const counters: Record<string, number> = {};
-  const candidates = kept.map(([a, b], k) => {
+  const candidates: WindowCandidate[] = [];
+  let since = SLICE_ROWS; // rows looked at since the last pause; the split pass was a full slice
+  for (const [k, [a, b]] of kept.entries()) {
+    if (since >= SLICE_ROWS) { yield; since = 0; }
+    since += b - a;
     const startLocalHour = new Date((t[a] + series.offset_s[a]) * 1000).getUTCHours();
     const label = labelFor(series.kind, startLocalHour, t[b - 1] - t[a]);
     counters[label] = (counters[label] ?? 0) + 1;
-    return makeCandidate(series, a, b, label, counters[label], `w${k + 1}`);
-  });
+    candidates.push(makeCandidate(series, a, b, label, counters[label], `w${k + 1}`));
+  }
+  yield;
   if (kept.length > 1) candidates.push(makeCandidate(series, 0, n, "Whole file", 1, "w0"));
   return { candidates, dropped: runs.length - kept.length };
 }

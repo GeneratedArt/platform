@@ -14,7 +14,8 @@ import { createRequire } from "node:module";
 import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
 import { makeCtx, ORIGIN, caller } from "../helpers/app.mjs";
 import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
-import { commerceDb, seedOrderableProof, loadCommerceWorker, paidOrder, ADDRESSES } from "../fixtures/commerce/builders.mjs";
+import { commerceDb, seedOrderableProof, loadCommerceWorker, paidOrder, seedOrder, ADDRESSES } from "../fixtures/commerce/builders.mjs";
+import { deliver } from "../fixtures/payments/events.mjs";
 
 const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = resolve(api, "..", "..");
@@ -27,7 +28,7 @@ const css = ["assets/css/ga-ui.css", "assets/css/ga-checkout.css"].map((p) => re
 const strip = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
 const page = (b) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order</title><style>${css}</style>
 <script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${b}<script>${bundle}</script></body></html>`;
-const PAGES = { "/checkout/return/": page(strip("checkout/return/index.html")), "/orders/view/": page(strip("orders/view/index.html")) };
+const PAGES = { "/checkout/return/": page(strip("checkout/return/index.html")), "/orders/view/": page(strip("orders/view/index.html")), "/orders/": page(strip("orders/index.html")) };
 const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; } })();
 
 const browsers = [];
@@ -64,6 +65,7 @@ async function open(browser, s, path, { owner = true, viewport = { width: 1440, 
   const wctx = makeCtx();
   await ctx.addInitScript(() => {
     window.__said = [];
+    window.__h0 = history.length; // before any page script
     new MutationObserver(() => {
       for (const id of ["ga-status", "ga-alert"]) { const t = document.getElementById(id)?.textContent; if (t && window.__said.at(-1) !== t) window.__said.push(t); }
     }).observe(document, { subtree: true, childList: true, characterData: true });
@@ -76,8 +78,10 @@ async function open(browser, s, path, { owner = true, viewport = { width: 1440, 
   await ctx.route(PAY + "/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>Pay</title><h1>Payment page (stub)</h1>" }));
   await ctx.route(API + "/**", async (r) => {
     const req = r.request();
-    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, DELETE" };
-    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    if (req.method() === "OPTIONS") { // the worker's own preflight answer
+      const pre = await W.default.fetch(new Request(req.url(), { method: "OPTIONS", headers: req.headers() }), s.env, wctx);
+      return r.fulfill({ status: pre.status, headers: Object.fromEntries(pre.headers) });
+    }
     requests.push({ kind: "api", method: req.method(), url: req.url(), body: req.postData() ?? null, referer: req.headers().referer ?? null });
     const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
     const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: { Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}), "content-type": "application/json", ...(req.headers()["idempotency-key"] ? { "Idempotency-Key": req.headers()["idempotency-key"] } : {}) }, body: req.postData() ?? undefined }), s.env, wctx);
@@ -87,7 +91,7 @@ async function open(browser, s, path, { owner = true, viewport = { width: 1440, 
       if (attrs.some((a) => /max-age=0/i.test(a.trim()))) jar.delete(k.trim()); else jar.set(k.trim(), v.join("="));
     }
     const headers = Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie"));
-    r.fulfill({ status: res.status, headers: { ...headers, ...cors }, body: Buffer.from(await res.arrayBuffer()) });
+    r.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) });
   });
   const p = await ctx.newPage();
   await p.goto(ORIGIN + path);
@@ -175,11 +179,10 @@ for (const name of BROWSERS) {
     const link = await W.mintStatusLink(s.env, s.orderId);
     const token = new URL(link).hash.slice(3);
     const { page: p, ctx, requests, jar } = await open(l.browser, s, new URL(link).pathname + new URL(link).hash, { owner: false });
-    const h0 = await p.evaluate(() => history.length);
     await p.waitForSelector('[data-view="order"]');
     assert.equal(new URL(p.url()).hash, "", "no fragment left");
     assert.equal(new URL(p.url()).searchParams.get("o"), s.orderId);
-    assert.equal(await p.evaluate(() => history.length), h0, "history length unchanged");
+    assert.deepEqual(await p.evaluate(() => [history.length - window.__h0]), [0], "history length unchanged since before the first script");
     const withToken = requests.filter((r) => JSON.stringify(r).includes(token));
     assert.equal(withToken.length, 1, JSON.stringify(withToken.map((r) => r.url)));
     assert.equal(withToken[0].method, "POST");
@@ -383,8 +386,9 @@ for (const name of BROWSERS) {
     assert.match(await p.textContent("#ga-ord-issues"), /Arrived damaged · Open, we reply by email/);
     assert.match(await p.textContent("#ga-ord-issues"), /The corner is bent\./, "the owner sees their own text");
     // the list is drawn inside load(); focus moves to the heading right after it, so wait for that, then check
-    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-h", null, { timeout: 5000 }).catch(() => {});
-    assert.equal(await active(p), "ga-ord-rp-h");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-done-h", null, { timeout: 5000 }).catch(() => {});
+    assert.equal(await active(p), "ga-ord-rp-done-h");
+    assert.equal(await p.textContent("#ga-ord-rp-done-h"), "We have your report.");
     assert.ok(await p.$$eval("#ga-ord-timeline li", (li) => li.some((x) => x.textContent.includes("Problem reported"))));
     assert.ok(!requests.some((r) => r.url.includes("corner")), "the text is never in a URL");
     if (AXE) assert.deepEqual(await axe(p), [], "axe with the report form and list");
@@ -402,5 +406,160 @@ for (const name of BROWSERS) {
     assert.equal(await r.page.isVisible("#ga-ord-fix"), false);
     assert.ok(!(await r.page.textContent("main")).includes("The corner is bent"), "a link reader never sees the description");
     await r.ctx.close();
+  });
+
+  const press = async (p, id) => { // Tab until the control has focus: keyboard only
+    for (let i = 0; i < 80; i++) { if ((await p.evaluate(() => document.activeElement?.id)) === id) return; await p.keyboard.press("Tab"); }
+    assert.fail(`${id} was not reached with Tab`);
+  };
+
+  test(`${name}: #68 /orders/: signed out, empty with a way to make a piece, then the buyer's own orders by page; no example`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    let { page: p, ctx } = await open(l.browser, s, "/orders/", { owner: false });
+    await p.waitForSelector('[data-view="signin"]');
+    assert.equal(await p.getAttribute('[data-view-only="signin"] a', "href"), "/account/?next=/orders/");
+    await ctx.close();
+
+    const none = { ...s, cookie: seedSession(s.db, seedMember(s.db, `none${++n}@example.test`)).cookie };
+    ({ page: p, ctx } = await open(l.browser, none, "/orders/", { viewport: { width: 320, height: 640 }, hasTouch: true }));
+    await p.waitForSelector('[data-view="empty"]');
+    assert.equal(await p.getAttribute('[data-view-only="empty"] a', "href"), "/make/");
+    assert.ok(await noSideScroll(p));
+    await ctx.close();
+
+    for (let i = 0; i < 24; i++) await seedOrder(s.db, s.account, { now: Math.floor(Date.now() / 1000) - 3600 * (i + 1) });
+    ({ page: p, ctx } = await open(l.browser, s, "/orders/", { viewport: { width: 320, height: 640 }, hasTouch: true }));
+    await p.waitForSelector('[data-view="list"]');
+    assert.equal(await p.$$eval("#ga-ol-list > li", (x) => x.length), 20);
+    assert.ok(await noSideScroll(p), "320 px list");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe on the list");
+    await press(p, "ga-ol-more"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.querySelectorAll("#ga-ol-list > li").length === 25);
+    const hrefs = await p.$$eval("#ga-ol-list a", (a) => a.map((x) => x.getAttribute("href")));
+    assert.equal(new Set(hrefs).size, 25, "no order twice");
+    assert.ok(hrefs.includes(`/orders/view/?o=${s.orderId}`));
+    assert.equal(await p.isVisible("#ga-ol-more"), false);
+    assert.doesNotMatch(await p.content(), /GA-EXAMPLE|Nothing about the window|signature on delivery/);
+    await ctx.close();
+  });
+
+  test(`${name}: #68/#66 keyboard only: open an order from the list, open and keep in the cancel dialog, report a problem, then cancel for real: Cancelled and Refund pending in words`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const { page: p, ctx, requests } = await open(l.browser, s, "/orders/", { viewport: { width: 320, height: 640 }, hasTouch: true });
+    await p.waitForSelector('[data-view="list"]');
+    await p.focus("#ga-ol-list a"); await p.keyboard.press("Enter");
+    await p.waitForSelector('#ga-order[data-view="order"]');
+    assert.match(await p.textContent("#ga-ord-cx-text"), /^You can cancel until \d+ \w+ \d{4}, .* full refund/);
+    await press(p, "ga-ord-cx-open"); await p.keyboard.press("Enter");
+    assert.equal(await active(p), "ga-ord-cx-dh");
+    assert.ok(await noSideScroll(p), "320 px with the dialog");
+    if (AXE) assert.deepEqual(await axe(p), [], "axe with the dialog");
+    await press(p, "ga-ord-cx-no"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-cx-open");
+    await p.keyboard.press("Enter"); await p.keyboard.press("Escape");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-cx-open");
+    assert.equal(requests.filter((r) => r.url.endsWith("/cancel")).length, 0, "keeping the order sends nothing");
+    // "close" is a queued event: when it arrives after the buyer has moved on, it must not pull them back
+    await p.focus("#ga-ord-rp-damage");
+    await p.evaluate(() => document.getElementById("ga-ord-cx-dlg").dispatchEvent(new Event("close")));
+    assert.equal(await active(p), "ga-ord-rp-damage");
+    await p.focus("#ga-ord-cx-open");
+    // report a problem, by keyboard, lands on the confirmation heading
+    await press(p, "ga-ord-rp-damage"); await p.keyboard.press("Space");
+    await press(p, "ga-ord-rp-text"); await p.keyboard.type("Synthetic report.");
+    await press(p, "ga-ord-rp-send"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-done-h");
+    // cancel: focus from the top again
+    await p.focus("#ga-ord-cx-open"); await p.keyboard.press("Enter");
+    await press(p, "ga-ord-cx-yes");
+    await p.keyboard.press("Enter"); await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-notice");
+    const main = await p.textContent("main");
+    assert.match(main, /Cancelled/); assert.match(main, /Refund pending/);
+    assert.equal(await p.isVisible("#ga-ord-cancel"), false);
+    assert.equal(requests.filter((r) => r.method === "POST" && r.url.endsWith("/cancel")).length, 1);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds WHERE order_id = ?").get(s.orderId).n, 1);
+    await p.waitForFunction(() => window.__said.some((x) => /^Order cancelled/.test(x)));
+    await ctx.close();
+  });
+
+  test(`${name}: #66 a cancel that comes too late: the reason in words, a link to report, no refund`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+    await p.waitForSelector('[data-view="order"]');
+    await p.click("#ga-ord-cx-open");
+    const at = holdUntil(s) + 1;
+    await quietly(() => W.tick(s.env, PJ(s), at));
+    sup.advance(s.db.raw.prepare("SELECT supplier_order_id x FROM production_jobs WHERE id = ?").get(s.jobId).x, "in_production");
+    await quietly(() => W.tick(s.env, PJ(s), at + 60));
+    await p.click("#ga-ord-cx-yes");
+    await p.waitForSelector("#ga-ord-cx-refused:not([hidden])");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-cx-refused");
+    assert.equal(await p.textContent("#ga-ord-cx-reason"), "Your print is already being made, so the order can no longer be cancelled.");
+    assert.equal(await p.getAttribute("#ga-ord-cx-refused a", "href"), "#ga-ord-rp-h");
+    assert.equal(await p.isVisible("#ga-ord-rp-h"), true);
+    assert.equal(await p.isVisible("#ga-ord-cx-open"), false);
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds WHERE order_id = ?").get(s.orderId).n, 0);
+    await ctx.close();
+  });
+
+  test(`${name}: #68 hold, production, shipped, delivered by Refresh at 1440, 390 and 320: ordered list, one current step, exact rel, each change said, no sideways scroll`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const width of [1440, 390, 320]) {
+      const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+      const at = holdUntil(s) + 1;
+      const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width, height: 800 }, hasTouch: width < 1000 });
+      await p.waitForSelector('[data-view="order"]');
+      assert.equal(await p.$eval("#ga-ord-timeline", (x) => x.tagName), "OL");
+      assert.equal(await p.isVisible("#ga-ord-art-text"), true);
+      const step = async (label) => {
+        await p.evaluate(() => { window.__said.length = 0; });
+        await p.click("#ga-ord-refresh");
+        await p.waitForFunction((x) => document.querySelector("#ga-ord-timeline li[aria-current=step] span")?.textContent.trim() === x, label);
+        await p.waitForFunction(() => window.__said.some((x) => /^Status updated: /.test(x)));
+        assert.equal(await p.$$eval("#ga-ord-timeline li[aria-current=step]", (x) => x.length), 1);
+        assert.ok(await noSideScroll(p), `${width} px at ${label}`);
+      };
+      await quietly(() => W.tick(s.env, PJ(s), at));
+      const soid = s.db.raw.prepare("SELECT supplier_order_id x FROM production_jobs WHERE id = ?").get(s.jobId).x;
+      sup.advance(soid, "in_production"); await quietly(() => W.tick(s.env, PJ(s), at + 60));
+      await step("In production");
+      sup.advance(soid, "shipped", { id: `shp_${width}`, tracking_url: "https://track.example.test/SYN" });
+      await quietly(() => W.tick(s.env, PJ(s), at + 120));
+      await step("Shipped");
+      assert.equal(await p.getAttribute("#ga-ord-ship a", "rel"), "noreferrer noopener");
+      sup.advance(soid, "delivered"); await quietly(() => W.tick(s.env, PJ(s), at + 86400));
+      await step("Delivered");
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: #65 status link at 320 px by keyboard only: focus on the heading, Tab to the receipt download, Enter gives receipt.txt; #61 a failed refund from a signed event reads in words`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const link = new URL(await W.mintStatusLink(s.env, s.orderId));
+    const { page: p, ctx } = await open(l.browser, s, link.pathname + link.hash, { owner: false, viewport: { width: 320, height: 640 } });
+    await p.waitForSelector("#ga-ord-receipt:not([hidden])");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
+    assert.equal(await p.isVisible("#ga-ord-cancel"), false, "a link reader cannot cancel");
+    assert.equal(await p.isVisible("#ga-ord-art-img"), false, "and sees no picture");
+    assert.ok((await p.textContent("#ga-ord-art-text")).length > 10);
+    await press(p, "ga-ord-rc-text");
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.keyboard.press("Enter")]);
+    assert.equal(dl.suggestedFilename(), "receipt.txt");
+    const body = readFileSync(await dl.path(), "utf8");
+    assert.match(body, /tax included/);
+    assert.ok(!body.includes(s.email) && !body.includes(link.hash.slice(3)));
+
+    const r = await quietly(() => W.requestRefund(s.env, { orderId: s.orderId, amountMinor: 100, reason: "ops", requestedBy: "ops:test" }));
+    pay.setRefund(r.provider_refund_id, "failed", "expired_card");
+    await quietly(() => deliver(s, "refund.failed", r.provider_refund_id));
+    await p.click("#ga-ord-refresh");
+    await p.waitForFunction(() => document.getElementById("ga-ord-notice-h").textContent === "The refund did not go through.");
+    assert.ok(!(await p.textContent("main")).includes("expired_card"));
+    await ctx.close();
   });
 }

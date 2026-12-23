@@ -11,6 +11,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { captureLogs, seedSession, seedMember } from "./helpers/env.mjs";
 import { paidOrder, seedOrder, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
 
+import { scan } from "./leak/scan.mjs";
+import { DEVICE_LABEL } from "./leak/sentinels.mjs";
+
 const here = dirname(fileURLToPath(import.meta.url));
 async function loadTimelineModule() {
   const tmp = mkdtempSync(join(tmpdir(), "ga-tl-"));
@@ -175,4 +178,61 @@ test("GET /v1/orders: own orders only, newest first, cursor paging, labels; bad 
   }
   assert.equal((await t.call("GET", "/v1/orders?cursor=%%%", { cookie: t.cookie })).status, 400);
   assert.equal((await t.call("GET", "/v1/orders", {})).status, 401);
+});
+
+const matrix = ["awaiting_payment", "paid", "in_hold", "submitting", "in_production", "shipped", "delivered", "needs_attention", "cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable", "disputed"];
+test("buildTimeline: every order status over every job stage has exactly one current entry and a label on each", () => {
+  const stages = {
+    none: {}, hold: { hold_until: 3800 }, production: { hold_until: 3800, production_at: 4000 },
+    shipped: { hold_until: 3800, production_at: 4000, shipment: { carrier: "SynthPost", shipped_at: 9000 } },
+    delivered: { hold_until: 3800, production_at: 4000, shipment: { carrier: "SynthPost", shipped_at: 9000 }, delivered_at: 99000, delivered_basis: "estimate" },
+  };
+  for (const status of matrix) for (const [stage, over] of Object.entries(stages)) for (const refund of [null, { state: "pending", at: 1 }, { state: "failed", at: 1 }]) {
+    const tl = TL.buildTimeline({ ...base, status, paid_at: status === "awaiting_payment" ? null : 1100, ...over, refund });
+    const at = `${status}/${stage}/${refund?.state}`;
+    assert.equal(tl.filter((e) => e.state === "current").length, 1, at);
+    assert.ok(tl.every((e) => e.label.trim()), at);
+    if (stage === "delivered") assert.match(tl.find((e) => e.key === "delivered").label, /Estimated/, at);
+  }
+});
+
+test("GET /v1/orders/:id artwork: words for every reader, the picture for the owner of a kept piece only; a status-link session gets city and country only", async () => {
+  const t = await quiet(() => paidOrder());
+  const read = async (cookie) => (await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie, origin: null }))).json.order;
+  t.db.raw.prepare("UPDATE pieces SET preview_key = 'previews/x.png', style_id = 'geo' WHERE id = ?").run(t.proof.pieceId);
+  const own = await read(t.cookie);
+  assert.match(own.artwork.description, /^A grid of cut square tiles/);
+  assert.equal(own.artwork.preview_url, `/v1/pieces/${t.proof.pieceId}/preview`);
+  const token = new URL(await W.mintStatusLink(t.env, t.orderId)).hash.slice(3);
+  const x = await t.call("POST", "/v1/orders/link/exchange", { body: { token } });
+  const link = await read(x.setCookies.find((c) => c.startsWith("__Host-ga_o=")).split(";")[0]);
+  assert.equal(link.artwork.description, own.artwork.description);
+  assert.equal(link.artwork.preview_url, null);
+  assert.ok(!JSON.stringify(link).includes(t.proof.pieceId));
+  assert.deepEqual([link.destination.name, link.destination.postal_code], [null, null]);
+  assert.ok(link.destination.city && link.destination.country);
+  t.db.raw.prepare("UPDATE pieces SET status = 'deleting' WHERE id = ?").run(t.proof.pieceId);
+  const gone = await read(t.cookie);
+  assert.equal(gone.artwork.preview_url, null);
+  assert.ok(gone.artwork.description.length > 10);
+});
+
+test("GET /v1/orders/:id: no supplier id, job id, token or sentinel in the read; javascript: and http: tracking addresses come back as text only", async () => {
+  const t = await quiet(() => paidOrder());
+  t.db.raw.prepare("UPDATE pieces SET engine_version = ? WHERE id = ?").run(DEVICE_LABEL, t.proof.pieceId);
+  const hold = t.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].h;
+  const tick = (at) => quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, at));
+  await tick(hold + 1);
+  const soid = t.db.q("SELECT supplier_order_id s FROM production_jobs WHERE id = ?", t.jobId)[0].s;
+  for (const [i, url] of ["javascript:alert(1)", "http://track.example.test/1"].entries()) {
+    sup.advance(soid, "shipped", { id: `shp_${i}`, tracking_url: url });
+    await tick(hold + 60 * (i + 1));
+  }
+  const r = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie: t.cookie, origin: null }));
+  assert.ok(r.json.order.shipments.length >= 1);
+  for (const s of r.json.order.shipments) { assert.equal(s.tracking_url, null); assert.ok(s.carrier && s.tracking_number); }
+  for (const x of ["javascript:", "http://track", soid, t.jobId, t.snap.supplier_sku, "token", t.proof.proofId]) assert.ok(!r.text.includes(x), x);
+  const cap = (content) => scan([{ kind: "http_out", name: "order read", content }], { includeReserved: true });
+  assert.deepEqual(cap(r.text), []);
+  assert.ok(cap(`${r.text}${DEVICE_LABEL}`).length > 0, "the scan can find it");
 });

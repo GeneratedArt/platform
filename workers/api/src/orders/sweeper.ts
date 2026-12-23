@@ -3,7 +3,8 @@
 // Four checks find the ways an order strands and repair each through the
 // same idempotent function the primary path uses:
 //   unclaimed  - awaiting_payment with an open session: re-fetch it; a paid
-//                one goes through fulfilCheckout (the webhook's own claim)
+//                one goes through fulfilCheckout (the webhook's own claim);
+//                also a second payment held back while a dispute was open
 //   unstarted  - queued job of a paid order, hold over, no workflow start:
 //                startOrderWorkflow ("already exists" is success)
 //   submitting - job stuck in submitting: look up by reference, then
@@ -96,6 +97,24 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
         .run();
       if ((u.meta.changes ?? 0) > 0) r.repaired++;
     }
+  }
+  // A second payment that arrived during a dispute (claim.ts surplus_held):
+  // refund it through the same function once no dispute is open.
+  const held = await db
+    .prepare(
+      `SELECT e.order_id, json_extract(e.detail_json, '$.session_id') AS session_id FROM order_events e
+        WHERE e.kind = 'payment_event' AND json_extract(e.detail_json, '$.code') = 'surplus_held'
+          AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.dedupe_key = 'auto:' || e.actor_ref)
+          AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = e.order_id AND d.closed_at IS NULL)
+        ORDER BY e.id LIMIT ?`,
+    )
+    .bind(cfg.batch)
+    .all<{ order_id: string; session_id: string }>();
+  for (const h of held.results ?? []) {
+    r.checked++;
+    const { outcome } = await fulfilCheckout(ctx.env, db, await client.retrieveSession(h.session_id), "sweeper");
+    if (outcome === "surplus_refunded") r.repaired++;
+    commerceLog("sweeper_claim", { order_id: h.order_id, outcome, source: "sweeper" }, "info");
   }
   return r;
 }

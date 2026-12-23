@@ -83,10 +83,12 @@ for (const path of ["/", "/make/", "/orders/", "/verify/", "/privacy/"]) {
   });
 }
 
-test("/orders/ status text sits in role=status; /verify/ has no inline handler and says Not open yet when the registry is closed", async () => {
-  const { context, page } = await openPage(browser, { siteOrigin: origin(), api: mockApi({ "/v1/certificates/status": { json: { issuing: false } } }) });
+test("/orders/ signed out asks to sign in, with no example order; /verify/ has no inline handler and says Not open yet when the registry is closed", async () => {
+  const { context, page } = await openPage(browser, { siteOrigin: origin(), api: mockApi({ "GET /v1/orders": { status: 401, json: { error: "unauthenticated" } }, "/v1/certificates/status": { json: { issuing: false } } }) });
   await page.goto(origin() + "/orders/");
-  assert.match(await page.locator('main [role="status"]').first().textContent(), /No orders/);
+  await page.waitForSelector('#ga-orders[data-view="signin"]');
+  assert.equal(await page.getAttribute('#ga-orders [data-view-only="signin"] a', "href"), "/account/?next=/orders/");
+  assert.doesNotMatch(await page.content(), /GA-EXAMPLE-0001|signature on delivery/);
   await page.goto(origin() + "/verify/");
   assert.equal(await page.locator("[onsubmit]").count(), 0);
   await page.waitForSelector('#ga-verify[data-state="notissued"]');

@@ -100,7 +100,7 @@ export function buildTimeline(i: TimelineInput): TimelineEntry[] {
   if (i.issues_open) extra.push({ key: "issue", state: "problem", at: i.issues_open.at, label: "Problem reported", detail: null });
   if (i.under_review) extra.push({ key: "issue", state: "problem", at: null, label: "Under review", detail: null });
   if (i.refund) {
-    const label = i.refund.state === "done" ? "Refunded" : i.refund.state === "failed" ? "Refund delayed" : "Refund in progress";
+    const label = i.refund.state === "done" ? "Refunded" : i.refund.state === "failed" ? "Refund delayed" : "Refund pending";
     extra.push({ key: "refund", state: i.refund.state === "failed" ? "problem" : "done", at: i.refund.at, label, detail: null });
   }
 

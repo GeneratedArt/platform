@@ -108,6 +108,44 @@ test("photos: EXIF/XMP/IPTC/COM removed from JPEG, text/iTXt/eXIf removed from P
   assert.ok(![...t.bucket.objects.keys()].some((k) => k.startsWith("captures/")));
 });
 
+// A progressive JPEG has further segments between its scans, and a file may
+// carry anything after its end marker. Neither may keep metadata.
+test("photos: metadata between the scans of a progressive JPEG and after its end is removed; the scans are untouched", async () => {
+  const t = await setup();
+  const scan = (...data) => Buffer.concat([Buffer.from([0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), Buffer.from(data)]);
+  const s1 = scan(0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56), s2 = scan(0x77, 0x88), dht = seg(0xc4, Buffer.alloc(20, 3));
+  const head = Buffer.concat([Buffer.from([0xff, 0xd8]), seg(0xdb, Buffer.alloc(65, 1)), seg(0xc2, Buffer.from([8, 0, 1, 0, 1, 1, 1, 0x11, 0]))]);
+  const eoi = Buffer.from([0xff, 0xd9]);
+  const bytes = Buffer.concat([head, s1, seg(0xfe, `comment ${SENTINEL}`), seg(0xe1, `Exif\0\0${SENTINEL}`), dht, s2, eoi, Buffer.from(`trailer ${SENTINEL}`)]);
+  const r = await quiet(() => t.upload(bytes));
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  const stored = Buffer.from(t.bucket.objects.get(t.db.q("SELECT r2_key k FROM support_photos WHERE id = ?", r.json.photo_id)[0].k).bytes);
+  assert.deepEqual(stored, Buffer.concat([head, s1, dht, s2, eoi]));
+});
+
+test("photo upload from the page: the preflight allows X-Order-Ref on this route only", async () => {
+  const t = await setup();
+  const pre = async (path) => (await W.default.fetch(new Request(`https://api.generatedart.com${path}`, { method: "OPTIONS", headers: { Origin: "https://generatedart.com", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-order-ref" } }), t.env, t.call.ctx)).headers.get("access-control-allow-headers") ?? "";
+  assert.match(await pre("/v1/support/uploads"), /x-order-ref/i);
+  assert.match(await pre("/v1/support/uploads"), /content-type/i);
+  assert.doesNotMatch(await pre("/v1/support/requests"), /x-order-ref/i);
+});
+
+test("photos: a 9 MB body through the route is 413; a second session cannot read the photo; nothing under /v1/captures/", async () => {
+  const t = await setup();
+  assert.equal((await quiet(() => t.upload(Buffer.alloc(9 * 1024 * 1024, 0xff)))).status, 413);
+  assert.equal(objects(t).length, 0);
+  const id = (await quiet(() => t.upload(jpegWithMetadata()))).json.photo_id;
+  const key = objects(t)[0][0];
+  t.env.CAPTURES = t.bucket; // even if the public capture route read the same bucket
+  const other = seedSession(t.db, seedMember(t.db, "photo-stranger@example.test"));
+  for (const p of [`/v1/support/photos/${id}`, `/v1/captures/${id}`, `/v1/captures/${key}`, `/v1/captures/${encodeURIComponent(key)}`]) {
+    const r = await quiet(() => t.call("GET", p, { cookie: other.cookie, origin: null }));
+    assert.ok([400, 401, 404].includes(r.status), `${p}: ${r.status}`);
+    assert.ok(!(r.headers.get("content-type") ?? "").startsWith("image/"), p);
+  }
+});
+
 test("upload refusals: 415 for HTML named .jpg, 413 from Content-Length and from the stream (read stops at the cap), 404 for another person's order, 401 without a session", async () => {
   const t = await setup();
   assert.equal((await quiet(() => t.upload(Buffer.from("<html><script>alert(1)</script></html>"), { contentType: "image/jpeg" }))).status, 415);

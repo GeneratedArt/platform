@@ -83,8 +83,11 @@ async function open(browser, s, path, { owner = true, cookie: given = null, view
   await ctx.route(ORIGIN + "/**", (r) => r.fulfill({ contentType: "text/html", body: new URL(r.request().url()).pathname === "/support/" ? PAGE : "<!doctype html><title>x</title><h1>Other</h1>" }));
   await ctx.route(API + "/**", async (r) => {
     const req = r.request();
-    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, x-order-ref", "access-control-allow-methods": "GET, POST, DELETE" };
-    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    if (req.method() === "OPTIONS") { // the worker's own preflight answer decides what the page may send
+      const pre = await W.default.fetch(new Request(req.url(), { method: "OPTIONS", headers: req.headers() }), s.env, wctx);
+      return r.fulfill({ status: pre.status, headers: Object.fromEntries(pre.headers) });
+    }
+    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }; // made-up faults only
     const u = new URL(req.url());
     const raw = req.postDataBuffer() ?? Buffer.alloc(0);
     calls.push({ method: req.method(), path: u.pathname, url: req.url(), bytes: raw.length });
@@ -97,7 +100,7 @@ async function open(browser, s, path, { owner = true, cookie: given = null, view
     for (const k of ["content-type", "x-order-ref"]) if (h[k]) fwd[k] = h[k];
     const res = await W.default.fetch(new Request(req.url(), { method: req.method(), headers: fwd, body: ["GET", "HEAD"].includes(req.method()) ? undefined : raw }), s.env, wctx);
     await wctx.flush();
-    r.fulfill({ status: res.status, headers: { ...Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie")), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
+    r.fulfill({ status: res.status, headers: { ...Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie")) }, body: Buffer.from(await res.arrayBuffer()) });
   });
   const p = await ctx.newPage();
   await p.goto(ORIGIN + path);
@@ -206,7 +209,7 @@ for (const name of BROWSERS) {
     assert.ok(!calls.some((c) => c.url.includes("corner") || c.url.includes("bent")), "no text or file name in a URL");
     assert.equal(await p.textContent("#ga-sp-sent-h"), `Report ${row.ref} · received`);
     assert.match(row.ref, /^SR-[0-9A-Z]{10}$/);
-    assert.equal(await active(p), "ga-sp-sent");
+    assert.equal(await active(p), "ga-sp-sent-h", "focus is on the confirmation heading");
     await p.waitForFunction((ref) => window.__said.includes(`Report ${ref} received.`), row.ref);
     assert.match(await p.textContent("#ga-sp-sent-summary"), /ReasonIt arrived damagedPhotos1/);
     // the real server's next_steps codes in the page's words; reply_within_days is null (#56 unset), so no number
@@ -338,5 +341,58 @@ for (const name of BROWSERS) {
     assert.match(await o.page.textContent("#ga-sp-problem-msg"), /cannot be sent from this page right now\. Nothing was sent/);
     assert.ok(!/order/i.test(await o.page.textContent("#ga-sp-problem-msg")));
     await o.ctx.close();
+  });
+
+  test(`${name}: #85 delivered order, keyboard only at 1440, 390 and 320: Report a problem, Arrived damaged, two JPEGs; progress and result said; focus on the confirmation heading`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const width of [1440, 390, 320]) {
+      const s = await paidOrder({ env: { ...SUPPORT_ENV, SUPPORT_CLAIM_WINDOW_DAYS: "14" } });
+      const now = Math.floor(Date.now() / 1000), late = width === 320;
+      const sup = W.mockSupplier(), tick = (at) => W.tick(s.env, { order_id: s.orderId, job_id: s.jobId }, at);
+      await tick(now + 7200);
+      const soid = s.db.raw.prepare("SELECT supplier_order_id x FROM production_jobs WHERE id = ?").get(s.jobId).x;
+      sup.advance(soid, "shipped", { id: `shp_${width}` }); await tick(now + 7300);
+      sup.advance(soid, "delivered"); await tick(now + 7400);
+      s.db.raw.prepare("UPDATE job_fulfilment SET delivered_at = ?, delivered_basis = 'supplier' WHERE job_id = ?").run(now - (late ? 40 : 2) * 86400, s.jobId);
+      assert.equal(s.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(s.orderId).status, "delivered");
+      const { page: p, ctx, fx, calls } = await open(l.browser, s, `/support/?o=${s.orderId}`, { viewport: { width, height: 800 }, hasTouch: width < 1000 });
+      await p.waitForSelector('[data-view="form"]');
+      await p.evaluate(() => {
+        window.__progress = [];
+        const el = document.getElementById("ga-sp-progress");
+        new MutationObserver(() => { if (el.textContent) window.__progress.push(el.textContent); }).observe(el, { childList: true, characterData: true, subtree: true });
+      });
+      assert.equal(await p.getAttribute("#ga-sp-progress", "role"), "status");
+      const press = async (id) => {
+        for (let i = 0; i < 60; i++) { if ((await active(p)) === id) return; await p.keyboard.press("Tab"); }
+        assert.fail(`${id} was not reached with Tab at ${width}`);
+      };
+      await press("ga-sp-reason-damage"); await p.keyboard.press("Space");
+      await press("ga-sp-description"); await p.keyboard.type("The corner is bent.");
+      await press("ga-sp-photos");
+      const files = [1, 2].map(async (k) => ({ name: `p${k}.jpg`, mimeType: "image/jpeg", buffer: await photoBytes(p, 600 * k, 400) }));
+      // The field has the keyboard focus; the system file dialog itself cannot be driven headless.
+      await p.setInputFiles("#ga-sp-photos", await Promise.all(files));
+      await p.waitForFunction(() => document.querySelectorAll("#ga-sp-photo-list li").length === 2);
+      assert.ok(await noSideScroll(p), `${width} px form`);
+      await press("ga-sp-send"); await p.keyboard.press("Enter");
+      await p.waitForSelector('[data-view="sent"]');
+      await p.waitForFunction(() => document.activeElement?.id === "ga-sp-sent-h");
+      assert.equal(await p.$eval("#ga-sp-sent-h", (x) => x.tagName), "H2");
+      assert.match(await p.textContent("#ga-sp-sent-h"), /^Report SR-[0-9A-Z]{10} · received$/);
+      assert.deepEqual(await p.evaluate(() => window.__progress), ["Sending photo 1 of 2…", "Sending photo 2 of 2…", "Sending the report…"]);
+      await p.waitForFunction(() => window.__said.some((x) => /^Report SR-.* received\.$/.test(x)));
+      assert.ok(calls.some((c) => c.path === "/v1/support/uploads") && fx.seen.every((u) => u.order === s.orderId), "uploads pass the worker's own preflight");
+      assert.equal(photos(s).length, 2);
+      const steps = await p.$$eval("#ga-sp-sent-next li", (x) => x.map((e) => e.textContent).join(" "));
+      if (late) {
+        assert.equal(requests(s)[0].policy_flag, "outside_window");
+        assert.match(steps, /window|period|time/i, `the page says what applies: ${steps}`);
+        assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds").get().n, 0);
+        assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM production_jobs").get().n, 1);
+      }
+      assert.ok(await noSideScroll(p), `${width} px sent`);
+      await ctx.close();
+    }
   });
 }

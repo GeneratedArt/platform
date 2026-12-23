@@ -47,15 +47,18 @@ COMMIT="${WORKERS_CI_COMMIT_SHA:-${CF_PAGES_COMMIT_SHA:-${GITHUB_SHA:-$(git rev-
 printf 'commit=%s\n' "$COMMIT" > _site/build.txt
 echo "cf-build: wrote _site/build.txt (commit=${COMMIT:0:12})"
 
-# REL-607a (#39): consumer-surface security headers. Jekyll skips
-# underscore files, so _headers is rendered into _site here. It writes the
-# file fresh, so it runs before anything that appends to it.
+# REL-607a/b (#39, #98): security headers. Jekyll skips underscore files, so
+# _headers is rendered into _site here. Staging must never be indexed,
+# including pages that do not use the ga layout; the renderer adds that to its
+# `/*` rule, because a second `/*` rule would replace the first one.
+if [[ "${JEKYLL_CONFIG_EXTRA:-}" == *staging* ]]; then
+  # The policy must name staging's own API, or the pages could not call it.
+  STAGING_API="$(sed -n 's/^api_base: *"\([^"]*\)".*/\1/p' "$JEKYLL_CONFIG_EXTRA")"
+  test -n "$STAGING_API"
+  export API_ORIGIN="${API_ORIGIN:-$STAGING_API}"
+  export SITE_NOINDEX=1 SITE_CSP_MODE="${SITE_CSP_MODE:-enforce}"
+  echo "cf-build: staging build; noindex on every route"
+fi
 node scripts/render-headers.mjs _site
 test -f "_site/_headers"
-
-# Staging must never be indexed, including pages that do not use the ga layout.
-if [[ "${JEKYLL_CONFIG_EXTRA:-}" == *staging* ]]; then
-  printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> _site/_headers
-  echo "cf-build: staging build; added X-Robots-Tag noindex to _site/_headers"
-fi
 echo "cf-build: Jekyll build succeeded; generated _site/index.html"

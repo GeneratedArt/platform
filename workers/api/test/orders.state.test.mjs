@@ -105,36 +105,65 @@ test("orders start awaiting_payment at version 0 and cannot be deleted while liv
   );
 });
 
-test("random walk of 1,000 legal steps stays in the state set; supplier steps never lower fulfilment rank", async () => {
+// Written out from the issue text (#58), not imported from state.ts.
+const RANK = { in_hold: 1, submitting: 2, in_production: 3, shipped: 4, delivered: 5 };
+
+test("supplier rank gate: every status against every recorded rank, by the independent table", () => {
+  for (let recorded = 0; recorded <= 5; recorded++) {
+    for (const to of S) assert.equal(C.supplierStepAllowed(recorded, to), !(to in RANK) || RANK[to] >= recorded, `${to} at rank ${recorded}`);
+  }
+});
+
+test("random walk of 1,000 executed legal steps: one event each with seq = version; supplier steps never lower fulfilment rank", async () => {
   const db = commerceDb({ withProofs: false });
   const account = seedAccount(db);
   let seed = 42;
-  const rand = (n) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n);
-  let { orderId } = await seedOrder(db, account);
-  db.raw.prepare("UPDATE orders SET captured_minor = 1345 WHERE id = ?").run(orderId);
-  let recorded = 0;
-  for (let step = 0; step < 1000; step++) {
+  // High bits: the low bits of this generator repeat with a short period.
+  const rand = (n) => Math.floor(((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000) * n);
+  let orderId, recorded;
+  const restart = async () => {
+    ({ orderId } = await seedOrder(db, account));
+    db.raw.prepare("UPDATE orders SET captured_minor = 1345 WHERE id = ?").run(orderId);
+    recorded = 0;
+  };
+  const events = () => db.q("SELECT count(*) n FROM order_events")[0].n;
+  await restart();
+  let executed = 0, restarts = 0, supplierSteps = 0;
+  const visited = new Set();
+  while (executed < 1000) {
     const o = db.q("SELECT status, version FROM orders WHERE id = ?", orderId)[0];
-    // A supplier may drive a step only when it keeps the recorded rank.
+    // The product's gate decides what a supplier may do; RANK judges it.
     const options = C.TRANSITIONS.filter((t) => t.from === o.status)
       .map((t) => ({ ...t, actors: t.actors.filter((a) => a !== "supplier" || C.supplierStepAllowed(recorded, t.to)) }))
       .filter((t) => t.actors.length > 0);
-    if (options.length === 0) {
-      ({ orderId } = await seedOrder(db, account));
-      db.raw.prepare("UPDATE orders SET captured_minor = 1345 WHERE id = ?").run(orderId);
-      recorded = 0;
+    // A dead end, or now and then a new order so the early states recur.
+    if (options.length === 0 || o.version >= 40) {
+      assert.ok(++restarts < 1000);
+      await restart();
       continue;
     }
     const t = options[rand(options.length)];
     const actor = t.actors[rand(t.actors.length)];
-    if (actor === "supplier") assert.ok(C.supplierStepAllowed(recorded, t.to), `${t.from}>${t.to} at rank ${recorded}`);
-    await db.batch(C.transitionStatements(db, { orderId, from: t.from, to: t.to, version: o.version, actor: { kind: actor }, now: step }));
-    const after = db.q("SELECT status FROM orders WHERE id = ?", orderId)[0].status;
-    assert.ok(S.includes(after));
-    recorded = Math.max(recorded, C.FULFILMENT_RANK[after] ?? 0);
+    const before = events();
+    const [u] = await db.batch(C.transitionStatements(db, { orderId, from: t.from, to: t.to, version: o.version, actor: { kind: actor }, now: executed }));
+    assert.equal(u.meta.changes, 1);
+    const after = db.q("SELECT status, version FROM orders WHERE id = ?", orderId)[0];
+    assert.deepEqual({ ...after }, { status: t.to, version: o.version + 1 });
+    assert.ok(S.includes(after.status));
+    assert.equal(events(), before + 1, "exactly one event");
+    const ev = db.q("SELECT seq, kind, from_status, to_status, actor_kind FROM order_events WHERE order_id = ? ORDER BY id DESC LIMIT 1", orderId)[0];
+    assert.deepEqual({ ...ev }, { seq: after.version, kind: "status_changed", from_status: t.from, to_status: t.to, actor_kind: actor });
+    if (actor === "supplier") {
+      supplierSteps++;
+      if (t.to in RANK) assert.ok(RANK[t.to] >= recorded, `supplier ${t.from}>${t.to} below rank ${recorded}`);
+    }
+    recorded = Math.max(recorded, RANK[t.to] ?? 0);
+    visited.add(t.to);
+    executed++;
   }
-  assert.ok(C.supplierStepAllowed(4, "delivered"));
-  assert.equal(C.supplierStepAllowed(4, "in_production"), false);
+  assert.equal(executed, 1000);
+  assert.ok(supplierSteps >= 20, `supplier steps: ${supplierSteps}`);
+  assert.equal(visited.size, S.length - 1, "every state but the first is entered");
 });
 
 test("docs/release/order-state-machine.md equals the generator output and names a trigger for every transition", async () => {

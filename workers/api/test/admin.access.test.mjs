@@ -2,6 +2,8 @@
 // the append-only audit log and role grant/revoke. Test Access signer.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { test, beforeEach, after } from "node:test";
 import { captureLogs, seedMember } from "./helpers/env.mjs";
 import { makeEnv } from "./helpers/env.mjs";
@@ -84,6 +86,52 @@ test("grant script: one role row whose grant_audit_id is an audit row; unknown e
   assert.equal(t.db.q("SELECT COUNT(*) n FROM roles r WHERE NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.id = r.grant_audit_id)")[0].n, 0);
   assert.throws(() => grantRoleSql({ email: "x'; DROP TABLE roles; --@e.co", role: "admin", reason: "a valid reason here" }));
   assert.throws(() => grantRoleSql({ email: "a@b.co", role: "admin", reason: "it's quoted" }));
+});
+
+test("GET /v1/admin/orders: no token, an email without identity and a member without a role get raw 404 bodies identical but for the request_id", async () => {
+  const t = setup();
+  seedMember(t.db, "member@example.test");
+  seedMember(t.db, "admin@example.test");
+  bootstrap(t.db, "admin@example.test", "admin");
+  const get = (headers) => quiet(() => t.call("GET", "/v1/admin/orders", { headers, origin: null }));
+  const raw = [];
+  for (const headers of [{}, asOperator("nobody@example.test"), asOperator("member@example.test")]) {
+    const r = await get(headers);
+    assert.equal(r.status, 404);
+    // The app puts a fresh request_id in every 404 body; only its value is
+    // masked, every other byte is compared.
+    const text = r.text.replace(/"request_id":"[0-9a-f-]{36}"/, '"request_id":"-"');
+    raw.push([text, r.text.length, r.headers.get("content-type"), r.headers.get("content-length"), r.headers.get("cache-control")]);
+  }
+  assert.equal(raw[0][0], '{"error":"not_found","request_id":"-"}');
+  assert.deepEqual(raw[1], raw[0]);
+  assert.deepEqual(raw[2], raw[0]);
+  assert.equal((await get(asOperator("admin@example.test"))).status, 200, "the same route answers an operator");
+});
+
+test("scripts/grant_role.sh --dry-run: its printed SQL leaves a role whose grant_audit_id is an existing audit row; no role lacks one", async () => {
+  const t = setup();
+  const acct = seedMember(t.db, "ops@example.test");
+  const script = fileURLToPath(new URL("../scripts/grant_role.sh", import.meta.url));
+  const sh = (...args) => execFileSync("bash", [script, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const args = ["--email", "ops@example.test", "--role", "support", "--reason", "first operator for the test", "--dry-run"];
+  assert.throws(() => sh(...args), /--env staging\|production is required/);
+  t.db.raw.exec(sh("--env", "staging", ...args));
+  const orphans = () => t.db.q("SELECT id FROM roles r WHERE NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.id = r.grant_audit_id AND a.target_kind = 'role' AND a.target_id = r.id)");
+  const roles = t.db.q("SELECT * FROM roles");
+  assert.equal(roles.length, 1);
+  assert.equal(roles[0].account_id, acct);
+  const [a] = t.db.q("SELECT * FROM audit_log WHERE id = ?", roles[0].grant_audit_id);
+  assert.deepEqual([a.action, a.target_id, a.outcome, a.reason], ["role_grant", roles[0].id, "applied", "first operator for the test"]);
+  assert.deepEqual(orphans(), []);
+  assert.throws(() => t.db.raw.prepare("INSERT INTO roles (id, account_id, role, granted_by, granted_at) VALUES ('rol_x', ?, 'admin', 'bootstrap', 1)").run(acct), /NOT NULL/);
+  // The granted role works, and one granted through the API is audited too.
+  t.db.raw.exec(sh("--env", "staging", ...args.with(3, "admin")));
+  seedMember(t.db, "helper@example.test");
+  const g = await quiet(() => t.call("POST", "/v1/admin/roles", { headers: asOperator("ops@example.test"), body: { email: "helper@example.test", role: "support", op: "grant", reason: "covers weekend support", idempotency_key: key() } }));
+  assert.equal(g.status, 200, g.text);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM roles")[0].n, 3);
+  assert.deepEqual(orphans(), []);
 });
 
 test("audit_log is append-only: UPDATE and DELETE abort", () => {

@@ -1,15 +1,19 @@
 // REL-603 (#96): lab limits on a phone profile, three consecutive runs per route.
-// "/" and "/make/" (the import path, with a generated synthetic night) load at 390×844 with
+// "/", "/make/" (the import path, with a generated synthetic night) and "/pieces/" (a library of
+// twelve synthetic pieces) load at 390×844 with
 // touch, 4× CPU throttle and a slow-4G network (150 ms RTT, 1.6 Mbit/s down), on the local
 // production build with the mock API. Limits: largest contentful paint ≤ 2.5 s, layout shift
 // ≤ 0.1, total blocking time ≤ 300 ms (perf-budget.json "lab"). On /make/ it also records the
 // interaction: from choosing the file to step 2, the longest task and the slowest input event,
 // and the compressed script and style bytes the page loaded against the consumer budget.
 //
+// API answers, the /pieces/ previews included, come from the mock at once: the network slowdown
+// covers the page's own files only, so how long real previews take to download is not measured.
+//
 // This is a Lighthouse-like lab measurement in Chromium through CDP, not Lighthouse itself:
 // timings come from the page's own PerformanceObserver entries. Total blocking time is the sum
 // over long tasks after first contentful paint of their time beyond 50 ms, up to 5 s after load.
-// Set MOBILE_LAB_OUT=<file> to write the raw numbers as JSON. /pieces/ joins when #182 is on main.
+// Set MOBILE_LAB_OUT=<file> to write the raw numbers as JSON.
 // Chromium only (CDP throttling); it is not part of the Slice A job until S02 agrees where it runs.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -68,14 +72,15 @@ after(async () => {
 });
 const origin = () => `http://${PROD_HOST}:${site.port}`;
 
-async function measure(route, { importFile } = {}) {
-  const { context, page, siteLog } = await openPage(browser, { siteOrigin: origin(), api: mockApi(makeRoutes({ guest: true })), ...PHONE });
+async function measure(route, { importFile, routes, ready } = {}) {
+  const { context, page, siteLog } = await openPage(browser, { siteOrigin: origin(), api: mockApi(makeRoutes({ guest: true, ...routes })), ...PHONE });
   await context.addInitScript(observe);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", NET);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
   await page.goto(origin() + route, { waitUntil: "load" });
+  if (ready) await page.waitForFunction(ready, null, { timeout: 30_000 }); // the content, not an empty or signed-out state
   // Quiet window after load so late tasks and shifts count (Lighthouse waits for network idle).
   await page.waitForTimeout(3000);
   const load = await page.evaluate(() => {
@@ -119,8 +124,31 @@ async function measure(route, { importFile } = {}) {
 const NIGHT = { name: "synthetic-night.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticNightCsv()) };
 
 // "/" was a todo until its artwork moved off the startup task (#268, GeneratedArt/platform#254).
-for (const [route, opts] of [["/", {}], ["/make/", { importFile: NIGHT }]]) {
+// A library of twelve kept pieces. The preview is generated in the browser at the stored size.
+const PIECES = Array.from({ length: 12 }, (_, i) => `pc_${String(i + 1).padStart(32, "0")}`);
+const LIBRARY = {
+  routes: {
+    "GET /v1/pieces": { status: 200, json: { pieces: PIECES.map((id, i) => ({ id, is_sample: false, orderable: true, style_id: i % 2 ? "geo" : "flow", engine_version: "1.0.0", kept_at: 1_900_000_000 - i, preview_url: `/v1/pieces/${id}/preview` })), next_cursor: null } },
+  },
+  ready: () => document.querySelectorAll("#ga-pieces-grid img").length === 12,
+};
+async function syntheticPreview() {
+  const page = await browser.newPage();
+  const b64 = await page.evaluate(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 600, height: 800 }), g = c.getContext("2d");
+    for (let i = 0; i < 1500; i++) { g.strokeStyle = `hsla(${(i * 37) % 360},60%,45%,.4)`; g.beginPath(); g.moveTo((i * 97) % 600, (i * 53) % 800); g.lineTo((i * 31) % 600, (i * 89) % 800); g.stroke(); }
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page.close();
+  return Buffer.from(b64, "base64");
+}
+for (const [route, opts] of [["/", {}], ["/make/", { importFile: NIGHT }], ["/pieces/", LIBRARY]]) {
   test(`${route} on a phone (390×844, 4× CPU, slow 4G): ${RUNS} consecutive runs within LCP ${LAB.lcp_ms_max} ms, CLS ${LAB.cls_max}, TBT ${LAB.tbt_ms_max} ms`, { timeout: 300_000 }, async (t) => {
+    if (opts === LIBRARY) {
+      const bytes = await syntheticPreview();
+      for (const id of PIECES) LIBRARY.routes[`GET /v1/pieces/${id}/preview`] = { status: 200, contentType: "image/png", bytes };
+      t.diagnostic(`preview ${bytes.length} B`);
+    }
     for (let i = 1; i <= RUNS; i++) {
       const r = await measure(route, opts);
       results.push({ run: i, ...r });

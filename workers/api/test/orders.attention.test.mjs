@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { captureLogs } from "./helpers/env.mjs";
 import { paidOrder, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
+import { deliver } from "./fixtures/payments/events.mjs";
 
 const W = await loadCommerceWorker();
 const TOKEN = "ops-token-synthetic-0123456789abcdef0123456789";
@@ -221,4 +222,126 @@ test("operator resubmit after the address is fixed elsewhere; a supplier hold th
   sup.flag(jobs(t2)[0].supplier_order_id, { has_issue: false });
   await quiet(() => W.tick(t2.env, P(t2), holdUntil(t2) + 7200));
   assert.equal(atts(t2)[0].resolution, "cleared");
+});
+
+const actions = (t) => t.db.q("SELECT * FROM order_actions WHERE order_id = ?", t.orderId);
+// Every row of every consumer table, by table.
+function wholeDb(t) {
+  const names = t.db.q("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").map((r) => r.name);
+  return Object.fromEntries(names.map((n) => [n, t.db.q(`SELECT * FROM "${n}"`).map((r) => ({ ...r }))]));
+}
+
+test("reprint while job 1 itself is active (queued, then with the supplier) is 409 job_active and creates nothing", async () => {
+  const t = await paidOrder({ env: ENV });
+  const reprint = () => ops(t, { action: "reprint", reason: "Asked too early (synthetic)", idempotency_key: key(), operator: "ops-test" });
+  for (const state of ["queued", "submitted"]) {
+    assert.equal(jobs(t)[0].state, state);
+    const before = wholeDb(t);
+    const r = await reprint();
+    assert.deepEqual([r.status, r.json.detail], [409, "job_active"], state);
+    assert.deepEqual(wholeDb(t), before, state);
+    if (state === "queued") await quiet(() => W.tick(t.env, P(t), holdUntil(t) + 1));
+  }
+  assert.equal(jobs(t).length, 1);
+});
+
+test("a country change changes nothing in the database but the attempt counter", async () => {
+  const t = await addressRejected();
+  const before = wholeDb(t);
+  const r = await fixAddress(t, { ...DE_FIX, country: "FR", postal_code: "75001" });
+  assert.deepEqual([r.status, r.json.error], [422, "country_change_not_allowed"]);
+  assert.equal(before.order_attention[0].address_tries, 0);
+  before.order_attention[0].address_tries = 1;
+  assert.deepEqual(wholeDb(t), before);
+});
+
+test("address route: 422 invalid_address names the field; the fourth attempt is 429 even when valid, and changes nothing", async () => {
+  const t = await addressRejected();
+  for (let i = 1; i <= 3; i++) {
+    const r = await fixAddress(t, { ...DE_FIX, postal_code: "1011" });
+    assert.deepEqual([r.status, r.json.error, r.json.fields], [422, "invalid_address", [{ field: "postal_code", code: "invalid_format" }]]);
+    assert.equal(atts(t)[0].address_tries, i);
+  }
+  const before = wholeDb(t);
+  const r = await fixAddress(t, DE_FIX);
+  assert.deepEqual([r.status, r.json.error], [429, "rate_limited"]);
+  assert.deepEqual(wholeDb(t), before);
+  assert.equal(jobs(t)[0].state, "held");
+});
+
+test("both operator routes: 401 without or with a wrong token, 503 with the secret unset; nothing is written", async () => {
+  const t = await addressRejected();
+  const body = { action: "extend_deadline", reason: "Customer asked for time (synthetic)", idempotency_key: key(), operator: "ops-test", params: { hours: 24 } };
+  const routes = {
+    GET: (auth) => quiet(() => t.call("GET", "/v1/internal/orders/attention", { origin: null, headers: auth ? { Authorization: auth } : {} })),
+    POST: (auth) => ops(t, body, auth),
+  };
+  const wrong = `Bearer ${TOKEN.slice(0, -1)}x`; // same length, last character differs
+  const before = wholeDb(t);
+  for (const [name, call] of Object.entries(routes)) {
+    for (const auth of [null, wrong, "Bearer short", `Basic ${TOKEN}`, TOKEN]) {
+      const r = await call(auth);
+      assert.deepEqual([r.status, r.json.error, r.json.items], [401, "unauthorized", undefined], `${name} ${auth}`);
+    }
+  }
+  delete t.env.OPS_ACTION_TOKEN;
+  for (const [name, call] of Object.entries(routes)) for (const auth of [null, `Bearer ${TOKEN}`]) {
+    assert.equal((await call(auth)).status, 503, `${name} unset`);
+  }
+  assert.deepEqual(wholeDb(t), before);
+  t.env.OPS_ACTION_TOKEN = TOKEN;
+  for (const [name, call] of Object.entries(routes)) assert.equal((await call(`Bearer ${TOKEN}`)).status, 200, name);
+});
+
+test("every accepted operator action writes exactly one order_actions row with its reason; a replay writes none", async () => {
+  const delivered = async () => {
+    const t = await paidOrder({ env: ENV });
+    await quiet(() => W.tick(t.env, P(t), holdUntil(t) + 1));
+    sup.advance(jobs(t)[0].supplier_order_id, "delivered");
+    await quiet(() => W.tick(t.env, P(t), holdUntil(t) + 99));
+    return t;
+  };
+  const table = [
+    ["resubmit", addressRejected, undefined, "resubmitted", (t) => assert.equal(jobs(t)[0].state, "queued")],
+    ["reprint", delivered, undefined, "reprinted", (t) => assert.equal(jobs(t).length, 2)],
+    ["refund", addressRejected, { amount_minor: 100 }, "refund_requested", (t) => assert.equal(refunds(t)[0].amount_minor, 100)],
+    ["refund", addressRejected, undefined, "refund_requested", (t) => assert.equal(refunds(t)[0].amount_minor, order(t).captured_minor)],
+    ["close_job", addressRejected, undefined, "job_closed", (t) => assert.equal(jobs(t)[0].state, "cancelled")],
+    ["extend_deadline", addressRejected, { hours: 5 }, "deadline_extended", (t) => assert.equal(atts(t)[0].deadline_at - atts(t)[0].opened_at, 125 * 3600)],
+  ];
+  // The table covers every action the schema accepts.
+  const ddl = (await addressRejected()).db.q("SELECT sql FROM sqlite_master WHERE name = 'order_actions'")[0].sql;
+  const known = [.../action IN \(([^)]*)\)/.exec(ddl)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(table.map((x) => x[0]))].sort(), known.sort());
+  for (const [i, [action, make, params, result, effect]] of table.entries()) {
+    const t = await make();
+    const body = { action, reason: `Reason ${i} for ${action} (synthetic)`, idempotency_key: key(), operator: `ops-${i}`, ...(params ? { params } : {}) };
+    const r = await ops(t, body);
+    assert.deepEqual([r.status, r.json.result], [200, result], `${action}: ${r.text}`);
+    effect(t);
+    assert.deepEqual((await ops(t, body)).json, r.json, action);
+    const rows = actions(t);
+    assert.equal(rows.length, 1, action);
+    const { action: a, reason, operator, idempotency_key, params_json, result: stored } = rows[0];
+    assert.deepEqual([a, reason, operator, idempotency_key, JSON.parse(params_json), JSON.parse(stored)], [action, body.reason, body.operator, body.idempotency_key, params ?? {}, r.json]);
+    effect(t);
+  }
+});
+
+test("operator refund on an order disputed by a signed webhook is 409 dispute_open: no refund, no supplier cancel, no action row", async () => {
+  // Once with a held job, once with a live supplier order.
+  for (const make of [addressRejected, async () => (await supplierHold()).t]) {
+    const t = await make();
+    const d = pay.dispute(order(t).payment_intent_id);
+    await quiet(() => deliver(t, "charge.dispute.created", d.id));
+    assert.equal(order(t).status, "disputed");
+    for (const params of [undefined, { amount_minor: 50 }, { without_supplier_cancel: true }]) {
+      const r = await ops(t, { action: "refund", reason: "Refund during a dispute (synthetic)", idempotency_key: key(), operator: "ops-test", params });
+      assert.deepEqual([r.status, r.json.error, r.json.detail], [409, "invalid_state", "dispute_open"]);
+    }
+    assert.equal(refunds(t).length, 0);
+    assert.equal(pay.count("createRefund"), 0);
+    assert.equal(sup.count("cancelOrder"), 0);
+    assert.equal(actions(t).length, 0);
+  }
 });

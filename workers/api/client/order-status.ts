@@ -1,6 +1,9 @@
 /**
- * /checkout/return/ (REL-403 #59) and /orders/view/ (REL-405 #65, REL-504
- * #68, REL-410 #61), client side (Session 05). One bundle, two pages:
+ * /checkout/return/ (REL-403 #59), /orders/ (list, REL-504 #68) and
+ * /orders/view/ (REL-405 #65, REL-504 #68, REL-410 #61), client side
+ * (Session 05). One bundle, three pages:
+ *   GET  /v1/orders                       the buyer's own orders (orders/list.ts)
+ *   POST /v1/orders/:id/cancel            #66 cancel dialog (orders/cancel.ts)
  *   GET  /v1/orders/:id[?refresh=1]       state, amounts, refunds, review
  *   POST /v1/orders/:id/checkout          a new or the same payment page
  *   POST /v1/orders/link/exchange {token} status link → one-order session
@@ -20,6 +23,8 @@ import {
   safeTrackingUrl, statusWords, timelineOf,
   type Action, type Address, type FieldError, type OrderRead,
 } from "./checkout/model";
+import { cancelSection } from "./orders/cancel";
+import { ordersPage } from "./orders/list";
 import { TITLE_HELP, TITLE_WARNING, UNTITLED, titleError, titleFailure } from "./verify/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -191,6 +196,27 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-retry")!.focus();
   };
 
+  const cancel = cancelSection(id, tz, store, () => load(false));
+  let artUrl: string | null = null;
+  // The description for every reader; the picture only when the read gives one
+  // (owner, piece kept). A picture that cannot be read leaves the words.
+  async function paintArtwork(o: OrderRead) {
+    const a = o.artwork ?? null, img = $<HTMLImageElement>("ga-ord-art-img")!;
+    $("ga-ord-art")!.hidden = !a;
+    if (!a) return;
+    $("ga-ord-art-text")!.textContent = a.description;
+    if (!a.preview_url) { img.hidden = true; img.removeAttribute("src"); artUrl = null; return; }
+    if (a.preview_url === artUrl) return;
+    artUrl = a.preview_url;
+    try {
+      const blob = await (await consumerFetch(a.preview_url)).blob();
+      img.alt = a.description;
+      const url = URL.createObjectURL(blob);
+      img.onload = img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url; img.hidden = false;
+    } catch { img.hidden = true; artUrl = null; }
+  }
+
   async function load(initial: boolean) {
     let o: OrderRead;
     try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}`)).order; } catch (e) { return fail(e); }
@@ -251,6 +277,9 @@ async function orderPage(root: HTMLElement) {
       ["Placed", dateWithZone(o.created_at, tz)],
     ] as const) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
 
+    cancel.paint(o); // #66/#68
+    void paintArtwork(o); // #68
+
     // #67: the correction form only for the owner of an order held for its address
     const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
     $("ga-ord-fix")!.hidden = !fixing;
@@ -270,7 +299,11 @@ async function orderPage(root: HTMLElement) {
     if (o.status !== "awaiting_payment") await loadReceipt();
     else $("ga-ord-receipt")!.hidden = true;
     if (initial) {
-      if (wantReceipt && !$("ga-ord-receipt")!.hidden) $("ga-ord-rc-h")!.focus();
+      // The certificate and receipt were read after the order was shown: do not
+      // take the focus from a reader who has already moved on.
+      const at = document.activeElement;
+      if (at && at !== document.body && root.contains(at)) { /* keep it */ }
+      else if (wantReceipt && !$("ga-ord-receipt")!.hidden) $("ga-ord-rc-h")!.focus();
       else focusHeading(h);
     } else {
       const changed = lastStatus !== null && lastStatus !== `${o.status}:${n.heading}`;
@@ -496,6 +529,7 @@ async function orderPage(root: HTMLElement) {
     const local = issueLocalError(type, description);
     const fail = (m: string, focus: HTMLElement) => { $("ga-ord-rp-msg")!.textContent = m; err.hidden = false; err.focus(); if (focus !== err) focus.setAttribute("aria-invalid", "true"); };
     text.removeAttribute("aria-invalid");
+    $("ga-ord-rp-done")!.hidden = true;
     if (local) return fail(local, type ? text : err);
     const btn = $<HTMLButtonElement>("ga-ord-rp-send")!;
     btn.disabled = true;
@@ -510,7 +544,8 @@ async function orderPage(root: HTMLElement) {
       for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ga-ord-rp-type"]'))) r.checked = false;
       announce("Report sent. We reply by email.");
       await load(false);
-      $("ga-ord-rp-h")!.focus();
+      $("ga-ord-rp-done")!.hidden = false;
+      focusHeading($("ga-ord-rp-done-h"));
     } catch (e) {
       if (e instanceof ApiError && e.kind === "http") store.del(keyName);
       fail(e instanceof ApiError ? (e.kind === "offline" ? "You are offline. The report was not sent." : issueFailure(e.status, e.code)) : issueFailure(0, ""), err);
@@ -541,6 +576,7 @@ async function orderPage(root: HTMLElement) {
   await load(true);
 }
 
-const ret = $("ga-return"), ord = $("ga-order");
+const ret = $("ga-return"), ord = $("ga-order"), all = $("ga-orders");
 if (ret) void returnPage(ret);
+else if (all) void ordersPage(all);
 else if (ord) void orderPage(ord);

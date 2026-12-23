@@ -220,7 +220,9 @@ app.use("*", async (c, next) => {
     // the browser reads the mock provider with its one-shot token (REL-203 #70).
     allowHeaders: c.req.path.startsWith("/v1/connect/mock/provider/")
       ? ["Content-Type", "Idempotency-Key", "Authorization"]
-      : ["Content-Type", "Idempotency-Key"],
+      : c.req.path === "/v1/support/uploads"
+        ? ["Content-Type", "X-Order-Ref"] // the order a photo belongs to (REL-507 #85)
+        : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);

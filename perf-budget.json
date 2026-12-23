@@ -14,7 +14,35 @@
       "/privacy/",
       "/privacy/health-data/",
       "/how/",
-      "/about/"
+      "/about/",
+      "/account/",
+      "/account/connections/",
+      "/account/privacy/",
+      "/checkout/",
+      "/checkout/return/",
+      "/contact/",
+      "/learn/",
+      "/orders/lookup/",
+      "/orders/view/",
+      "/pieces/",
+      "/pieces/proof/",
+      "/pieces/view/",
+      "/returns/",
+      "/shipping/",
+      "/support/",
+      "/terms/"
+    ],
+    "sections": [
+      "/account/",
+      "/checkout/",
+      "/make/",
+      "/moments/",
+      "/objects/",
+      "/orders/",
+      "/pieces/",
+      "/privacy/",
+      "/support/",
+      "/verify/"
     ],
     "script_gzip_max": 153600,
     "style_gzip_max": 40960,
@@ -46,7 +74,7 @@
       "/assets/js/ga-site.js": 4827,
       "/assets/js/ga-studio.js": 173213,
       "/assets/js/ga-token-detail.js": 1488,
-      "/assets/js/ga-wallet.js": 102681
+      "/assets/js/ga-wallet.js": 8726
     }
   }
 }

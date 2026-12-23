@@ -37,6 +37,8 @@ for (const engine of ["chromium", "webkit"]) {
 
     test("Tab reaches the three ways in, in order; Enter chooses one and focus lands on its panel heading; Connect says invite-only and offers the import", async () => {
       const { context, page } = await open();
+      // A slow provider list: the Connect panel shows its loading heading first, then the invite screen.
+      await page.route("**/v1/connect", async (route) => { await new Promise((r) => setTimeout(r, 400)); await route.fallback(); });
       const order = [];
       for (let i = 0; i < 80 && order.length < 3; i++) {
         await page.keyboard.press("Tab");
@@ -56,6 +58,8 @@ for (const engine of ["chromium", "webkit"]) {
         assert.equal(await page.getAttribute(`button[data-path="${path}"]`, "aria-pressed"), "true");
         assert.ok(await noHScroll(page), `${path}: no sideways scroll`);
       }
+      // The loading heading has focus first; Tab from the invite screen, once it is the one shown.
+      await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "invite" && document.activeElement?.hasAttribute("data-connect-heading"));
       await tabTo(page, "[data-import-instead]", 12);
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.activeElement?.hasAttribute("data-import-heading"));
