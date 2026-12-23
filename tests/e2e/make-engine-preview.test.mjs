@@ -9,18 +9,23 @@ import { chooseExample, importOwn, openMake, syntheticCsv } from "./lib/make-flo
 const STYLES = ["flow", "pigment", "diffuse", "light", "geo", "type"];
 const CSV = { name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(syntheticCsv()) };
 
-/** Pixels that differ between two pictures on the page (a canvas or an image) of the same size. */
+/**
+ * Pixels that differ between two pictures on the page (a canvas or an image) of the same size.
+ * An image is read from its own PNG bytes: in WebKit, painting an <img> right after decode() can
+ * give an empty picture. A picture that is really empty is named, not counted.
+ */
 const diff = (page, a, b) => page.evaluate(async ([a, b]) => {
   const read = async (sel) => {
     const el = document.querySelector(sel), cv = document.createElement("canvas");
-    if (el.decode) await el.decode();
-    cv.width = el.naturalWidth || el.width; cv.height = el.naturalHeight || el.height;
+    const src = el.src ? await createImageBitmap(new Blob([Uint8Array.from(atob(el.src.split(",")[1]), (ch) => ch.charCodeAt(0))], { type: "image/png" })) : el;
+    cv.width = src.width; cv.height = src.height;
     const c = cv.getContext("2d", { willReadFrequently: true });
-    c.drawImage(el, 0, 0);
+    c.drawImage(src, 0, 0);
     return c.getImageData(0, 0, cv.width, cv.height);
   };
   const x = await read(a), y = await read(b);
   if (x.width !== 600 || y.width !== 600 || x.height !== 800 || y.height !== 800) return `sizes ${x.width}×${x.height}, ${y.width}×${y.height}`;
+  for (const [sel, p] of [[a, x], [b, y]]) if (!p.data.some((v) => v)) return `${sel} is empty`;
   let n = 0;
   for (let i = 0; i < x.data.length; i += 4) if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2]) n++;
   return n;
