@@ -66,25 +66,28 @@ export const HEARTBEAT_LIMITS: Record<string, number> = {
 export const REMIND_SECONDS: Record<Severity, number> = { page: 15 * 60, warn: 60 * 60 };
 export const EVAL_EVERY_MINUTES = 5;
 
-const Q = (q: string) => `/admin/orders/?queue=${q}`;
+// A queue the workbench has (QUEUES in client/admin.ts). `all` where none
+// lists exactly these orders. Rules about a service link to /health/ops.
+const Q = (q: "needs_attention" | "refund_failed" | "disputed" | "stuck" | "all") => `/admin/orders/?queue=${q}`;
+const OPS = "/health/ops";
 
 export const RULES: Rule[] = [
-  { id: "webhook_signature_failures", code: "W1", severity: "warn", queue: Q("webhooks"), test: { kind: "count", threshold: 3 }, source: { counter: "webhook_sig_fail", windowSeconds: 600 } },
-  { id: "webhook_handler_errors", code: "W2", severity: "page", queue: Q("webhooks"), test: { kind: "count", threshold: 1 }, source: { counter: "webhook_handler_error", windowSeconds: 600 } },
-  { id: "sweeper_repaired_paid_claim", code: "W3", severity: "page", queue: Q("webhooks"), test: { kind: "count", threshold: 1 }, source: { table: "sweeper_repaired" } },
-  { id: "paid_unfulfillable", code: "W4", severity: "page", queue: Q("paid_unfulfillable"), test: { kind: "count", threshold: 1 }, source: { table: "paid_unfulfillable" } },
-  { id: "supplier_callback_errors", code: "W5", severity: "warn", queue: Q("supplier"), test: { kind: "count", threshold: 3 }, source: { counter: "supplier_callback_error", windowSeconds: 1800 } },
-  { id: "paid_without_job", code: "S1", severity: "page", queue: Q("paid_without_job"), test: { kind: "age", limitSeconds: (t) => (t.holdMinutes + 15) * 60 }, source: { table: "paid_without_job" } },
-  { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("submitting"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { table: "jobs_submitting" } },
-  { id: "production_overdue", code: "S3", severity: "warn", queue: Q("in_production"), test: { kind: "age", limitSeconds: (t) => t.productionSlaDays * 86400 }, source: { table: "jobs_in_production" } },
+  { id: "webhook_signature_failures", code: "W1", severity: "warn", queue: OPS, test: { kind: "count", threshold: 3 }, source: { counter: "webhook_sig_fail", windowSeconds: 600 } },
+  { id: "webhook_handler_errors", code: "W2", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { counter: "webhook_handler_error", windowSeconds: 600 } },
+  { id: "sweeper_repaired_paid_claim", code: "W3", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { table: "sweeper_repaired" } },
+  { id: "paid_unfulfillable", code: "W4", severity: "page", queue: Q("all"), test: { kind: "count", threshold: 1 }, source: { table: "paid_unfulfillable" } },
+  { id: "supplier_callback_errors", code: "W5", severity: "warn", queue: OPS, test: { kind: "count", threshold: 3 }, source: { counter: "supplier_callback_error", windowSeconds: 1800 } },
+  { id: "paid_without_job", code: "S1", severity: "page", queue: Q("stuck"), test: { kind: "age", limitSeconds: (t) => (t.holdMinutes + 15) * 60 }, source: { table: "paid_without_job" } },
+  { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("stuck"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { table: "jobs_submitting" } },
+  { id: "production_overdue", code: "S3", severity: "warn", queue: Q("all"), test: { kind: "age", limitSeconds: (t) => t.productionSlaDays * 86400 }, source: { table: "jobs_in_production" } },
   { id: "needs_attention_stale", code: "S4", severity: "warn", queue: Q("needs_attention"), test: { kind: "age", limitSeconds: () => 24 * 3600 }, source: { table: "attention_open" } },
-  { id: "workflow_errored", code: "S5", severity: "page", queue: Q("workflow_errored"), test: { kind: "count", threshold: 1 }, source: { pending: "#62" } },
-  { id: "heartbeat_stale", code: "S6", severity: "page", queue: "/health/ops", test: { kind: "count", threshold: 1 }, source: { heartbeats: true } },
+  { id: "workflow_errored", code: "S5", severity: "page", queue: Q("stuck"), test: { kind: "count", threshold: 1 }, source: { pending: "#62" } },
+  { id: "heartbeat_stale", code: "S6", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { heartbeats: true } },
   { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { table: "refunds_failed" } },
-  { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("refund_pending"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { table: "refunds_pending" } },
-  { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputes"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
+  { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("all"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { table: "refunds_pending" } },
+  { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputed"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
   // Platform rules registered by other issues.
-  { id: "backup_missing", code: "B1", severity: "page", queue: "/health/ops", test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
+  { id: "backup_missing", code: "B1", severity: "page", queue: OPS, test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
 ];
 
 export function thresholds(env: Env): Thresholds {

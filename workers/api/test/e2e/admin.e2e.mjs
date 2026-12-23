@@ -77,6 +77,19 @@ if (!ready) {
   const refunds = (t) => t.db.q("SELECT * FROM refunds WHERE order_id = ?", t.orderId);
   const audit = (t, action) => t.db.q("SELECT * FROM audit_log WHERE action = ? ORDER BY at, id", action);
 
+  test("an alert's ?queue= link opens that queue; a tab press then wins over it; an unknown name falls back", async () => {
+    const t = await setup();
+    const { ctx, page } = await open(t, "admin@example.test", { width: 1440, height: 900 });
+    const heading = (name) => page.getByRole("heading", { level: 2, name }).waitFor();
+    await page.goto("/admin/orders/?queue=disputed");
+    await heading("Disputes");
+    await page.getByRole("link", { name: "Stuck" }).click();
+    await heading("Stuck");
+    await page.goto("/admin/orders/?queue=nope");
+    await heading("Needs attention");
+    await ctx.close();
+  });
+
   for (const [label, viewport] of [["1440", { width: 1440, height: 900 }], ["390", { width: 390, height: 844 }]]) {
     test(`${label} px, admin, keyboard only: queue → order → refund dialog; empty reason is an alert; refund applies once; focus returns`, async () => {
       const t = await setup();

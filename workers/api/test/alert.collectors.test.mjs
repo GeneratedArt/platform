@@ -7,8 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadModule } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, captureLogs } from "./helpers/env.mjs";
-import { commerceDb, seedOrder, driveTo } from "./fixtures/commerce/builders.mjs";
+import { commerceDb, seedOrder, driveTo, loadCommerceWorker, paidOrder } from "./fixtures/commerce/builders.mjs";
+import { deliver } from "./fixtures/payments/events.mjs";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const R = await loadModule("src/jobs/alertRules.ts", "alertRules");
 const NOW = 1_900_000_000;
@@ -161,4 +163,61 @@ test("one evaluation over seeded rows fires each table rule; only S5 and B1 stay
   const text = JSON.stringify(sent) + sent.map((a) => R.alertText(a, s.env)).join("\n") + lines.join("\n");
   const publics = s.db.q("SELECT public_number FROM orders").map((x) => x.public_number);
   for (const needle of [...ids, ...publics, "1345", s.account]) assert.ok(!text.includes(needle), `alert text carries ${needle}`);
+});
+
+test("S1: a job resubmitted days after the payment is aged from the resubmission, not from the payment", async () => {
+  const s = setup();
+  const lim = R.thresholds(s.env).holdMinutes * 60 + 15 * 60;
+  const o = await order(s, "in_hold", { paid_at: NOW - 5 * 86400 });
+  job(s, o, "queued", NOW - 60);
+  assert.equal(await firing(s, "paid_without_job"), false);
+  s.db.raw.prepare("UPDATE production_jobs SET updated_at = ? WHERE order_id = ?").run(NOW - lim - 1, o);
+  assert.equal(await firing(s, "paid_without_job"), true, "still queued after the hold and 15 minutes");
+});
+
+test("every order rule links to a queue the workbench and its API have", async () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const api = JSON.parse(/const QUEUES = (\[[^\]]+\])/.exec(read("src/admin/orders.ts"))[1]);
+  const ui = [.../const QUEUES: [^=]+= \[([\s\S]*?)\n\];/.exec(read("client/admin.ts"))[1].matchAll(/\["([a-z_]+)",/g)].map((m) => m[1]);
+  assert.ok(api.length > 1 && ui.length > 1);
+  for (const r of R.RULES) {
+    if (r.queue === "/health/ops") continue;
+    const q = /^\/admin\/orders\/\?queue=([a-z_]+)$/.exec(r.queue)?.[1];
+    assert.ok(api.includes(q) && ui.includes(q), `${r.code} links to ${r.queue}`);
+  }
+});
+
+test("signed events: refund.failed raises R1 with the number of orders in refund_failed, charge.dispute.created raises R3 with the due date", async () => {
+  const W = await loadCommerceWorker();
+  const pay = new W.FakePayments();
+  W.resetFakePayments(pay);
+  W.resetMockSupplier(new W.MockSupplier());
+  const quiet = (fn) => captureLogs(fn);
+  const evaluate = async (t) => {
+    const start = R.mockAlerts.length;
+    await quiet(() => R.evaluateAlerts({ ...t.env, ALERT_MOCK: "1" }, Math.floor(Date.now() / 1000)));
+    return Object.fromEntries(R.mockAlerts.slice(start).map((a) => [a.fields.rule, a]));
+  };
+
+  const a = await paidOrder({ env: { ALERT_MOCK: "1" } });
+  assert.deepEqual(Object.keys(await evaluate(a)).filter((id) => ["refund_failed", "dispute_opened"].includes(id)), [], "quiet before the events");
+  const pi = a.db.q("SELECT payment_intent_id AS pi, captured_minor AS m FROM orders WHERE id = ?", a.orderId)[0];
+  for (const to of ["cancel_requested", "cancelled"]) assert.equal(await W.advanceOrderStatus(a.env, a.orderId, to, { kind: to === "cancelled" ? "system" : "customer" }), "moved");
+  const r = await W.requestRefund(a.env, { orderId: a.orderId, amountMinor: pi.m, reason: "cancelled", requestedBy: "system" });
+  pay.setRefund(r.provider_refund_id, "failed", "lost_or_stolen_card");
+  await quiet(() => deliver(a, "refund.failed", r.provider_refund_id));
+  const r1 = (await evaluate(a)).refund_failed;
+  assert.equal(r1.severity, "page");
+  assert.equal(r1.fields.count, a.db.q("SELECT COUNT(*) AS n FROM orders WHERE status = 'refund_failed'")[0].n);
+  assert.equal(r1.fields.count, 1);
+
+  const b = await paidOrder({ env: { ALERT_MOCK: "1" } });
+  const intent = b.db.q("SELECT payment_intent_id AS pi, captured_minor AS m FROM orders WHERE id = ?", b.orderId)[0];
+  const d = pay.dispute(intent.pi, { amountMinor: intent.m });
+  await quiet(() => deliver(b, "charge.dispute.created", d.id));
+  const r3 = (await evaluate(b)).dispute_opened;
+  assert.equal(r3.severity, "page");
+  assert.equal(r3.fields.count, 1);
+  assert.ok(Number.isInteger(r3.fields.due_in_h) && r3.fields.due_in_h > 0, JSON.stringify(r3.fields));
+  assert.equal(r3.fields.queue, "/admin/orders/?queue=disputed");
 });

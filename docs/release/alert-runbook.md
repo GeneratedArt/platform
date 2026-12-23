@@ -49,7 +49,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 <a id="paid_without_job"></a>
 ### S1 `paid_without_job` (critical) · source `orders`, `production_jobs`
-**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. A `held` job is S4's.
+**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. The time counts from the payment or, for a job that was resubmitted, from the resubmission. A `held` job is S4's.
 **First action:** check the order's workflow instance. If it is blocked, see S5.
 
 <a id="job_stuck_submitting"></a>

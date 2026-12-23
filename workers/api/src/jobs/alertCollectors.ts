@@ -6,7 +6,8 @@
 //
 //   W3 sweeper_repaired_paid_claim  sweeper_runs.unclaimed_repaired in the last 30 min
 //   W4 paid_unfulfillable           orders in status paid_unfulfillable
-//   S1 paid_without_job             paid or in-hold orders whose job is still queued, aged from paid_at
+//   S1 paid_without_job             paid or in-hold orders whose job is still queued, aged from the payment or,
+//                                   when a held job was resubmitted (#67), from that moment
 //                                   (the claim inserts the job with the order, so "no job started" is a
 //                                   job still queued; a held job is needs_attention, which S4 covers)
 //   S2 job_stuck_submitting         production_jobs in submitting, aged from updated_at
@@ -51,7 +52,7 @@ const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
   paid_unfulfillable: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid_unfulfillable'") }),
   paid_without_job: async (db, now) => ({
     ages: await ages(db,
-      `SELECT ? - o.paid_at AS age FROM orders o JOIN production_jobs j ON j.order_id = o.id
+      `SELECT ? - MAX(o.paid_at, j.updated_at) AS age FROM orders o JOIN production_jobs j ON j.order_id = o.id
         WHERE o.status IN ('paid', 'in_hold') AND o.paid_at IS NOT NULL AND j.state = 'queued'`, now),
   }),
   jobs_submitting: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'submitting'", now) }),

@@ -8,11 +8,14 @@
 // Rules with a live source on this tree are driven through the whole cycle:
 //   W1 webhook_signature_failures, W2 webhook_handler_errors,
 //   W5 supplier_callback_errors (counters), S6 heartbeat_stale (sweeper
-//   heartbeat 20 min old), B1 backup_missing (BACKUP_ENABLED=1, no backup).
+//   heartbeat 20 min old), B1 backup_missing (BACKUP_ENABLED=1, no backup),
+//   W3 sweeper_repaired_paid_claim (a sweeper run that repaired one claim).
+// The other table rules read the real, empty tables and must stay clear; their
+// fire and clear cases are in test/alert.collectors*.test.mjs.
 // Pass 1 fires them; pass 2 (state aged 61 min, W1 muted in KV) reminds W2,
-// W5, S6, B1 and mutes W1; pass 3 (signals cleared) resolves all five.
-// /health/ops is 503 before and 200 after. Rules whose table is not on this
-// tree must report `unavailable`.
+// W5, S6, B1, W3 and mutes W1; pass 3 (signals cleared) resolves all six.
+// /health/ops is 503 before and 200 after. A rule without a store (S5) must
+// report `unavailable`.
 //
 // The evaluator runs on every fifth wall-clock minute (EVAL_EVERY_MINUTES), so
 // a run takes up to ~15 minutes.
@@ -37,8 +40,10 @@ const LOG = join(STATE, "wrangler-dev.log");
 const W = join(API, "node_modules/.bin/wrangler");
 mkdirSync(STATE, { recursive: true });
 
-const LIVE = ["webhook_signature_failures", "webhook_handler_errors", "supplier_callback_errors", "heartbeat_stale", "backup_missing"];
-const PENDING = ["sweeper_repaired_paid_claim", "paid_unfulfillable", "paid_without_job", "job_stuck_submitting", "production_overdue", "needs_attention_stale", "workflow_errored", "refund_failed", "refund_pending_long", "dispute_opened"];
+const LIVE = ["webhook_signature_failures", "webhook_handler_errors", "supplier_callback_errors", "heartbeat_stale", "backup_missing", "sweeper_repaired_paid_claim"];
+// Table rules with no synthetic order planted: evaluated, and clear.
+const CLEAR = ["paid_unfulfillable", "paid_without_job", "job_stuck_submitting", "production_overdue", "needs_attention_stale", "refund_failed", "refund_pending_long", "dispute_opened"];
+const PENDING = ["workflow_errored"];
 
 const wr = (args) => execFileSync(W, args, { cwd: API, env: { ...process.env, CI: "1" }, stdio: ["ignore", "pipe", "pipe"] }).toString();
 const sql = (command) => wr(["d1", "execute", "CONSUMER_DB", "--local", "--persist-to", PERSIST, "--json", "--command", command]);
@@ -120,7 +125,8 @@ try {
   const bucket = Math.floor(t / 60);
   sql(
     `INSERT INTO ops_counters (kind, bucket_min, count) VALUES ('webhook_sig_fail', ${bucket}, 3), ('webhook_handler_error', ${bucket}, 1), ('supplier_callback_error', ${bucket}, 3);` +
-      ` INSERT OR REPLACE INTO ops_heartbeats (name, last_ok_at) VALUES ('sweeper', ${t - 20 * 60});`,
+      ` INSERT OR REPLACE INTO ops_heartbeats (name, last_ok_at) VALUES ('sweeper', ${t - 20 * 60});` +
+      ` INSERT INTO sweeper_runs (id, started_at, unclaimed_repaired) VALUES ('sw_rehearsal', ${t}, 1);`,
   );
   const h0 = await fetch(`${BASE}/health/ops`);
   check("/health/ops is 503 with a stale sweeper and no evaluator heartbeat", h0.status === 503, `status ${h0.status}`);
@@ -129,8 +135,10 @@ try {
   const p1 = await evalPass("pass 1 (fire)");
   check("pass 1: the evaluator ran", p1.summary?.ok === true, JSON.stringify(p1.summary && { fired: p1.summary.fired, unavailable: p1.summary.unavailable }));
   for (const r of LIVE) check(`pass 1: ${r} fires and is sent to the mock sink`, p1.state[r]?.state === "firing" && sent(p1, r));
-  check(`pass 1: the ${PENDING.length} rules without a table report unavailable`, p1.summary?.unavailable === PENDING.length, `unavailable ${p1.summary?.unavailable}`);
+  check(`pass 1: the ${PENDING.length} rule(s) without a store report unavailable`, p1.summary?.unavailable === PENDING.length, `unavailable ${p1.summary?.unavailable}`);
   for (const r of PENDING) check(`pass 1: ${r} has no state`, !p1.state[r]);
+
+  for (const r of CLEAR) check(`pass 1: ${r} is evaluated and clear`, p1.state[r]?.state !== "firing" && !sent(p1, r));
 
   // Pass 2: remind, with W1 muted. Age every firing rule's last send by 61 min
   // (past both reminder intervals) and re-plant the counters for the window.
@@ -144,11 +152,11 @@ try {
   for (const r of LIVE.filter((x) => x !== "webhook_signature_failures")) check(`pass 2: ${r} reminds`, sent(p2, r) && p2.state[r]?.state === "firing");
   check("pass 2: webhook_signature_failures is muted, still firing, not sent", muted(p2, "webhook_signature_failures") && !sent(p2, "webhook_signature_failures") && p2.state.webhook_signature_failures?.state === "firing");
 
-  // Pass 3: clear every signal; all five resolve. /health/ops turns 200 once
+  // Pass 3: clear every signal; all six resolve. /health/ops turns 200 once
   // the sweeper and the evaluator have both beaten.
   wr(["kv", "key", "delete", "--binding", "RATE_LIMIT", "--local", "--persist-to", PERSIST, "alert:mute:webhook_signature_failures"]);
   const t3 = now();
-  sql(`DELETE FROM ops_counters; INSERT OR REPLACE INTO ops_heartbeats (name, last_ok_at) VALUES ('sweeper', ${t3}), ('backup', ${t3});`);
+  sql(`DELETE FROM ops_counters; DELETE FROM sweeper_runs; INSERT OR REPLACE INTO ops_heartbeats (name, last_ok_at) VALUES ('sweeper', ${t3}), ('backup', ${t3});`);
   const p3 = await evalPass("pass 3 (resolve)");
   for (const r of LIVE) check(`pass 3: ${r} resolves`, p3.state[r]?.state === "clear" && sent(p3, r));
   const h3 = await fetch(`${BASE}/health/ops`);
