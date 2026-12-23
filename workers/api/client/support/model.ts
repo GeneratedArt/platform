@@ -80,6 +80,7 @@ export function supportFailure(status: number, code: string, field?: string, ord
   if (code === "too_large") return { message: "A photo is too large to send. Remove it, or take it again at a lower size.", field: "photos", retry: false };
   if (code === "unsupported_type") return { message: "A photo could not be read by our server. Remove it and add a JPEG instead.", field: "photos", retry: false };
   if (code === "photo_not_yours") return { message: "Your photos need to be sent again from this browser. Press send again; nothing you typed is lost.", retry: true, reupload: true };
+  if (code === "idempotency_mismatch") return { message: "An earlier version of this report already reached us. Send again to add this one as a new report.", retry: true };
   if (code === "order_not_paid") return { message: "This order has not been paid, so there is nothing to report yet. Open the order to finish or cancel it.", retry: false };
   if (code === "turnstile_failed") return { message: "We could not confirm this was sent by a person. Try again.", retry: true };
   if (code === "invalid_input") {
@@ -131,15 +132,17 @@ export function stepsAfter(codes: readonly string[], replyWithinDays: number | n
 
 /** sessionStorage key: a sent report survives a reload of this tab, nothing else. */
 export const SENT_KEY = "ga.support.sent";
-export interface SentReport { reference: string; reason: string; photos: number; order_number: string | null; reply_to: string | null; steps: string[]; reply_within_days: number | null }
+export interface SentReport { order_id: string | null; reference: string; reason: string; photos: number; order_number: string | null; reply_to: string | null; steps: string[]; reply_within_days: number | null }
 export const REF = /^SR-[0-9A-Z]{10}$/;
 export function parseSent(raw: string | null): SentReport | null {
   if (!raw) return null;
   try {
     const j = JSON.parse(raw) as SentReport;
     if (typeof j?.reference !== "string" || !REF.test(j.reference)) return null;
-    return { ...j, steps: Array.isArray(j.steps) ? j.steps.filter((x) => typeof x === "string") : [], reply_within_days: typeof j.reply_within_days === "number" ? j.reply_within_days : null };
+    return { ...j, order_id: typeof j.order_id === "string" ? j.order_id : null, steps: Array.isArray(j.steps) ? j.steps.filter((x) => typeof x === "string") : [], reply_within_days: typeof j.reply_within_days === "number" ? j.reply_within_days : null };
   } catch { return null; }
 }
+/** One kept key per order: a report on one order must never be taken for a retry of another's. */
+export const keySlot = (orderId: string | null) => `ga.support.key${orderId ? `:${orderId}` : ""}`;
 /** #215 idempotency_key: [A-Za-z0-9_-]{16,80}. */
 export const KEY_RE = /^[A-Za-z0-9_-]{16,80}$/;

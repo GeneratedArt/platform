@@ -364,6 +364,37 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: #84 the action-needed mail: its link opens the order; the signed-in owner corrects the address there, any other reader is told to sign in`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const mails = [];
+    W.registerOrderMailer(async (m) => { mails.push(m); return { ok: true, id: `m${mails.length}` }; });
+    sup.skus[SKU].countries = ["FR"];
+    await quietly(() => W.tick(s.env, PJ(s), holdUntil(s) + 1));
+    await quietly(() => W.drainOutbox(s.env, holdUntil(s) + 2));
+    const mail = mails.find((m) => m.template === "order_issue_action_needed");
+    assert.ok(mail, "the notice was sent");
+    const link = new URL(mail.params.status_url);
+    assert.equal(link.origin, ORIGIN);
+    const path = link.pathname + link.hash;
+    for (const owner of [false, true]) {
+      const { page: p, ctx } = await open(l.browser, s, path, { owner, viewport: { width: 390, height: 844 }, hasTouch: true });
+      await p.waitForSelector('[data-view="order"]');
+      assert.equal(new URL(p.url()).hash, "", "the token leaves the address bar");
+      assert.equal(await p.textContent("#ga-ord-notice-h"), owner ? "Please check your delivery address." : "We need a corrected delivery address.");
+      assert.equal(await p.isVisible("#ga-ord-fix"), owner);
+      assert.equal(await p.isVisible("#ga-ord-band"), !owner, "only a link reader is told so");
+      if (owner) {
+        for (const [f, v] of [["name", "Test Käuferin"], ["line1", "Korrekturweg 2"], ["postal_code", "10117"], ["city", "Berlin"]]) await p.fill(`#ga-ord-fix-${f}`, v);
+        await p.focus("#ga-ord-fix-send"); await p.keyboard.press("Enter");
+        await p.waitForFunction(() => document.getElementById("ga-ord-fix").hidden);
+        assert.equal(s.db.raw.prepare("SELECT resolution FROM order_attention WHERE order_id = ?").get(s.orderId).resolution, "resubmitted");
+      }
+      assert.ok(await noSideScroll(p));
+      await ctx.close();
+    }
+  });
+
   test(`${name}: report a problem: keyboard, character count, one report for a double press, the list survives reload; a link reader sees the report but not its text`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });

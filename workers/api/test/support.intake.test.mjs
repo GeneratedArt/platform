@@ -361,3 +361,29 @@ test("support_received template: closed params, no description, escaped, registr
   assert.throws(() => d.validate({ request_ref: "SR-ABCDEFGH12", reply_within_days: null, support_url: "https://generatedart.com/support/", description: "x" }));
   assert.throws(() => d.validate({ request_ref: "<b>", reply_within_days: null, support_url: "https://generatedart.com/support/" }));
 });
+
+test("one key, another report: 409, so no report is lost behind an earlier one's reference", async () => {
+  const t = await setup();
+  const body = { category: "damaged", order_ref: t.orderId, description: DESC, photo_ids: [], idempotency_key: key() };
+  const first = await quiet(() => t.request(body));
+  assert.equal(first.status, 201, first.text);
+  const other = await quiet(() => t.request({ ...body, description: "A different problem (synthetic)" }));
+  assert.deepEqual([other.status, other.json.error], [409, "idempotency_mismatch"]);
+  assert.equal((await quiet(() => t.request(body))).json.request_ref, first.json.request_ref);
+  assert.equal((await quiet(() => t.request({ ...body, description: "A different problem (synthetic)", idempotency_key: key() }))).status, 201);
+});
+
+test("retention: a request resolved before the owner set the number of days is purged once it is set", async () => {
+  const t = await setup();
+  const id = (await quiet(() => t.upload(jpegWithMetadata()))).json.photo_id;
+  await quiet(() => t.request({ category: "damaged", order_ref: t.orderId, description: DESC, photo_ids: [id], idempotency_key: key() }));
+  const now = Math.floor(Date.now() / 1000);
+  t.db.raw.prepare("UPDATE support_requests SET state = 'resolved', resolution = 'none', resolved_at = ?").run(now);
+  const purge = (days) => quiet(() => W.purgeSupportPhotos(t.env, now + days * 86400 + 1)).then((r) => r.retained);
+  t.env.SUPPORT_PHOTO_RETENTION_DAYS = undefined;
+  assert.equal(await purge(400), 0);
+  t.env.SUPPORT_PHOTO_RETENTION_DAYS = "30";
+  assert.equal(await purge(29), 0);
+  assert.equal(await purge(30), 1);
+  assert.equal(objects(t).length, 0);
+});
