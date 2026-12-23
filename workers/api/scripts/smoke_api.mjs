@@ -619,7 +619,7 @@ if (briefId) {
 // ---- internal
 {
   const r = await api("GET", "/v1/internal/stats");
-  record("GET /v1/internal/stats (403 expected, no ADMIN_HANDLES)", r.status === 403, JSON.stringify(r.data).slice(0, 200));
+  record("GET /v1/internal/stats (403 expected, no ADMIN_USER_IDS)", r.status === 403, JSON.stringify(r.data).slice(0, 200));
 }
 {
   const r = await api("POST", "/v1/internal/client-error", { message: "smoke", stack: "x", url: "/x" });

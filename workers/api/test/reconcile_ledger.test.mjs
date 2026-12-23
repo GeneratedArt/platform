@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { splitStatements, statementTarget, buildReconcileSql } from "../scripts/lib/reconcile.mjs";
 import { rehearse } from "../scripts/reconcile_ledger.mjs";
 import { compareSnapshots, parity } from "../scripts/verify_schema_parity.mjs";
-import { expectedSteps } from "../scripts/lib/schema_snapshot.mjs";
+import { expectedSteps, classifyLedger, snapshotFromRows } from "../scripts/lib/schema_snapshot.mjs";
 
 const pkgDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -73,6 +73,28 @@ test("type drift is never reconciled automatically", async () => {
   assert.equal(plan[0].action, "needs_review");
   assert.doesNotMatch(sql, /INSERT OR IGNORE INTO d1_migrations/);
   assert.ok(steps.length > 0);
+});
+
+// The production database as observed on 2026-12-23: another migration
+// lineage that happens to share the name 0001_init.sql. Names and types only.
+test("a database from another migration lineage is refused, not reconciled", async () => {
+  const file = join(pkgDir, "..", "..", "docs", "release", "observations", "2026-12-23.json");
+  const { observations } = JSON.parse(readFileSync(file, "utf8"));
+  const get = (id) => observations.find((o) => o.id === id).result;
+  const { tables, indexes } = get("d1_schema");
+  const master = [
+    ...Object.keys(tables).map((name) => ({ type: "table", name })),
+    ...indexes.map((name) => ({ type: "index", name })),
+  ];
+  const columns = Object.entries(tables).flatMap(([tbl, cols]) => cols.map((c) => ({ tbl, name: c.split(":")[0], type: c.split(":")[1] })));
+  const observed = snapshotFromRows(master, columns);
+  const dir = join(pkgDir, "migrations");
+  const { steps, final } = await expectedSteps(dir);
+  const rows = classifyLedger(steps, get("d1_ledger"), observed, final);
+  assert.equal(rows[0].status, "drift", "0001 is in the ledger, but its tables are not this repository's");
+  const { blocked, plan } = buildReconcileSql(rows, observed, dir, { seedPolicy: "skip" });
+  assert.equal(blocked, true);
+  assert.match(plan[0].reason, /users\.id type TEXT != INTEGER/);
 });
 
 test("parity: fresh apply equals itself; a missing column is reported", async () => {

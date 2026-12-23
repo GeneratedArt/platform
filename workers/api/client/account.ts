@@ -15,6 +15,7 @@ import { mountExportBlock } from "./consumer/export-block";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
 import { forgetKeepKeys } from "./consumer/keep-scope";
 import { SIGNED_OUT_EVENT, signedOut } from "./lib/accountSlot";
+import { describe, viewHref, type PieceSummary } from "./pieces/model";
 import { turnstileToken } from "./consumer/turnstile";
 import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
 
@@ -54,7 +55,9 @@ function notOpen(title: string, why: string): HTMLElement {
 }
 
 function afterSignIn(viaEmail: boolean): Promise<void> {
-  const back = page === "home" ? safeReturnTo(new URLSearchParams(location.search).get("return_to")) : null;
+  // /pieces/, /pieces/proof/ and /orders/ link here with `next`; the rest use `return_to`. Same allow-list for both.
+  const q = new URLSearchParams(location.search);
+  const back = page === "home" ? safeReturnTo(q.get("return_to") ?? q.get("next")) : null;
   if (back) {
     location.assign(back);
     return Promise.resolve();
@@ -149,23 +152,53 @@ async function passkeySection(): Promise<HTMLElement | null> {
   return sec;
 }
 
+interface OrderSummary {
+  id: string;
+  status_label: string;
+  placed_at: number;
+  item: { name: string; size_label: string | null };
+}
+const HOME_ORDERS = 3;
+const isoDate = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+const loadFailed = (what: string) => h("p", { role: "alert", class: "ga-notice ga-notice--warn" }, `Your ${what} could not be loaded. Nothing was changed. Reload the page to try again.`);
+
+/** The newest orders, only called with the `orders` flag on; /orders/ has the full list. */
+async function ordersSection(): Promise<HTMLElement> {
+  const sec = h("section", { "aria-labelledby": "acct-orders" }, h("h2", { id: "acct-orders", class: "ga-h3" }, "Orders"));
+  const r = await api<{ orders?: OrderSummary[] }>("GET", "/v1/orders");
+  const orders = Array.isArray(r.data.orders) ? r.data.orders : [];
+  if (!r.ok && r.status !== 404) sec.append(loadFailed("orders"));
+  else if (!orders.length) sec.append(h("p", { class: "ga-meta" }, "No orders yet. An order appears here once a print has been paid for."));
+  else {
+    const ul = h("ul", { class: "ga-list" });
+    for (const o of orders.slice(0, HOME_ORDERS)) {
+      const name = [o.item.name, o.item.size_label].filter(Boolean).join(" · ");
+      ul.append(h("li", {}, h("a", { href: `/orders/view/?o=${encodeURIComponent(o.id)}` }, name), " ", h("span", { class: "ga-meta" }, `${o.status_label} · placed ${isoDate(o.placed_at)}`)));
+    }
+    sec.append(ul, h("a", { href: "/orders/" }, "All your orders"));
+  }
+  return sec;
+}
+
 async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
   if (!root) return;
-  const pieces = await api<{ pieces?: { id: string; title?: string }[] }>("GET", "/v1/pieces");
+  const pieces = await api<{ pieces?: PieceSummary[] }>("GET", "/v1/pieces");
   const list = pieces.ok && Array.isArray(pieces.data.pieces) ? pieces.data.pieces : [];
   const draft = await api<{ draft: { draft_id: string } }>("GET", "/v1/drafts/current");
   let otherDevice = false;
   if (draft.ok) otherDevice = !(await loadDraft(draft.data.draft.draft_id).catch(() => null));
 
   const piecesSection = h("section", { "aria-labelledby": "acct-pieces" }, h("h2", { id: "acct-pieces", class: "ga-h3" }, "Your pieces"));
-  if (list.length === 0) {
+  if (!pieces.ok && pieces.status !== 404) {
+    piecesSection.append(loadFailed("pieces"));
+  } else if (list.length === 0) {
     piecesSection.append(
       h("p", { class: "ga-meta" }, "You have not kept a piece yet. A piece appears here after you keep it."),
       h("a", { class: "ga-btn ga-btn--ink", href: "/make/" }, "Make a piece"),
     );
   } else {
     const ul = h("ul", { class: "ga-list" });
-    for (const p of list) ul.append(h("li", {}, h("a", { href: "/pieces/view/" }, p.title ?? "Kept piece")));
+    for (const p of list) ul.append(h("li", {}, h("a", { href: viewHref(p.id) }, describe(p)), p.kept_at ? h("span", { class: "ga-meta" }, ` Kept ${isoDate(p.kept_at)}`) : null));
     piecesSection.append(ul, h("a", { href: "/pieces/" }, "All your pieces"));
   }
 
@@ -189,7 +222,7 @@ async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
       : null,
     piecesSection,
     flags.orders
-      ? h("section", { "aria-labelledby": "acct-orders" }, h("h2", { id: "acct-orders", class: "ga-h3" }, "Orders"), h("p", { class: "ga-meta" }, "No orders yet. An order appears here once a print has been paid for."))
+      ? await ordersSection()
       : notOpen("Orders", "Ordering a print opens with the first release. Your orders will be listed here."),
     flags.connections ? h("a", { href: "/account/connections/" }, "Connections") : notOpen("Connections", "Connecting a wearable is invite-only for now."),
     passkeys,

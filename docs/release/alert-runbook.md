@@ -8,6 +8,22 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 `node workers/api/scripts/alert_rehearsal_local.mjs <state-dir> --record docs/release/alert-rehearsal-local.md` runs the drill below against `wrangler dev` with the mock sink and synthetic signals in local D1. It covers fire, remind, mute and resolve for every rule with a live source, `unavailable` for the rest, and `/health/ops` 503 → 200. It takes up to 15 minutes, because the evaluator runs on every fifth minute. The last record is `docs/release/alert-rehearsal-local.md`. It is not gate G7.
 
+## Staging drill (gate G7)
+
+`workers/api/scripts/alert_drill.mjs` runs against staging only and refuses every other remote environment. OPS or REL runs it; it has not run yet. It needs staging's real database ids (#23) and a staging alert channel (`docs/release/alerts.md`).
+
+1. Dry run, which prints the SQL and touches nothing: `node scripts/alert_drill.mjs --env staging` (from `workers/api`).
+2. With the operator watching the staging channel: `DRILL_OPERATOR="<name>" DRILL_ON_CALL="<name>" node scripts/alert_drill.mjs --env staging --execute`.
+3. It writes `docs/release/alert-drill-YYYY-MM-DD.md`. Fill in the last column: did each message, and its `resolved`, reach the channel once? The script reads `alert_state` and cannot see the channel.
+
+It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no address, email or piece, waits up to 6 minutes for each to fire, then cleans up and waits up to 16 minutes for each to resolve. It stops before planting anything if one of these rules is already firing. If a run is interrupted, use the `--cleanup` command it printed at the start. Three limits:
+
+- W2 is a count written to the database. Nothing outside the Worker can break the handler on demand; `test/alert.signals.test.mjs` proves that a real failure is counted.
+- S6 uses an old `ledger_match` heartbeat. The sweeper's own is renewed every five minutes.
+- W3, W4, W5, S3, S4, R2 and B1 are not in the drill. The local rehearsal covers their evaluation.
+
+`node scripts/alert_drill.mjs --env local --persist-to <state-dir>/wrangler-state --execute` runs the same steps against the stack from `scripts/slice_a_local.sh <state-dir>`.
+
 ## Silencing and rollback
 
 | What | How | Effect |
@@ -18,7 +34,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 ## Outside prober
 
-`GET /health/ops` returns `200 {"ok":true}` when the `sweeper` and `alert_eval` heartbeats are both newer than 15 minutes, otherwise `503 {"ok":false}`. It is rate limited to 30 requests a minute per IP and never cached. The uptime probe inside the Worker cannot see its own Worker stop, so OPS points an **outside** prober at this endpoint. Which prober is an OPS decision. The endpoint returns 503 until the sweeper from #60 reports.
+`GET /health/ops` returns `200 {"ok":true}` when the `sweeper` and `alert_eval` heartbeats are both newer than 15 minutes, otherwise `503 {"ok":false}`. It is rate limited to 30 requests a minute per IP and never cached. The uptime probe inside the Worker cannot see its own Worker stop, so OPS points an **outside** prober at this endpoint. Which prober is an OPS decision. The sweeper beats after every run, so the endpoint returns 503 on a new deployment until the first five-minute tick, and stays 503 while `SWEEP_ENABLED=0`.
 
 ## Rules
 
@@ -29,16 +45,16 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 <a id="webhook_handler_errors"></a>
 ### W2 `webhook_handler_errors` (critical)
-**Fires when** the payment webhook route returns any 5xx in 10 minutes (counter `webhook_handler_error`).
+**Fires when** the payment webhook route returns any 5xx in 10 minutes (counter `webhook_handler_error`). A missing signing secret (503) counts only while `CHECKOUT_ENABLED=1`. If the database itself is down the count cannot be written either: look for `alert_eval` log lines with `count_failed`.
 **First action:** `npx wrangler tail --env <env>` and filter on the webhook route; read the `error_code` in the access lines. The provider retries, so fix forward or roll back (runbook: Roll back).
 
 <a id="sweeper_repaired_paid_claim"></a>
-### W3 `sweeper_repaired_paid_claim` (critical) · source pending #60
-**Fires when** the sweeper found a paid session with no claim. Webhook delivery is failing.
+### W3 `sweeper_repaired_paid_claim` (critical) · source `sweeper_runs`
+**Fires when** a sweeper run in the last 30 minutes repaired a paid session with no claim (`unclaimed_repaired`). Webhook delivery is failing.
 **First action:** check the provider's webhook delivery log for this endpoint, then W1 and W2.
 
 <a id="paid_unfulfillable"></a>
-### W4 `paid_unfulfillable` (critical) · source pending #60
+### W4 `paid_unfulfillable` (critical) · source `orders`
 **Fires when** any order is in `paid_unfulfillable`.
 **First action:** open the queue. Each order needs a refund or a manual fulfilment decision.
 
@@ -48,47 +64,47 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **First action:** check the supplier's status page and the callback signing secret.
 
 <a id="paid_without_job"></a>
-### S1 `paid_without_job` (critical) · source pending #62
-**Fires when** an order is paid and no job has started after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes.
+### S1 `paid_without_job` (critical) · source `orders`, `production_jobs`
+**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. The time counts from the payment or, for a job that was resubmitted, from the resubmission. A `held` job is S4's.
 **First action:** check the order's workflow instance. If it is blocked, see S5.
 
 <a id="job_stuck_submitting"></a>
-### S2 `job_stuck_submitting` (critical) · source pending #62
+### S2 `job_stuck_submitting` (critical) · source `production_jobs`
 **Fires when** a job has been in `submitting` for longer than 10 minutes.
 **First action:** check that the supplier API is reachable, then retry the submission from the queue.
 
 <a id="production_overdue"></a>
-### S3 `production_overdue` (warn) · source pending #62
-**Fires when** a job has been in production longer than `PRODUCTION_SLA_DAYS` (default 10) with no shipment.
+### S3 `production_overdue` (warn) · source `production_jobs`
+**Fires when** a job has been accepted by the supplier (`submitted`) or in production (`in_production`) longer than `PRODUCTION_SLA_DAYS` (default 10) with no shipment.
 **First action:** ask the supplier for the status. Tell the customer through the order page if the delay is confirmed.
 
 <a id="needs_attention_stale"></a>
-### S4 `needs_attention_stale` (warn) · source pending #76
+### S4 `needs_attention_stale` (warn) · source `order_attention`
 **Fires when** an item has been in the needs-attention queue for more than 24 hours.
 **First action:** assign it in the queue.
 
 <a id="workflow_errored"></a>
-### S5 `workflow_errored` (critical) · source pending #62
-**Fires when** there is an errored workflow instance for an order that is not in a terminal state.
-**First action:** read the instance's error code and decide between a retry and a manual decision.
+### S5 `workflow_errored` (critical) · source `job_fulfilment`
+**Fires when** the last Workflow run of a job failed and its order is not delivered, cancelled or refunded. The run records its own failure (`end_reason = 'workflow_errored'`, `ended_at` empty). The mark goes when a restarted run reads the supplier, when a run ends, or when the job is resubmitted. An instance that was terminated by hand, or stopped by the platform, leaves no mark.
+**First action:** find the `workflow_errored` log line (order id, job id, error code) and read the failing step with `npx wrangler workflows instances describe <workflow name> <instance id>`; the instance id is `job_fulfilment.workflow_instance_id`. Every step can run again safely, so restart the instance once the cause is gone. The sweeper restarts only a job that is still `queued`. No queue lists exactly these orders, so the link opens all orders.
 
 <a id="heartbeat_stale"></a>
 ### S6 `heartbeat_stale` (critical)
-**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The same heartbeats drive `/health/ops`.
+**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The `sweeper` and `alert_eval` heartbeats also drive `/health/ops`. A job that is switched off after it has run (`SWEEP_ENABLED`, `LEDGER_MATCH_ENABLED`, `RETENTION_ENABLED`) goes stale and pages: mute the rule if that is intended.
 **First action:** look for `cron_task_failed` alerts and the `cron` log lines of that job.
 
 <a id="refund_failed"></a>
-### R1 `refund_failed` (critical) · source pending #63
-**Fires when** any refund row is in the `failed` state. The count equals the refund-failed queue count.
+### R1 `refund_failed` (critical) · source `orders`
+**Fires when** any order is in `refund_failed`. The count is the refund-failed queue count. A failed refund row stays `failed` after the operator retries or records the refund, so the order's status is what clears it.
 **First action:** open the queue and read the provider's failure reason. Retry, or refund by another route.
 
 <a id="refund_pending_long"></a>
-### R2 `refund_pending_long` (warn) · source pending #63
-**Fires when** a refund has been pending longer than `REFUND_PENDING_HOURS` (default 48).
+### R2 `refund_pending_long` (warn) · source `refunds`
+**Fires when** a refund has been `created` (its provider call has not gone out) or `pending` longer than `REFUND_PENDING_HOURS` (default 48).
 **First action:** check the refund at the provider.
 
 <a id="dispute_opened"></a>
-### R3 `dispute_opened` (critical) · source pending #63
+### R3 `dispute_opened` (critical) · source `disputes`
 **Fires when** a dispute is opened. The alert carries `due_in_h`, the hours until the response is due.
 **First action:** gather the order evidence and respond before the due date.
 
@@ -100,6 +116,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 ## Other alerts
 
 - `cron_task_failed:<job>`: a scheduled job threw. The other jobs of the same tick still ran. Read the job's `cron` log line (`error_code`).
+- `cron_unknown`: a cron trigger fired that `src/cron.ts` has no jobs for, so nothing ran. Compare the triggers in `wrangler.toml` with the keys of `JOBS`; the `cron` log line names the string.
 - `uptime_failed`: the in-Worker uptime probe (`src/lib/uptime.ts`).
 - Rules registered later by other issues: `ledger_mismatch_critical` and `ledger_match_stale` (#79), `retention_unconfigured` (#77), `notification_failed` (#84).
 

@@ -131,7 +131,7 @@ The mock/optional switches in `.dev.vars.example` decide how far it gets:
 | `GITHUB_MOCK=1` | project create/commit call the real GitHub API (needs `GITHUB_PAT`) | stubbed repo + file responses |
 | `PINNING_MOCK=1` | `POST /freeze` returns 503 `pinning_unconfigured` | full freeze → activate → mint-guard chain runs locally |
 | `GA_FACTORY_ADDRESS` | mint endpoints return 503 `mint_unconfigured` | mint calldata is issued against the configured chain |
-| `ADMIN_HANDLES` | `/v1/internal/*` returns 403 `admin_unconfigured` | listed handles reach the stats surface |
+| `ADMIN_USER_IDS` | `/v1/internal/*` returns 403 `admin_unconfigured` | listed user ids reach the stats, curator and audit routes, through Cloudflare Access |
 
 Every one of these fails closed: an unset secret produces an explicit 503,
 never a silently degraded write.
