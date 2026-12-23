@@ -7,6 +7,8 @@
 --                                      tube can cost more). A size with any
 --                                      rate of its own never uses the general
 --                                      ones, so a missing one is not guessed.
+-- A region added after a sample was approved (0049) with a supplier product the
+-- size did not have yet takes the approval back, like a changed product does.
 ALTER TABLE variant_regions ADD COLUMN unit_amount_minor INTEGER CHECK (unit_amount_minor IS NULL OR unit_amount_minor > 0);
 
 -- UNIQUE (country, method) has to let a size add its own rate.
@@ -27,3 +29,9 @@ INSERT INTO shipping_rates_new (id, country, method, amount_minor, currency, tra
 DROP TABLE shipping_rates;
 ALTER TABLE shipping_rates_new RENAME TO shipping_rates;
 CREATE UNIQUE INDEX shipping_rates_scope ON shipping_rates (COALESCE(variant_id, ''), country, method);
+
+CREATE TRIGGER variant_regions_sample_void_new AFTER INSERT ON variant_regions
+WHEN NOT EXISTS (SELECT 1 FROM variant_regions x WHERE x.variant_id = NEW.variant_id AND x.region <> NEW.region AND x.supplier = NEW.supplier AND x.supplier_sku = NEW.supplier_sku)
+BEGIN
+  UPDATE variants SET sample_approved_at = NULL WHERE id = NEW.variant_id;
+END;

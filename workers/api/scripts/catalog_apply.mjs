@@ -117,8 +117,10 @@ export function checkCompleteness(data) {
   }
   const rates = data.shipping_rates.filter((r) => r.active === 1 && r.tracked === 1);
   for (const v of variants) {
-    // The rule of src/db/catalog.ts rateFor: own rates, else the general ones.
-    const own = rates.some((r) => r.variant_id === v.id);
+    // The rule of src/db/catalog.ts rateFor: own rates, switched off ones
+    // included, else the general ones. A rate dropped from the file stays in
+    // the database switched off, so such a size keeps needing its own.
+    const own = data.shipping_rates.some((r) => r.variant_id === v.id);
     for (const c of countries) {
       const ok = rates.some((r) => (r.variant_id ?? null) === (own ? v.id : null) && r.country === c.country && r.currency === v.currency);
       if (!ok) errors.push(`active country ${c.country} has no active tracked shipping rate in the catalogue currency${own ? ` for ${v.id}, which has rates of its own` : ""}`);

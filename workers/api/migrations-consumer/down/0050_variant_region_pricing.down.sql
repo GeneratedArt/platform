@@ -1,6 +1,7 @@
 -- Down for 0050. Deploy a Worker from before 0050 first. Rates of one size
 -- and prices of one region are removed: the older code would apply them to
 -- every size. They stay in the reviewed catalogue file.
+DROP TRIGGER variant_regions_sample_void_new;
 CREATE TABLE shipping_rates_old (
   id                TEXT    PRIMARY KEY,
   country           TEXT    NOT NULL,

@@ -68,6 +68,8 @@ export interface CatalogData {
   regions: VariantRegionRow[];
   countries: CountryRow[];
   rates: RateRow[];
+  /** Sizes that have rates of their own, switched off ones included. */
+  own_rates?: string[];
 }
 
 /** What is for sale (catalogue, quotes): with REQUIRE_SAMPLE_APPROVAL=1, only prints whose sample the owner approved (#83). */
@@ -77,7 +79,7 @@ export const loadSaleCatalog = (env: { CONSUMER_DB?: D1Database; REQUIRE_SAMPLE_
 // Only active rows of an active product are ever read. Orders already placed
 // read it without the sample rule: a paid print is still made.
 export async function loadCatalog(db: D1Database, approvedOnly = false): Promise<CatalogData> {
-  const [p, v, r, c, s] = await db.batch([
+  const [p, v, r, c, s, own] = await db.batch([
     db.prepare(
       "SELECT id, slug, name, description, kind, tax_code FROM products WHERE active = 1 ORDER BY slug",
     ),
@@ -107,6 +109,7 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
       `SELECT id, variant_id, country, method, amount_minor, currency, tracked, delivery_days_min, delivery_days_max
          FROM shipping_rates WHERE active = 1 AND tracked = 1 ORDER BY country, amount_minor, method`,
     ),
+    db.prepare("SELECT DISTINCT variant_id FROM shipping_rates WHERE variant_id IS NOT NULL"),
   ]);
   return {
     products: (p.results ?? []) as unknown as ProductRow[],
@@ -114,6 +117,7 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
     regions: (r.results ?? []) as unknown as VariantRegionRow[],
     countries: (c.results ?? []) as unknown as CountryRow[],
     rates: (s.results ?? []) as unknown as RateRow[],
+    own_rates: ((own.results ?? []) as unknown as { variant_id: string }[]).map((x) => x.variant_id),
   };
 }
 
@@ -166,9 +170,10 @@ export function gcd(a: number, b: number): number {
 }
 
 // The cheapest active tracked rate for a size and country in the given
-// currency. A size with rates of its own never falls back to the general ones.
+// currency. A size with rates of its own never falls back to the general ones,
+// also when its own are switched off: the parcel would go out at a wrong price.
 export function rateFor(data: CatalogData, variantId: string, country: string, currency: string): RateRow | null {
-  const own = data.rates.some((r) => r.variant_id === variantId);
+  const own = data.own_rates?.includes(variantId) || data.rates.some((r) => r.variant_id === variantId);
   return data.rates.find((r) => (r.variant_id ?? null) === (own ? variantId : null) && r.country === country && r.currency === currency && r.tracked === 1) ?? null;
 }
 
