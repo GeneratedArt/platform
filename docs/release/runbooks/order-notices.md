@@ -8,7 +8,7 @@ Five notices besides receipt, shipped and cancelled: `order_in_production`,
 - **Send.** The `notify_drain` cron runs every minute. It claims a row (`sending`, 10 min lease), then sends it through the registered order mailer (#33), using the dedupe key as the idempotency key.
 - **Superseded at send time.** These rows are not sent and become `suppressed`:
   - `in_production` once the order has shipped
-  - the delivery check once delivery is confirmed or the order has ended
+  - a print's delivery check once that print is confirmed delivered, a reprint of it is on its way, or the order has ended; each reprint has its own check
   - action-needed once the address attention is resolved
   - any row more than 24 h past its time (`stale`)
 - **Retries.** Backoff is 60·2^n s. After 5 failures the row is `failed` and the `notification_failed:{kind}` alert fires. A `suppressed` answer from the mailer is final.

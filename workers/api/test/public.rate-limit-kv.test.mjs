@@ -1,11 +1,11 @@
-// Review of main at cdfdd3a6, reported on #359: the documented Workers KV rule (1 write per second to one key,
+// (#359, #76) The documented Workers KV rule (1 write per second to one key,
 // more throws) on the public callers of checkRateLimit.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { captureLogs, makeEnv } from "../../helpers/env.mjs";
-import { KVShim } from "../../helpers/d1.mjs";
-import { caller } from "../../helpers/app.mjs";
-import { commerceDb, loadCommerceWorker } from "../../fixtures/commerce/builders.mjs";
+import { captureLogs, makeEnv } from "./helpers/env.mjs";
+import { KVShim } from "./helpers/d1.mjs";
+import { caller } from "./helpers/app.mjs";
+import { commerceDb, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
 const W = await loadCommerceWorker();
 class RealKv extends KVShim {
   last = new Map();

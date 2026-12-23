@@ -1,13 +1,13 @@
-// Review of #359. Workers KV allows 1 write per second to one key; more throws "KV PUT failed: 429 Too Many Requests"
+// (#359, #76) Workers KV allows 1 write per second to one key; more throws "KV PUT failed: 429 Too Many Requests"
 // (developers.cloudflare.com/kv/api/write-key-value-pairs/). This shim adds only that documented rule.
 import assert from "node:assert/strict";
 import { test, after } from "node:test";
-import { captureLogs, makeEnv, seedMember } from "../../helpers/env.mjs";
-import { KVShim } from "../../helpers/d1.mjs";
-import { caller } from "../../helpers/app.mjs";
-import { commerceDb, loadCommerceWorker } from "../../fixtures/commerce/builders.mjs";
-import { ACCESS_ENV, asOperator, installAccessFetch } from "../../helpers/access.mjs";
-import { grantRoleSql } from "../../../scripts/grant_role.mjs";
+import { captureLogs, makeEnv, seedMember } from "./helpers/env.mjs";
+import { KVShim } from "./helpers/d1.mjs";
+import { caller } from "./helpers/app.mjs";
+import { commerceDb, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
+import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
+import { grantRoleSql } from "../scripts/grant_role.mjs";
 const W = await loadCommerceWorker();
 after(installAccessFetch());
 class RealKv extends KVShim {

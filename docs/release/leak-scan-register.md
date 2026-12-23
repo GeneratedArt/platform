@@ -38,6 +38,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `DELETE /v1/account` | 2a, 2b, 2c, 3, 4, 6 |
 | `DELETE /v1/account/wallet` | 3, 6 |
 | `DELETE /v1/auth/passkeys/:id` | 3, 6 |
+| `DELETE /v1/cart/items/:proof_id` | 3, 6 |
 | `DELETE /v1/connect/:provider` | 2e, 2g, 3, 6 |
 | `DELETE /v1/datasets/:slug{[a-z0-9-]+}/items/:itemId{[0-9]+}` | 3a, 6 |
 | `DELETE /v1/drafts/current` | 3, 6 |
@@ -61,6 +62,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `GET /v1/briefs` | 6 |
 | `GET /v1/briefs/:id{[0-9]+}` | 6 |
 | `GET /v1/captures/:rest{.+}` | 6 |
+| `GET /v1/cart` | 6 |
 | `GET /v1/catalog` | 6 |
 | `GET /v1/certificates/status` | 6 |
 | `GET /v1/connect` | 6 |
@@ -224,6 +226,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `POST /v1/webhooks/mail/:transport` | 3, 6 |
 | `POST /v1/webhooks/payments` | 2a, 2c, 2d, 2e, 3, 5, 6 |
 | `POST /v1/webhooks/supplier/:token` | 2a, 2b, 2c, 2e, 3, 5, 6 |
+| `PUT /v1/cart/items/:proof_id` | 3, 6 |
 | `PUT /v1/drafts/current` | 3, 6 |
 
 ## Quarantine

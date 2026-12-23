@@ -14,12 +14,9 @@ export const EVENTS_PER_MINUTE = 60;
 
 export async function eventsHandler(c: Context<{ Bindings: Env }>) {
   const ip = truncateIp(c.req.header("cf-connecting-ip")) ?? "unknown";
-  try {
-    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `ev:${ip}`, limit: EVENTS_PER_MINUTE, windowSeconds: 60 });
-    if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
-  } catch {
-    // KV outage: analytics is best-effort, fail open.
-  }
+  // KV outage: analytics is best-effort, fail open.
+  const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `ev:${ip}`, limit: EVENTS_PER_MINUTE, windowSeconds: 60, onStoreError: "allow" });
+  if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
   const ct = (c.req.header("content-type") || "").split(";")[0].trim().toLowerCase();
   if (ct !== "application/json") return c.json({ error: "unsupported_media_type" }, 415);
   const raw = await c.req.raw.arrayBuffer();

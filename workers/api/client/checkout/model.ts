@@ -98,6 +98,10 @@ export function countryName(code: string, locale = "en"): string {
 export interface Quote {
   id: string; state: "open" | "redeemed" | "expired" | "superseded"; proof_id: string;
   variant: { id: string; size_label: string | null }; currency: string;
+  /** Every print of the order (#89); one for an order of a single print. */
+  lines?: Array<{ proof_id: string; variant: { id: string; size_label: string | null }; quantity: number; unit_minor: number }>;
+  /** Only on a quote made from the cart. */
+  cart_hash?: string;
   item: { amount_minor: number };
   shipping: { amount_minor: number; method: string; tracked: boolean; delivery_days: { min: number | null; max: number | null } };
   total: { amount_minor: number; tax_included: boolean };
@@ -140,7 +144,10 @@ export function quoteView(q: Quote, now: number, timeZone?: string): QuoteView {
   return {
     expired: q.state !== "open" || q.expires_at <= now,
     rows: [
-      { label: `Print${q.variant.size_label ? ` · ${q.variant.size_label}` : ""}`, value: money(q.item.amount_minor) },
+      ...(q.cart_hash && q.lines ? q.lines : [{ variant: q.variant, quantity: 1, unit_minor: q.item.amount_minor }]).map((l, i, all) => ({
+        label: `Print${all.length > 1 ? ` ${i + 1}` : ""}${l.variant.size_label ? ` · ${l.variant.size_label}` : ""}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`,
+        value: money(l.unit_minor * l.quantity),
+      })),
       { label: `Shipping · ${q.shipping.tracked ? "tracked" : "untracked"}`, value: money(q.shipping.amount_minor) },
       { label: "Tax", value: "Included in the amounts above" },
     ],
@@ -198,6 +205,7 @@ export function checkoutFailure(status: number, code: string, extra: { order_id?
   if (code === "no_shipping_rate") return { screen: "details", message: "We cannot price delivery to this address yet, so we cannot take the order. Nothing was charged." };
   if (code === "quote_expired") return { screen: "quote", quoteExpired: true, message: "This price has expired" };
   if (code === "quote_already_used") return { screen: "quote", quoteExpired: true, message: "This price was already used for an order. Get a new price to order again." };
+  if (code === "cart_changed") return { screen: "quote", quoteExpired: true, message: "Your cart has changed since this price was made. Get a new price." };
   if (code === "open_order_exists") return { screen: "handoff", orderId: extra.order_id, message: "You already have an unpaid order for this proof. We reopen its payment page instead of making a second order." };
   if (code === "paid_order_exists") return { screen: "handoff", orderId: extra.order_id, duplicate: true, message: "You have already paid for a print of this proof. Order a second copy only if you mean to." };
   if (code === "payment_provider_unavailable") return { screen: "handoff", orderId: extra.order_id, retry: true, message: "The payment page could not be opened. Your order is saved and nothing was charged. Try again." };
@@ -214,7 +222,7 @@ export interface TimelineEntry { key: string; state: "done" | "current" | "upcom
 export interface OrderRead {
   id: string; public_number: string; status: string; display_state: DisplayState;
   total_minor: number; currency: string; created_at: number;
-  items: Array<{ title: string; size_label: string | null; qty: number; unit_minor: number }>;
+  items: Array<{ title: string; size_label: string | null; qty: number; unit_minor: number; refund?: "pending" | "done" }>;
   shipping_minor: number; destination_masked: { country: string; postal_code: string } | null;
   attempt: { state: string; expires_at: number | null } | null; can_resume: boolean;
   refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number }>;
@@ -347,7 +355,7 @@ export function destinationText(d: OrderRead["destination_masked"]): string {
 export function attentionNotice(o: OrderRead, tz?: string): Notice | null {
   const a = o.attention;
   if (!a) return null;
-  const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get a full refund.` : "";
+  const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get ${(o.items?.length ?? 1) > 1 ? "your money back for it" : "a full refund"}.` : "";
   if (a.reason === "address") {
     return o.actions?.can_fix_address
       ? { tone: "warn", heading: "Please check your delivery address.", body: `Our print partner could not use the address on this order. Correct it below and we send the order again.${by}` }

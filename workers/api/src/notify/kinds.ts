@@ -6,7 +6,8 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export const dedupeKey = {
   in_production: (orderId: string, jobSeq: number) => `${orderId}:order_in_production:${jobSeq}`,
   delivered: (orderId: string) => `${orderId}:order_delivered`,
-  delivery_check: (orderId: string) => `${orderId}:order_delivery_check`,
+  // The first print's key has no number, as rows from before had none.
+  delivery_check: (orderId: string, jobSeq: number) => `${orderId}:order_delivery_check${jobSeq > 1 ? `:${jobSeq}` : ""}`,
   issue_action_needed: (orderId: string, issueId: string) => `${orderId}:order_issue_action_needed:${issueId}`,
   reprint_started: (orderId: string, jobSeq: number) => `${orderId}:order_reprint_started:${jobSeq}`,
 };

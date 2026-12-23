@@ -12,6 +12,7 @@
  */
 import { consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
+import { sizeOf, type Cart } from "./cart/model";
 import {
   EMPTY_ADDRESS, FIELDS, checkoutFailure, countryName, errorSummary, formatPrice, isProofId, localErrors, normalise,
   orderKey, parseSavedCheckout, quoteView, savedKey,
@@ -21,7 +22,9 @@ import {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const root = $("ga-checkout")!;
 const params = new URLSearchParams(location.search);
-const proofId = params.get("proof") ?? "";
+// ?cart=1 orders the cart (#89); "cart" then stands where the proof id does.
+const fromCart = params.get("cart") === "1";
+const proofId = fromCart ? "cart" : (params.get("proof") ?? "");
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -31,6 +34,7 @@ let countries: string[] = [];
 let consent: { needed: boolean; purpose: string; policy_version: string; text_hash: string } | null = null;
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
 let busy = false;
+let cart: Cart = { items: [] };
 let retryFn: (() => void) | null = null;
 
 function store() { try { sessionStorage.setItem(savedKey(proofId), JSON.stringify(saved)); } catch { /* private mode: the page still works */ } }
@@ -61,6 +65,14 @@ function asFailure(e: unknown, extra: { order_id?: string; country?: string } = 
   return checkoutFailure(e.kind === "http" ? e.status : 0, e.kind === "http" ? e.code : e.kind, { ...extra, ...(oid ? { order_id: oid } : {}) });
 }
 const api = consumerJson;
+const readCart = () => consumerJson<Cart>("/v1/cart");
+/** "unquotable_item" names the print and the reason a single one would have had. */
+function cartFailure(e: unknown, country?: string): Failure | null {
+  if (!(e instanceof ApiError) || e.code !== "unquotable_item") return null;
+  const f = checkoutFailure(409, String(e.detail?.reason ?? ""), { country });
+  const i = cart.items.findIndex((x) => x.proof_id === e.detail?.proof_id);
+  return { ...f, screen: "details", message: i < 0 ? f.message : `Print ${i + 1} · ${sizeOf(cart.items[i])}: ${f.message} You can remove it from the cart and order the others.` };
+}
 
 // ── details ──────────────────────────────────────────────────────────────
 function buildFields(a: Address) {
@@ -203,7 +215,9 @@ async function requestQuote(a: Address, renewing: boolean) {
       await consumerJson("/v1/consents", { method: "POST", body: { purpose: consent.purpose, policy_version: consent.policy_version, text_hash: consent.text_hash, age_18: true, locale: "en" } });
       consent.needed = false;
     }
-    const r = await consumerJson<{ quote: Quote }>("/v1/quotes", { method: "POST", body: { proof_id: proofId, ship_to: a } });
+    const body = fromCart ? { items: (cart = await readCart()).items.map((i) => ({ proof_id: i.proof_id, quantity: i.quantity })), ship_to: a } : { proof_id: proofId, ship_to: a };
+    if (!cart.items.length && fromCart) return location.replace("/cart/");
+    const r = await consumerJson<{ quote: Quote }>("/v1/quotes", { method: "POST", body });
     quote = r.quote; saved.quote_id = quote.id; saved.order_id = null; store();
     renderQuote(false, undefined, renewing);
   } catch (e) {
@@ -212,7 +226,7 @@ async function requestQuote(a: Address, renewing: boolean) {
       const fields = Array.isArray(e.detail?.fields) ? (e.detail!.fields as FieldError[]) : [];
       return showFieldErrors(fields.length ? fields : [{ field: "ship_to", code: "invalid_format" }]);
     }
-    fail(asFailure(e, { country: a.country }));
+    fail(cartFailure(e, a.country) ?? asFailure(e, { country: a.country }));
   } finally {
     busy = false; btn.removeAttribute("aria-busy");
   }
@@ -334,7 +348,11 @@ async function goToPayment() {
 // ── start and re-entry ───────────────────────────────────────────────────
 async function start() {
   retryFn = null;
-  if (!isProofId(proofId)) return show("notfound");
+  if (!fromCart && !isProofId(proofId)) return show("notfound");
+  if (fromCart) {
+    $("ga-co-back-cart")!.hidden = false;
+    $("ga-co-dup")!.querySelector("span")!.textContent = "Yes, I want another copy of a print I already paid for.";
+  }
   for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-back-proof]"))) a.href = "/pieces/";
   try { saved = parseSavedCheckout(sessionStorage.getItem(savedKey(proofId)), proofId); } catch { /* no storage */ }
 
@@ -354,12 +372,17 @@ async function start() {
   if (saved.quote_id) {
     try {
       quote = (await consumerJson<{ quote: Quote }>(`/v1/quotes/${saved.quote_id}`)).quote;
-      if (quote.proof_id === proofId && quote.state !== "superseded") {
+      if ((fromCart ? !!quote.cart_hash : quote.proof_id === proofId) && quote.state !== "superseded") {
         if (quote.state === "redeemed" && saved.order_id) return location.replace(`/checkout/return/?o=${encodeURIComponent(saved.order_id)}`);
         return renderQuote(quote.state !== "open");
       }
     } catch { /* fall back to the details */ }
     quote = null; saved.quote_id = null; store();
+  }
+  if (fromCart) {
+    try { cart = await readCart(); } catch (e) { return fail(asFailure(e)); }
+    if (!cart.items.length) return location.replace("/cart/");
+    $("ga-co-sofar")!.querySelector("dd")!.textContent = `${cart.items.reduce((n, i) => n + i.quantity, 0)} from your cart, approved`;
   }
   show("details");
 }

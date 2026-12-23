@@ -22,7 +22,7 @@ async function headersOf(path) {
 }
 
 test("/make/ and /orders/ carry an enforced CSP with script-src 'self' and no-referrer; /explore/ gets the site policy instead", async () => {
-  for (const p of ["/make/", "/make/how/", "/orders/", "/orders/view/", "/pieces/", "/pieces/view/", "/pieces/proof/", "/checkout/", "/checkout/return/"]) {
+  for (const p of ["/make/", "/make/how/", "/orders/", "/orders/view/", "/pieces/", "/pieces/view/", "/pieces/proof/", "/cart/", "/checkout/", "/checkout/return/"]) {
     const h = await headersOf(p);
     assert.ok(h.csp, `${p} has a CSP`);
     assert.match(h.csp, /(^|; )script-src 'self'(;|$)/, p);
@@ -37,7 +37,7 @@ test("/make/ and /orders/ carry an enforced CSP with script-src 'self' and no-re
 });
 
 test("built consumer pages contain no inline <script> and no on* attribute", () => {
-  for (const f of ["make/index.html", "make/how/index.html", "orders/index.html", "orders/view/index.html", "pieces/index.html", "pieces/view/index.html", "pieces/proof/index.html", "checkout/index.html", "checkout/return/index.html"]) {
+  for (const f of ["make/index.html", "make/how/index.html", "orders/index.html", "orders/view/index.html", "pieces/index.html", "pieces/view/index.html", "pieces/proof/index.html", "cart/index.html", "checkout/index.html", "checkout/return/index.html"]) {
     const html = readFileSync(join(SITE_DIR, f), "utf8");
     const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc=/.test(m[1]));
     assert.deepEqual(inline.map((m) => m[0]), [], `${f} inline scripts`);
@@ -64,7 +64,7 @@ test("with the policy enforced: import, render and capture on /make/ raise no vi
   await context.close();
 });
 
-for (const path of ["/make/", "/orders/", "/orders/view/", "/pieces/", "/pieces/view/", "/pieces/proof/", "/checkout/", "/checkout/return/"]) {
+for (const path of ["/make/", "/orders/", "/orders/view/", "/pieces/", "/pieces/view/", "/pieces/proof/", "/cart/", "/checkout/", "/checkout/return/"]) {
   test(`${path} loads no wallet or notification bundle, and no loaded script mentions eth_requestAccounts`, async () => {
     const { context, page, log, siteLog } = await openPage(browser, { siteOrigin: origin() });
     await page.goto(origin() + path);

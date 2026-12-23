@@ -7,6 +7,7 @@
  * proof image; nothing is baked into an image. The kept number, recipe and
  * description never leave the page.
  */
+import { cartProblem } from "./cart/model";
 import { consumerFetch, consumerJson, errorView, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import { describe } from "./pieces/model";
@@ -19,7 +20,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const POLL_MS = 2000, POLL_MAX = 90;
 
-interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string }; sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null }
+interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string; varies_by_country?: true }; sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null }
 interface ProofFull extends ProofLite {
   variant: { id: string; size_label: string | null };
   master: { width_px: number; height_px: number; renderer_version: string | null };
@@ -34,6 +35,7 @@ let variantId: string | null = null;
 let proof: ProofFull | null = null;
 let previewUrl: string | null = null;
 let catalogVariants: Variant[] = [];
+let cartOpen = false; // the catalogue says so once the owner opens the cart (#89)
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let polls = 0;
 /** The proof whose image is on screen. Approve waits for it (#54): what is approved is what gets printed. */
@@ -99,7 +101,8 @@ async function loadOptions(): Promise<boolean> {
   for (const n of Array.from(list.querySelectorAll(".ga-option-card"))) n.remove();
   let variants: Variant[] = [];
   try {
-    const cat = await consumerJson<{ products: Array<{ variants: Variant[] }> }>("/v1/catalog");
+    const cat = await consumerJson<{ cart?: boolean; products: Array<{ variants: Variant[] }> }>("/v1/catalog");
+    cartOpen = cat.cart === true;
     variants = cat.products.flatMap((p) => p.variants).filter((v) => v.aspect === "3:4");
   } catch { variants = []; }
   catalogVariants = variants;
@@ -113,7 +116,7 @@ async function loadOptions(): Promise<boolean> {
     const text = el("span");
     text.append(
       el("strong", {}, v.name), el("br"),
-      document.createTextNode(`${v.paper} · ${formatPrice(v.price.amount_minor, v.price.currency)} `),
+      document.createTextNode(`${v.paper} · ${formatPrice(v.price.amount_minor, v.price.currency)}${v.price.varies_by_country ? " · depends on the country" : ""} `),
       el("span", { class: "ga-option-pill" }, v.available ? "Available" : "Not available now"),
     );
     label.append(input, text);
@@ -180,6 +183,7 @@ function showProofView(view: ProofView) {
   if (block) { cont.removeAttribute("href"); cont.setAttribute("aria-disabled", "true"); }
   else { cont.href = `${checkout}?proof=${encodeURIComponent(proof!.id)}`; cont.setAttribute("aria-disabled", "false"); }
   $("ga-proof-continue-reason")!.textContent = block ?? "";
+  $("ga-proof-cart")!.hidden = !(cartOpen && !block);
 
   if (view === "queued") {
     const order = ["saved", "queue", "render", "check"];
@@ -362,6 +366,17 @@ function wireProof() {
   const reason = $("ga-proof-approve-reason")!;
   ack.addEventListener("change", syncApprove);
   syncApprove();
+  $("ga-proof-cart")!.addEventListener("click", async () => {
+    if (!proof) return;
+    const done = $("ga-proof-cart-done")!;
+    try {
+      await consumerJson(`/v1/cart/items/${encodeURIComponent(proof.id)}`, { method: "PUT", body: { quantity: 1 } });
+      done.textContent = "The print is in your cart. ";
+      done.append(el("a", { href: "/cart/" }, "Go to the cart"));
+      announce("The print is in your cart.");
+    } catch (e) { done.textContent = cartProblem(e); announce(cartProblem(e), "alert"); }
+    done.hidden = false;
+  });
   approve.addEventListener("click", async () => {
     const waits = approveWaits();
     if (waits) {

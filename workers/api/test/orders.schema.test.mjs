@@ -153,7 +153,7 @@ const ALLOWED = {
   checkout_attempts: "id order_id attempt_no provider session_id idempotency_key status expires_at created_at closed_at",
   production_jobs: "id order_id seq kind state attempt supplier supplier_order_id address_seq artwork_token_hash tracking_json last_error_code created_by action_idempotency_key created_at updated_at",
   webhook_events: "provider event_id type object_id order_id received_at processed_at outcome",
-  refunds: "id order_id payment_intent_id payment_captured_minor amount_minor currency reason state provider_refund_id idempotency_key dedupe_key requested_by failure_code created_at updated_at",
+  refunds: "id order_id payment_intent_id payment_captured_minor amount_minor currency reason state provider_refund_id idempotency_key dedupe_key requested_by failure_code created_at updated_at order_line_id",
 };
 
 test("leak scan (schema): columns match the allow-list; no recipe, kept number or window column", () => {

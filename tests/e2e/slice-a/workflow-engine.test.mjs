@@ -64,14 +64,14 @@ async function creates(orderId) {
   return c.supplier.calls.filter((x) => x.op === "createOrder" && x.input.payload.reference === c.job_ids[orderId]).map((x) => x.input.payload);
 }
 
-async function buy(a, tag) {
-  const q = await ok(call("POST", "/v1/quotes", { cookie: a.cookie, body: { proof_id: a.proofId, ship_to: SHIP } }), [201]);
+async function buy(a, tag, what = { proof_id: a.proofId }) {
+  const q = await ok(call("POST", "/v1/quotes", { cookie: a.cookie, body: { ...what, ship_to: SHIP } }), [201]);
   const o = await ok(call("POST", "/v1/orders", { cookie: a.cookie, body: { quote_id: q.quote.id }, headers: { "Idempotency-Key": `engine-${tag}-${Date.now().toString(36)}-0123456789` } }), [201]);
   const id = o.order.id;
   // paid_at is in whole seconds, so the hold may end up to 1 s before paidAt + HOLD_MS.
   const paidAt = Date.now();
   await hook("payment/complete", { order_id: id, outcome: "paid" });
-  return { id, paidAt, holdLeft: () => paidAt + HOLD_MS - Date.now() };
+  return { id, quote: q.quote, paidAt, holdLeft: () => paidAt + HOLD_MS - Date.now() };
 }
 const act = (id, action, n) => ok(call("POST", `/v1/internal/orders/${id}/actions`, { body: { action, reason: "engine test", operator: "engine-test", idempotency_key: `engine-${action}-${n}-${id.slice(-8)}` }, headers: { authorization: `Bearer ${read("ops.key")}` } }));
 
@@ -126,7 +126,7 @@ describe("OrderWorkflow on the Workflows engine", { concurrency: true }, () => {
   engine("a start lost after payment: the sweeper starts the run, once, also after the hold", async () => {
     const a = seed.accounts[2];
     // The other tests must have paid by now: the armed fault hits the next start.
-    await wait(4000);
+    await wait(5000);
     await hook("fault", { point: "after_paid_batch_before_workflow_start", count: 1 });
     const o = await buy(a, "lost-start");
     await wait(Math.max(0, o.holdLeft()) + 3000);
@@ -136,6 +136,22 @@ describe("OrderWorkflow on the Workflows engine", { concurrency: true }, () => {
     await reach(a, o.id, "in_production", 30_000);
     await hook("tick", { driver: "auto", advance_s: 3600 });
     assert.equal((await creates(o.id)).length, 1);
+  });
+
+  engine("two prints from the cart (#89): one payment, one run and one supplier order with both, each file by its own address", async () => {
+    const a = seed.accounts[4];
+    const items = [{ proof_id: a.proofId, quantity: 1 }, { proof_id: a.proofId2, quantity: 2 }];
+    for (const i of items) await ok(call("PUT", `/v1/cart/items/${i.proof_id}`, { cookie: a.cookie, body: { quantity: i.quantity } }));
+    const o = await buy(a, "cart", { items });
+    assert.equal(o.quote.item.amount_minor, o.quote.lines.reduce((n, l) => n + l.unit_minor * l.quantity, 0));
+    assert.deepEqual((await ok(call("GET", "/v1/cart", { cookie: a.cookie }))).items, []);
+    await reach(a, o.id, "in_production", HOLD_MS + 30_000);
+    const sent = await creates(o.id);
+    assert.equal(sent.length, 1);
+    assert.deepEqual([sent[0].copies, sent[0].more_items.map((i) => i.copies)], [1, [2]]);
+    const urls = [sent[0].asset_url, sent[0].more_items[0].asset_url];
+    assert.notEqual(urls[0], urls[1]);
+    for (const u of urls) assert.equal((await call("GET", new URL(u).pathname)).status, 200);
   });
 
   engine("cancelled during the hold: the run ends without a supplier order", async () => {

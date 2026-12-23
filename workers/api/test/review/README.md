@@ -16,7 +16,7 @@ Run each folder only on the code it belongs to. On other code a test can fail fo
 
 | Folder | Belongs to | Checked at | Result there |
 |---|---|---|---|
-| `main/` | `main` | `35d3fbd6` | 41 fail, 7 controls pass |
+| `main/` | `main` | `35d3fbd6` | 37 fail, 7 controls pass (without the 4 request-limit tests, since fixed) |
 | `pr337/` | #337 | `7926efaa` | 4 fail, 1 passes (evidence, see below) |
 | `pr346/` | #346 | `eed31932` | 6 fail |
 | `pr349/` | #349, which contains #348 | `6bf9c1c9` | 3 fail |
@@ -74,14 +74,9 @@ The full explanation and suggested fix are in the review comment on the issue or
 | Low | A guest's withdrawn consent deletes a member's older pieces | `deletion-pieces` | "older pieces survive" |
 | Low | Someone else's account deletion closes the owner's problem report | `deletion-live-orders` | "problem report stays open" |
 
-### Request limits: #359, now on `main`
+### Request limits: #359, fixed
 
-The fake applies Cloudflare's documented rule of one KV write per second to one key. Real Cloudflare was not used.
-
-| Severity | Problem | File in `main/` |
-|---|---|---|
-| High | An operations page can answer 500 on a normal load, and always does while KV writes fail | `workbench-rate-limit` |
-| Medium | Two requests from one address within a second can answer 500 on `/v1/catalog` and `/v1/explore` | `public-rate-limit` |
+The tests are now `admin.rate-limit-kv` and `public.rate-limit-kv` in `workers/api/test/`, where CI runs them.
 
 ### Open pull requests
 

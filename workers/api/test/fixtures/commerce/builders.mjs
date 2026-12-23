@@ -22,10 +22,11 @@ export const ADDRESSES = {
 };
 
 // Consumer DB with the catalogue seeded and the proofs/pieces test tables.
-/** The catalogue SQL for a database from before 0048 (no sheet size columns). */
-export function catalogSqlBefore0048(at) {
-  const cols = TABLES.variants.cols.filter((c) => !c.startsWith("sheet_"));
-  return buildSql(CATALOG, at, { ...TABLES, variants: { ...TABLES.variants, cols } }).join("\n");
+/** The catalogue SQL for an older database: from before 0050 no region prices or rates per size, from before 0048 no sheet sizes. */
+export const catalogSqlBefore0048 = (at) => catalogSqlBefore(48, at);
+export function catalogSqlBefore(migration, at) {
+  const without = (t, re) => ({ [t]: { ...TABLES[t], cols: TABLES[t].cols.filter((c) => !re.test(c)) } });
+  return buildSql(CATALOG, at, { ...TABLES, ...(migration <= 48 ? without("variants", /^sheet_/) : {}), ...without("variant_regions", /^unit_amount/), ...without("shipping_rates", /^variant_id$/) }).join("\n");
 }
 export function commerceDb({ catalog = CATALOG, withProofs = true, at = 1_800_000_000 } = {}) {
   const db = applyMigrations(new D1Shim());
@@ -190,8 +191,11 @@ export async function seedOrder(db, accountId, { now = Math.floor(Date.now() / 1
   const C = await loadCommerce();
   const q = insertQuoteRow(db, quoteRow(accountId, `pf_${randomBytes(4).toString("hex")}`, { now, ...quote }));
   const orderId = C.newId("ord");
+  // A test may stop at a migration from before order lines (0051).
+  const lines = db.raw.prepare("SELECT 1 FROM sqlite_master WHERE name = 'order_lines'").get();
   await db.batch(
     C.createOrderStatements(db, {
+      ...(lines ? {} : { lines: [] }),
       id: orderId,
       publicNumber: C.newPublicNumber(),
       accountId,
@@ -370,9 +374,9 @@ let flowN = 0;
 // Puts the ordered master in the R2 shim unless `masterInBucket: false`.
 // `deliver: false` completes the fake session but sends no webhook (the
 // sweeper case, #64); `complete` is passed to the fake session.
-export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE, deliver = true, complete = {} } = {}) {
+export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE, deliver = true, complete = {}, catalog = CATALOG, variantId = VARIANT_ID } = {}) {
   const W = await loadCommerceWorker();
-  const db = commerceDb();
+  const db = commerceDb({ catalog });
   const bucket = new R2Shim();
   const env = makeEnv({
     CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
@@ -383,7 +387,7 @@ export async function paidOrder({ env: over = {}, masterInBucket = true, masterA
   const account = seedMember(db, email);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
-  const proof = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
+  const proof = seedOrderableProof(db, account, { variantId, masterSha: sha256hex(MASTER_BYTES) });
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
   if (q.status !== 201) throw new Error(q.text);
   const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `pf-${flowN}-0123456789abcdef` } });

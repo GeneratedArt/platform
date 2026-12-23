@@ -102,7 +102,7 @@ export class FakePayments implements PaymentClient {
         status: "open",
         paymentStatus: "unpaid",
         expiresAt: req.expiresAt,
-        amountTotalMinor: req.unitAmountMinor + req.shippingAmountMinor,
+        amountTotalMinor: [req, ...(req.moreItems ?? [])].reduce((n, i) => n + i.unitAmountMinor * (i.quantity ?? 1), 0) + req.shippingAmountMinor,
         currency: req.currency,
         paymentIntentId: null,
         clientReferenceId: req.orderId,

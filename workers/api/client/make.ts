@@ -625,7 +625,7 @@ function printPrice(): string {
   if (catalogState.state !== "done") return "loading price…";
   const r = catalogState.result;
   const pv = r.ok ? printVariant(r.catalog) : null;
-  return pv ? formatMoney(pv.variant.price) : "Price unavailable";
+  return pv ? formatMoney(pv.variant.price) + (pv.variant.price.varies_by_country ? " · depends on the country" : "") : "Price unavailable";
 }
 function printName(f: (typeof FORM_DEFS)[number]): string {
   if (catalogState.state === "done" && catalogState.result.ok) {

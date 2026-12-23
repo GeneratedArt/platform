@@ -1,6 +1,7 @@
 // Receipt (REL-405 #65): built only from the order snapshot and the payment
 // facts sealed at the paid claim (#58), never the live catalogue.
 
+import { orderLines, type OrderLineRow } from "../db/orderLines";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import { findOrder, findSnapshot, type OrderRow, type SnapshotRow } from "../db/orders";
@@ -36,12 +37,12 @@ async function cancelUntil(env: Env, o: OrderRow): Promise<number | null> {
   return f?.h ?? o.paid_at + holdSeconds(env);
 }
 
-export function receiptFrom(o: OrderRow, s: SnapshotRow, env: Env, cancel: number | null): Receipt {
+export function receiptFrom(o: OrderRow, s: SnapshotRow, lines: OrderLineRow[], env: Env, cancel: number | null): Receipt {
   const ship = JSON.parse(s.ship_to_json) as ShipTo;
   return {
     order: { id: o.id, number: o.public_number, placed_at: o.created_at, paid_at: o.paid_at! },
     seller: { name: env.SELLER_LEGAL_NAME ?? null, address: env.SELLER_ADDRESS ?? null, tax_id: env.SELLER_TAX_ID ?? null },
-    items: [{ name: s.product_title, size_label: s.size_label, quantity: 1, amount_minor: s.item_minor }],
+    items: lines.map((l) => ({ name: l.product_title, size_label: l.size_label, quantity: l.quantity, amount_minor: l.quantity * l.unit_amount_minor })),
     shipping: { method: s.shipping_method, amount_minor: s.shipping_minor },
     tax: { included: true, amount_minor: s.tax_included_minor },
     total: { amount_minor: s.amount_paid_minor ?? s.total_minor, currency: s.currency },
@@ -59,7 +60,7 @@ export async function buildReceipt(env: Env, orderId: string): Promise<Receipt |
   if (!o || !o.paid_at) return null;
   const s = await findSnapshot(db, orderId);
   if (!s) return null;
-  return receiptFrom(o, s, env, await cancelUntil(env, o));
+  return receiptFrom(o, s, await orderLines(db, o.id), env, await cancelUntil(env, o));
 }
 
 export function receiptText(r: Receipt): string {
@@ -126,12 +127,12 @@ export async function sendReceiptMail(env: Env, orderId: string, now = Math.floo
     // All inside the try: a receipt that cannot be built is recorded on its
     // own row and does not stop the rest of the drain.
     const s = (await findSnapshot(db, orderId))!;
-    const r = receiptFrom(o, s, env, await cancelUntil(env, o));
+    const r = receiptFrom(o, s, [], env, await cancelUntil(env, o));
     const params: ReceiptMailParams = {
       order_number: r.order.number,
-      item_name: r.items[0].name,
-      size_label: r.items[0].size_label,
-      item_minor: r.items[0].amount_minor,
+      item_name: s.product_title, // for several prints a summary; the receipt page lists them
+      size_label: s.size_label,
+      item_minor: s.item_minor,
       shipping_minor: r.shipping.amount_minor,
       total_minor: r.total.amount_minor,
       currency: r.total.currency,

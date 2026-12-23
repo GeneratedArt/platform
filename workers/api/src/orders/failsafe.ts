@@ -6,16 +6,37 @@
 // Never while a dispute is open (#61).
 
 import type { Env } from "../types";
-import { findOrder, newId } from "../db/orders";
+import { findOrder, newId, type OrderRow } from "../db/orders";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { advanceOrderStatus } from "./status";
-import { requestRefund, RefundError } from "./refunds";
+import { refundableMinor, requestRefund, RefundError } from "./refunds";
+import { orderLines, unrefundedLines, type OrderLineRow } from "../db/orderLines";
 import { hasOpenDispute } from "./disputes";
 
 export type AutoRefundReason = "supplier_failure" | "attention_timeout" | "master_unavailable";
 export type AutoRefundResult = "created" | "exists" | "blocked" | "nothing_owed";
 
 const nowS = () => Math.floor(Date.now() / 1000);
+
+/**
+ * The prints of a job that prints only a part of its order again (#89), or
+ * null when the job stands for everything that is still owed.
+ */
+export async function partOfOrder(db: D1Database, orderId: string, jobId: string): Promise<OrderLineRow[] | null> {
+  const rows = (await db.prepare(`SELECT p.order_line_id AS id FROM production_job_lines p JOIN production_jobs j ON j.id = p.job_id WHERE p.job_id = ? AND j.kind = 'reprint'`).bind(jobId).all<{ id: string }>()).results ?? [];
+  const mine = new Set(rows.map((r) => r.id));
+  if (!mine.size || !(await unrefundedLines(db, orderId)).some((l) => !mine.has(l.id))) return null;
+  return (await orderLines(db, orderId)).filter((l) => mine.has(l.id));
+}
+
+/** After a part was paid back, the order is where its other prints are. */
+export async function backToOthers(env: Env, orderId: string, jobId: string): Promise<void> {
+  const db = env.CONSUMER_DB!;
+  if (!(await partOfOrder(db, orderId, jobId))) return;
+  const x = await db.prepare(`SELECT COALESCE(SUM(state = 'delivered'), 0) AS delivered, COALESCE(SUM(state = 'shipped'), 0) AS shipped FROM production_jobs WHERE order_id = ?`).bind(orderId).first<{ delivered: number; shipped: number }>();
+  const to = x!.shipped ? "shipped" : x!.delivered ? "delivered" : null;
+  if (to && (await findOrder(db, orderId))?.status === "needs_attention") await advanceOrderStatus(env, orderId, to, { kind: "supplier", ref: jobId }, { code: "part_refunded" });
+}
 
 export async function autoRefund(env: Env, orderId: string, reason: AutoRefundReason, jobId: string): Promise<AutoRefundResult> {
   const db = env.CONSUMER_DB!;
@@ -32,6 +53,8 @@ export async function autoRefund(env: Env, orderId: string, reason: AutoRefundRe
     .run();
   const prior = await db.prepare(`SELECT refund_id FROM auto_refunds WHERE order_id = ? AND job_id = ?`).bind(orderId, jobId).first<{ refund_id: string }>();
   if ((claim.meta.changes ?? 0) === 0 && prior && !prior.refund_id.startsWith("pending:")) return "exists";
+  const part = await partOfOrder(db, orderId, jobId);
+  if (part) return refundPart(env, o, reason, jobId, part);
   // The claimant (or a retry after a crash between claim and refund) asks
   // for what is still owed; the dedupe key keeps it to one row.
   const owedRow = await db
@@ -66,6 +89,31 @@ export async function autoRefund(env: Env, orderId: string, reason: AutoRefundRe
   }
 }
 
+// A failed reprint of some prints pays back those prints, not the ones the
+// buyer has. One refund per print, so an operator's refund of it counts too.
+async function refundPart(env: Env, o: OrderRow, reason: AutoRefundReason, jobId: string, part: OrderLineRow[]): Promise<AutoRefundResult> {
+  const db = env.CONSUMER_DB!;
+  let first: string | null = null;
+  try {
+    for (const l of part) {
+      const key = `auto:${o.id}:${jobId}:${l.line_no}`;
+      const made = await db.prepare(`SELECT id FROM refunds WHERE dedupe_key = ? OR (order_line_id = ? AND state IN ('created', 'pending', 'succeeded')) LIMIT 1`).bind(key, l.id).first<{ id: string }>();
+      const amount = Math.min(l.quantity * l.unit_amount_minor, await refundableMinor(db, o));
+      if (!made && amount <= 0) continue;
+      const id = made?.id ?? (await requestRefund(env, { orderId: o.id, amountMinor: amount, reason: reason === "master_unavailable" ? "unfulfillable" : reason, requestedBy: "system", dedupeKey: key, orderLineId: l.id })).id;
+      first ??= id;
+    }
+  } catch (e) {
+    if (!(e instanceof RefundError && e.code === "dispute_open")) throw e;
+    commerceAlert("auto_refund_blocked", { order_id: o.id, job_id: jobId, reason: "dispute_open" });
+    return "blocked";
+  }
+  const done = await db.prepare(`UPDATE auto_refunds SET refund_id = ? WHERE order_id = ? AND job_id = ? AND refund_id LIKE 'pending:%'`).bind(first ?? "none", o.id, jobId).run();
+  commerceLog("auto_refund", { order_id: o.id, job_id: jobId, refund_id: first, reason, count: part.length }, "info");
+  await backToOthers(env, o.id, jobId);
+  return !first ? "nothing_owed" : (done.meta.changes ?? 0) === 1 ? "created" : "exists";
+}
+
 // A job the supplier cancelled without our request, or rejected for good.
 // The job becomes `failed` (it never leaves it), the order leaves the
 // fulfilment path, and the captured amount is refunded once.
@@ -81,7 +129,10 @@ export async function onJobFailed(env: Env, jobId: string, cause: string): Promi
     .run();
   const o = await findOrder(db, j.order_id);
   const actor = { kind: "supplier" as const, ref: jobId };
-  if (o?.status === "in_production") await advanceOrderStatus(env, o.id, "cancelled", actor, { code: cause });
+  // The other prints of the order are not cancelled with it (#89).
+  const part = o ? await partOfOrder(db, o.id, jobId) : null;
+  if (o && part && ["in_production", "in_hold", "submitting", "shipped"].includes(o.status)) await advanceOrderStatus(env, o.id, "needs_attention", actor, { code: cause });
+  else if (o?.status === "in_production") await advanceOrderStatus(env, o.id, "cancelled", actor, { code: cause });
   else if (o && ["in_hold", "submitting", "shipped"].includes(o.status)) await advanceOrderStatus(env, o.id, "needs_attention", actor, { code: cause });
   return autoRefund(env, j.order_id, "supplier_failure", jobId);
 }

@@ -10,7 +10,7 @@ scripts: [/assets/js/ga-checkout.js]
 {%- comment -%}
   REL-402 (#57) and REL-403 (#59), client side (Session 05): design B4 screens
   4 `details`, 5 `quote` and 6 `handoff`. The approved proof id travels in
-  the query string (?proof=). Every amount on this page comes from
+  the query string (?proof=); ?cart=1 orders the cart (#89). Every amount on this page comes from
   POST /v1/quotes; nothing is priced here. Server: Session 07.
 {%- endcomment -%}
 <main id="ga-checkout" class="ga-wrap ga-main ga-checkout" data-screen="loading">
@@ -22,6 +22,8 @@ scripts: [/assets/js/ga-checkout.js]
     <li data-step="quote">05 · Summary</li>
     <li data-step="handoff">06 · Payment</li>
   </ol>
+
+  <p id="ga-co-back-cart" hidden><a href="/cart/">Back to the cart</a></p>
 
   <div data-screen="loading"><p>Loading…</p></div>
 
