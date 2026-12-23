@@ -94,12 +94,17 @@ test("R1 counts orders waiting on a refund: an operator recording the refund cle
   const s = plain();
   const o = await order(s, "refund_failed");
   refund(s, o, "failed", 1_900_000_000 - 60);
+  s.db.raw.prepare("UPDATE orders SET payment_intent_id = (SELECT payment_intent_id FROM refunds WHERE order_id = orders.id) WHERE id = ?").run(o);
   await staged(s.env, s.db, "refund_failed", {
     at: 1_900_000_000,
     // refund_failed -> refunded is the operator's audited transition (#76).
     repair: () => move(s.db, o, "refunded", "ops", 1_900_000_000),
   });
   assert.equal(s.db.raw.prepare("SELECT state FROM refunds WHERE order_id = ?").get(o).state, "failed", "the failed row is history, not a page");
+  // A second payment on the same order is not settled by that.
+  refund(s, o, "failed", 1_900_000_000 - 30);
+  assert.equal(s.db.raw.prepare("SELECT COUNT(DISTINCT payment_intent_id) AS n FROM refunds WHERE order_id = ?").get(o).n, 2);
+  assert.equal((await R.collectorFor(R.RULES.find((r) => r.id === "refund_failed"))(s.env, 1_900_000_000)).count, 1);
 });
 
 test("W3, W4, S2, S3, S4, R2 and R3 each fire on their staged failure and resolve on its repair", async () => {

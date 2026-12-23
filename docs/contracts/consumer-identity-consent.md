@@ -161,7 +161,7 @@ registerDeletionParticipant({
 ```
 
 - **Idempotency.** `immediate` must be safe to run twice. A crash resumes from the last completed step, and the daily job finishes requests left in `requested` or `failed`. `deletion_ledger` is UNIQUE on (kind, id).
-- **Ledger content.** Return ids and object keys only: never content, never an address. Each subject is written to `deletion_ledger` and, when `CONSUMER_BUCKET` is bound, to `ops/deletion-ledger/yyyy/mm/dd/` in R2.
+- **Ledger content.** Return ids and object keys only: never content, never an address. Each subject is written to `deletion_ledger` and, when `CONSUMER_BUCKET` is bound, to `ops/deletion-ledger/yyyy/mm/dd/` in R2. The R2 copy of an account is written when its deletion starts, so an account kept for its orders is covered too. `scripts/replay_deletion_ledger.mjs` reads the R2 copy after a restore (#80). A new subject kind needs a case in `src/account/replay.ts`.
 - **Step order:**
   1. Mark the account `requested` and revoke its sessions.
   2. Orders.

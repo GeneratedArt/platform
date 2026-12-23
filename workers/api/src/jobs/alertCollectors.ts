@@ -15,12 +15,13 @@
 //   S4 needs_attention_stale        open order_attention rows, aged from opened_at
 //   S5 workflow_errored             jobs whose last Workflow run failed (orders/workflow.errors.ts), for an
 //                                   order that is not delivered, cancelled or refunded
-//   R1 refund_failed                orders in status refund_failed (the refund-failed queue; a failed
-//                                   refund row stays failed after an operator retries or records it)
+//   R1 refund_failed                the refund-failed queue: orders in that status, or with a failed refund
+//                                   that no later refund of the same payment covers
 //   R2 refund_pending_long          refunds in state created or pending, aged from created_at
 //   R3 dispute_opened               open disputes, with hours until the earliest due_by
 import type { Env } from "../types";
 import type { Sample } from "./alertRules";
+import { REFUND_FAILED_OPEN_SQL } from "../db/orders";
 import { TERMINAL_FOR_RETENTION } from "../orders/state";
 import { WORKFLOW_ERRORED } from "../orders/workflow.errors";
 
@@ -65,7 +66,7 @@ const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
         WHERE f.end_reason = ? AND f.ended_at IS NULL AND o.status NOT IN (${TERMINAL_FOR_RETENTION.map(() => "?").join(", ")})`,
       WORKFLOW_ERRORED, ...TERMINAL_FOR_RETENTION),
   }),
-  refunds_failed: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'refund_failed'") }),
+  refunds_failed: async (db) => ({ count: await count(db, `SELECT COUNT(*) AS n FROM orders o WHERE ${REFUND_FAILED_OPEN_SQL}`) }),
   refunds_pending: async (db, now) => ({ ages: await ages(db, "SELECT ? - created_at AS age FROM refunds WHERE state IN ('created', 'pending')", now) }),
   disputes_open: async (db, now) => {
     const row = await db.prepare("SELECT COUNT(*) AS n, MIN(due_by) AS due FROM disputes WHERE closed_at IS NULL").first<{ n: number; due: number | null }>();

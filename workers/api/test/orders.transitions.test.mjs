@@ -130,10 +130,15 @@ for (const [from, to] of Object.entries(AFTER_WON)) {
   test(`signed dispute on a ${from} order: disputed, then won goes to ${to}`, async () => {
     const t = await reach[from]();
     assert.equal(order(t).status, from);
+    const sent = pay.refunds.size;
     const d = await dispute(t);
     assert.equal(order(t).resume_status, from);
     await won(t, d);
-    drove(t, `${from} > disputed`, `disputed > ${to}`);
+    // A refund that is already at the provider still stands: the order goes
+    // back to waiting for it, and no second one is sent.
+    const on = from === "refund_pending" ? ["needs_attention > refund_pending"] : [];
+    drove(t, `${from} > disputed`, `disputed > ${to}`, ...on);
+    assert.equal(pay.refunds.size, sent, "no new refund at the provider");
     assert.equal(order(t).dispute_outcome, "won");
   });
 }

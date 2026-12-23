@@ -36,8 +36,8 @@ These need a sandbox read before `MAPPING_VERIFIED` can be set to true:
   - `checkout.session.async_payment_succeeded`
   - `checkout.session.async_payment_failed`
   - `checkout.session.expired`
-  - `charge.refunded` and `refund.*`, stored as `deferred` until #61
-  - `charge.dispute.*`, stored as `deferred` until #61
+  - `charge.refunded` and `refund.*`, applied after a re-fetch (#61); stored as `deferred` while `REFUNDS_ENABLED=0` or while the payment is not known yet, and replayed by the sweeper
+  - `charge.dispute.*`, applied after a re-fetch (#61); stored as `deferred` while `REFUNDS_ENABLED=0` or while the payment is not known yet, and replayed by the sweeper
 - **Secrets:** `STRIPE_WEBHOOK_SECRET`, plus `STRIPE_WEBHOOK_SECRET_PREV` during rotation, set with `wrangler secret put … --env <env>`. If neither is set the endpoint answers 503, so the provider retries.
 - **Verification:** HMAC-SHA256 over `t.raw_body`, with a 300 s tolerance and a constant-time compare. A body above 256 KB gets 413. An event whose mode differs from the environment gets 400 `mode_mismatch` and raises an alert.
 - **Rollback:** disable the endpoint at the provider. Paid sessions are still claimed through `GET /v1/orders/:id?refresh=1`, and later through the #64 sweeper, because every path calls the same idempotent `fulfilCheckout`.

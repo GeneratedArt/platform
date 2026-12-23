@@ -36,6 +36,7 @@ on:
       - "tests/e2e/lib/**"
       - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
+      - ".github/scripts/playwright-install.sh"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
@@ -65,6 +66,7 @@ on:
       - "tests/e2e/lib/**"
       - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
+      - ".github/scripts/playwright-install.sh"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
@@ -223,6 +225,8 @@ jobs:
       # REL-605 #80: export -> manifest -> import into a fresh DB -> counts.
       - name: Backup rehearsal (local D1, synthetic rows)
         run: bash scripts/backup_rehearsal_local.sh
+      - name: deletion replay after a restore, local (#80)
+        run: bash scripts/deletion_replay_local.sh
 
       # REL-101 (#32): on main since S06; a missing script is a failure.
       - name: Consumer constraint checks (REL-101)
@@ -320,9 +324,7 @@ jobs:
         working-directory: tests
         run: |
           npm ci
-          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
-          ok=0; for i in 1 2 3; do npx playwright install --with-deps chromium webkit && { ok=1; break; }; sleep $((i*20)); done
-          [ "$ok" = 1 ] || { echo "::error::Playwright browser install failed 3 times; the e2e suites would only skip"; exit 1; }
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
       - name: Consumer e2e suites (no skips)
         working-directory: workers/api
         env:
@@ -375,9 +377,7 @@ jobs:
         run: |
           (cd workers/api && npm ci)
           (cd tests && npm ci)
-          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
-          ok=0; for i in 1 2 3; do (cd tests && npx playwright install --with-deps chromium webkit) && { ok=1; break; }; sleep $((i*20)); done
-          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium/WebKit install failed 3 times; the buyer projects would only skip"; exit 1; }
+          (cd tests && bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit)
 
       # 11 accounts for the API journey, 6 for the browser projects, 1 for the keyboard journey.
       - name: Boot local stack (synthetic seed)
