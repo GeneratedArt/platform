@@ -83,6 +83,7 @@
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
     "hono": "^4.13.26",
+    "jpeg-js": "^0.4.4",
     "siwe": "^3.0.0",
     "viem": "^2.58.14"
   },

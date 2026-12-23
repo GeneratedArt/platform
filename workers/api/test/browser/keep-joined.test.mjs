@@ -516,6 +516,14 @@ for (const name of BROWSERS) {
       };
     }));
     assert.equal(drafts, 0, "no draft in the second browser");
+    // The library shows the small copy (#96), made from the kept picture.
+    await two.page.goto(`${ORIGIN}/pieces/`);
+    const cell = two.page.locator("#ga-pieces-grid li img");
+    await cell.waitFor({ timeout: 20000 });
+    assert.equal(await cell.evaluate((i) => i.naturalWidth), 400);
+    const [full, small] = ["png", "small.jpg"].map((x) => env.CONSUMER_BUCKET.objects.get(`previews/${kept[0].id}.${x}`).bytes.length);
+    assert.ok(small < full / 3, `${small} of ${full} bytes`);
+    assert.deepEqual(await leaks(two.page, two.sent), [], "nor through the library");
     // Control: the same scan does find a sentinel once one is on the page.
     await two.page.evaluate((v) => { document.title = v; }, DEVICE_LABEL);
     assert.deepEqual(await leaks(two.page, two.sent), [DEVICE_LABEL]);

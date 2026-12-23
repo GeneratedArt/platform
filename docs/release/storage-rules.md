@@ -14,7 +14,7 @@ Status on 2026-12-09: **no bucket below exists yet.** Every rule is intended and
 | generatedart-consumer{env} | `masters/ordered/` | days(ORDERED_MASTER_LOCK_DAYS) | none | the print master of an ordered piece must survive until the reprint window ends |
 | generatedart-consumer{env} | `masters/draft/` | none | per REL-307 (#53) | proof masters that were never ordered; deletable |
 | generatedart-consumer{env} | `recipes/` | none | none | encrypted recipes; deleted only through the deletion module (REL-309 #77) |
-| generatedart-consumer{env} | `previews/` | none | none | deleted with their piece |
+| generatedart-consumer{env} | `previews/` | none | none | the preview and its small library copy (`.small.jpg`), deleted with their piece |
 | generatedart-consumer{env} | `support/` | none | none | support attachments (REL-507 #85) |
 | generatedart-consumer{env} | `ops/` | none | none | the deletion ledger (`ops/deletion-ledger/`) is replayed after a restore |
 
