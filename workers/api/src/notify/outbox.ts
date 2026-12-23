@@ -42,6 +42,8 @@ interface Row {
 }
 
 const BEYOND_PRODUCTION = new Set(["shipped", "delivered"]);
+// No "your print is being made" after the order was, or is being, cancelled.
+const NOT_PRINTING = new Set(["cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"]);
 const ENDED = new Set(["cancelled", "refund_pending", "refunded", "refund_failed", "needs_attention", "disputed", "paid_unfulfillable", "cancel_requested"]);
 
 // A reason not to send at all, decided at send time.
@@ -50,6 +52,7 @@ async function supersededBy(env: Env, r: Row): Promise<string | null> {
   const o = await findOrder(db, r.order_id);
   if (!o) return "no_order";
   if (r.kind === "order_in_production" && BEYOND_PRODUCTION.has(o.status)) return "superseded";
+  if (r.kind === "order_in_production" && NOT_PRINTING.has(o.status)) return "cancelled";
   if (r.kind === "order_delivery_check") {
     if (ENDED.has(o.status)) return "cancelled";
     const f = await db
@@ -57,6 +60,9 @@ async function supersededBy(env: Env, r: Row): Promise<string | null> {
       .bind(r.order_id)
       .first();
     if (f) return "delivered";
+    // "Should have arrived by now" is about the first print; a new one is on its way.
+    const again = await db.prepare(`SELECT 1 AS x FROM production_jobs WHERE order_id = ? AND seq > 1 LIMIT 1`).bind(r.order_id).first();
+    if (again) return "reprinted";
   }
   if (r.kind === "order_issue_action_needed") {
     const open = await db.prepare(`SELECT 1 AS x FROM order_attention WHERE order_id = ? AND resolved_at IS NULL AND reason = 'address'`).bind(r.order_id).first();

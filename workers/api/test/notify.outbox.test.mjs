@@ -348,3 +348,24 @@ test("TemplateDefs for the #33 registry: one per kind, closed params, none match
     assert.throws(() => d.validate({ ...p, extra: "x" }));
   }
 });
+
+test("no 'in production' notice once the order is cancelled, and no 'should have arrived' once a reprint is on its way", async () => {
+  const { t, at, soid } = await submitted();
+  assert.equal(rows(t, "order_in_production")[0].state, "pending");
+  assert.equal((await quiet(() => W.requestCancel(t.env, t.orderId, "customer", "cancel-0123456789"))).outcome, "cancelled");
+  await drain(t, at + 60);
+  assert.equal(rows(t, "order_in_production")[0].state, "suppressed");
+
+  const b = await submitted();
+  sup.advance(b.soid, "in_production");
+  sup.advance(b.soid, "shipped", { id: "shp_1", tracking_url: "https://track.example.test/1" });
+  await quiet(() => W.tick(b.t.env, P(b.t), b.at + 60));
+  await quiet(() => W.tick(b.t.env, P(b.t), b.at + 61));
+  b.t.db.raw.exec("UPDATE production_jobs SET state = 'cancelled'");
+  await quiet(() => W.createReprintJob(b.t.env, b.t.orderId, "ops-reprint-2", b.at + 70));
+  const [check] = rows(b.t, "order_delivery_check");
+  b.t.db.raw.exec("UPDATE orders SET status = 'in_hold', version = version + 1 WHERE status <> 'in_hold'");
+  await drain(b.t, check.send_after + 1);
+  assert.equal(rows(b.t, "order_delivery_check")[0].state, "suppressed");
+  assert.ok(!notices().some((m) => m.template === "order_in_production" || m.template === "order_delivery_check"), soid);
+});

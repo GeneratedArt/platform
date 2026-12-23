@@ -116,8 +116,11 @@ order {
 ```
 
 - **`status`** is the server state machine: `docs/release/order-state-machine.md`.
-- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | null`.
-  On the return page, poll with `?refresh=1`; the server rate-limits it to once every 5 s.
+- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | checking | null`.
+  On the return page, poll with `?refresh=1`; the server reads the provider at most once every 5 s per order.
+  In between, it repeats the answer of the last read (at most 10 s old). `checking` means that a refresh was
+  asked for and no recent answer exists, for example because the provider could not be reached: never offer
+  to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.
@@ -243,6 +246,8 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - Readable by the session that created the request, its account, or a reader of its order with write access.
 - `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
 - Anything else gets `404 not_found`.
+
+**Deletion.** A purged photo leaves a `deletion_ledger` row (`support_photo`). Deleting an account deletes its requests and their photos and closes the linked `order_issues` row (`account_deleted`). A request whose order has an open dispute stays until the dispute closes; the daily support purge then deletes it. A guest with an unanswered request is not purged as stale.
 
 **Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
 

@@ -403,7 +403,28 @@ export async function resumeCheckoutHandler(c: Ctx) {
   }
 }
 
-export type DisplayState = "paid" | "pending" | "declined" | "expired" | "abandoned" | null;
+/** `checking`: a refresh was asked for and the provider's answer is not known. */
+export type DisplayState = "paid" | "pending" | "declined" | "expired" | "abandoned" | "checking" | null;
+
+// The answer of the last provider read, for a refresh inside the 5 s limit
+// (a reload, a second tab, "Check now"). A state name and a time only.
+const LAST_READ_MAX_AGE_S = 10;
+type ReadState = "pending" | "declined" | "expired" | "abandoned";
+const lastReadKey = (attemptId: string) => `order_read:${attemptId}`;
+async function lastRead(env: Env, attemptId: string, now: number): Promise<ReadState | null> {
+  try {
+    const raw = await env.RATE_LIMIT.get(lastReadKey(attemptId));
+    const v = raw ? (JSON.parse(raw) as { state: ReadState; at: number }) : null;
+    return v && now - v.at <= LAST_READ_MAX_AGE_S ? v.state : null;
+  } catch {
+    return null;
+  }
+}
+async function rememberRead(env: Env, attemptId: string, state: ReadState, now: number): Promise<void> {
+  try {
+    await env.RATE_LIMIT.put(lastReadKey(attemptId), JSON.stringify({ state, at: now }), { expirationTtl: 60 });
+  } catch { /* only a cache: the next refresh answers `checking` */ }
+}
 
 export async function getOrderHandler(c: Ctx) {
   const env = c.env;
@@ -423,11 +444,12 @@ export async function getOrderHandler(c: Ctx) {
     display = order.status === "paid_unfulfillable" ? null : "paid";
   } else if (attempt) {
     let session: CheckoutSession | null = null;
-    if (c.req.query("refresh") === "1" && attempt.session_id) {
+    const asked = c.req.query("refresh") === "1" && attempt.session_id !== null;
+    if (asked) {
       const rl = await checkRateLimit(env.RATE_LIMIT, { key: `order_refresh:${order.id}`, limit: 1, windowSeconds: 5 });
       if (rl.ok) {
         try {
-          session = await getPaymentClient(env).retrieveSession(attempt.session_id);
+          session = await getPaymentClient(env).retrieveSession(attempt.session_id!);
           if (session.status === "complete" && session.paymentStatus === "paid") {
             await fulfilCheckout(env, db, session, "return_refresh");
             order = (await findOrder(db, order.id))!;
@@ -442,7 +464,9 @@ export async function getOrderHandler(c: Ctx) {
     else if (session?.status === "complete") display = "pending";
     else if (attempt.status === "expired" || session?.status === "expired" || (attempt.expires_at !== null && attempt.expires_at <= now)) display = "expired";
     else if (session?.lastPaymentError) display = "declined";
+    else if (asked && !session) display = (await lastRead(env, attempt.id, now)) ?? "checking";
     else display = "abandoned";
+    if (session && display !== "paid") await rememberRead(env, attempt.id, display as ReadState, now);
   }
   const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
   if (display === "expired" && !payable) display = null;

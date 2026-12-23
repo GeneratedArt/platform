@@ -123,7 +123,7 @@ async function returnPage(root: HTMLElement) {
     if (v.poll && polls < 24) {
       pollNote.textContent = "Checking again in a few seconds.";
       pollTimer = setTimeout(() => { polls++; void load(false); }, 6000); // the server reads the provider at most once per 5 s per order
-    } else pollNote.textContent = v.poll ? "Still waiting for the bank. Use “Check now”, or come back later: the order page will show it." : "";
+    } else pollNote.textContent = v.poll ? (o.display_state === "checking" ? "We still cannot read the payment." : "Still waiting for the bank.") + " Use “Check now”, or come back later: the order page will show it." : "";
   }
 
   function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {
@@ -221,6 +221,8 @@ async function orderPage(root: HTMLElement) {
     let o: OrderRead;
     try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}`)).order; } catch (e) { return fail(e); }
     h.textContent = `Order ${o.public_number}`;
+    // The owner who opened a mailed link reads as the owner: the band's "you see this through a link" is not true for them.
+    if (o.destination?.name != null) $("ga-ord-band")!.hidden = true;
     $("ga-ord-pill")!.textContent = statusWords(o.status).replace(/\.$/, "");
     $("ga-ord-number")!.textContent = o.public_number;
     $("ga-ord-checked")!.textContent = `Checked ${dateWithZone(nowS(), tz)}`;

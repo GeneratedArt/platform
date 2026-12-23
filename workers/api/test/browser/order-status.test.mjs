@@ -163,6 +163,40 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: return page: Check now or a second tab while the bank confirms never says "not paid"; a provider that cannot be reached says checking, then recovers`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const PENDING = "We are confirming with the bank. You do not need to pay again.";
+    const actions = (p) => p.$$eval("#ga-ret-actions > *", (els) => els.map((e) => e.textContent));
+    let s = await unpaidOrder();
+    pay.complete(s.sid(), { paymentStatus: "unpaid" });
+    const a = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`);
+    await a.page.waitForSelector('[data-view="result"]');
+    for (let i = 0; i < 2; i++) {
+      await Promise.all([a.page.waitForResponse((r) => r.url().includes("refresh=1")), a.page.click("text=Check now")]);
+      await a.page.waitForTimeout(100); // the answer is drawn
+      assert.equal(await a.page.textContent("#ga-ret-heading"), PENDING);
+      assert.deepEqual(await actions(a.page), ["Check now"]);
+    }
+    const b = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`);
+    await b.page.waitForSelector('[data-view="result"]');
+    assert.equal(await b.page.textContent("#ga-ret-heading"), PENDING);
+    await a.ctx.close(); await b.ctx.close();
+
+    s = await unpaidOrder();
+    pay.complete(s.sid(), { paymentStatus: "unpaid" });
+    pay.script.retrieveSession = () => { throw new W.PaymentError("unavailable", "down"); };
+    const c = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await c.page.waitForSelector('[data-view="result"]');
+    assert.equal(await c.page.textContent("#ga-ret-heading"), "We are checking your payment.");
+    assert.deepEqual(await actions(c.page), ["Check now"]);
+    assert.equal(await active(c.page), "ga-ret-notice");
+    assert.equal(await noSideScroll(c.page), true);
+    if (AXE) assert.deepEqual(await axe(c.page), [], "axe while checking");
+    delete pay.script.retrieveSession;
+    await c.page.waitForFunction((h) => document.getElementById("ga-ret-heading").textContent === h, PENDING, { timeout: 15000 });
+    await c.ctx.close();
+  });
+
   test(`${name}: a forged or unknown order id shows nothing of any order`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await unpaidOrder();
@@ -362,6 +396,37 @@ for (const name of BROWSERS) {
     assert.equal(fixes.length, 1, "one revision for one press");
     assert.equal(JSON.parse(fixes[0].ship_to_json).country, "DE");
     await ctx.close();
+  });
+
+  test(`${name}: #84 the action-needed mail: its link opens the order; the signed-in owner corrects the address there, any other reader is told to sign in`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const mails = [];
+    W.registerOrderMailer(async (m) => { mails.push(m); return { ok: true, id: `m${mails.length}` }; });
+    sup.skus[SKU].countries = ["FR"];
+    await quietly(() => W.tick(s.env, PJ(s), holdUntil(s) + 1));
+    await quietly(() => W.drainOutbox(s.env, holdUntil(s) + 2));
+    const mail = mails.find((m) => m.template === "order_issue_action_needed");
+    assert.ok(mail, "the notice was sent");
+    const link = new URL(mail.params.status_url);
+    assert.equal(link.origin, ORIGIN);
+    const path = link.pathname + link.hash;
+    for (const owner of [false, true]) {
+      const { page: p, ctx } = await open(l.browser, s, path, { owner, viewport: { width: 390, height: 844 }, hasTouch: true });
+      await p.waitForSelector('[data-view="order"]');
+      assert.equal(new URL(p.url()).hash, "", "the token leaves the address bar");
+      assert.equal(await p.textContent("#ga-ord-notice-h"), owner ? "Please check your delivery address." : "We need a corrected delivery address.");
+      assert.equal(await p.isVisible("#ga-ord-fix"), owner);
+      assert.equal(await p.isVisible("#ga-ord-band"), !owner, "only a link reader is told so");
+      if (owner) {
+        for (const [f, v] of [["name", "Test Käuferin"], ["line1", "Korrekturweg 2"], ["postal_code", "10117"], ["city", "Berlin"]]) await p.fill(`#ga-ord-fix-${f}`, v);
+        await p.focus("#ga-ord-fix-send"); await p.keyboard.press("Enter");
+        await p.waitForFunction(() => document.getElementById("ga-ord-fix").hidden);
+        assert.equal(s.db.raw.prepare("SELECT resolution FROM order_attention WHERE order_id = ?").get(s.orderId).resolution, "resubmitted");
+      }
+      assert.ok(await noSideScroll(p));
+      await ctx.close();
+    }
   });
 
   test(`${name}: report a problem: keyboard, character count, one report for a double press, the list survives reload; a link reader sees the report but not its text`, async (t) => {

@@ -144,6 +144,7 @@ import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { registerDeletionParticipant } from "./account/deletion";
 import { registerExportSection } from "./account/export";
 import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { supportDeletionParticipant } from "./support/deletion";
 import { registerOrderMailer } from "./orders/mailer";
 import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
@@ -195,6 +196,7 @@ registerOrderDirectory(orderDirectory);
 registerOrderGrantIssuer(orderGrantIssuer);
 // REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
 registerDeletionParticipant(ordersDeletionParticipant);
+registerDeletionParticipant(supportDeletionParticipant); // #85
 registerExportSection(ordersExportSection);
 // S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
 registerOrderMailer(orderMailAdapter);

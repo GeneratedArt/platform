@@ -236,3 +236,28 @@ test("GET /v1/orders/:id: no supplier id, job id, token or sentinel in the read;
   assert.deepEqual(cap(r.text), []);
   assert.ok(cap(`${r.text}${DEVICE_LABEL}`).length > 0, "the scan can find it");
 });
+
+test("GET /v1/orders/:id after a reprint: the steps start again and follow the new print, not the first one's delivery", async () => {
+  const t = await paidOrder();
+  const at = ful(t).hold_until + 1;
+  await quiet(() => W.tick(t.env, P(t), at));
+  sup.advance(job(t).supplier_order_id, "delivered", { id: "shp_1", tracking_number: "FIRST-1" });
+  await quiet(() => W.tick(t.env, P(t), at + 60));
+  assert.equal(curKey(await read(t)), "delivered");
+  const again = await quiet(() => W.createReprintJob(t.env, t.orderId, "ops-reprint-1", Math.floor(Date.now() / 1000) + 2)); // after the first print's events
+  let o = await read(t);
+  assert.equal(curKey(o), "paid");
+  assert.deepEqual([o.shipments, o.delivery.delivered_at], [[], null]);
+  const step = () => o.timeline.find((e) => e.key === "production");
+  assert.deepEqual([step().state, step().detail], ["upcoming", "We are printing this one again for you."]);
+  assert.equal(o.timeline.find((e) => e.key === "paid").until, null, "no second cancellation window");
+  const p2 = { order_id: t.orderId, job_id: again.id };
+  await quiet(() => W.tick(t.env, p2, at + 7200));
+  assert.equal(curKey((o = await read(t))), "production");
+  sup.advance(t.db.q("SELECT supplier_order_id s FROM production_jobs WHERE id = ?", again.id)[0].s, "shipped", { id: "shp_2", tracking_number: "SECOND-2" });
+  await quiet(() => W.tick(t.env, p2, at + 7260));
+  o = await read(t);
+  assert.equal(curKey(o), "shipped");
+  assert.deepEqual(o.shipments.map((s) => s.tracking_number), ["SECOND-2"]);
+  assert.equal(step().detail, null);
+});
