@@ -10,7 +10,9 @@
  * orders step is left out on purpose: the provider has already cancelled and
  * refunded, and the restore lost the refund row and its idempotency key, so
  * a second run could refund twice. Orders that step would have acted on are
- * returned in `orders_to_review`. No mail is sent.
+ * returned in `orders_to_review`. No mail is sent. Both are stored with the
+ * request before any work starts, because the daily job resumes a replay that
+ * was cut short.
  *
  * Results hold ids and counts, never content or an address.
  */
@@ -20,8 +22,8 @@ import { deletePiece } from "../consumer/pieces/delete";
 import { eraseOrderContact } from "../orders/contact";
 import { TERMINAL_FOR_RETENTION } from "../orders/state";
 import { clearTitlesStatement } from "../certificates/issue";
-import { LEDGER_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
-import { ordersDeletionParticipant } from "./orderParticipant";
+import { LEDGER_PREFIX, REPLAY_KEY_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
+import { ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
 import { piecesDeletionParticipant } from "./pieceParticipant";
 
 const KINDS: readonly SubjectKind[] = ["account", "identity", "piece", "draft", "order_contact", "r2_object", "support_photo"];
@@ -159,7 +161,12 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
 
   const kept = new Set<string>();
   for (const id of accounts) {
+    const key = `${REPLAY_KEY_PREFIX}${crypto.randomUUID()}`;
     await db.batch([
+      // Past the orders step from the first write on: a request at step 0 or 1
+      // would be resumed by the daily job, which would cancel and refund.
+      db.prepare("INSERT OR IGNORE INTO deletion_requests (id, account_ref, requested_at, state, step, idempotency_key) VALUES (?, ?, ?, 'requested', 2, ?)").bind(crypto.randomUUID(), id, now, key),
+      db.prepare("UPDATE deletion_requests SET step = MAX(step, 2), idempotency_key = ? WHERE account_ref = ? AND state != 'completed'").bind(key, id),
       db.prepare("UPDATE accounts SET deletion_state = 'requested', updated_at = ? WHERE id = ?").bind(now, id),
       db.prepare("UPDATE sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL").bind(now, id),
       // From the orders step: what it removes besides cancelling.
@@ -167,8 +174,10 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
       clearTitlesStatement(db, id),
     ]);
     const { row } = await openRequest(env, id, null);
-    // Steps 3 to 7. A request the restore brought back half done starts there too.
-    const state = await runImmediatePhase(env, { ...row, step: 2 }, { mail: false });
+    // Also from the orders step, and it moves no money: the pieces step below
+    // deletes the draft masters, which a paid order may still need.
+    await secureOrderedMasters(env, { accountId: id });
+    const state = await runImmediatePhase(env, row); // steps 3 to 7
     if (state === "completed") res.accounts_deleted++;
     else {
       res.accounts_kept_for_orders++;
