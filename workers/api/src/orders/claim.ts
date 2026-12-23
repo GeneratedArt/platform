@@ -21,6 +21,7 @@ import { orderEventStatements, transitionStatements } from "./state";
 import { executeRefund } from "./refunds";
 import type { ShipTo } from "../quotes/address";
 import { commerceAlert } from "../lib/commerceLog";
+import { paymentResult } from "./telemetry";
 
 export type ClaimOutcome = "claimed" | "duplicate" | "not_paid" | "unfulfillable" | "surplus_refunded" | "surplus_held" | "ignored_unknown_session";
 export type ClaimSource = "webhook" | "return_refresh" | "resume" | "sweeper";
@@ -166,6 +167,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
       ]);
       if (res[0].meta.changes === 1) {
         if (mismatch) alert("payment_address_mismatch", { order_id: order.id });
+        paymentResult(env, "paid");
         return { outcome: "claimed", orderId: order.id };
       }
     } catch (e) {
@@ -231,6 +233,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
         .bind(refundId, order.id, pi, amount, amount, (session.currency ?? snap.currency).toUpperCase(), `refund:${refundId}`, `auto:${pi}`, now, now, order.id, pi),
     ]);
     if ((moved.meta.changes ?? 0) === 0) return again();
+    paymentResult(env, "unfulfillable");
     alert("payment_unfulfillable", { order_id: order.id, code: reason, refund_id: refundId });
     await executeRefund(env, db, refundId);
     return { outcome: "unfulfillable", orderId: order.id };
