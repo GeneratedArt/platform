@@ -301,7 +301,7 @@ test("reconciliation queue pages through every order, once each, also when they 
 test("a refund the provider never received is in the stuck queue after two hours, unless a dispute holds it back", async () => {
   const t = await setup();
   pay.script.createRefund = () => { throw new W.PaymentError("unavailable"); };
-  const r = await t.act(t.A(), { action: "refund", reason: "print arrived damaged, full refund", idempotency_key: key() });
+  const r = await t.act(t.A(), { action: "refund", reason: "print arrived damaged, part refund", idempotency_key: key(), params: { amount_minor: 100 } });
   assert.equal(r.status, 502, r.text);
   assert.equal(refunds(t)[0].state, "created");
   const stuck = async () => (await t.get(t.S(), "/v1/admin/orders?queue=stuck")).json.items.map((i) => i.id);
