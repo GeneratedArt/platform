@@ -46,7 +46,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium
       - name: Browser tests (Chromium, 96 MB synthetic export.xml)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

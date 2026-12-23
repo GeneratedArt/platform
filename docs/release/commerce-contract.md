@@ -104,8 +104,11 @@ order {
 ```
 
 - **`status`** is the server state machine: `docs/release/order-state-machine.md`.
-- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | null`.
-  On the return page, poll with `?refresh=1`; the server rate-limits it to once every 5 s.
+- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | checking | null`.
+  On the return page, poll with `?refresh=1`; the server reads the provider at most once every 5 s per order.
+  In between, it repeats the answer of the last read (at most 10 s old). `checking` means that a refresh was
+  asked for and no recent answer exists, for example because the provider could not be reached: never offer
+  to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.
