@@ -10,8 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { captureLogs, seedMember } from "./helpers/env.mjs";
 import { consumerMigrationsDir } from "./helpers/d1.mjs";
-import { paidOrder, loadCommerceWorker, seedOrder, driveTo, commerceDb, seedOrderableProof, CATALOG } from "./fixtures/commerce/builders.mjs";
-import { buildSql } from "../scripts/catalog_apply.mjs";
+import { paidOrder, loadCommerceWorker, seedOrder, driveTo, commerceDb, seedOrderableProof, catalogSqlBefore0048 } from "./fixtures/commerce/builders.mjs";
 import { ledgerDb, applyPending, ledgerNames } from "./helpers/migrationLedger.mjs";
 
 const W = await loadCommerceWorker();
@@ -77,7 +76,7 @@ function disputeRow(db, orderId) {
 // migration tests.
 async function populated({ upTo } = {}) {
   const db = ledgerDb(upTo ? { upTo } : {});
-  db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
+  db.raw.exec(catalogSqlBefore0048(1_800_000_000));
   const A = seedMember(db, "tenant-a@example.test");
   const B = seedMember(db, "tenant-b@example.test");
   // Real piece, master render and proof rows for both tenants (REL-305/307/308).
@@ -104,7 +103,7 @@ test("0047 over a populated database: every row of every table unchanged; down r
   const trigBefore = triggers(db);
   assert.ok(before.pieces.length === 2 && before.proofs.length === 2 && before.master_renders.length === 2, "real piece, master and proof rows for both tenants");
   assert.equal(before.order_snapshots.length, 12, "an immutable snapshot for each of the 12 orders, compared row for row below");
-  assert.deepEqual(applyPending(db), ["0047_order_contact_erasure.sql"], "the ledger lists 0001-0046; only 0047 is pending");
+  assert.deepEqual(applyPending(db, { upTo: "0047_zzz" }), ["0047_order_contact_erasure.sql"], "the ledger lists 0001-0046; only 0047 is pending");
   const after = dumpAll(db, { skip: ["d1_migrations"] });
   after.orders = db.q("SELECT * FROM orders").map(({ contact_erase_after, contact_erased_at, ...r }) => (assert.equal(contact_erased_at, null), assert.equal(contact_erase_after, null), JSON.stringify(r))).sort();
   assert.deepEqual(after, before, "no row of any table changed");
@@ -116,8 +115,8 @@ test("0047 over a populated database: every row of every table unchanged; down r
   assert.deepEqual(dumpAll(db, { skip: ["d1_migrations"] }), before);
   // The rollback runbook removes 0047 from the ledger; the next apply re-runs it once.
   db.raw.prepare("DELETE FROM d1_migrations WHERE name = '0047_order_contact_erasure.sql'").run();
-  assert.deepEqual(applyPending(db), ["0047_order_contact_erasure.sql"]);
-  assert.deepEqual(applyPending(db), []);
+  assert.deepEqual(applyPending(db, { upTo: "0047_zzz" }), ["0047_order_contact_erasure.sql"]);
+  assert.deepEqual(applyPending(db, { upTo: "0047_zzz" }), []);
   assert.equal(ledgerNames(db).filter((n) => n.startsWith("0047_")).length, 1);
   assert.equal(await W.eraseOrderContact(envOf(db), orders[A].delivered, NOW), "erased");
   assert.deepEqual(db.q("PRAGMA foreign_key_check"), []);

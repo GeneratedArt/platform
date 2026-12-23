@@ -23,6 +23,8 @@
       "master_px_w": 3600,
       "master_px_h": 4800,
       "safe_area_mm": 5,
+      "sheet_w_mm": 300,
+      "sheet_h_mm": 400,
       "currency": "EUR",
       "unit_amount_minor": 1234,
       "tax_behavior": "inclusive",
