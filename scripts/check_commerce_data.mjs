@@ -5,6 +5,8 @@
 //     countries of every catalogue file in workers/api/catalog/.
 //  2. Each policy page's <main data-policy> source hashes to the text_sha256
 //     of its current version in _data/policies.json (an edit needs a version).
+//     The hash also covers the _data/commerce.json values the text shows, so
+//     changing a deadline or a country needs a new version too.
 //  3. Retired claims never appear on the buying pages; 'tax included' or
 //     'VAT included' appears only when docs/release/tax-registrations.md lists
 //     a registration.
@@ -29,9 +31,15 @@ export function policyBlock(html) {
   return m[0].replace(/\s+/g, " ").trim();
 }
 
-export function policyHash(html) {
+// The values a policy text shows: every top-level key of `commerce` it names.
+function shownValues(html, commerce) {
+  const keys = [...new Set([...html.matchAll(/\bcm\.([a-z_]+)/g)].map((m) => m[1]))].sort();
+  return JSON.stringify(keys.map((k) => [k, commerce[k] ?? null]), (k, v) => (k === "owner_pending" ? undefined : v));
+}
+
+export function policyHash(html, commerce) {
   const b = policyBlock(html);
-  return b ? createHash("sha256").update(b, "utf8").digest("hex") : null;
+  return b ? createHash("sha256").update(`${b}\n${shownValues(b, commerce)}`, "utf8").digest("hex") : null;
 }
 
 export function registrationsListed(md) {
@@ -48,7 +56,7 @@ function pending(obj, path = "") {
   return out;
 }
 
-export function check({ root = ROOT, release = false, read = (p) => readFileSync(join(root, p), "utf8") } = {}) {
+export function check({ root = ROOT, release = false, termsVersion, read = (p) => readFileSync(join(root, p), "utf8") } = {}) {
   const errors = [];
   const commerce = JSON.parse(read("_data/commerce.json"));
   const policies = JSON.parse(read("_data/policies.json"));
@@ -69,10 +77,11 @@ export function check({ root = ROOT, release = false, read = (p) => readFileSync
     if (!current) { errors.push(`${kind}: no registered version`); continue; }
     const seen = new Set();
     for (const v of versions) { if (seen.has(v.version)) errors.push(`${kind}: duplicate version ${v.version}`); seen.add(v.version); }
-    const h = policyHash(read(page));
+    const h = policyHash(read(page), commerce);
     if (!h) errors.push(`${page}: no <main data-policy> block`);
     else if (h !== current.text_sha256) errors.push(`${page}: text changed without a new version (sha256 ${h})`);
     if (release && current.status !== "approved") errors.push(`${kind}: version ${current.version} is ${current.status}, not approved`);
+    if (kind === "sale_terms" && termsVersion !== undefined && termsVersion !== current.version) errors.push(`TERMS_VERSION "${termsVersion}" is not the current terms version ${current.version}`);
   }
 
   const taxOk = registrationsListed(read("docs/release/tax-registrations.md"));

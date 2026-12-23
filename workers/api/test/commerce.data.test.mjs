@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkProductionVars } from "../scripts/check_prod_config.mjs";
 import { check, policyHash, registrationsListed, ROOT } from "../../../scripts/check_commerce_data.mjs";
 
 const real = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -29,8 +30,9 @@ test("adding a country to one side only fails", () => {
       },
     }),
   });
-  assert.equal(errors.length, 1);
+  assert.equal(errors.length, 2);
   assert.match(errors[0], /^countries differ/);
+  assert.match(errors[1], /^shipping\/index.html: text changed without a new version/, "the page lists the countries");
 });
 
 test("editing policy copy without a new version fails", () => {
@@ -39,6 +41,23 @@ test("editing policy copy without a new version fails", () => {
   assert.match(errors[0], /returns\/index.html: text changed without a new version/);
   // Whitespace-only edits do not count as a text change.
   assert.deepEqual(check({ read: withEdit({ "returns/index.html": (s) => s.replace("Refunds go back", "Refunds   go\n back") }) }), []);
+});
+
+test("changing a value a policy text shows needs a new version; one it does not show, or an approval flag, does not", () => {
+  const edit = (f) => check({ read: withEdit({ "_data/commerce.json": (s) => { const j = JSON.parse(s); f(j); return JSON.stringify(j); } }) });
+  assert.deepEqual(edit((j) => { j.damage_claim_window_days.value = 9; }).map((e) => e.split(":")[0]), ["returns/index.html"]);
+  assert.deepEqual(edit((j) => { j.duties_notes.outside_seller_customs_area = "x"; }).map((e) => e.split(":")[0]), ["shipping/index.html"]);
+  assert.deepEqual(edit((j) => { j._comment = "x"; j.governing_law.owner_pending = false; }), []);
+});
+
+test("production cannot open the checkout with draft terms, a pending owner value or another terms version", () => {
+  const vars = { MAIL_TRANSPORT: "cloudflare", TERMS_VERSION: "9.9.9" };
+  assert.deepEqual(checkProductionVars(vars), []);
+  const errors = checkProductionVars({ ...vars, CHECKOUT_ENABLED: "1" }).join("\n");
+  assert.match(errors, /owner_pending: seller/);
+  assert.match(errors, /sale_terms: version .* is draft/);
+  assert.match(errors, /TERMS_VERSION "9\.9\.9" is not the current terms version/);
+  assert.deepEqual(checkProductionVars({ ...vars, CHECKOUT_ENABLED: "1" }, { commerceErrors: () => [] }), []);
 });
 
 test("retired claims and an unbacked tax claim fail on buying pages", () => {
@@ -61,7 +80,7 @@ test("policy pages: one h1, draft banner, footer links, countries rendered from 
     const html = real(p);
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, p);
     assert.ok(html.includes("{% include ga/policy-draft.html %}"), p);
-    assert.ok(policyHash(html), p);
+    assert.ok(policyHash(html, JSON.parse(real("_data/commerce.json"))), p);
   }
   assert.match(real("shipping/index.html"), /\{%- for c in cm\.shippable_countries\.list %\}\s*<li data-country="\{\{ c\.code \}\}">/);
   const nav = real("_data/ga_nav.yml");
