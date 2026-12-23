@@ -65,15 +65,20 @@ export async function recordLedger(env: Env, requestId: string | null, subjects:
         .bind(randomId(12), requestId, s.kind, s.id, now),
     ),
   );
+  await putLedgerObjects(env, subjects, now);
+}
+
+export const LEDGER_PREFIX = "ops/deletion-ledger/";
+
+/** The copy a D1 restore does not rewind; replay.ts reads it back (#80). */
+async function putLedgerObjects(env: Env, subjects: LedgerSubject[], now: number): Promise<void> {
   const bucket = env.CONSUMER_BUCKET;
-  if (bucket) {
-    const d = new Date(now * 1000);
-    const day = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`;
-    for (const s of subjects) {
-      await bucket.put(`ops/deletion-ledger/${day}/${s.kind}-${s.id}.json`, JSON.stringify({ subject_kind: s.kind, subject_id: s.id, deleted_at: now }), {
-        httpMetadata: { contentType: "application/json" },
-      });
-    }
+  if (!bucket) return;
+  const day = new Date(now * 1000).toISOString().slice(0, 10).replaceAll("-", "/");
+  for (const s of subjects) {
+    await bucket.put(`${LEDGER_PREFIX}${day}/${s.kind}-${s.id}.json`, JSON.stringify({ subject_kind: s.kind, subject_id: s.id, deleted_at: now }), {
+      httpMetadata: { contentType: "application/json" },
+    });
   }
 }
 
@@ -108,6 +113,9 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
         db.prepare("UPDATE accounts SET deletion_state = 'requested', updated_at = ? WHERE id = ?").bind(now, accountId),
         db.prepare("UPDATE sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL").bind(now, accountId),
       ]);
+      // Now, not only at step 7: an account kept for its orders, or a request
+      // cut short, must also be deleted again after a restore (#80).
+      await putLedgerObjects(env, [{ kind: "account", id: accountId }], now);
       await setStep((step = 1));
       faultAfter(1);
     }

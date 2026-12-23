@@ -22,7 +22,18 @@ Before any production migration, `scripts/migrate_with_bookmark.sh` records a bo
    ```bash
    npx wrangler d1 time-travel restore CONSUMER_DB --env <env> --timestamp <ISO> --json
    ```
-3. Replay the deletion ledger for entries after the restore point (`scripts/replay_deletion_ledger.mjs`, REL-309 #77). Without this step, deleted accounts come back.
+3. Replay the deletion ledger for entries after the restore point. Without this step, deleted accounts come back. Do it **before** the sweeper runs. The first command changes nothing and lists what is back; the second deletes it again:
+   ```bash
+   node scripts/replay_deletion_ledger.mjs --env staging --after <ISO restore point>
+   ```
+   ```bash
+   node scripts/replay_deletion_ledger.mjs --env staging --after <ISO restore point> --execute
+   ```
+   - It must end with `replay: OK`, and a second run must find nothing.
+   - It never cancels or refunds an order. The payment provider has already done that, and the restore lost the refund's key, so a second run could refund twice. Orders of deleted accounts that are not finished are printed in `orders_to_review`: compare each with the provider and the supplier first.
+   - It refuses production until the owner decides who may run a production restore (#80).
+   - It reads the ledger copy in the consumer bucket, which a D1 restore does not touch. An account has its entry from the moment its deletion starts.
+   - A single piece that its owner deleted has no entry. It comes back without its recipe object, and is printed in `pieces_without_recipe`. An operator decides, because a lost object looks the same.
 4. Run the sweeper (REL-407a #64), then the ledger match (REL-407b #79) if it is deployed. A restore rewinds D1 but not Workflow instances, the payment provider or the supplier. The sweeper must act from `production_jobs` rows and a supplier lookup by reference, never from the existence of a Workflow instance.
 5. Check: one supplier order per job, one successful payment per order, and ordered masters present with their snapshot sha256.
 6. To undo the restore:
@@ -81,7 +92,7 @@ A missing variable fails the instance with `backup_unconfigured:<names>`. Once `
    ```bash
    node scripts/backup_manifest.mjs verify --export export.sql --manifest manifest.json --db d1:<name>:<env>
    ```
-   It must print `verify: OK`.
+   It must print `verify: OK`. It also checks that the export holds every table its applied migrations create, because a manifest built from an incomplete export agrees with itself.
 5. Point the binding at the new database in a reviewed `wrangler.toml` change, then do steps 3–5 of the Time Travel procedure.
 
 ## Drill (gate G6)
@@ -96,6 +107,11 @@ DRILL_OPERATOR="<name>" bash scripts/restore_drill.sh --env staging --t1 <ISO> -
 The `--execute` run writes `docs/release/restore-drill-YYYY-MM-DD.md`. Gate G6 needs a record with no PENDING step, run on the release candidate. The script refuses every `--env` except staging.
 
 ## Rehearse locally (no account needed)
+The deletion replay, on a local D1 and bucket in the state a restore leaves:
+```bash
+npm run replay:rehearse
+```
+The export and import:
 ```bash
 npm run backup:rehearse
 ```
