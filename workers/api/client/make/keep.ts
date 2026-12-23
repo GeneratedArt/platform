@@ -19,8 +19,8 @@ import {
 } from "./keep-model";
 
 export interface KeepHooks {
-  /** Record (or confirm) make_artwork and keep_recipe; false when the visitor did not agree. */
-  ensureConsent?: () => Promise<boolean>;
+  /** Record (or confirm) make_artwork and keep_recipe; false when a box is not ticked, a state when something else stopped it. */
+  ensureConsent?: () => Promise<boolean | KeepState>;
   /** The consent control to return focus to after a 403. */
   consentControl?: () => HTMLElement | null;
   /** Where to go once kept; default: the piece page. */
@@ -76,7 +76,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   const status = el("p", { id: "ga-keep-status", role: "status", "aria-live": "polite", class: "ga-keep-status" });
   const actions = el("p", { class: "ga-row ga-keep-actions" });
   const retry = el("button", { type: "button", class: "ga-btn ga-btn--ink", id: "ga-keep-retry", hidden: "" }, "Keep it again");
-  const signIn = el("a", { class: "ga-btn", id: "ga-keep-signin", href: SIGN_IN, hidden: "" }, "Sign in again");
+  const signIn = el("a", { class: "ga-btn", id: "ga-keep-signin", href: SIGN_IN, hidden: "" }, "Sign in");
   actions.append(retry, signIn);
   box.append(h, ol, status, actions);
   container.replaceChildren(box);
@@ -116,9 +116,10 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
     try {
       steps(["working", "waiting", "waiting", "waiting"]);
       show({ kind: "saving" });
-      if (hooks.ensureConsent && !(await hooks.ensureConsent())) {
+      const agreed = hooks.ensureConsent ? await hooks.ensureConsent() : true;
+      if (agreed !== true) {
         steps(["not_done", "waiting", "waiting", "waiting"]);
-        show(keepFailure(403, "consent_required"));
+        show(agreed || keepFailure(403, "consent_required"));
         return state;
       }
       steps(["done", "working", "working", "working"]);

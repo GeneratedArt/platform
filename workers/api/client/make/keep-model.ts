@@ -108,6 +108,13 @@ export const NOTHING_LOST = "Your piece is still here in this browser; nothing w
 export const OFFLINE = `You are offline, so the piece was not kept yet. ${NOTHING_LOST} Keep it again when you are back online.`;
 export const EXAMPLE_GUARD = "An example cannot be kept or ordered. If one were sent to us anyway, our server would refuse it.";
 
+/** What can stop the consent step other than an unticked box. None of these blames the visitor's agreement. */
+export const KEEP_NOT_OPEN: KeepState = { kind: "failed", retry: false, message: `Keeping a piece is not available yet. ${NOTHING_LOST}` };
+export const NO_SESSION: KeepState = { kind: "failed", retry: true, signIn: true, message: `The piece could not be kept just now. ${NOTHING_LOST} Keep it again, or sign in with your email first.` };
+export const CONSENT_TEXT_DOWN: KeepState = { kind: "failed", retry: true, message: `The consent text could not be loaded, so the piece was not kept. ${NOTHING_LOST} Keep it again in a moment.` };
+export const CONSENT_NOT_RECORDED: KeepState = { kind: "failed", retry: true, message: `We could not record your consent just now, so the piece was not kept. ${NOTHING_LOST} Keep it again in a moment.` };
+export const CONSENT_CHANGED: KeepState = { kind: "failed", retry: false, consent: true, message: `The consent wording changed while this page was open. ${NOTHING_LOST} Read it again and tick the boxes, then keep it.` };
+
 /** One HTTP answer (or a transport failure: status 0) → one state. */
 export function keepFailure(status: number, code: string, retryAfter: number | null = null): KeepState {
   if (status === 0 && code === "offline") return { kind: "offline", message: OFFLINE };

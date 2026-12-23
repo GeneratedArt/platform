@@ -11,7 +11,9 @@
  *     for make_artwork and keep_recipe from GET /v1/consents/texts, each with
  *     a real, unticked checkbox, plus the 18+ statement. Nothing is posted
  *     until the visitor ticks them and presses Keep; a purpose already given
- *     is not asked again;
+ *     is not asked again. A visitor without a session gets a guest session
+ *     first; when that or the consent call fails, Keep says which it was and
+ *     the ticks stay;
  *   - the mountKeep() call with the capture, the 0..1 recipe and the D4
  *     bands. An example is never sent: keep-model refuses it before any
  *     request, and so does the server.
@@ -20,6 +22,9 @@ import { mountKeep, type KeepView } from "./keep";
 import { keepable, EXAMPLE_GUARD, type CaptureRecord } from "./captures";
 import { api, getSession } from "../consumer/api";
 import { bindKeepKeys } from "../consumer/keep-scope";
+import { ensureGuest } from "../consumer/session";
+import { turnstileAvailable } from "../consumer/turnstile";
+import { CONSENT_CHANGED, CONSENT_NOT_RECORDED, CONSENT_TEXT_DOWN, KEEP_NOT_OPEN, NO_SESSION, keepFailure, type KeepState } from "./keep-model";
 
 export interface KeepSource {
   /** The capture in use, or undefined before the first capture. */
@@ -137,19 +142,39 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     why.textContent = blocker ?? (unticked && !busy ? TICK_FIRST : "");
   }
 
-  /** Posts each missing purpose; true when both are given. */
-  async function ensureConsent(): Promise<boolean> {
+  /** No answer from the server: offline, or a dropped connection. */
+  const noAnswer = () => keepFailure(0, navigator.onLine === false ? "offline" : "dropped");
+
+  /** Null once there is a session to record consent for, else why there is none. */
+  async function noSession(): Promise<KeepState | null> {
+    if (await ensureGuest().catch(() => null)) return null;
+    // ensureGuest does not say why. 401 is a plain "no session"; anything else is the connection or the server.
+    const r = await api("GET", "/v1/session");
+    if (r.ok) return null;
+    if (r.status === 0) return noAnswer();
+    if (r.status !== 401) return CONSENT_NOT_RECORDED;
+    return turnstileAvailable() ? NO_SESSION : KEEP_NOT_OPEN;
+  }
+
+  /** Posts each missing purpose; true when both are given, false when a box is not ticked, else what went wrong. */
+  async function ensureConsent(): Promise<boolean | KeepState> {
     if (!texts) await loadConsent();
-    if (!texts) return false;
+    if (!texts) return CONSENT_TEXT_DOWN;
+    if (!ticked()) return false;
+    if (PURPOSES.every((p) => given.has(p))) return true;
+    const stopped = await noSession();
+    if (stopped) return stopped;
     for (const [p, cb] of boxes) {
       if (given.has(p)) continue;
-      if (!cb.checked || !age?.checked) return false;
       const text = texts.texts.find((x) => x.purpose === p)!;
       const r = await api("POST", "/v1/consents", { purpose: p, policy_version: texts.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" });
-      if (!r.ok) return false;
+      if (r.status === 409) { await loadConsent(); return texts ? CONSENT_CHANGED : CONSENT_TEXT_DOWN; }
+      if (r.status === 0) return noAnswer();
+      if (r.status === 401) return keepFailure(401, "unauthenticated");
+      if (!r.ok) return CONSENT_NOT_RECORDED;
       given.add(p);
     }
-    return PURPOSES.every((p) => given.has(p));
+    return PURPOSES.every((p) => given.has(p)) || CONSENT_TEXT_DOWN;
   }
 
   btn.addEventListener("click", async () => {
@@ -177,7 +202,8 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       await keep.start();
     } finally {
       busy = false;
-      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent;
+      // Only a refusal of consent we took as given needs a new prompt; any other failure keeps the ticks.
+      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent && PURPOSES.every((p) => given.has(p));
       if (refused) await loadConsent();
       sync();
       // Consent given when the page loaded but withdrawn or expired since: keep.ts focused the

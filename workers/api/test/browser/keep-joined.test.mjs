@@ -92,6 +92,8 @@ async function open(browser, s, size, path = "/make/") {
       for (const id of ["ga-status", "ga-alert", "ga-keep-status"]) { const t = document.getElementById(id)?.textContent?.trim(); if (t && window.__said.at(-1) !== t) window.__said.push(t); }
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
+  // `jar`: a visitor who signs in, on a build whose bot check works (the mock stands in for a solved challenge).
+  if (s.jar) await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.body.dataset.gaTurnstileMock = "1"; }));
   const sent = [];
   const faults = new Map();
   const wctx = makeCtx();
@@ -113,8 +115,7 @@ async function open(browser, s, size, path = "/make/") {
     if (fault === "offline") return r.abort("internetdisconnected");
     if (Array.isArray(fault)) return r.fulfill({ status: fault[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(fault[1]) });
     const headers = { Origin: ORIGIN, "cf-connecting-ip": "198.51.100.7", Cookie: s.cookie, "content-type": req.headers()["content-type"] || "application/json", ...(key ? { "Idempotency-Key": key } : {}) };
-    // Turnstile is a third-party widget; its mock token stands in for a solved challenge.
-    const payload = u.pathname === "/v1/auth/email/start" ? JSON.stringify({ ...req.postDataJSON(), turnstile_token: "mock-pass" }) : req.postDataBuffer() ?? undefined;
+    const payload = req.postDataBuffer() ?? undefined;
     const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: payload }), s.env, wctx));
     if (s.jar) for (const c of res.headers.getSetCookie()) if (/^__Host-ga_c=[^;]/.test(c)) s.cookie = c.split(";")[0];
     await wctx.flush();
@@ -149,6 +150,17 @@ async function toKeep(page, file = CSV()) {
 /** Tick every box in the Keep consent prompt (the two purposes and the age box). */
 async function tickPrompt(page) {
   for (const cb of await page.$$("[data-keep-consent-purpose], [data-keep-consent-age]")) await cb.check();
+}
+/** The email code sign-in on /account/, with the code from the mock mailbox. */
+async function signInByCode(page, env, email) {
+  await page.fill("#ga-signin-email", email);
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/start") && r.request().method() === "POST"), page.click('button:has-text("Send the code")')]);
+  const { challenge_id } = await answer.json();
+  await page.waitForSelector("#ga-signin-code");
+  const box = await caller(worker, env)("GET", `/v1/internal/mail-mock?idempotency_key=code:${challenge_id}`);
+  await page.fill("#ga-signin-code", /\b(\d{6})\b/.exec(box.json.messages[0].text)[1]);
+  await page.click('button:has-text("Verify")');
+  await page.waitForFunction(() => !document.querySelector("#ga-signin-code"), null, { timeout: 20000 });
 }
 const keptUrl = (page) => page.waitForURL(/\/pieces\/view\/\?id=/, { timeout: 20000 });
 
@@ -374,6 +386,35 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name} 320: own piece on someone else's ?d= link, no session: Keep asks for an account, not for a tick; signing in returns to the piece and Keep keeps it`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const foreign = "00000000-0000-4000-8000-000000000000";
+    const m = await member();
+    Object.assign(m.env, { TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
+    const { page, ctx, sent } = await open(l.browser, { env: m.env, cookie: "", jar: true }, "320", `/make/?d=${foreign}#step-3`);
+    await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "other_device");
+    await toKeep(page);
+    const d = new URL(page.url()).searchParams.get("d");
+    assert.notEqual(d, foreign);
+    await tickPrompt(page);
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+    assert.match(await page.textContent("#ga-keep-status"), /needs an account/);
+    assert.equal(await active(page), "ga-keep-signin", "focus on Sign in");
+    await press(page, "#ga-keep-signin");
+    await page.waitForURL(/\/account\//);
+    await signInByCode(page, m.env, `kj${randomBytes(4).toString("hex")}@example.com`);
+    await page.waitForURL((u) => u.pathname === "/make/" && u.searchParams.get("d") === d);
+    await page.waitForFunction(() => { const b = document.querySelector("[data-keep-own-host]:not([hidden]) [data-keep-own]"); return !!b && !b.disabled; }, null, { timeout: 20000 });
+    assert.equal(await page.isHidden("[data-keep-consent]"), true, "the consent given before signing in counts");
+    await press(page, "[data-keep-own]");
+    await keptUrl(page);
+    assert.equal(m.pieces().length, 1);
+    assert.ok(!sent.some((r) => r.method !== "GET" && (r.raw ?? "").includes(foreign)), "the id in the link was never sent");
+    await ctx.close();
+  });
+
   test(`${name} desktop: make_artwork already given (as #249's gate records it): Keep asks only for keep_recipe and writes one consent, not two`, async (t) => {
     if (!built) return t.skip("no _site: run bundle exec jekyll build");
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
@@ -455,17 +496,8 @@ for (const name of BROWSERS) {
       CONSUMER_BUCKET: new R2Shim(), PIECE_KEY_V1: randomBytes(32).toString("base64"), SIGNAL_SALT: "s".repeat(40), CONSUMER_KEEP_ENABLED: "1", SITE_ORIGIN: ORIGIN,
       TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48),
     });
-    const call = caller(worker, env), email = `kj${randomBytes(4).toString("hex")}@example.com`; // the mock mailer sends to test domains only
-    const signIn = async (page) => {
-      await page.fill("#ga-signin-email", email);
-      const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/start") && r.request().method() === "POST"), page.click('button:has-text("Send the code")')]);
-      const { challenge_id } = await answer.json();
-      await page.waitForSelector("#ga-signin-code");
-      const box = await call("GET", `/v1/internal/mail-mock?idempotency_key=code:${challenge_id}`);
-      await page.fill("#ga-signin-code", /\b(\d{6})\b/.exec(box.json.messages[0].text)[1]);
-      await page.click('button:has-text("Verify")');
-      await page.waitForFunction(() => !document.querySelector("#ga-signin-code"), null, { timeout: 20000 });
-    };
+    const email = `kj${randomBytes(4).toString("hex")}@example.com`; // the mock mailer sends to test domains only
+    const signIn = (page) => signInByCode(page, env, email);
     // What a leak would look like: the window's start (epoch or date), the device, a raw reading.
     const SENTINELS = [String(WINDOW_START), new Date(WINDOW_START * 1000).toISOString().slice(0, 10), DEVICE_LABEL, String(SAMPLE_VALUE), SAMPLE_VALUE.toFixed(2)];
     const leaks = async (page, sent) => {

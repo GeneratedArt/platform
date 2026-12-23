@@ -25,6 +25,12 @@ function loadScript(): Promise<void> {
   });
 }
 
+/** Whether this build can answer the bot check at all. Without it nobody without a session gets one. */
+export function turnstileAvailable(): boolean {
+  const body = document.body.dataset;
+  return body.gaTurnstileMock === "1" || !!body.gaTurnstileSitekey;
+}
+
 export async function turnstileToken(action: "guest_session" | "email_start" | "order_lookup" | "support_request", host?: HTMLElement | null): Promise<string | null> {
   const body = document.body.dataset;
   if (body.gaTurnstileMock === "1") return "mock-pass";
