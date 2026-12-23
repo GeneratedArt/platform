@@ -220,6 +220,8 @@ test("deployed-like DB: rows made before 0047; never-submitted orders (unpaid, h
   assert.notEqual(orderRow(t, unpaid.orderId).contact_erased_at, null);
   assert.equal(orderRow(t, unpaid.orderId).account_id, UNLINKED);
   for (const o of [held, addr, done]) assert.equal(orderRow(t, o.orderId).contact_erased_at, null, "paid: kept for the reprint window");
+  // Inside the window the print files stay for a reprint, byte for byte.
+  for (const o of [printing, done]) assert.equal(sha256hex(new Uint8Array(await (await t.bucket.get(o.masterKey)).arrayBuffer())), sha256hex(MASTER_BYTES));
   assert.equal(t.db.q("SELECT deletion_state FROM accounts WHERE id = ?", A.account)[0].deletion_state, "pending_orders");
   assert.deepEqual(ledger(t, "order_contact"), [unpaid.orderId]);
 
@@ -241,12 +243,13 @@ test("deployed-like DB: rows made before 0047; never-submitted orders (unpaid, h
   assert.deepEqual(t.db.q("SELECT state FROM deletion_requests WHERE account_ref = ?", A.account).map((x) => x.state), ["completed"]);
   assert.deepEqual(ledger(t, "order_contact"), mine.map((o) => o.orderId).sort());
   assert.ok(ledger(t, "account").includes(A.account));
-  // Required ordered masters: kept for the orders that printed, byte for byte.
-  for (const o of [printing, done]) {
-    const obj = await t.bucket.get(o.masterKey);
-    assert.ok(obj, `ordered master kept for ${o.orderId}`);
-    assert.equal(sha256hex(new Uint8Array(await obj.arrayBuffer())), sha256hex(MASTER_BYTES));
+  // The print files go with the window; the snapshot keeps their hash.
+  for (const o of [held, addr, printing, done]) {
+    assert.equal(await t.bucket.head(o.masterKey), null, `print file of ${o.orderId}`);
+    assert.equal(snapRow(t, o.orderId).master_sha256, sha256hex(MASTER_BYTES));
   }
+  assert.deepEqual(ledger(t, "r2_object").filter((x) => x.startsWith("masters/ordered/")), [held, addr, printing, done].map((o) => `masters/ordered/${o.orderId}/`).sort());
+  assert.ok(await t.bucket.head(other.masterKey), "the other member's print file stays");
   // The other member is untouched.
   assert.equal(orderRow(t, other.orderId).account_id, B.account);
   assert.deepEqual(snapRow(t, other.orderId), snapsBefore[other.orderId]);

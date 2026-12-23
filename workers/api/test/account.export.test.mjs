@@ -246,7 +246,7 @@ test("no key configured: the build fails closed with a code, nothing stored", as
 
 // ---------------------------------------------------------------- deletion
 
-test("account deletion removes export rows and objects; a request while deletion is pending is 409", async () => {
+test("account deletion removes export rows and objects; the session is dead from the moment deletion starts", async () => {
   const env = envFor();
   const call = caller(worker, env);
   const m = await freshMember(call);
@@ -254,8 +254,8 @@ test("account deletion removes export rows and objects; a request while deletion
   assert.equal(env.CONSUMER_BUCKET.keys(`exports/${m.accountId}/`).length, 1);
   env.CONSUMER_DB.raw.prepare("UPDATE accounts SET deletion_state = 'pending_orders' WHERE id = ?").run(m.accountId);
   const pending = await call("POST", "/v1/account/exports", { cookie: m.cookie });
-  assert.equal(pending.status, 409);
-  assert.equal(pending.json.error, "deletion_pending");
+  assert.equal(pending.status, 401);
+  assert.equal(pending.json.error, "session_expired");
   env.CONSUMER_DB.raw.prepare("UPDATE accounts SET deletion_state = 'active' WHERE id = ?").run(m.accountId);
   const d = await call("DELETE", "/v1/account", { cookie: m.cookie, body: { confirm: "DELETE", idempotency_key: "k".repeat(20) } });
   assert.equal(d.status, 202, d.text);

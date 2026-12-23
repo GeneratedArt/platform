@@ -21,14 +21,15 @@ import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
-import { deletePiece, deleteAllPiecesForAccount } from "./delete";
-import { secureOrderedMasters } from "../../account/orderParticipant";
+import { keptForPiece } from "../../account/orderParticipant";
+import { removePiece, removePieces } from "../../account/pieceRemoval";
+import { PaymentError } from "../../payments/types";
 import { registerMergeRule } from "../merge";
 import { emit } from "../../analytics/emit";
 import { registerWithdrawEffect } from "../../consent/service";
 import { nowSeconds } from "../session";
 import {
-  byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept,
+  byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept, pieceIdsOf,
   previewKey, recipeKey, type PieceWithInputs,
 } from "../../db/consumer/pieces";
 
@@ -43,7 +44,10 @@ const KEY_VERSION = 1;
 
 // Guest pieces move to the member on merge; withdrawing keep_recipe deletes them.
 registerMergeRule({ table: "pieces", column: "account_id", mode: "repoint" });
-registerWithdrawEffect("keep_recipe", async (env, accountId) => [`pieces_deleted:${await deleteAllPiecesForAccount(env, accountId)}`]);
+registerWithdrawEffect("keep_recipe", async (env, accountId) => {
+  const r = await removePieces(env, await pieceIdsOf(env.CONSUMER_DB!, accountId));
+  return [`pieces_deleted:${r.deleted}`, ...(r.deferred ? [`pieces_deferred:${r.deferred}`] : [])];
+});
 
 const err = (c: Ctx, status: number, error: string) => c.json({ error }, status as 400);
 const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
@@ -216,14 +220,20 @@ export async function deletePieceHandler(c: Ctx) {
   if (!c.env.CONSUMER_BUCKET) return err(c, 503, "storage_unconfigured");
   const p = await ownedAnyStatus(c.env.CONSUMER_DB!, id, consumer.accountId);
   if (!p) return notFound(c);
-  // REL-309 (#77, S06 #218): a paid order still in its hold prints from this
-  // piece's draft master. Copy it to masters/ordered/{order}/ first (S07's
-  // idempotent, hash-checked step). If it cannot be secured, keep the piece:
-  // S07's step has held the job and raised master_unavailable, and a later
-  // retry deletes it once the copy exists.
-  const { unsecured } = await secureOrderedMasters(c.env, { pieceId: id });
-  if (unsecured.length) return err(c, 409, "deferred_live_order");
-  await deletePiece(c.env, id);
+  // REL-309 (#77): orders first (src/account/pieceRemoval.ts). Refused, the
+  // piece stays: a payment that just went through is claimed and a later
+  // retry deletes the piece; an order whose print file could not be copied is
+  // held by its own step, which has alerted.
+  const kept = await keptForPiece(c.env, consumer.accountId, id);
+  let outcome;
+  try {
+    outcome = await removePiece(c.env, id);
+  } catch (e) {
+    // The provider could not be asked, or a checkout is being opened now.
+    if (e instanceof PaymentError || /^(attempt_creating|session_not_expired)$/.test((e as Error).message)) return err(c, 503, "payment_unavailable");
+    throw e;
+  }
+  if (outcome !== "deleted") return err(c, 409, outcome);
   emit(c.env, "piece_deleted");
-  return c.body(null, 204);
+  return kept ? c.json({ deleted: true, ...kept }) : c.body(null, 204);
 }

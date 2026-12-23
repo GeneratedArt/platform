@@ -257,6 +257,7 @@ const DELETED_LABELS: Record<string, string> = {
   previews: "Their previews",
   draft_masters: "Print files made for pieces that were never ordered",
   drafts: "The draft step stored on our side",
+  support_questions: "Questions you sent to support that are not about an order",
   sign_in_identities: "Your email address as a sign-in",
   sessions: "Every signed-in browser",
 };

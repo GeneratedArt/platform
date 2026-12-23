@@ -162,10 +162,12 @@ registerDeletionParticipant({
 
 - **Idempotency.** `immediate` must be safe to run twice. A crash resumes from the last completed step, and the daily job finishes requests left in `requested` or `failed`. `deletion_ledger` is UNIQUE on (kind, id).
 - **Ledger content.** Return ids and object keys only: never content, never an address. Each subject is written to `deletion_ledger` and, when `CONSUMER_BUCKET` is bound, to `ops/deletion-ledger/yyyy/mm/dd/` in R2. The R2 copy of an account is written when its deletion starts, so an account kept for its orders is covered too. `scripts/replay_deletion_ledger.mjs` reads the R2 copy after a restore (#80). A new subject kind needs a case in `src/account/replay.ts`.
+- **From the first step on**, no session of the account is accepted, even one created while its sessions were being revoked. Signing in with its address answers 409 `deletion_in_progress` after the right code, until the deletion is finished.
+- **Idempotency key.** Stored as `{account}:{key}`, so the same key from two accounts never meets.
 - **Step order:**
   1. Mark the account `requested` and revoke its sessions.
   2. Orders.
-  3. Pieces.
+  3. Pieces, then support questions.
   4. Server draft.
   5. Confirmation mail (`account_deleted`).
   6. Identities and pending codes. Consent principals are unlinked, and their events stay.
@@ -173,7 +175,9 @@ registerDeletionParticipant({
 - **Re-verification.** A member needs a code verified in the last 10 minutes (`sessions.reauth_at`, set by `POST /v1/auth/email/verify`). While signed in, a member may start a code only for their own address. Guests need no code.
 - **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is unset until the owner decides; while unset, the deferred phase deletes nothing and logs an `alert` line.
 - **Retention rules (daily).**
-  - Resume unfinished deletions.
+  - Resume unfinished deletions. One that fails does not stop the next; the rule reports the failure at the end.
+  - Finish pieces left `deleting` for more than an hour.
+  - Remove pieces that could not go when `keep_recipe` was withdrawn (`withdrawn_pieces`).
   - Deferred order phase.
   - Purge guests idle for more than 30 days, unless a participant blocks it.
   - Purge sessions expired or revoked more than 1 day ago.
@@ -181,6 +185,13 @@ registerDeletionParticipant({
   - Purge passkey and wallet challenges (`auth_challenges`) past expiry (`expires_at <= now`, the complement of the consume check). Pending challenges stay. At most `CHALLENGE_BATCH` × `CHALLENGE_MAX_BATCHES` (500 × 20) per run; the rest go the next day. Issuing a challenge still sweeps as well.
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
+
+**Support participant (registered, `src/account/supportParticipant.ts`).** Over the REL-507 (#85) tables; the intake and its photo purge are not changed.
+
+- A question without an order is deleted at step 3: sent from the account, or giving its verified email as contact.
+- A report on an order loses `account_id` and `session_hash` at once. Its text, the text of `order_issues` on the same order and its photos go in the first deferred run after that order's contact is erased. The rows stay, because the audit log points at them.
+- Guest rows move to the member on sign-in (merge rule).
+- It has no retention period of its own. `SUPPORT_PHOTO_RETENTION_DAYS` still applies to people who keep their account.
 
 **Orders participant (registered, `src/account/orderParticipant.ts`).** S06 reads S07's order tables and changes status only through `transitionStatements`.
 
@@ -194,8 +205,14 @@ registerDeletionParticipant({
   - An order at or past the supplier is kept (`finish_then_delete`) under S07's existing cancellation rules.
   - A `disputed` order is not cancellable; it is left to S07 (#61).
   - `order_grants` held by the account are deleted.
-- **Master safety (before any piece deletion):** `secureOrderedMasters(env, { accountId } | { pieceId })` in the same file. For each order that is `paid`/`in_hold`/`disputed` and whose job has no `master_copied_at`, it runs S07's `stepMasterCopy` early: a hash-checked copy from `masters/draft/{piece}/` to `masters/ordered/{order}/`. It returns `{ secured, unsecured }`. Account deletion calls it at step 2, before the pieces step (3). **Any other path that deletes a piece calls it first**: S05's `DELETE /v1/pieces/:id` and S04's disconnect with `pieces: "delete"` (#73). It defers the piece, reported as `deferred_live_order`, if `unsecured` is non-empty. When the draft is already missing, S07's step holds the job and raises `master_unavailable`.
-- **Paid-order retention (what stays after the piece goes):** the `orders`, `order_snapshots`, `order_events`, `refunds` and `shipments` rows are order and tax records (`KEPT_ALWAYS`); how long they're kept is counsel's call. `masters/ordered/{order}/` and the delivery contact stay while the order is live and then until terminal + `REPRINT_WINDOW_DAYS`. That window is an owner decision; while it's unset nothing is erased and an alert fires. The contact is erased by the deferred phase below. The piece row, its recipe, preview and draft masters can go at any time once its master is secured. A piece is never kept for an order.
+- **Master safety (before any piece deletion):** `secureOrderedMasters(env, { accountId } | { pieceId })` in the same file. For each order that is `paid`/`in_hold`/`disputed` and whose job has no `master_copied_at`, it runs S07's `stepMasterCopy` early: a hash-checked copy from `masters/draft/{piece}/` to `masters/ordered/{order}/`. It returns `{ secured, unsecured }`. Account deletion calls it at step 2, before the pieces step (3). **Any other path that deletes a piece calls it first**: `removePiece` below, and S04's disconnect with `pieces: "delete"` (#73). It defers the piece, reported as `deferred_live_order`, if `unsecured` is non-empty. When the draft is already missing, S07's step holds the job and raises `master_unavailable`.
+- **Paid-order retention (what stays after the piece goes):** the `orders`, `order_snapshots`, `order_events`, `refunds` and `shipments` rows are order and tax records (`KEPT_ALWAYS`); how long they're kept is counsel's call. `masters/ordered/{order}/` and the delivery contact stay while the order is live and then until terminal + `REPRINT_WINDOW_DAYS`. That window is an owner decision; while it's unset nothing is erased and an alert fires. The contact and the print file are erased by the deferred phase below. The piece row, its recipe, preview and draft masters can go at any time once its master is secured. A piece is never kept for an order.
+- **One piece, account stays (`src/account/pieceRemoval.ts`).** `removePiece(env, pieceId)` is used by `DELETE /v1/pieces/:id`, by the withdrawal of `keep_recipe` and by the daily job:
+  1. `closePieceCheckouts` expires an open checkout at the provider, reads it back and cancels the order (`reason: piece_deleted`). A session that was paid is claimed, and the piece stays: 409 `payment_in_progress`. If the provider cannot be asked: 503 `payment_unavailable`, nothing changed.
+  2. `secureOrderedMasters`; 409 `deferred_live_order` if a print file cannot be copied.
+  3. `deletePiece`, which writes the `piece` ledger entry first, so a restore cannot bring the piece back.
+
+  The answer is 204, or 200 `{deleted, kept, kept_until}` when a paid order keeps its snapshot and print file. Disconnect with `pieces: "delete"` runs step 1 through `registerOrderHold`.
 - **keepsAccount / blocksGuestPurge:** true while any order references the account. `orders.account_id` is a NOT NULL foreign key.
 - **Deferred phase** (retention rule `deferred_orders`, daily) over S07's `src/orders/contact.ts` and migration 0047 (#248). It covers accounts in `pending_orders`:
   - **Erase.** A terminal order's delivery contact is erased with `eraseContactStatements`:
@@ -206,6 +223,8 @@ registerDeletionParticipant({
     - Never paid: at once (the preview keeps nothing).
     - Paid: at `delivered_at`/`cancelled_at`/`updated_at` + `REPRINT_WINDOW_DAYS`, the preview's `kept_until`.
     - Never before `orders.contact_erase_after` (REL-605 #80 lock).
+  - **Print files.** `masters/ordered/{order}/` of a paid order is deleted on the same date, when the account or the piece was deleted. A live member who deleted only the piece keeps the order's address. The ledger entry `r2_object masters/ordered/{order}/` marks it done. A refused delete (bucket lock, #80) is logged as `deletion_deferred_failed` and tried the next day.
+  - **Not while a job is active.** An order with a production job that is not `delivered`, `cancelled` or `failed` (a reprint) is left alone.
   - **Batch.** At most `DEFERRED_BATCH` (200) orders per run.
   - **Unlink.** `unlinkErasedOrders` moves each erased order and its quote to the reserved account `acc_unlinked`. When no order references the account, it is released; the retention job deletes the row and completes the request.
   - **Retry safety.**

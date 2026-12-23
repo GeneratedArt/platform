@@ -62,6 +62,10 @@ export function deleteConsequences(liveOrder: "none" | "before_production" | "in
 export const viewHref = (id: string) => `/pieces/view/?id=${encodeURIComponent(id)}`;
 export const proofHref = (id: string) => `/pieces/proof/?id=${encodeURIComponent(id)}`;
 
+/** DELETE /v1/pieces/:id answered 409 payment_in_progress: the checkout for this piece was paid a moment ago. */
+export const DELETE_PAID =
+  "The order for this piece has just been paid, so it was not deleted. You can cancel the order from its page, or delete the piece again in a minute: the print is then still made.";
+
 /** DELETE /v1/pieces/:id answered 409 deferred_live_order (REL-309 #77): a paid order still needs this piece's print file. */
 export const DELETE_DEFERRED =
   "This piece is in a paid order we are still preparing to print, so it cannot be deleted yet. Nothing was deleted, and our team has been told. Try again later.";

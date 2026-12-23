@@ -142,7 +142,10 @@ import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams
 import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { registerDeletionParticipant } from "./account/deletion";
 import { registerExportSection } from "./account/export";
-import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { closePieceCheckouts, ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { supportDeletionParticipant } from "./account/supportParticipant";
+import { registerOrderHold } from "./connect/disconnect";
+import { registerMergeRule } from "./consumer/merge";
 import { registerOrderMailer } from "./orders/mailer";
 import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
@@ -200,6 +203,11 @@ registerOrderMailer(orderMailAdapter);
 
 // REL-309 (#77) / REL-310 (#94): pieces in account deletion and export.
 registerDeletionParticipant(piecesDeletionParticipant);
+// After the orders, so that text and photos go in the run that erases the contact.
+registerDeletionParticipant(supportDeletionParticipant);
+registerMergeRule({ table: "support_requests", column: "account_id", mode: "repoint" });
+// REL-207 (#73) disconnect with "delete": a piece whose payment went through meanwhile waits.
+registerOrderHold(async (env, pieceId) => (await closePieceCheckouts(env, pieceId)) === "payment_in_progress");
 registerExportSection(piecesExportSection);
 registerExportSection(proofsExportSection);
 

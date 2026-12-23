@@ -50,7 +50,7 @@ test("preview: any consumer, no-store, lists what goes, what stays and the tails
   const r = await call("GET", "/v1/account/deletion-preview", { cookie: seedSession(env.CONSUMER_DB, g).cookie });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.deepEqual(r.json.deleted_now, ["recipes", "previews", "draft_masters", "drafts", "sign_in_identities", "sessions"]);
+  assert.deepEqual(r.json.deleted_now, ["recipes", "previews", "draft_masters", "drafts", "support_questions", "sign_in_identities", "sessions"]);
   assert.deepEqual(r.json.tails, { backups_days: 30, logs_days: 7 });
   assert.equal(r.json.orders[0].effect, "finish_then_delete");
   assert.equal((await call("GET", "/v1/account/deletion-preview")).status, 401);

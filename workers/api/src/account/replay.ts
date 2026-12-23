@@ -23,8 +23,12 @@ import { clearTitlesStatement } from "../certificates/issue";
 import { LEDGER_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
 import { ordersDeletionParticipant } from "./orderParticipant";
 import { piecesDeletionParticipant } from "./pieceParticipant";
+import { deleteSupportPhoto, eraseSupportOfErasedOrders, supportDeletionParticipant } from "./supportParticipant";
 
 const KINDS: readonly SubjectKind[] = ["account", "identity", "piece", "draft", "order_contact", "r2_object", "support_photo"];
+/** An ordered master that went after the reprint window. The bucket is not
+ *  rewound, so it is still gone: the entry is put back, nothing is deleted. */
+const ORDERED_GONE_RE = /^masters\/ordered\/ord_[0-9a-f]{32}\/$/;
 /** The only objects a replay may delete. Never masters/ordered/ or ops/. */
 const OBJECT_RE = /^(recipes|previews|masters\/draft)\/[A-Za-z0-9_.-]+(\/|\.[a-z0-9.]+)?$/;
 
@@ -42,9 +46,9 @@ export interface ReplayResult {
   /** Personal data gone; the account row stays while an order needs it. */
   accounts_kept_for_orders: number;
   orders_to_review: string[];
-  /** Kept pieces of other accounts whose recipe object is gone. A piece its
-   *  owner deletes has no ledger entry; the bucket, which is not rewound,
-   *  still shows it. Listed, not deleted: a lost object looks the same. */
+  /** Kept pieces with no ledger entry whose recipe object is gone. Listed,
+   *  not deleted: only a deletion from before pieces had their own entry, or a
+   *  lost object, looks like this. */
   pieces_without_recipe: string[];
   /** `kind:id` still present after an executed run. Empty when it is done. */
   remaining: string[];
@@ -112,6 +116,7 @@ async function present(env: Env, e: LedgerEntry): Promise<boolean> {
       return row("SELECT 1 AS x FROM support_photos WHERE id = ? AND deleted_at IS NULL");
     case "r2_object":
       if (e.id.startsWith("export:")) return row("SELECT 1 AS x FROM data_exports WHERE id = ?", e.id.slice(7));
+      if (ORDERED_GONE_RE.test(e.id)) return false;
       return (await objectsOf(env.CONSUMER_BUCKET!, e.id)).length > 0;
   }
 }
@@ -122,6 +127,7 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
   const bucket = env.CONSUMER_BUCKET;
   registerDeletionParticipant(ordersDeletionParticipant); // keepsAccount
   registerDeletionParticipant(piecesDeletionParticipant);
+  registerDeletionParticipant(supportDeletionParticipant);
   const now = opts.now ?? nowSeconds();
   const entries = await readLedger(bucket, opts.after);
   const back: LedgerEntry[] = [];
@@ -179,11 +185,14 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     if (e.kind === "piece") await deletePiece(env, e.id);
     else if (e.kind === "draft") await db.prepare("DELETE FROM drafts WHERE draft_id = ?").bind(e.id).run();
     else if (e.kind === "order_contact") await eraseOrderContact(env, e.id, now);
+    else if (e.kind === "support_photo") await deleteSupportPhoto(env, e.id, now);
     else if (e.kind === "r2_object" && !e.id.startsWith("export:")) {
       const keys = await objectsOf(bucket, e.id);
       for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
     }
   }
+  // The text of support requests on the orders erased just above.
+  await eraseSupportOfErasedOrders(env, now);
   for (const e of entries) if (!(e.kind === "account" && kept.has(e.id)) && (await present(env, e))) res.remaining.push(`${e.kind}:${e.id}`);
   return res;
 }
