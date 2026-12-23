@@ -80,7 +80,10 @@ test("W4 and R1 count orders in their status; R3 counts open disputes and gives 
 
   const o = await order(s, "paid");
   refund(s, o, "failed", NOW - 10);
-  assert.equal(await firing(s, "refund_failed"), false, "a failed row on an order no longer waiting on a refund is history (S07, #238)");
+  assert.equal(await firing(s, "refund_failed"), true, "a second payment's failed refund leaves the order paid, and the money is still owed");
+  refund(s, o, "pending", NOW - 5);
+  s.db.raw.prepare("UPDATE refunds SET payment_intent_id = 'pi_second' WHERE order_id = ?").run(o);
+  assert.equal(await firing(s, "refund_failed"), false, "a failed row covered by a later refund is history (S07, #238)");
   await order(s, "refund_failed");
   assert.equal(await firing(s, "refund_failed"), true, "an order in the refund-failed queue pages");
 
@@ -238,4 +241,20 @@ test("signed events: refund.failed raises R1 with the number of orders in refund
   assert.equal(r3.fields.count, 1);
   assert.ok(Number.isInteger(r3.fields.due_in_h) && r3.fields.due_in_h > 0, JSON.stringify(r3.fields));
   assert.equal(r3.fields.queue, "/admin/orders/?queue=disputed");
+});
+
+test("S1 follows ORDER_HOLD_MINUTES, the hold the Workflow sleeps for, with 15 minutes on top", async () => {
+  const limit = (over) => byId.paid_without_job.test.limitSeconds(setup(over).T);
+  assert.equal(limit({}), 60 * 60, "45-minute default");
+  assert.equal(limit({ ORDER_HOLD_MINUTES: "60" }), 75 * 60);
+  assert.equal(limit({ ORDER_HOLD_MINUTES: "0" }), 15 * 60);
+});
+
+test("rules about something that stays open for days remind daily", () => {
+  for (const id of ["paid_unfulfillable", "dispute_opened"]) {
+    let row = R.step(byId[id], undefined, { firing: true, count: 1 }, NOW).next;
+    const at = (s) => R.step(byId[id], row, { firing: true, count: 1 }, NOW + s).action;
+    assert.equal(at(3600), null, id);
+    assert.equal(at(86400), "remind", id);
+  }
 });

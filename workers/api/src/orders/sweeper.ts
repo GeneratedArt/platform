@@ -35,7 +35,14 @@ import { newId } from "../db/orders";
 
 export const CHECKS = ["unclaimed", "unstarted", "submitting", "refunds"] as const;
 export type Check = (typeof CHECKS)[number];
-export interface CheckResult { checked: number; repaired: number; alerts: number; error_code?: string }
+export interface CheckResult {
+  checked: number;
+  repaired: number;
+  alerts: number;
+  /** unclaimed only: paid sessions the webhook never claimed. Alert rule W3 counts these. */
+  missed?: number;
+  error_code?: string;
+}
 export type SweepResult = Record<Check, CheckResult> & { run_id: string; alerts: number };
 
 const RUN_BUDGET_MS = 60_000;
@@ -96,7 +103,7 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
     )
     .bind(now - cfg.unclaimedAfter, cfg.batch)
     .all<{ id: string; order_id: string; session_id: string }>();
-  const r: CheckResult = { checked: 0, repaired: 0, alerts: 0 };
+  const r = { checked: 0, repaired: 0, alerts: 0, missed: 0 };
   const client = getPaymentClient(ctx.env);
   await eachRow(ctx, r, "unclaimed", rows.results, async (a) => {
     r.checked++;
@@ -106,10 +113,12 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
       if (outcome === "claimed" && orderId) {
         await afterClaim(ctx.env, db, orderId);
         r.repaired++;
+        r.missed++;
         r.alerts++;
         await raise(ctx, `sweeper_repaired_claim:${orderId}`, "warn", "sweeper_repaired_claim", { order_id: orderId, check: "unclaimed" });
       } else if (outcome === "unfulfillable" || outcome === "surplus_refunded") {
         r.repaired++;
+        r.missed++;
       }
       commerceLog("sweeper_claim", { order_id: a.order_id, outcome, source: "sweeper" }, "info");
     } else if (s.status === "expired") {
@@ -345,7 +354,8 @@ export async function runSweeper(env: Env, opts: { now?: number; clock?: () => n
     )
     .bind(
       Math.floor(clock() / 1000),
-      out.unclaimed.checked, out.unclaimed.repaired, out.unstarted.checked, out.unstarted.repaired,
+      // Not `repaired`: closing an expired, unpaid session is no webhook failure.
+      out.unclaimed.checked, out.unclaimed.missed ?? 0, out.unstarted.checked, out.unstarted.repaired,
       out.submitting.checked, out.submitting.repaired, out.refunds.checked, out.refunds.repaired,
       ctx.alerts, firstError, runId,
     )
