@@ -23,6 +23,8 @@ Security headers come from `_headers.tmpl`, rendered at build time. Two build va
 | `CSP_MODE` | consumer pages and the workbench | `enforce` | `enforce` |
 | `SITE_CSP_MODE` | every other page | `report-only`, until the owner ends the report period (#98) | `enforce` |
 
+`CONNECT_GOOGLE_CSP=1` lets `/make/`, and no other page, read `https://health.googleapis.com` (#71). It is off when unset. Set it for the site build in the same change that gives the Worker a Google client and lets anyone connect (`CONNECT_GOOGLE_HEALTH_MODE`); without it the browser blocks every read after a visitor has connected. It opens nothing by itself.
+
 A staging build puts the API host from `_config.staging.yml` in the policy. If `GA_RPC_URL` in `workers/api/wrangler.toml` moves to another host, set `RPC_ORIGIN` to it for the site build, or `/mint/` cannot read the chain.
 
 ## API bindings (`workers/api/wrangler.toml`)
