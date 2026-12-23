@@ -201,9 +201,13 @@ export async function createRequestHandler(c: Ctx) {
   const prior = await db.prepare(`SELECT * FROM support_requests WHERE idempotency_key = ?`).bind(scopedKey).first<RequestRow>();
   // A retry gets the first answer. The same key with another report is a new
   // report: answering 201 would lose it without a word.
-  const same = (r: RequestRow) => r.order_id === p.order_ref && r.category === p.category && r.description === p.description;
+  const same = async (r: RequestRow) => {
+    if (r.order_id !== p.order_ref || r.category !== p.category || r.description !== p.description) return false;
+    const has = ((await db.prepare(`SELECT id FROM support_photos WHERE request_id = ?`).bind(r.id).all<{ id: string }>()).results ?? []).map((x) => x.id);
+    return has.length === p.photo_ids.length && p.photo_ids.every((x) => has.includes(x));
+  };
   const mismatch = () => c.json({ error: "idempotency_mismatch" }, 409, NO_STORE);
-  if (prior) return same(prior) ? c.json(created(env, prior), 201, NO_STORE) : mismatch();
+  if (prior) return (await same(prior)) ? c.json(created(env, prior), 201, NO_STORE) : mismatch();
 
   if (!p.order_ref) {
     const v = await verifyTurnstile(env, p.turnstile_token, { action: "support_request", remoteIp: c.req.header("cf-connecting-ip") ?? null });
@@ -266,7 +270,7 @@ export async function createRequestHandler(c: Ctx) {
   } catch (e) {
     if (/UNIQUE/i.test(String((e as Error).message))) {
       const again = await db.prepare(`SELECT * FROM support_requests WHERE idempotency_key = ?`).bind(scopedKey).first<RequestRow>();
-      if (again) return same(again) ? c.json(created(env, again), 201, NO_STORE) : mismatch();
+      if (again) return (await same(again)) ? c.json(created(env, again), 201, NO_STORE) : mismatch();
     }
     throw e;
   }

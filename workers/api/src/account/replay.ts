@@ -30,7 +30,7 @@ import { supportDeletionParticipant } from "../support/deletion";
 const KINDS: readonly SubjectKind[] = ["account", "identity", "piece", "draft", "order_contact", "r2_object", "support_photo"];
 /** An ordered master that went after the reprint window. The bucket is not
  *  rewound, so it is still gone: the entry is put back, nothing is deleted. */
-const ORDERED_GONE_RE = /^masters\/ordered\/ord_[0-9a-f]{32}\/$/;
+const ORDERED_GONE_RE = /^masters\/ordered\/ord_[0-9a-f]{32}\/([0-9a-f]{64}\.[a-z]+)?$/;
 /** The only objects a replay may delete. Never masters/ordered/ or ops/. */
 const OBJECT_RE = /^(recipes|previews|masters\/draft)\/[A-Za-z0-9_.-]+(\/|\.[a-z0-9.]+)?$/;
 

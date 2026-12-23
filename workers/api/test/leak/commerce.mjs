@@ -32,6 +32,9 @@ export const PAYMENT_CREATE_KEYS = [
   "idempotencyKey", "orderId", "attemptNo", "currency", "unitAmountMinor", "productName", "taxCode",
   "shippingAmountMinor", "shippingLabel", "deliveryDays", "country", "customerEmail", "expiresAt", "successUrl", "cancelUrl",
 ];
+// An order of several prints (#89) adds these; one print never carries them.
+export const PAYMENT_ITEM_KEYS = ["unitAmountMinor", "productName", "taxCode", "quantity"];
+export const SUPPLIER_ITEM_KEYS = ["sku", "copies", "asset_url"];
 // REL-502b SupplierOrderPayload: file, spec, name/address, reference (#82).
 export const SUPPLIER_PAYLOAD_KEYS = ["reference", "sku", "copies", "sizing", "asset_url", "callback_url", "shipping_method", "recipient"];
 export const SUPPLIER_RECIPIENT_KEYS = ["name", "line1", "line2", "city", "region", "postal_code", "country"];
@@ -54,6 +57,12 @@ export const SUPPLIER_CANCEL_KEYS = ["id"];
 export const ATTENTION_ITEM_KEYS = ["order_id", "job_id", "reason", "detail_code", "opened_at", "deadline_at", "blocked_at"];
 const MAIL_URL_KEYS = ["status_url", "terms_url", "tracking_url"];
 
+/** Splits the optional list of further prints off, reporting any item with other keys. */
+function moreItems(obj, field, itemKeys, report) {
+  const { [field]: more, ...rest } = obj ?? {};
+  if (more !== undefined && (!Array.isArray(more) || !more.length || more.some((i) => !sameSet(Object.keys(i ?? {}), itemKeys)))) report();
+  return { rest, more: Array.isArray(more) ? more : [] };
+}
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const MASK = "[allowed-p]";
 
@@ -85,7 +94,9 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   // 2a payment
   const creates = payment.filter((c) => c.op === "createCheckoutSession");
   for (const [i, c] of creates.entries()) {
-    const keys = Object.keys(c.input ?? {});
+    const { quantity, ...one } = c.input ?? {};
+    if (quantity !== undefined && !(Number.isInteger(quantity) && quantity > 1)) problems.push({ surface: "payment", at: i, problem: "quantity" });
+    const keys = Object.keys(moreItems(one, "moreItems", PAYMENT_ITEM_KEYS, () => problems.push({ surface: "payment", at: i, problem: "item_keys" })).rest);
     if (!sameSet(keys, PAYMENT_CREATE_KEYS)) problems.push({ surface: "payment", at: i, problem: "session_keys", extra: keys.filter((k) => !PAYMENT_CREATE_KEYS.includes(k)), missing: PAYMENT_CREATE_KEYS.filter((k) => !keys.includes(k)) });
     const urls = urlsIn(mask(c.input, ["successUrl", "cancelUrl"]));
     if (urls.length) problems.push({ surface: "payment", at: i, problem: "url_outside_return_urls", count: urls.length });
@@ -108,12 +119,12 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   // 2b supplier
   const orders = supplierCalls.filter((c) => c.op === "createOrder").map((c) => c.input?.payload ?? c.input);
   for (const [i, p] of orders.entries()) {
-    const keys = Object.keys(p ?? {});
+    const { rest, more } = moreItems(p, "more_items", SUPPLIER_ITEM_KEYS, () => problems.push({ surface: "supplier", at: i, problem: "item_keys" }));
+    const keys = Object.keys(rest);
     if (!sameSet(keys, SUPPLIER_PAYLOAD_KEYS)) problems.push({ surface: "supplier", at: i, problem: "payload_keys", extra: keys.filter((k) => !SUPPLIER_PAYLOAD_KEYS.includes(k)), missing: SUPPLIER_PAYLOAD_KEYS.filter((k) => !keys.includes(k)) });
     if (!sameSet(Object.keys(p?.recipient ?? {}), SUPPLIER_RECIPIENT_KEYS)) problems.push({ surface: "supplier", at: i, problem: "recipient_keys" });
     if (typeof p?.reference !== "string" || !/^job_[0-9a-f]{16,}$/.test(p.reference)) problems.push({ surface: "supplier", at: i, problem: "reference_not_job_id" });
-    for (const k of ["asset_url", "callback_url"]) {
-      const u = p?.[k];
+    for (const [k, u] of [["asset_url", p?.asset_url], ["callback_url", p?.callback_url], ...more.map((m) => ["asset_url", m?.asset_url])]) {
       if (typeof u !== "string" || (apiPrefixes.length && !apiPrefixes.some((x) => u.startsWith(x)))) problems.push({ surface: "supplier", at: i, problem: "url_off_api", field: k });
       // The last segment is a 43-character random capability token
       // (suppliers/tokens.ts); a case-insensitive match inside it ("Pf_", "pc_")
@@ -128,7 +139,10 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   }
   for (const [i, c] of supplierCalls.filter((x) => x.op === "quote").entries()) {
     const keys = Object.keys(c.input ?? {});
-    if (!sameSet(keys, SUPPLIER_QUOTE_KEYS)) problems.push({ surface: "supplier", at: i, problem: "quote_keys", extra: keys.filter((k) => !SUPPLIER_QUOTE_KEYS.includes(k)) });
+    for (const m of c.input?.more_items ?? []) {
+      if (!sameSet(Object.keys(m ?? {}), ["sku", "copies"])) problems.push({ surface: "supplier", at: i, problem: "quote_item_keys" });
+    }
+    if (!sameSet(keys.filter((k) => k !== "more_items"), SUPPLIER_QUOTE_KEYS)) problems.push({ surface: "supplier", at: i, problem: "quote_keys", extra: keys.filter((k) => !SUPPLIER_QUOTE_KEYS.includes(k)) });
     const extra = Object.keys(c.input?.destination ?? {}).filter((k) => !SUPPLIER_QUOTE_DESTINATION_KEYS.includes(k));
     if (extra.length) problems.push({ surface: "supplier", at: i, problem: "quote_destination_keys", extra });
   }

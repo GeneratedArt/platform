@@ -51,6 +51,7 @@ const store = {
 
 function itemText(o: OrderRead) {
   const it = o.items[0];
+  if (o.items.length > 1) return `${o.items.reduce((n, i) => n + i.qty, 0)} prints`;
   return it ? [it.title, it.size_label].filter(Boolean).join(" · ") : "Print";
 }
 
@@ -271,13 +272,16 @@ async function orderPage(root: HTMLElement) {
     const money = (m: number) => formatPrice(m, o.currency);
     for (const [k, v] of [
       ["Item", itemText(o)],
-      ["Print", money(o.items[0]?.unit_minor ?? 0)],
+      ...o.items.map((i, n) => [
+        o.items.length > 1 ? `Print ${n + 1}` : "Print",
+        (o.items.length > 1 ? `${i.size_label ?? ""} ` : "") + (i.qty > 1 ? `× ${i.qty} ` : "") + money(i.unit_minor * i.qty) + (i.refund ? (i.refund === "done" ? " · refunded" : " · refund under way") : ""),
+      ]),
       ["Shipping · tracked", money(o.shipping_minor)],
       ["Tax", "Included"],
       ["Total", money(o.total_minor)],
       ["Deliver to", deliverTo(o)],
       ["Placed", dateWithZone(o.created_at, tz)],
-    ] as const) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
+    ]) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
 
     cancel.paint(o); // #66/#68
     void paintArtwork(o); // #68

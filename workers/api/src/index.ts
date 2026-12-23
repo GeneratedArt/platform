@@ -181,6 +181,7 @@ import { adminMeHandler, adminRolesHandler } from "./admin/handlers";
 import { adminQueueHandler, adminOrderHandler, adminActionHandler, adminAuditHandler } from "./admin/orders";
 import { reconciliationListHandler, reconciliationResolveHandler, reconciliationRunHandler } from "./admin/reconciliation";
 import { createQuoteHandler, getQuoteHandler } from "./quotes/handlers";
+import { deleteCartItemHandler, getCartHandler, putCartItemHandler, requireCart } from "./cart/handlers";
 import { createOrderHandler, resumeCheckoutHandler, getOrderHandler } from "./orders/handlers";
 import { exchangeLinkHandler, endLinkSessionHandler } from "./orders/links";
 import { requireOrderAccess } from "./orders/access";
@@ -335,6 +336,10 @@ v1.get("/internal/mail-mock", mailMockReadHandler);
 // REL-402 (#57): single-use quotes over an approved proof.
 v1.post("/quotes", requireAllowedOrigin, requireConsumer, createQuoteHandler);
 v1.get("/quotes/:id", requireConsumer, getQuoteHandler);
+// REL-409 (#89): the cart. 404 unless CART_ENABLED is "1".
+v1.get("/cart", requireCart, requireConsumer, getCartHandler);
+v1.put("/cart/items/:proof_id", requireCart, requireAllowedOrigin, requireConsumer, putCartItemHandler);
+v1.delete("/cart/items/:proof_id", requireCart, requireAllowedOrigin, requireConsumer, deleteCartItemHandler);
 // REL-403 (#59): orders and hosted checkout.
 v1.post("/orders", requireAllowedOrigin, requireConsumer, createOrderHandler);
 v1.get("/orders", requireConsumer, requireMember, listOrdersHandler); // REL-504 #68

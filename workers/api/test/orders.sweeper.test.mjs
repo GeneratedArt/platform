@@ -110,6 +110,7 @@ test("without a Workflow binding an unstarted job raises job_not_started; a paid
   assert.ok(alertKeys().includes("job_not_started"));
   t.db.raw.prepare("DELETE FROM job_fulfilment WHERE job_id = ?").run(j.id);
   t.db.raw.prepare("DELETE FROM supplier_jobs WHERE job_id = ?").run(j.id);
+  t.db.raw.prepare("DELETE FROM production_job_lines WHERE job_id = ?").run(j.id);
   t.db.raw.prepare("DELETE FROM production_jobs WHERE id = ?").run(j.id);
   W.mockAlerts.length = 0;
   await sweep(t, hold + 1300);

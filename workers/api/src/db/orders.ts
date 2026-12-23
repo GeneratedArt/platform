@@ -4,6 +4,8 @@
 
 import type { OrderStatus } from "../orders/state";
 
+import { lineId, type OrderLineInput } from "./orderLines";
+
 export interface OrderRow {
   id: string;
   public_number: string;
@@ -132,6 +134,8 @@ export interface RefundRow {
   payment_intent_id: string;
   payment_captured_minor: number;
   amount_minor: number;
+  /** Set when the refund is for one line (#89). */
+  order_line_id?: string | null;
   currency: string;
   reason: RefundReason;
   state: RefundState;
@@ -179,6 +183,8 @@ export function createOrderStatements(
     quoteId: string;
     clientIdempotencyKey: string;
     snapshot: SnapshotInput;
+    /** What was bought (#89); left out, the snapshot is the one line. */
+    lines?: OrderLineInput[];
     now: number;
     // Insert the order only when this order redeemed the quote in the same
     // batch (REL-403 #59). With zero rows inserted, the snapshot insert fails
@@ -188,6 +194,11 @@ export function createOrderStatements(
   },
 ): D1PreparedStatement[] {
   const s = input.snapshot;
+  const lines: OrderLineInput[] = input.lines ?? [{
+    proof_id: s.proof_id, piece_id: input.pieceId, variant_id: s.variant_id, product_title: s.product_title, size_label: s.size_label, supplier_sku: s.supplier_sku,
+    quantity: 1, unit_amount_minor: s.item_minor, currency: s.currency, proof_version: s.proof_version, crop_json: s.crop_json,
+    master_id: s.master_id, master_key: s.master_key, ordered_master_key: s.ordered_master_key, master_sha256: s.master_sha256,
+  }];
   const orderRow = {
       id: input.id,
       public_number: input.publicNumber,
@@ -215,6 +226,8 @@ export function createOrderStatements(
     : insert(db, "orders", orderRow);
   return [
     orderInsert,
+    // Lines first: the snapshot's trigger adds one to an order that has none (0051).
+    ...lines.map((l, i) => insert(db, "order_lines", { id: lineId(input.id, i + 1), order_id: input.id, line_no: i + 1, ...l })),
     insert(db, "order_snapshots", { order_id: input.id, ...s, created_at: input.now }),
     insert(db, "order_addresses", { order_id: input.id, seq: 1, ship_to_json: s.ship_to_json, reason: "order_created", actor: "customer", created_at: input.now }),
     insert(db, "order_events", {

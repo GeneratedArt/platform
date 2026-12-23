@@ -52,17 +52,15 @@ export function sessionParams(req: CheckoutSessionRequest, paymentMethodConfigId
     adaptive_pricing: { enabled: false },
     automatic_tax: { enabled: true },
     shipping_address_collection: { allowed_countries: [req.country] },
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: req.currency.toLowerCase(),
-          unit_amount: req.unitAmountMinor,
-          tax_behavior: "inclusive",
-          product_data: { name: req.productName, ...(req.taxCode ? { tax_code: req.taxCode } : {}) },
-        },
+    line_items: [req, ...(req.moreItems ?? [])].map((i) => ({
+      quantity: i.quantity ?? 1,
+      price_data: {
+        currency: req.currency.toLowerCase(),
+        unit_amount: i.unitAmountMinor,
+        tax_behavior: "inclusive",
+        product_data: { name: i.productName, ...(i.taxCode ? { tax_code: i.taxCode } : {}) },
       },
-    ],
+    })),
     shipping_options: [
       {
         shipping_rate_data: {

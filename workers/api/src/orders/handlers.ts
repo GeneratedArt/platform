@@ -13,7 +13,9 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { checkRateLimit } from "../lib/rateLimit";
-import { effectiveState, findQuote, redeemQuote } from "../db/quotes";
+import { effectiveState, findQuote, quoteLines, redeemQuoteStatement } from "../db/quotes";
+import { emptyCartStatement } from "../db/cart";
+import { orderLines, type OrderLineInput } from "../db/orderLines";
 import {
   createOrderStatements,
   findOrder,
@@ -25,7 +27,7 @@ import {
   type SnapshotRow,
 } from "../db/orders";
 import { orderEventStatements } from "./state";
-import { loadOrderable, verifiedEmail } from "./orderable";
+import { loadOrderable, verifiedEmail, type Orderable } from "./orderable";
 import { fulfilCheckout } from "./claim";
 import { getPaymentClient } from "../payments";
 import { PaymentError, type CheckoutSession, type PaymentClient } from "../payments/types";
@@ -72,14 +74,19 @@ async function taxCodeFor(db: D1Database, variantId: string): Promise<string | n
 async function openSession(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, snap: SnapshotRow, attempt: CheckoutAttemptRow): Promise<CheckoutSession> {
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
   const now = nowS();
+  const lines = await orderLines(db, order.id);
+  const items = await Promise.all(
+    lines.map(async (l) => ({ unitAmountMinor: l.unit_amount_minor, productName: `${l.product_title}, ${l.size_label}`, taxCode: await taxCodeFor(db, l.variant_id), quantity: l.quantity })),
+  );
+  const { quantity, ...first } = items[0];
   const session = await client.createCheckoutSession({
     idempotencyKey: attempt.idempotency_key,
     orderId: order.id,
     attemptNo: attempt.attempt_no,
     currency: snap.currency,
-    unitAmountMinor: snap.item_minor,
-    productName: `${snap.product_title}, ${snap.size_label}`,
-    taxCode: await taxCodeFor(db, snap.variant_id),
+    ...first,
+    ...(quantity > 1 ? { quantity } : {}),
+    ...(items.length > 1 ? { moreItems: items.slice(1) } : {}),
     shippingAmountMinor: snap.shipping_minor,
     shippingLabel: "Tracked delivery",
     deliveryDays: { min: snap.delivery_days_min, max: snap.delivery_days_max },
@@ -105,7 +112,7 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
       now,
     }),
   ]);
-  if (attempt.attempt_no === 1 && opened.meta.changes === 1) await checkoutStarted(env, db, snap.variant_id, snap.currency);
+  if (opened.meta.changes === 1) await checkoutStarted(env, db, attempt, snap);
   return session;
 }
 
@@ -170,36 +177,69 @@ export async function createOrderHandler(c: Ctx) {
     return c.json({ error: "quote_expired" }, 409);
   }
 
-  const orderable = await loadOrderable(db, consumer.accountId, quote.proof_id);
-  if (orderable.status === "unavailable") return c.json({ error: "checkout_closed" }, 503);
-  if (orderable.status === "not_found") return c.json(NOT_FOUND, 404);
-  const o = orderable.value;
-  if (o.is_sample) return c.json({ error: "sample_not_printable" }, 409);
-  if (!o.approved) return c.json(NOT_FOUND, 404);
-  if (!o.print_consent_event_id) return c.json({ error: "consent_required" }, 403);
-  if (!o.master) return c.json({ error: "master_unavailable" }, 409);
-
-  const existing = await db
-    .prepare(`SELECT id, status, captured_minor FROM orders WHERE account_id = ? AND proof_id = ? ORDER BY created_at DESC`)
-    .bind(consumer.accountId, quote.proof_id)
-    .all<{ id: string; status: string; captured_minor: number }>();
-  const open = existing.results.find((r) => r.status === "awaiting_payment");
-  if (open) return c.json({ error: "open_order_exists", order_id: open.id }, 409);
-  const paid = existing.results.find((r) => r.captured_minor > 0 || !["awaiting_payment", "cancelled"].includes(r.status));
-  if (paid && !confirmDuplicate) return c.json({ error: "paid_order_exists", order_id: paid.id }, 409);
-
-  const product = await db
-    .prepare(`SELECT p.name FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ?`)
-    .bind(quote.variant_id)
-    .first<{ name: string }>();
   const orderId = newId("ord");
   const attemptId = newId("ca");
+  const bought = await quoteLines(db, quote);
+  const lines: OrderLineInput[] = [];
+  let o!: Orderable, master!: NonNullable<Orderable["master"]>; // the first line's, for the order's header
+  for (const l of bought) {
+    const orderable = await loadOrderable(db, consumer.accountId, l.proof_id);
+    if (orderable.status === "unavailable") return c.json({ error: "checkout_closed" }, 503);
+    if (orderable.status === "not_found") return c.json(NOT_FOUND, 404);
+    const v = orderable.value;
+    if (v.is_sample) return c.json({ error: "sample_not_printable" }, 409);
+    if (!v.approved) return c.json(NOT_FOUND, 404);
+    if (!v.print_consent_event_id) return c.json({ error: "consent_required" }, 403);
+    if (!v.master) return c.json({ error: "master_unavailable" }, 409);
+    const product = await db.prepare(`SELECT p.name FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ?`).bind(l.variant_id).first<{ name: string }>();
+    if (!lines.length) [o, master] = [v, v.master];
+    lines.push({
+      proof_id: v.proof_id,
+      piece_id: v.piece_id,
+      variant_id: l.variant_id,
+      product_title: product?.name ?? "Print",
+      size_label: l.size_label,
+      supplier_sku: l.supplier_sku,
+      quantity: l.quantity,
+      unit_amount_minor: l.unit_amount_minor,
+      currency: quote.currency,
+      proof_version: v.proof_version,
+      crop_json: v.crop_json,
+      master_id: v.master.id,
+      master_key: v.master.key,
+      // Key the ordered copy will live under; the copy itself is made by the
+      // workflow before submission (#62/#63), which checks the hash.
+      ordered_master_key: `masters/ordered/${orderId}/${v.master.sha256}.${v.master.format}`,
+      master_sha256: v.master.sha256,
+    });
+  }
+
+  // Orders of this account that already hold one of these prints.
+  const ordersWith = async () =>
+    (
+      await db
+        .prepare(
+          `SELECT DISTINCT o.id, o.status, o.captured_minor, o.created_at FROM orders o JOIN order_lines l ON l.order_id = o.id
+            WHERE o.account_id = ? AND l.proof_id IN (${bought.map(() => "?").join(", ")}) ORDER BY o.created_at DESC`,
+        )
+        .bind(consumer.accountId, ...bought.map((l) => l.proof_id))
+        .all<{ id: string; status: string; captured_minor: number }>()
+    ).results;
+  const existing = await ordersWith();
+  const open = existing.find((r) => r.status === "awaiting_payment");
+  if (open) return c.json({ error: "open_order_exists", order_id: open.id }, 409);
+  const paid = existing.find((r) => r.captured_minor > 0 || !["awaiting_payment", "cancelled"].includes(r.status));
+  if (paid && !confirmDuplicate) return c.json({ error: "paid_order_exists", order_id: paid.id }, 409);
+
+  const prints = lines.reduce((n, l) => n + l.quantity, 0);
   const snapshot = {
-    variant_id: quote.variant_id,
-    product_title: product?.name ?? "Print",
-    size_label: quote.size_label,
+    // For more than one print the header is a summary: "3 prints, 30 × 40 cm".
+    // Mails, lists and the operator's view show it; the lines are what counts.
+    variant_id: lines[0].variant_id,
+    product_title: prints > 1 ? `${prints} prints` : lines[0].product_title,
+    size_label: [...new Set(lines.map((l) => l.size_label))].join(", "),
     supplier: (env.SUPPLIER ?? "unset").trim() || "unset",
-    supplier_sku: quote.supplier_sku,
+    supplier_sku: lines[0].supplier_sku,
     region: quote.region,
     currency: quote.currency,
     item_minor: quote.item_minor,
@@ -212,16 +252,14 @@ export async function createOrderHandler(c: Ctx) {
     proof_id: o.proof_id,
     proof_version: o.proof_version,
     crop_json: o.crop_json,
-    master_id: o.master.id,
-    master_key: o.master.key,
-    // Key the ordered copy will live under; the copy itself is made by the
-    // workflow before submission (#62/#63), which checks the hash.
-    ordered_master_key: `masters/ordered/${orderId}/${o.master.sha256}.${o.master.format}`,
-    master_sha256: o.master.sha256,
-    master_width_px: o.master.width_px,
-    master_height_px: o.master.height_px,
-    master_format: o.master.format,
-    renderer_version: o.master.renderer_version,
+    master_id: master.id,
+    master_key: master.key,
+    ordered_master_key: lines[0].ordered_master_key,
+    master_sha256: master.sha256,
+    master_width_px: master.width_px,
+    master_height_px: master.height_px,
+    master_format: master.format,
+    renderer_version: master.renderer_version,
     engine_version: o.engine_version,
     ship_to_json: quote.ship_to_json ?? "{}",
     contact_email: email,
@@ -234,12 +272,7 @@ export async function createOrderHandler(c: Ctx) {
 
   try {
     await db.batch([
-      db
-        .prepare(
-          `UPDATE quotes SET state = 'redeemed', redeemed_at = ?, redeemed_order_id = ?
-            WHERE id = ? AND account_id = ? AND state = 'open' AND expires_at > ?`,
-        )
-        .bind(now, orderId, quote.id, consumer.accountId, now),
+      redeemQuoteStatement(db, { quoteId: quote.id, accountId: consumer.accountId, orderId, now }),
       ...createOrderStatements(db, {
         id: orderId,
         publicNumber: newPublicNumber(),
@@ -248,6 +281,7 @@ export async function createOrderHandler(c: Ctx) {
         quoteId: quote.id,
         clientIdempotencyKey: key,
         snapshot,
+        lines,
         now,
         requireRedeemedQuote: true,
         currentAttemptNo: 1,
@@ -258,6 +292,7 @@ export async function createOrderHandler(c: Ctx) {
            VALUES (?, ?, 1, ?, ?, 'creating', ?)`,
         )
         .bind(attemptId, orderId, (env.PAYMENT_PROVIDER ?? "").trim() || "unset", `checkout:${orderId}:1`, now),
+      ...(quote.cart_hash ? [emptyCartStatement(db, consumer.accountId)] : []),
     ]);
   } catch (e) {
     // Lost a race: same key (UNIQUE account+key) or same quote. Answer with
@@ -268,6 +303,11 @@ export async function createOrderHandler(c: Ctx) {
     if (again) return resumeExisting(c, again, 200);
     const q2 = await findQuote(db, quote.id);
     if (q2 && effectiveState(q2, nowS()) !== "open") return c.json({ error: q2.state === "redeemed" ? "quote_already_used" : "quote_expired" }, 409);
+    // Still open: the cart is not what was quoted, or another tab has just
+    // ordered one of these prints.
+    const other = (await ordersWith()).find((r) => r.status === "awaiting_payment");
+    if (other) return c.json({ error: "open_order_exists", order_id: other.id }, 409);
+    if (quote.cart_hash) return c.json({ error: "cart_changed" }, 409);
     throw e;
   }
   const order = (await findOrder(db, orderId))!;
@@ -479,14 +519,19 @@ export async function getOrderHandler(c: Ctx) {
   // REL-410 (#61): refund states and a neutral review flag; never a
   // provider id, reason code or dispute detail.
   const refundRows = await db
-    .prepare(`SELECT amount_minor, state, created_at FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, id`)
+    .prepare(`SELECT amount_minor, state, created_at, order_line_id FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, id`)
     .bind(order.id)
-    .all<{ amount_minor: number; state: string; created_at: number }>();
+    .all<{ amount_minor: number; state: string; created_at: number; order_line_id: string | null }>();
   const refunds = (refundRows.results ?? []).map((r) => ({
     amount_minor: r.amount_minor,
     state: (r.state === "succeeded" ? "done" : r.state === "failed" ? "failed" : "pending") as "done" | "failed" | "pending",
     created_at: r.created_at,
   }));
+  const lines = await orderLines(db, order.id);
+  const lineRefund = (id: string) => {
+    const r = (refundRows.results ?? []).find((x) => x.order_line_id === id && x.state !== "failed");
+    return r ? { refund: r.state === "succeeded" ? ("done" as const) : ("pending" as const) } : {};
+  };
   const underReview = (order.status === "disputed" && order.dispute_outcome === null) || (await hasOpenDispute(db, order.id));
   // #66: only the owner (a member session) may cancel; others see the state.
   const cx = await cancelView(env, order);
@@ -503,7 +548,8 @@ export async function getOrderHandler(c: Ctx) {
     : { name: null, city: cur.city, postal_code: null, country: cur.country };
   // #68: what the picture looks like, from the style alone (no value, time or
   // device). The image only for the owner, and only while the piece is kept.
-  const piece = order.piece_id
+  // An order of several pieces shows none of them here.
+  const piece = order.piece_id && lines.length === 1
     ? await db.prepare(`SELECT style_id, preview_key FROM pieces WHERE id = ? AND status = 'kept'`).bind(order.piece_id).first<{ style_id: string; preview_key: string | null }>()
     : null;
   const artwork = {
@@ -520,7 +566,7 @@ export async function getOrderHandler(c: Ctx) {
         total_minor: order.total_minor,
         currency: order.currency,
         created_at: order.created_at,
-        items: [{ title: snap.product_title, size_label: snap.size_label, qty: 1, unit_minor: snap.item_minor }],
+        items: lines.map((l) => ({ title: l.product_title, size_label: l.size_label, qty: l.quantity, unit_minor: l.unit_amount_minor, ...lineRefund(l.id) })),
         shipping_minor: snap.shipping_minor,
         destination_masked: { country: ship.country, postal_code: maskPostalCode(ship.postal_code ?? "") },
         attempt: attempt ? { state: attempt.status, expires_at: attempt.expires_at } : null,

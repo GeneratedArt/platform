@@ -32,6 +32,7 @@
 //     REPRINT_WINDOW_DAYS unset: the retention rule alerts and calls nothing.
 //     Every step is idempotent, and the ledger rows are derived from
 //     contact_erased_at, so a run cut short anywhere is finished by the next.
+import { orderLines } from "../db/orderLines";
 import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
@@ -51,7 +52,8 @@ const DAY = 86400;
 /** A job that may still print (a reprint of a delivered order, say) needs the
  *  address and the print file, whatever the order's own dates say. */
 const NO_ACTIVE_JOB = `NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.state NOT IN ('delivered', 'cancelled', 'failed'))`;
-const orderedPrefix = (orderId: string) => `masters/ordered/${orderId}/`;
+/** SQL over `orders o`: a print of the order whose piece still exists, or is not known to be gone. */
+const PIECE_LEFT = `EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = o.id AND (l.piece_id IS NULL OR EXISTS (SELECT 1 FROM pieces p WHERE p.id = l.piece_id)))`;
 /** Orders erased per deferred run; the rest wait for the next day. */
 export const DEFERRED_BATCH = 200;
 
@@ -194,7 +196,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     // Grants this account holds over orders (status link, lookup) go now,
     // with the public certificate titles the owner typed (REL-508 #86). The
     // certificates themselves stay: they verify a sold print, not a person.
-    await db.batch([db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
+    await db.batch([db.prepare("DELETE FROM carts WHERE account_id = ?").bind(accountId), db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
     return { deleted: [] };
   },
   async deferred(env, { now, reprintWindowDays, dryRun }) {
@@ -216,7 +218,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     const masters = await dueOrderedMasters(env, now, reprintWindowDays);
     if (dryRun)
       return {
-        deleted: [...due.map((o) => ({ kind: "order_contact" as const, id: o.id })), ...masters.map((id) => ({ kind: "r2_object" as const, id: orderedPrefix(id) }))],
+        deleted: [...due.map((o) => ({ kind: "order_contact" as const, id: o.id })), ...masters.map((m) => ({ kind: "r2_object" as const, id: m.object }))],
         released: [],
       };
     // One order that cannot be erased must not hold back the others.
@@ -230,13 +232,13 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     }
     await eraseIssueText(env);
     const mastersGone: LedgerSubject[] = [];
-    for (const id of masters) {
+    for (const m of masters) {
       try {
         // Refused while a REL-605 (#80) bucket lock still covers the object: tried again tomorrow.
-        await deleteOrderedMaster(env, id);
-        mastersGone.push({ kind: "r2_object", id: orderedPrefix(id) });
+        await deleteOrderedMaster(env, m.object);
+        mastersGone.push({ kind: "r2_object", id: m.object });
       } catch {
-        failed(id, "ordered_master");
+        failed(m.id, "ordered_master");
       }
     }
     // Ledger rows come from the erasure itself, so an erasure whose ledger
@@ -287,32 +289,44 @@ export async function eraseIssueText(env: Env): Promise<void> {
 
 // ------------------------------------------- ordered masters, after the window
 
-/** Paid orders whose print file has no more use: terminal, past the reprint
- *  window, and the person deleted the account or the piece. The ledger says
- *  which are done. */
-async function dueOrderedMasters(env: Env, now: number, reprintWindowDays: number): Promise<string[]> {
+/** Print files of paid orders that have no more use: the order is terminal and
+ *  past the reprint window, and the person deleted the account or the piece.
+ *  `object` is the order's folder when none of its pieces is left, else the
+ *  file of one deleted piece (#89), unless another print of the order still
+ *  needs the same file. The ledger says which are done. */
+async function dueOrderedMasters(env: Env, now: number, reprintWindowDays: number): Promise<{ id: string; object: string }[]> {
   const terminal = TERMINAL_FOR_RETENTION.map((s) => `'${s}'`).join(", ");
   const r = await env
     .CONSUMER_DB!.prepare(
-      `SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id
+      `WITH gone AS (
+         SELECT l.order_id, l.ordered_master_key AS file FROM order_lines l
+          WHERE l.piece_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pieces p WHERE p.id = l.piece_id)),
+       due AS (
+         SELECT o.id AS order_id, 'masters/ordered/' || o.id || '/' AS object FROM orders o JOIN accounts a ON a.id = o.account_id
+          WHERE a.deletion_state = 'pending_orders' OR a.id = '${UNLINKED_ACCOUNT}'
+             OR (o.id IN (SELECT order_id FROM gone) AND NOT ${PIECE_LEFT})
+         UNION
+         SELECT g.order_id, g.file FROM gone g JOIN orders o ON o.id = g.order_id
+          WHERE g.file IS NOT NULL AND ${PIECE_LEFT} AND NOT ${PIECE_LEFT.replace("WHERE", "WHERE l.ordered_master_key = g.file AND")})
+       SELECT o.id, due.object FROM due JOIN orders o ON o.id = due.order_id
         WHERE o.paid_at IS NOT NULL AND o.status IN (${terminal})
-          AND (a.deletion_state = 'pending_orders' OR a.id = '${UNLINKED_ACCOUNT}'
-               OR (o.piece_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pieces p WHERE p.id = o.piece_id)))
           AND COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2
           AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
           AND ${NO_ACTIVE_JOB}
-          AND NOT EXISTS (SELECT 1 FROM deletion_ledger l WHERE l.subject_kind = 'r2_object' AND l.subject_id = 'masters/ordered/' || o.id || '/')
-        ORDER BY o.updated_at, o.id LIMIT ?3`,
+          AND NOT EXISTS (SELECT 1 FROM deletion_ledger l WHERE l.subject_kind = 'r2_object' AND l.subject_id IN (due.object, 'masters/ordered/' || o.id || '/'))
+        ORDER BY o.updated_at, o.id, due.object LIMIT ?3`,
     )
     .bind(reprintWindowDays * DAY, now, DEFERRED_BATCH)
-    .all<{ id: string }>();
-  return (r.results ?? []).map((o) => o.id);
+    .all<{ id: string; object: string }>();
+  return r.results ?? [];
 }
 
-async function deleteOrderedMaster(env: Env, orderId: string): Promise<void> {
+/** `object`: one file, or an order's folder. */
+async function deleteOrderedMaster(env: Env, object: string): Promise<void> {
   const bucket = env.CONSUMER_BUCKET;
   if (!bucket) throw new Error("bucket_unbound");
-  const page = await bucket.list({ prefix: orderedPrefix(orderId) }); // one file per order
+  if (!object.startsWith("masters/ordered/ord_")) throw new Error("not_an_ordered_master");
+  const page = await bucket.list({ prefix: object }); // one file per print, a few per order
   if (page.objects.length) await bucket.delete(page.objects.map((o) => o.key));
 }
 
@@ -325,7 +339,7 @@ async function deleteOrderedMaster(env: Env, orderId: string): Promise<void> {
  *  known yet: the caller keeps the piece. */
 export async function closePieceCheckouts(env: Env, pieceId: string, now = Math.floor(Date.now() / 1000)): Promise<"clear" | "payment_in_progress"> {
   const db = env.CONSUMER_DB!;
-  const open = (await db.prepare("SELECT id FROM orders WHERE piece_id = ? AND status = 'awaiting_payment'").bind(pieceId).all<{ id: string }>()).results ?? [];
+  const open = (await db.prepare("SELECT id FROM orders WHERE id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) AND status = 'awaiting_payment'").bind(pieceId).all<{ id: string }>()).results ?? [];
   let paid = false;
   for (const { id } of open) {
     if (!(await closeUnpaid(env, id, now))) paid = true;
@@ -337,7 +351,8 @@ export async function closePieceCheckouts(env: Env, pieceId: string, now = Math.
 /** What paid orders keep of a piece, or null when they keep nothing.
  *  `kept_until` is null while an order is not finished or no window is set. */
 export async function keptForPiece(env: Env, accountId: string, pieceId: string): Promise<{ kept: string[]; kept_until: string | null } | null> {
-  const orders = (await ordersOf(env, accountId)).filter((o) => o.piece_id === pieceId && o.paid_at !== null);
+  const withPiece = new Set(((await env.CONSUMER_DB!.prepare("SELECT DISTINCT order_id FROM order_lines WHERE piece_id = ?").bind(pieceId).all<{ order_id: string }>()).results ?? []).map((l) => l.order_id));
+  const orders = (await ordersOf(env, accountId)).filter((o) => withPiece.has(o.id) && o.paid_at !== null);
   if (!orders.length) return null;
   const until = orders.map((o) => orderEffect(env, o).kept_until);
   return { kept: ["snapshot", "ordered_master"], kept_until: until.includes(null) ? null : (until as string[]).sort().at(-1)! };
@@ -345,7 +360,7 @@ export async function keptForPiece(env: Env, accountId: string, pieceId: string)
 
 /** What deleting a piece does to its orders, for the piece page (REL-306 #52). */
 export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: string): Promise<{ unpaid_checkout: boolean; kept: string[] | null; kept_until: string | null }> {
-  const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE piece_id = ? AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
+  const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
   const k = await keptForPiece(env, accountId, pieceId);
   return { unpaid_checkout: unpaid !== null, kept: k?.kept ?? null, kept_until: k?.kept_until ?? null };
 }
@@ -363,7 +378,7 @@ export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: s
 // Returns the orders that are still not secured (the caller defers those pieces).
 export async function secureOrderedMasters(env: Env, by: { accountId?: string; pieceId?: string }): Promise<{ secured: string[]; unsecured: string[] }> {
   const db = env.CONSUMER_DB!;
-  const where = by.pieceId ? "o.piece_id = ?" : "o.account_id = ?";
+  const where = by.pieceId ? "o.id IN (SELECT order_id FROM order_lines WHERE piece_id = ?)" : "o.account_id = ?";
   const rows = await db
     .prepare(
       `SELECT o.id AS order_id, j.id AS job_id
@@ -434,6 +449,7 @@ export const ordersExportSection: ExportSection = {
         delivered_at: o.delivered_at,
         cancelled_at: o.cancelled_at,
         snapshot,
+        lines: (await orderLines(db, o.id)).map((l) => ({ title: l.product_title, size_label: l.size_label, quantity: l.quantity, unit_amount_minor: l.unit_amount_minor, proof_id: l.proof_id })),
         events: events.results ?? [],
         refunds: refunds.results ?? [],
         tracking: ship ?? null,

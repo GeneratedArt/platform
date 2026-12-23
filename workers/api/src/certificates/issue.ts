@@ -69,14 +69,16 @@ export function lookupCertificateId(id: unknown): id is string {
 
 // Joined to the first shipped transition's batch, guarded on that
 // transition having applied; ON CONFLICT keeps one per order (repeated
-// callbacks, a reprint).
+// callbacks, a reprint). None for an order whose money went back in full.
 export function certificateStatement(db: D1Database, orderId: string, now: number, guard: { sql: string; binds: unknown[] }, id = newCertificateId()): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO certificates (id, order_id, product_name, size_label, paper, order_month, status, issued_at)
        SELECT ?, s.order_id, s.product_title, s.size_label, COALESCE(v.paper, ''), strftime('%Y-%m', o.paid_at, 'unixepoch'), 'valid', ?
          FROM order_snapshots s JOIN orders o ON o.id = s.order_id LEFT JOIN variants v ON v.id = s.variant_id
-        WHERE s.order_id = ? AND o.paid_at IS NOT NULL AND ${guard.sql}
+        WHERE s.order_id = ? AND o.paid_at IS NOT NULL AND o.refunded_minor < o.captured_minor AND ${guard.sql}
+          -- #89: a certificate names one print ("1 of 1"). What an order of several gets is an owner decision.
+          AND NOT EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = s.order_id AND (l.line_no > 1 OR l.quantity > 1))
        ON CONFLICT (order_id) DO NOTHING`,
     )
     .bind(id, now, orderId, ...guard.binds);

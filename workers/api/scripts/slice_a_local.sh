@@ -40,6 +40,7 @@ OPS="$(rnd 24)"
   echo "PAYMENT_PROVIDER=fake"
   echo "SUPPLIER=mock"
   echo "CHECKOUT_ENABLED=1"
+  echo "CART_ENABLED=1"
   echo "TERMS_VERSION=0.1.0-draft"
   # The receipt template refuses a non-https status URL (order_receipt.ts).
   echo "SITE_ORIGIN=https://site.test"

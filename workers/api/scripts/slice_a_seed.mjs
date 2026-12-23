@@ -28,6 +28,9 @@ const sha256hex = (b) => createHash("sha256").update(b).digest("hex");
 const rid = (p) => `${p}_${randomBytes(8).toString("hex")}`;
 const CROP = '{"x":0,"y":0,"scale":1}';
 const cropHash = createHash("sha256").update(CROP).digest("hex");
+// A second approved placement of the same piece, for the cart (#89).
+const CROP2 = '{"x":0.1,"y":0,"scale":1.2}';
+const cropHash2 = createHash("sha256").update(CROP2).digest("hex");
 // Keep's consent gate accepts only a known policy version (consent/texts.ts).
 const POLICY = /CURRENT_POLICY_VERSION = "([^"]+)"/.exec(readFileSync(new URL("../src/consent/texts.ts", import.meta.url), "utf8"))?.[1] ?? "0.1.0-draft";
 const q = (v) => (v === null ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -42,6 +45,7 @@ export function seedRows({ variantId, now = Math.floor(Date.now() / 1000), n = 1
     const piece = rid("pc");
     const master = rid("mst");
     const proof = rid("pf");
+    const [master2, proof2] = [rid("mst"), rid("pf")];
     const principal = rid("cp");
     const draftKey = `masters/draft/${master}.png`;
     sql.push(
@@ -51,13 +55,15 @@ export function seedRows({ variantId, now = Math.floor(Date.now() / 1000), n = 1
       `INSERT INTO pieces (id, account_id, status, is_sample, style_id, engine_version, schema_version, idempotency_key, created_at, kept_at, updated_at) VALUES (${q(piece)}, ${q(account)}, 'kept', 0, 'flow', 'synthetic-1', 1, ${q(rid("idem"))}, ${now}, ${now}, ${now});`,
       `INSERT INTO master_renders (id, piece_id, account_id, variant_id, crop_json, crop_hash, engine_version, width_px, height_px, format, state, r2_key, sha256, bytes, renderer_version, created_at, finished_at) VALUES (${q(master)}, ${q(piece)}, ${q(account)}, ${q(variantId)}, ${q(CROP)}, ${q(cropHash)}, 'synthetic-1', 3600, 4800, 'png', 'ready', ${q(draftKey)}, ${q(sha)}, ${MASTER_BYTES.length}, 'synthetic-1', ${now}, ${now});`,
       `INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at) VALUES (${q(proof)}, ${q(piece)}, ${q(account)}, ${q(variantId)}, 1, ${q(CROP)}, ${q(cropHash)}, 'synthetic-1', ${q(master)}, ${q(draftKey)}, ${q(sha)}, 'synthetic-1', 'synthetic-ack-1', ${now}, ${now});`,
+      `INSERT INTO master_renders (id, piece_id, account_id, variant_id, crop_json, crop_hash, engine_version, width_px, height_px, format, state, r2_key, sha256, bytes, renderer_version, created_at, finished_at) VALUES (${q(master2)}, ${q(piece)}, ${q(account)}, ${q(variantId)}, ${q(CROP2)}, ${q(cropHash2)}, 'synthetic-1', 3600, 4800, 'png', 'ready', ${q(draftKey)}, ${q(sha)}, ${MASTER_BYTES.length}, 'synthetic-1', ${now}, ${now});`,
+      `INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at) VALUES (${q(proof2)}, ${q(piece)}, ${q(account)}, ${q(variantId)}, 2, ${q(CROP2)}, ${q(cropHash2)}, 'synthetic-1', ${q(master2)}, ${q(draftKey)}, ${q(sha)}, 'synthetic-1', 'synthetic-ack-1', ${now}, ${now});`,
       `INSERT INTO consent_principals (id, account_id, created_at) VALUES (${q(principal)}, ${q(account)}, ${now});`,
       `INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES (${q(randomUUID())}, ${q(principal)}, 'print_and_send_to_printer', 'given', '0.1.0-draft', ${q(sha256hex("synthetic consent text"))}, 'en', 1, '[]', '{}', ${now});`,
       // Keep (POST /v1/pieces) needs both; the buyer journey keeps a piece of its own.
       ...["make_artwork", "keep_recipe"].map((purpose) =>
         `INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES (${q(randomUUID())}, ${q(principal)}, '${purpose}', 'given', ${q(POLICY)}, ${q(sha256hex("synthetic consent text"))}, 'en', 1, '[]', '{}', ${now});`),
     );
-    accounts.push({ account, cookie: `__Host-ga_c=${token}`, pieceId: piece, proofId: proof, masterId: master, draftKey });
+    accounts.push({ account, cookie: `__Host-ga_c=${token}`, pieceId: piece, proofId: proof, proofId2: proof2, masterId: master, draftKey });
   }
   return { sql: sql.join("\n") + "\n", accounts, sha };
 }

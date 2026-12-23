@@ -25,6 +25,9 @@ export interface CheckoutSessionRequest {
   unitAmountMinor: number;
   productName: string; // product title + size label
   taxCode: string | null;
+  quantity?: number; // absent means 1
+  /** Further prints in the same payment (#89); absent for one. */
+  moreItems?: { unitAmountMinor: number; productName: string; taxCode: string | null; quantity: number }[];
   shippingAmountMinor: number;
   shippingLabel: string;
   deliveryDays: { min: number | null; max: number | null };

@@ -328,6 +328,8 @@ export interface Env {
   SUPPLIER_POLL_HOURS?: string;
   DELIVERY_GRACE_DAYS?: string;
   SUPPLIER_COST_ALERT_BP?: string;
+  /** Multi-item cart (REL-409 #89): on only at exactly "1". */
+  CART_ENABLED?: string;
   // --- Sweeper (REL-407a #64), every 5 minutes; defaults in sweeper.ts ------
   // SWEEP_BATCH rows per check (20); thresholds in seconds: UNCLAIMED 180,
   // UNSTARTED 600, SUBMITTING 600, REFUND_PENDING 3600; REFUND_STUCK_ALERT_H

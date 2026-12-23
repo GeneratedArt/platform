@@ -106,6 +106,7 @@ const structural = [
   ["refund gets a description", (c) => (c.payment[2].input.description = "x"), "refund_keys"],
   ["refund metadata gets an address key", (c) => (c.payment[2].input.metadata.ship_city = "Berlin"), "refund_metadata_keys"],
   ["supplier quote gets an order id", (c) => (c.supplier.calls[2].input.order_id = "ord_1"), "quote_keys"],
+  ["supplier quote's second print gets an artwork URL", (c) => (c.supplier.calls[2].input.more_items = [{ sku: "SYN", copies: 1, asset_url: "x" }]), "quote_item_keys"],
   ["supplier quote gets a name", (c) => (c.supplier.calls[2].input.destination.name = "x"), "quote_destination_keys"],
   ["supplier quote gets a street", (c) => (c.supplier.calls[2].input.destination.line1 = "x"), "quote_destination_keys"],
   ["supplier cancel gets a reason", (c) => (c.supplier.calls[1].input.reason = "x"), "cancel_keys"],
