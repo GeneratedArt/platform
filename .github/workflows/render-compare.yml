@@ -21,11 +21,15 @@ on:
       - "workers/render-spike/**"
       - "workers/api/client/engine/**"
       - "workers/api/client/engine-ref.ts"
+      - "workers/api/client/render-print.ts"
+      - "workers/api/src/masters/**"
+      - "workers/api/src/consumer/pieces/crypto.ts"
       - "workers/api/test/browser/engine.test.mjs"
       - "workers/api/test/browser/engine.probe.test.mjs"
       - "workers/api/test/browser/engine.ops.test.mjs"
       - "workers/api/test/browser/engine.styles.test.mjs"
       - "workers/api/test/browser/engine.cost.test.mjs"
+      - "workers/api/test/browser/masters.render.test.mjs"
       - "workers/api/test/browser/harness.mjs"
       - "workers/api/test/fixtures/engine/**"
       - "workers/api/package.json"
@@ -48,8 +52,8 @@ jobs:
     name: render comparison · chromium + firefox + webkit
     # pinned to the image the REL-005 evidence was taken on (run 48464035212); move it on purpose
     runs-on: ubuntu-26.04
-    # budget: setup 15 + engine 25 + comparison 20, plus summaries and artifacts
-    timeout-minutes: 70
+    # budget: setup 15 + engine 25 + masters 15 + comparison 20, plus summaries and artifacts
+    timeout-minutes: 85
     defaults:
       run:
         working-directory: workers/api
@@ -78,6 +82,13 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 25
         run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" engine "$RUNNER_TEMP/engine.tap" node --test --test-concurrency=1 --test-timeout=1380000 test/browser/engine.test.mjs
+      - name: Print master renderer, six styles at 3600×4800 (Chromium, the browser Browser Run uses)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          ENGINE_BROWSERS: chromium
+          MASTER_FULL: "1" # without it the full-size test skips itself, and a skip fails the step
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rel005-step.sh" masters "$RUNNER_TEMP/masters.tap" node --test --test-concurrency=1 --test-timeout=780000 test/browser/masters.render.test.mjs
       - name: Comparison against the full-size master (6 styles × 3 browsers; gate at 300×400)
         # runs even when an engine test failed, so the metrics are still recorded
         id: compare
@@ -104,6 +115,7 @@ jobs:
             ${{ runner.temp }}/rel005-compare.json
             ${{ runner.temp }}/compare.tap
             ${{ runner.temp }}/engine.tap
+            ${{ runner.temp }}/masters.tap
           if-no-files-found: warn
           retention-days: 30
 
