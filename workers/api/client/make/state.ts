@@ -122,7 +122,7 @@ const NO_FIELDS: DraftFields = { captureId: false, signalKind: () => false };
 
 export const DRAFT_PROVENANCE_KEYS = ["source_class", "duration_band", "coverage_band"] as const;
 
-const sameRecipe = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+export const sameRecipe = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * What the draft keeps, or null when there is nothing worth keeping yet. `recipe` must already be

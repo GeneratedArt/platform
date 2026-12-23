@@ -35,7 +35,7 @@ test("?style= preselects a style only: no path, no window, no example", async ()
   assert.equal(await page.isDisabled('[data-next="2"]'), true);
   await chooseExample(page, "sleepless");
   await page.click('[data-next="2"]');
-  assert.equal(await page.getAttribute('[data-style="sleepless"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('[data-style="geo"]', "aria-pressed"), "true", "the example's own painter (#35)");
   await context.close();
 });
 
@@ -114,7 +114,7 @@ test("Choose another file: after an import, step 1 offers a fresh file input wit
   await context.close();
 });
 
-test("an own capture is the engine v1 image (600×800, what Keep sends and the master renders); an example capture is not", async () => {
+test("an own capture is the engine v1 image (600×800, what Keep sends and the master renders), and so is an example capture (#35)", async () => {
   const { context, page } = await open({ reducedMotion: "reduce" });
   await importOwn(page, CSV());
   await page.click('[data-next="3"]');
@@ -130,7 +130,7 @@ test("an own capture is the engine v1 image (600×800, what Keep sends and the m
   await ex.page.click("[data-capture]");
   await ex.page.waitForSelector(".gk-cap img");
   const exSize = await ex.page.$eval(".gk-cap img", async (img) => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; });
-  assert.notDeepEqual(exSize, [600, 800], "examples keep the shell's preview image");
+  assert.deepEqual(exSize, [600, 800], "examples are drawn by the same engine");
   await ex.context.close();
 });
 

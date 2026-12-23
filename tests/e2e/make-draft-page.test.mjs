@@ -27,9 +27,32 @@ test("example draft: Continue saves ?d= and #step-2; reload restores the example
   await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored");
   assert.equal(await stepShown(page), 2);
   assert.equal(await page.isVisible("[data-example-band]"), true);
-  assert.equal(await page.getAttribute('[data-style="sleepless"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('[data-style="geo"]', "aria-pressed"), "true", "the example's own painter (#35)");
+  assert.equal(await page.getAttribute('[data-win="sleepless"]', "aria-selected"), "true", "the same example is restored");
   assert.equal(await page.getAttribute('button[data-path="example"]', "aria-pressed"), "true");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "gk-h2", "focus on the restored step's heading");
+  await context.close();
+});
+
+test("an example draft saved before the engine switch (its style names the example, no recipe) restores that example with its painter (#35)", async () => {
+  const { context, page } = await openMake(browser, site, { reducedMotion: "reduce" });
+  await chooseExample(page, "marathon");
+  await page.click('[data-next="2"]');
+  await waitDraft(page, 2);
+  const id = new URL(page.url()).searchParams.get("d");
+  await page.evaluate((id) => new Promise((res, rej) => {
+    const r = indexedDB.open("ga-make");
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const st = r.result.transaction("draft", "readwrite").objectStore("draft"), g = st.get(id);
+      g.onerror = () => rej(g.error);
+      g.onsuccess = () => { const p = st.put({ ...g.result, style_id: "sleepless", recipe: [], engine_version: "make-preview-1" }); p.onsuccess = () => { r.result.close(); res(); }; p.onerror = () => rej(p.error); };
+    };
+  }), id);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored");
+  assert.equal(await page.getAttribute('[data-win="sleepless"]', "aria-selected"), "true");
+  assert.equal(await page.getAttribute('[data-style="geo"]', "aria-pressed"), "true");
   await context.close();
 });
 

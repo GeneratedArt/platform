@@ -13,6 +13,8 @@
 //   - offline at Keep: the offline notice, nothing sent; back online, Retry;
 //   - consent withdrawn after the page loaded: the server refuses, the Keep
 //     prompt reappears and focus lands on its first box.
+//   - two browsers: signed in by emailed code and kept in one, opened in the
+//     other with empty storage; the #40 sentinels appear on no page and in no URL.
 // Needs `bundle exec jekyll build` first (CI builds it). Synthetic data only.
 import assert from "node:assert/strict";
 import { test, after, before } from "node:test";
@@ -20,10 +22,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
-import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
+import { loadPlaywright, launch, BROWSERS, THRESHOLDS } from "./harness.mjs";
 import { loadWorker, makeCtx, caller, ORIGIN } from "../helpers/app.mjs";
 import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
 import { R2Shim } from "../helpers/r2.mjs";
+import { DEVICE_LABEL, SAMPLE_VALUE, WINDOW_START, sentinelCsv } from "../leak/sentinels.mjs";
 
 const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = resolve(api, "..", "..", process.env.SITE_DIR || "_site");
@@ -37,7 +40,7 @@ const CATALOG = {
     { id: "var_test_small", sku: "GA-T", name: "Giclée print · 30 × 40 cm", paper: "Cotton rag, matte", aspect: "3:4", price: { amount_minor: 8900, currency: "EUR", tax_included: true }, size_label: null, available: true, sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 5 },
   ] }],
 };
-const SIZES = { desktop: { viewport: { width: 1440, height: 1000 } }, 320: { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true } };
+const SIZES = { desktop: { viewport: { width: 1440, height: 1000 } }, 320: { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
 const TYPES = { html: "text/html", css: "text/css", js: "text/javascript", mjs: "text/javascript", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png", json: "application/json", map: "application/json", txt: "text/plain", webmanifest: "application/manifest+json" };
 
 /** A generated CSV: a slow wave, one reading a minute. Synthetic, no real signal. */
@@ -81,7 +84,7 @@ async function member({ consent = false, purposes = ["make_artwork", "keep_recip
 }
 
 /** One context: the built site from `_site`, the API through the real worker. `faults` acts once per entry. */
-async function open(browser, s, size) {
+async function open(browser, s, size, path = "/make/") {
   const ctx = await browser.newContext({ ...SIZES[size], reducedMotion: "reduce" });
   await ctx.addInitScript(() => {
     window.__said = [];
@@ -102,7 +105,7 @@ async function open(browser, s, size) {
     const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const key = req.headers()["idempotency-key"] ?? null;
-    sent.push({ method: req.method(), path: u.pathname, key, body: req.method() === "POST" && u.pathname === "/v1/pieces" ? req.postDataJSON() : undefined });
+    sent.push({ method: req.method(), path: u.pathname, key, url: req.url(), raw: req.postData(), body: req.method() === "POST" && u.pathname === "/v1/pieces" ? req.postDataJSON() : undefined });
     if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
     const fk = `${req.method()} ${u.pathname}`;
     const fault = faults.get(fk);
@@ -110,14 +113,17 @@ async function open(browser, s, size) {
     if (fault === "offline") return r.abort("internetdisconnected");
     if (Array.isArray(fault)) return r.fulfill({ status: fault[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(fault[1]) });
     const headers = { Origin: ORIGIN, "cf-connecting-ip": "198.51.100.7", Cookie: s.cookie, "content-type": req.headers()["content-type"] || "application/json", ...(key ? { "Idempotency-Key": key } : {}) };
-    const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.postDataBuffer() ?? undefined }), s.env, wctx));
+    // Turnstile is a third-party widget; its mock token stands in for a solved challenge.
+    const payload = u.pathname === "/v1/auth/email/start" ? JSON.stringify({ ...req.postDataJSON(), turnstile_token: "mock-pass" }) : req.postDataBuffer() ?? undefined;
+    const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: payload }), s.env, wctx));
+    if (s.jar) for (const c of res.headers.getSetCookie()) if (/^__Host-ga_c=[^;]/.test(c)) s.cookie = c.split(";")[0];
     await wctx.flush();
     if (fault === "lose") return r.abort("connectionreset");
     r.fulfill({ status: res.status, headers: { ...Object.fromEntries([...res.headers].filter(([k]) => k !== "set-cookie")), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
   });
   const page = await ctx.newPage();
-  await page.goto(ORIGIN + "/make/");
-  await page.waitForSelector("[data-ga-make]");
+  await page.goto(ORIGIN + path);
+  if (path === "/make/") await page.waitForSelector("[data-ga-make]");
   return { page, ctx, sent, fault: (k, v) => faults.set(k, v) };
 }
 
@@ -126,9 +132,9 @@ const active = (page) => page.evaluate(() => document.activeElement?.getAttribut
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 /** Import → window → render → capture; returns when the Keep step is on the page. */
-async function toKeep(page) {
+async function toKeep(page, file = CSV()) {
   if ((await page.getAttribute('button[data-path="import"]', "aria-pressed")) !== "true") await page.click('button[data-path="import"]');
-  await page.setInputFiles("#gk-import-file", CSV());
+  await page.setInputFiles("#gk-import-file", file);
   const go = page.locator("[data-picker-host] button", { hasText: "Make the artwork" });
   await go.waitFor({ timeout: 20000 });
   const radios = page.locator('[data-picker-host] input[type="radio"]:not([disabled])');
@@ -147,7 +153,7 @@ async function tickPrompt(page) {
 const keptUrl = (page) => page.waitForURL(/\/pieces\/view\/\?id=/, { timeout: 20000 });
 
 for (const name of BROWSERS) {
-  for (const size of Object.keys(SIZES)) {
+  for (const size of ["desktop", "320"]) {
     test(`${name} ${size}: import → capture → Keep prompt → Keep → piece page → proof ready → approve`, async (t) => {
       if (!built) return t.skip("no _site: run bundle exec jekyll build");
       const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
@@ -435,5 +441,84 @@ for (const name of BROWSERS) {
       assert.equal(s.pieces().length, 1);
       await ctx.close();
     }
+  });
+}
+
+// #52's plan acceptance: the piece kept in one browser is the same picture in another, for the same
+// person and nothing else. Run with ENGINE_BROWSERS=chromium,webkit for the two real engines (CI);
+// with one engine it is two separate contexts of it.
+{
+  const [first, second] = [BROWSERS[0], BROWSERS.find((b) => b !== BROWSERS[0]) ?? BROWSERS[0]];
+  test(`${first} → ${second}: signed in by emailed code and kept at 1440, opened at 390 @3x with empty storage: the same picture, no draft; no sentinel on a page or in a URL`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const env = makeEnv({
+      CONSUMER_BUCKET: new R2Shim(), PIECE_KEY_V1: randomBytes(32).toString("base64"), SIGNAL_SALT: "s".repeat(40), CONSUMER_KEEP_ENABLED: "1", SITE_ORIGIN: ORIGIN,
+      TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48),
+    });
+    const call = caller(worker, env), email = `kj${randomBytes(4).toString("hex")}@example.com`; // the mock mailer sends to test domains only
+    const signIn = async (page) => {
+      await page.fill("#ga-signin-email", email);
+      const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/start") && r.request().method() === "POST"), page.click('button:has-text("Send the code")')]);
+      const { challenge_id } = await answer.json();
+      await page.waitForSelector("#ga-signin-code");
+      const box = await call("GET", `/v1/internal/mail-mock?idempotency_key=code:${challenge_id}`);
+      await page.fill("#ga-signin-code", /\b(\d{6})\b/.exec(box.json.messages[0].text)[1]);
+      await page.click('button:has-text("Verify")');
+      await page.waitForFunction(() => !document.querySelector("#ga-signin-code"), null, { timeout: 20000 });
+    };
+    // What a leak would look like: the window's start (epoch or date), the device, a raw reading.
+    const SENTINELS = [String(WINDOW_START), new Date(WINDOW_START * 1000).toISOString().slice(0, 10), DEVICE_LABEL, String(SAMPLE_VALUE), SAMPLE_VALUE.toFixed(2)];
+    const leaks = async (page, sent) => {
+      const seen = await page.evaluate(() => [location.href, document.title, document.documentElement.outerHTML, document.body.innerText]);
+      return SENTINELS.filter((v) => [...seen, ...sent.flatMap((r) => [r.url, r.raw ?? ""])].some((x) => x.includes(v)));
+    };
+
+    const a = await launch(pw, first); if (a.skip) return t.skip(a.skip); browsers.push(a.browser);
+    const b = await launch(pw, second); if (b.skip) return t.skip(b.skip); browsers.push(b.browser);
+    const A = { env, cookie: "", jar: true }, B = { env, cookie: "", jar: true };
+    const one = await open(a.browser, A, "desktop", "/account/");
+    await signIn(one.page);
+    await one.page.goto(ORIGIN + "/make/");
+    await toKeep(one.page, { name: `${DEVICE_LABEL}.csv`, mimeType: "text/csv", buffer: Buffer.from(sentinelCsv()) });
+    await tickPrompt(one.page);
+    await press(one.page, "[data-keep-own]");
+    await keptUrl(one.page);
+    await one.page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 20000 });
+    assert.deepEqual(await leaks(one.page, one.sent), [], "nothing about the window leaves the first browser");
+    const kept = env.CONSUMER_DB.raw.prepare("SELECT * FROM pieces").all();
+    assert.equal(kept.length, 1);
+
+    const two = await open(b.browser, B, "phone", "/account/");
+    await signIn(two.page);
+    assert.notEqual(B.cookie, A.cookie, "a session of its own");
+    await two.page.goto(`${ORIGIN}/pieces/view/?id=${kept[0].id}`);
+    await two.page.waitForSelector("#ga-piece-art[data-preview-match]", { timeout: 20000 });
+    const ratio = Number(await two.page.getAttribute("#ga-piece-art", "data-diff-ratio"));
+    t.diagnostic(`${first} preview against ${second} render: diff_ratio ${ratio}`);
+    assert.equal(await two.page.getAttribute("#ga-piece-art", "data-preview-match"), "ok");
+    assert.ok(ratio <= THRESHOLDS.same_max, `diff ${ratio}`);
+    assert.deepEqual(await two.page.$$eval("#ga-piece-provenance dt", (d) => d.map((x) => x.textContent)), ["Source", "Signal", "Length", "Coverage", "Style", "Engine", "Capture time"]);
+    assert.equal(await two.page.textContent("#ga-piece-nodates"), "No dates or measured values are stored.");
+    assert.deepEqual(await leaks(two.page, two.sent), [], "nor reaches the second");
+    const number = (await two.page.textContent("#ga-piece-number")).trim();
+    assert.match(number, /\S/);
+    const named = await two.page.evaluate((n) => [location.href, document.title, ...[...document.querySelectorAll("[href],[download]")].flatMap((e) => [e.getAttribute("href") ?? "", e.getAttribute("download") ?? ""])].filter((x) => x.includes(n)), number);
+    assert.deepEqual(named, [], "the kept number is in no address, link or file name");
+    const drafts = await two.page.evaluate(() => new Promise((res, rej) => {
+      const r = indexedDB.open("ga-make");
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains("draft")) { db.close(); return res(0); }
+        const g = db.transaction("draft").objectStore("draft").count();
+        g.onsuccess = () => { db.close(); res(g.result); };
+        g.onerror = () => rej(g.error);
+      };
+    }));
+    assert.equal(drafts, 0, "no draft in the second browser");
+    // Control: the same scan does find a sentinel once one is on the page.
+    await two.page.evaluate((v) => { document.title = v; }, DEVICE_LABEL);
+    assert.deepEqual(await leaks(two.page, two.sent), [DEVICE_LABEL]);
+    await one.ctx.close(); await two.ctx.close();
   });
 }
