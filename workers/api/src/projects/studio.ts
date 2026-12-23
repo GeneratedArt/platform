@@ -9,6 +9,7 @@ import {
 } from "../db/projects";
 import { recordEvent } from "../db/events";
 import { getRepoFile, putRepoFile, GitHubError } from "../lib/github";
+import { githubFailure } from "./githubFailure";
 import { checkRateLimit } from "../lib/rateLimit";
 
 const SKETCH_PATH = "sketch.js";
@@ -83,7 +84,7 @@ export async function getProjectFileHandler(
     });
   } catch (err) {
     if (err instanceof GitHubError) {
-      return c.json({ error: err.message, detail: err.detail }, err.status as 502);
+      return githubFailure(c, "github_read_file_failed", err);
     }
     throw err;
   }
@@ -200,10 +201,7 @@ export async function commitProjectFileHandler(
     return c.json({ commit: result });
   } catch (err) {
     if (err instanceof GitHubError) {
-      return c.json(
-        { error: err.message, detail: err.detail },
-        err.status as 409 | 502,
-      );
+      return githubFailure(c, "github_commit_failed", err);
     }
     throw err;
   }
@@ -243,14 +241,7 @@ export async function uploadCaptureHandler(
   if (!id || Number.isNaN(id)) return badRequest(c, "invalid_id");
 
   if (!c.env.CAPTURES) {
-    return c.json(
-      {
-        error: "captures_unconfigured",
-        detail:
-          "R2 CAPTURES bucket is not bound. Uncomment the env.production R2 binding in wrangler.toml.",
-      },
-      503,
-    );
+    return c.json({ error: "captures_unconfigured" }, 503);
   }
 
   const project = await getProjectById(c.env.DB, id);

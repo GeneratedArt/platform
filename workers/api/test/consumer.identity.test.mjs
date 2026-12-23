@@ -227,7 +227,7 @@ test("CORS: preflight from an allowed origin is answered; a foreign origin gets 
 // ---------------------------------------------------------------- isolation
 
 test("isolation: a consumer cookie alone gets 401 on maker routes", async () => {
-  const env = makeEnv({ ADMIN_HANDLES: "alice" });
+  const env = makeEnv({ ADMIN_USER_IDS: "1" });
   const call = caller(worker, env);
   const s = seedSession(env.CONSUMER_DB, seedAccount(env.CONSUMER_DB, "member"));
   for (const [m, p, body] of [

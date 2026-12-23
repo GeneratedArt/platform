@@ -228,7 +228,8 @@ GA_RPC_URL           = "https://sepolia.base.org"
 #   * SENTRY_DSN          → Sentry envelope POST is skipped
 #   * SLACK_WEBHOOK_URL   → uptime probe runs but doesn't page
 #   * UPTIME_PUBLIC_BASE  → uptime probe is a no-op (no targets)
-#   * ADMIN_HANDLES       → /v1/internal/* returns 403 admin_unconfigured
+#   * ADMIN_USER_IDS      → /v1/internal/* returns 403 admin_unconfigured
+#                           (also needs CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD)
 # Set the secrets via:
 #   wrangler secret put SENTRY_DSN        --env production
 #   wrangler secret put SENTRY_DSN_PUBLIC --env production
@@ -236,7 +237,7 @@ GA_RPC_URL           = "https://sepolia.base.org"
 # Non-secret defaults live here so they ship in the deployment
 # artifact and are auditable. Empty string = "leave unset"; the
 # code paths gate on truthy values.
-ADMIN_HANDLES        = ""
+ADMIN_USER_IDS       = ""
 UPTIME_PUBLIC_BASE   = "https://api.generatedart.com"
 # Third uptime probe: a public page of the Jekyll site, so the cron also
 # exercises the unauthenticated site path end to end. It must exist in the
@@ -379,7 +380,7 @@ ALLOWED_ORIGINS      = "https://staging.generatedart.com"
 CAPTURES_PUBLIC_BASE = "https://api.staging.generatedart.com"
 GA_CHAIN_ID          = "84532"
 GA_RPC_URL           = "https://sepolia.base.org"
-ADMIN_HANDLES        = ""
+ADMIN_USER_IDS       = ""
 SENTRY_ENVIRONMENT   = "staging"
 # Uptime and Slack stay unset in staging so drills never page production
 # channels; REL-604b (#81) adds a staging-only alert destination.
