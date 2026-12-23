@@ -6,6 +6,7 @@ import {
   getUserById,
   getUserByHandle,
   updateUserProfile,
+  isHandleRetiredFor,
   type UserProfilePatch,
 } from "../db/users";
 import {
@@ -213,6 +214,7 @@ export async function patchMeHandler(
     if (candidate !== current.handle) {
       const taken = await getUserByHandle(c.env.DB, candidate);
       if (taken) return c.json({ error: "handle_taken" }, 409);
+      if (await isHandleRetiredFor(c.env.DB, candidate, session.uid)) return c.json({ error: "handle_retired" }, 409);
       patch.handle = candidate;
       handleChanged = true;
       oldHandle = current.handle;
@@ -286,7 +288,7 @@ export async function patchMeHandler(
 
   let updated: UserRow | null;
   try {
-    updated = await updateUserProfile(c.env.DB, session.uid, patch);
+    updated = await updateUserProfile(c.env.DB, session.uid, patch, oldHandle);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.includes("UNIQUE") || msg.includes("constraint")) {

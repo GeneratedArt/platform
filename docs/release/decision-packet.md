@@ -1,11 +1,33 @@
 # Decision packet · REL-004b (#26) · release gate G1
 
-**For:** the owner. **Prepared:** 2026-12-09, session 07. **Status:** nothing signed.
+**For:** the owner. **Prepared:** 2026-12-09, session 07. **Updated:** 2026-12-23, S01. **Status:** nothing signed.
 This packet lists what must be chosen, the recommended default, and which tickets change
 if the choice differs. It is not the record: signatures go into `docs/release/decisions.json`
 (append-only, schema and check script per #26), signed by the owner. Account creation
 (payment and supplier sandboxes) is also the owner's. Claim ids (SUP-, PAY-, PRV-, CF-,
 LEG-) refer to [`claims-register.json`](claims-register.json); none is re-graded yet.
+
+**Start here.** Three answers unblock the most work: I1 and I2 below (they open staging and a safe
+first production deploy), and S2 (the payment and supplier sandbox accounts).
+
+## 0 · Infrastructure and operations
+
+Commands for each item are in the linked document. Nobody runs them before the item is signed.
+
+| # | Choose | Recommended | Why | Blocks if unsigned |
+|---|---|---|---|---|
+| I1 | Production maker database: create a new one, or convert the old one in place | A new, empty `generatedart-maker`; keep the old one as the way back | The old database was built from other migrations, and this repository's migrations fail on it. It holds fewer than ten rows ([runbook](runbooks/d1-migrations.md)) | #22, #23, every API deploy to production |
+| I2 | Create staging: Worker, databases, KV, EU buckets, DNS, Access | Create it as written in [`environments.md`](environments.md) | None of it exists. Gates G3 to G7 can only be proven there | #23, #69, #80, #81, #82 |
+| I3 | A read-only Cloudflare token for the state check | Issue one, production only | Routes, DNS, Access, cron and secret names are still unverified | #22 |
+| I4 | Nightly backup: EU bucket with 30-day expiry, export token, lock on `masters/ordered/` | As in [`restore-runbook.md`](restore-runbook.md); lock length follows D12 | No backup runs today | #80 (G6) |
+| I5 | Who may run a production restore | One named person plus one approver | The replay tool refuses production until this is set | #80 |
+| I6 | Alert channel, on-call person, and who may mute | One staging and one production channel; one named person | Alerts have nowhere to go | #81 (G7) |
+| I7 | Maker admins, by user id, behind an Access application for `/v1/internal/*` | One or two people | The routes stay closed until both are set | #97 |
+| I8 | How long a vacated maker handle stays reserved | 90 days | Stops someone taking over a known name | #97 |
+| I9 | When the site's content policy starts blocking | After two weeks of reports on production with nothing legitimate in them | It only reports today; blocking too early can break pages | #98 |
+| I10 | Disable GitHub Pages | Yes, once it is confirmed that it serves no domain | It still builds every push | #100 |
+| I11 | Protect `main`: pull request and green checks required, no force-push | Yes, with the Worker API and site checks required | `main` has no protection or ruleset today, and every push deploys the site | #24 |
+| I12 | May the mail log keep the recipient address of a receipt, and for how long | Same period as D12 | The leak scan needs a yes or no for this field | #82 |
 
 ## 1 · Needed first (they unblock staging work)
 
@@ -60,6 +82,22 @@ LEG-) refer to [`claims-register.json`](claims-register.json); none is re-graded
 
 Real purchase; owner-initiated only. Engineering prepares the checklist in
 [`sample-checklist.md`](sample-checklist.md) once a synthetic master exists (#53).
+
+## 5 · Gates
+
+| Gate | What proves it | State on 2026-12-23 |
+|---|---|---|
+| G1 | D1 to D16 signed | Open: none signed |
+| G2 | Counsel sign-off | Open: the [counsel packet](legal/counsel-packet.md) is ready, not reviewed |
+| G3a | Slice A accepted in staging | Open: passes in CI with fakes; no staging |
+| G3b | Slice B on the mock provider, plus one recorded live run | Open: mock runs pass in CI; no live run |
+| G4 | Keyboard, reduced motion, 390 and 320 px; one iPhone and one Android by hand | Open: the browser part is automated; no device run is recorded |
+| G5 | Leak scan | Open: CI part only |
+| G6 | Restore drill | Open: rehearsed locally only |
+| G7 | Alerts proven in staging | Open: rehearsed locally only |
+| G8 | Physical sample approved | Open: owner purchase |
+| G9a | Live provider run recorded | Open |
+| G9b | Provider verification approved | Open |
 
 ## How to sign
 

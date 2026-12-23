@@ -1,43 +1,39 @@
-// Env-var-gated admin middleware. Closed-by-default: when
-// ADMIN_HANDLES is unset or empty the route 403s admin_unconfigured.
-// Runs after requireAuth so c.get("user") is populated.
+// Admin gate for /v1/internal/* (REL-606 #97). Three conditions, all needed:
+//   1. a live maker session (requireAuth runs first)
+//   2. the session's user id is listed in ADMIN_USER_IDS. Ids never change;
+//      handles do, and a vacated handle can be claimed by someone else.
+//   3. a valid Cloudflare Access assertion, checked as the workbench checks it
+// Closed by default: with no ids, or no Access application configured, every
+// route answers 403 admin_unconfigured.
 
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../types";
 import { getAuthUser, type AuthVariables } from "./middleware";
-import { getUserById } from "../db/users";
+import { accessTokenFrom, verifyAccessToken } from "../admin/access";
 
 export const requireAdmin: MiddlewareHandler<{
   Bindings: Env;
   Variables: AuthVariables;
 }> = async (c, next) => {
   const session = getAuthUser(c);
-  const allow = parseAllowlist(c.env.ADMIN_HANDLES);
-  if (allow.length === 0) {
-    // Closed by default — better to 403 than to ship an open
-    // /v1/internal/* surface because someone forgot to set the var.
+  const allow = parseAdminIds(c.env.ADMIN_USER_IDS);
+  if (allow.length === 0 || !c.env.CF_ACCESS_TEAM_DOMAIN || !c.env.CF_ACCESS_AUD) {
     return c.json({ error: "admin_unconfigured" }, 403);
   }
-  const user = await getUserById(c.env.DB, session.uid);
-  if (!user) return c.json({ error: "user_not_found" }, 404);
-  if (!allow.includes(user.handle.toLowerCase())) {
-    return c.json({ error: "not_admin" }, 403);
+  if (!allow.includes(session.uid)) return c.json({ error: "not_admin" }, 403);
+  const token = accessTokenFrom(c);
+  if (!token || token.length > 8192 || !(await verifyAccessToken(c.env, token))) {
+    return c.json({ error: "access_required" }, 403);
   }
   await next();
 };
 
-export function parseAllowlist(raw: string | undefined): string[] {
-  if (!raw) return [];
-  return raw
+/** Comma-separated positive integers; anything else in the list is ignored. */
+export function parseAdminIds(raw: string | undefined): number[] {
+  return (raw ?? "")
     .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter((s) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(s));
+    .map((s) => s.trim())
+    .filter((s) => /^[1-9][0-9]{0,15}$/.test(s))
+    .map(Number)
+    .filter(Number.isSafeInteger);
 }
-// NOTE: an `isAdminContext(c)` helper used to live here, comparing the
-// JWT `sub` (a 0x… address) against ADMIN_HANDLES (handles). Those two
-// namespaces never intersect, so it returned false unconditionally. It
-// had no callers; rather than leave a helper that silently fails open or
-// closed depending on how a future caller reads it, the admin check is
-// `requireAdmin` above and nothing else. Anything needing a cheap
-// pre-check must resolve the handle from D1 the same way requireAdmin
-// does.

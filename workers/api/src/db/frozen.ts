@@ -33,7 +33,7 @@ export interface FrozenVersionPublic {
   pinned_w3s: boolean;
   pinned_pinata: boolean;
   pinning_partial: boolean;
-  pin_errors: unknown;
+  pin_errors: Record<string, "failed"> | null;
   is_active: boolean;
   last_checked_at: number | null;
   created_at: number;
@@ -41,12 +41,14 @@ export interface FrozenVersionPublic {
 }
 
 export function publicFrozen(row: FrozenVersionRow): FrozenVersionPublic {
-  let pin_errors: unknown = null;
+  // GET /projects/:id/frozen is public: name the provider that failed, never
+  // its reply. The stored text stays in D1 for operators.
+  let pin_errors: Record<string, "failed"> | null = null;
   if (row.pin_errors) {
     try {
-      pin_errors = JSON.parse(row.pin_errors);
+      pin_errors = Object.fromEntries(Object.keys(JSON.parse(row.pin_errors) as object).map((k) => [k, "failed" as const]));
     } catch {
-      pin_errors = row.pin_errors;
+      pin_errors = { pinning: "failed" };
     }
   }
   return {

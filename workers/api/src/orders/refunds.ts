@@ -29,7 +29,6 @@ export class RefundError extends Error {
   }
 }
 
-const DAY = 86400;
 const log = commerceLog;
 const alert = commerceAlert;
 // One alert and one `order_issue` datapoint (type only, no id) per failed row.
@@ -123,9 +122,9 @@ export async function requestRefund(env: Env, input: RefundRequestInput): Promis
 
 export type ExecuteResult = "pending" | "succeeded" | "failed" | "skipped" | "provider_error" | "deferred";
 
-// One provider call per row, key refund:{row id}; after an unknown outcome
-// the same key is reused. A row still `created` after 24 h (past the
-// provider's key retention) is first matched by metadata refund_id.
+// One provider refund per row, key refund:{row id}; after an unknown outcome
+// the same key is reused. The provider's own list is read first, so a row
+// past the provider's key retention is matched by metadata refund_id.
 export async function executeRefund(env: Env, db: D1Database, refundId: string): Promise<ExecuteResult> {
   const row = await db.prepare(`SELECT * FROM refunds WHERE id = ?`).bind(refundId).first<RefundRow>();
   if (!row || row.state !== "created") return "skipped";
@@ -138,9 +137,36 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
   if (await openDispute(db, row.order_id)) return "deferred";
   const client = getPaymentClient(env);
   let refund: ProviderRefund | undefined;
+  // Closes this row without a provider call that moved money.
+  const refuse = async (code: string): Promise<ExecuteResult> => {
+    const u = await db.prepare(`UPDATE refunds SET state = 'failed', failure_code = ?, updated_at = ? WHERE id = ? AND state = 'created'`).bind(code, nowS(), row.id).run();
+    if ((u.meta.changes ?? 0) === 1) refundFailed(env, row.order_id, row.id, code);
+    return "failed";
+  };
   try {
-    if (nowS() - row.created_at > DAY) {
-      refund = (await client.listRefunds(row.payment_intent_id)).find((r) => r.metadata?.refund_id === row.id);
+    // Ask the provider first. It finds this row's own refund after a lost
+    // answer, and refunds this database has no row for: made in the
+    // dashboard, or written and then lost in a restore (#80). Those are
+    // imported and this row stops, so nothing is paid back twice; an
+    // operator (or a later automatic pass) asks again for what is still owed.
+    const listed = await client.listRefunds(row.payment_intent_id);
+    refund = listed.find((r) => r.metadata?.refund_id === row.id);
+    if (!refund) {
+      const unknown: ProviderRefund[] = [];
+      for (const r of listed) {
+        if (rowStateFor(r.status) === "failed") continue;
+        const known = await db
+          .prepare(`SELECT 1 AS x FROM refunds WHERE provider_refund_id = ? OR (id = ? AND state <> 'cancelled')`)
+          .bind(r.id, r.metadata?.refund_id ?? "")
+          .first();
+        if (!known) unknown.push(r);
+      }
+      if (unknown.length) {
+        const res = await refuse("unrecorded_provider_refund");
+        for (const r of unknown) await applyRefundEvent(env, { ...r, paymentIntentId: r.paymentIntentId ?? row.payment_intent_id });
+        await settleOrder(env, row.order_id, { kind: "system", ref: row.id });
+        return res;
+      }
     }
     refund ??= await client.createRefund({
       idempotencyKey: row.idempotency_key,
@@ -151,6 +177,14 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
     });
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
+    if (e.code === "invalid_request") {
+      // The provider refuses this refund for good: a retry with the same key
+      // gets the same answer, so close the row and let an operator decide.
+      const res = await refuse("provider_refused");
+      await settleOrder(env, row.order_id, { kind: "system", ref: row.id });
+      alert("refund_create_failed", { order_id: row.order_id, refund_id: row.id, code: e.code });
+      return res;
+    }
     // Left in `created`: a retry (sweeper #64) reuses the same key.
     alert("refund_create_failed", { order_id: row.order_id, refund_id: row.id, code: e.code });
     return "provider_error";
@@ -169,8 +203,9 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
 
 export type ApplyResult = "applied" | "noop" | "inserted" | "mismatch" | "unknown_payment";
 
+
 // A refund event, after re-fetching the refund from the provider.
-export async function applyRefundEvent(env: Env, refund: ProviderRefund): Promise<{ result: ApplyResult; orderId: string | null }> {
+export async function applyRefundEvent(env: Env, refund: ProviderRefund): Promise<{ result: ApplyResult | "deferred"; orderId: string | null }> {
   const db = env.CONSUMER_DB!;
   const now = nowS();
   const state = rowStateFor(refund.status);
@@ -179,11 +214,14 @@ export async function applyRefundEvent(env: Env, refund: ProviderRefund): Promis
     row = await db.prepare(`SELECT * FROM refunds WHERE id = ? AND (provider_refund_id IS NULL OR provider_refund_id = ?)`).bind(refund.metadata.refund_id, refund.id).first<RefundRow>();
   }
 
+  // Closed before it reached the provider, we thought (a dispute opened while
+  // the answer was lost), yet the money moved: it counts, as a new row.
+  if (row?.state === "cancelled" && state !== "failed") row = null;
+
   if (!row) {
     // Made in the provider dashboard: record it when the ledger allows.
-    const order = refund.paymentIntentId
-      ? await db.prepare(`SELECT * FROM orders WHERE payment_intent_id = ?`).bind(refund.paymentIntentId).first<OrderRow>()
-      : null;
+    const paid = refund.paymentIntentId ? await orderForPayment(db, refund.paymentIntentId) : null;
+    const order = paid?.order ?? null;
     if (!order) {
       alert("refund_unknown_payment", { refund_id: refund.id });
       return { result: "unknown_payment", orderId: null };
@@ -195,11 +233,13 @@ export async function applyRefundEvent(env: Env, refund: ProviderRefund): Promis
           `INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, provider_refund_id, idempotency_key, requested_by, failure_code, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, 'ops', ?, ?, ?, 'provider_dashboard', ?, ?, ?)`,
         )
-        .bind(id, order.id, refund.paymentIntentId, order.captured_minor, refund.amountMinor, order.currency, state, refund.id, `refund:${id}`, state === "failed" ? refund.failureReason ?? "failed" : null, now, now)
+        .bind(id, order.id, refund.paymentIntentId, paid!.capturedMinor, refund.amountMinor, order.currency, state, refund.id, `refund:${id}`, state === "failed" ? refund.failureReason ?? "failed" : null, now, now)
         .run();
     } catch (e) {
       if (/UNIQUE/i.test((e as Error).message)) return applyRefundEvent(env, refund); // a concurrent delivery inserted it
       const code = mapTriggerError(e)?.code ?? "insert_failed";
+      // Not recordable while the dispute is open: replayed after it closes.
+      if (code === "dispute_open") return { result: "deferred", orderId: order.id };
       const o = (await findOrder(db, order.id))!;
       await db.batch(orderEventStatements(db, { orderId: o.id, version: o.version, kind: "note", actor: { kind: "payment_webhook", ref: refund.id }, detail: { code: "refund_ledger_mismatch", cause: code }, now }));
       alert("refund_ledger_mismatch", { order_id: o.id, refund_id: refund.id, code });
@@ -277,4 +317,12 @@ export async function settleOrder(env: Env, orderId: string, actor: { kind: Acto
     }
   }
   return (await findOrder(db, orderId))?.status ?? null;
+}
+
+/** The order a payment belongs to: its own payment, or a second one we refund. */
+export async function orderForPayment(db: D1Database, pi: string): Promise<{ order: OrderRow; capturedMinor: number; surplus: boolean } | null> {
+  const order = await db.prepare(`SELECT * FROM orders WHERE payment_intent_id = ?`).bind(pi).first<OrderRow>();
+  if (order) return { order, capturedMinor: order.captured_minor, surplus: false };
+  const r = await db.prepare(`SELECT order_id, payment_captured_minor c FROM refunds WHERE payment_intent_id = ? LIMIT 1`).bind(pi).first<{ order_id: string; c: number }>();
+  return r ? { order: (await findOrder(db, r.order_id))!, capturedMinor: r.c, surplus: true } : null;
 }

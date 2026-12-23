@@ -77,10 +77,7 @@ export async function freezeProject(
     });
   } catch (err) {
     console.error("freeze_bundle_failed", err);
-    return c.json(
-      { error: "bundle_failed", detail: String(err) },
-      502,
-    );
+    return c.json({ error: "bundle_failed" }, 502);
   }
 
   const pin = await pinBundle(c.env, {
@@ -106,7 +103,8 @@ export async function freezeProject(
       pin.pinned_pinata = true;
       pin.partial = false;
     } else {
-      return c.json({ error: "pin_failed", detail: pin.errors }, 502);
+      console.error("freeze_pin_failed", pin.errors);
+      return c.json({ error: "pin_failed", providers: Object.keys(pin.errors) }, 502);
     }
   }
 
@@ -274,7 +272,7 @@ export async function retryPinFrozen(
     });
   } catch (err) {
     console.error("retry_pin_rebuild_failed", row.id, err);
-    return c.json({ error: "bundle_failed", detail: String(err) }, 502);
+    return c.json({ error: "bundle_failed" }, 502);
   }
   if (rebuilt.bundle_hash !== row.bundle_hash) {
     // Repo has been force-pushed or the runtime version drifted —

@@ -107,6 +107,9 @@ test("returnView: the result comes from display_state; pending polls and offers 
   assert.equal(p.heading, "We are confirming with the bank. You do not need to pay again.");
   assert.equal(p.poll, true);
   assert.deepEqual(p.actions, ["check"]);
+  const ck = M.returnView(order({ display_state: "checking" }));
+  assert.deepEqual([ck.actions, ck.poll], [["check"], true], "checking: polls, no pay button");
+  assert.doesNotMatch(ck.heading + ck.body, /not paid|nothing was charged/i);
   assert.deepEqual(M.returnView(order({ display_state: "declined" })).actions, ["retry"]);
   assert.match(M.returnView(order({ display_state: "declined" })).body, /only ever one open payment page/);
   assert.deepEqual(M.returnView(order({ display_state: "expired" })).actions, ["newpage"]);

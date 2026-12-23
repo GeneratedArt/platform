@@ -10,6 +10,7 @@ import {
 } from "../lib/github";
 // archiveRepo is also used as the orphan-repo compensation when the D1
 // insert fails after a successful GitHub create.
+import { githubFailure } from "./githubFailure";
 import {
   ENGINES,
   STATUSES,
@@ -96,11 +97,7 @@ export async function createProject(
     });
   } catch (err) {
     if (err instanceof GitHubError) {
-      console.error("github_generate_failed", err.status, err.detail);
-      return c.json(
-        { error: err.message, detail: err.detail },
-        err.status >= 400 && err.status < 600 ? (err.status as 400 | 401 | 403 | 404 | 409 | 500 | 502 | 503) : 502,
-      );
+      return githubFailure(c, "github_generate_failed", err);
     }
     throw err;
   }
@@ -286,8 +283,7 @@ export async function archiveProject(
       await archiveRepo(c.env, existing.repo_full);
     } catch (err) {
       if (err instanceof GitHubError) {
-        console.error("github_archive_failed", err.status, err.detail);
-        return c.json({ error: err.message, detail: err.detail }, 502);
+        return githubFailure(c, "github_archive_failed", err);
       }
       throw err;
     }

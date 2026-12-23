@@ -6,13 +6,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { loadWorker, loadModule, caller, ORIGIN } from "./helpers/app.mjs";
-import { makeEnv, seedMember, seedAccount, seedSession } from "./helpers/env.mjs";
+import { makeEnv, seedMember, seedAccount, seedSession, captureLogs } from "./helpers/env.mjs";
 import { R2Shim } from "./helpers/r2.mjs";
 import { makePng, chunk } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
 
 const worker = await loadWorker();
 const crypto_ = await loadModule("src/consumer/pieces/crypto.ts", "piece-crypto");
+const number_ = await loadModule("src/consumer/number.ts", "piece-number");
 const guard = await loadModule("src/consumer/pieces/guard.ts", "piece-guard");
 const Ex = await loadModule("client/engine/examples.ts", "examples");
 
@@ -106,6 +107,60 @@ test("storage: the recipe object is ciphertext bound to its piece id; no points 
   }
   const keys = env.CONSUMER_BUCKET.keys();
   assert.deepEqual(keys, [`previews/${id}.png`, `recipes/${id}.bin`]);
+});
+
+test("REL-303 (#45): the number stored at Keep equals the HMAC recomputed from the decrypted recipe", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const a = await member(env, call);
+  const id = (await keep(call, a.cookie)).json.piece.id;
+  const [row] = rows(env, "piece_inputs");
+  const plain = await crypto_.decryptRecipe({ 1: KEY }, id, env.CONSUMER_BUCKET.objects.get(`recipes/${id}.bin`).bytes);
+  const again = await number_.deriveKeptNumber(SALT, plain);
+  assert.deepEqual([row.kept_number, row.number_version, row.salt_version], [again.kept_number, again.number_version, again.salt_version]);
+  assert.equal(row.point_count, plain.points_q16.length);
+  const other = plain.points_q16.slice();
+  other[5] ^= 1;
+  assert.notEqual((await number_.deriveKeptNumber(SALT, { ...plain, points_q16: other })).kept_number, row.kept_number, "one changed point no longer matches");
+});
+
+test("REL-303 (#45): the kept number is only in the owner's own piece bodies: no log, analytics, header, list, preview, consent, R2 key or metadata, KV or mail", async () => {
+  const points = [];
+  const env = pEnv({ ANALYTICS: { writeDataPoint: (p) => points.push(p) } }), call = caller(worker, env);
+  const out = {}; // surface -> text
+  const add = (name, v) => { out[name] = (out[name] ?? "") + (typeof v === "string" ? v : JSON.stringify(v)); };
+  let number, permitted;
+  const { lines } = await captureLogs(async () => {
+    const a = await member(env, call), b = await member(env, call);
+    const head = (r) => add("response headers", [...r.headers]);
+    const k = await keep(call, a.cookie);
+    const id = k.json.piece.id;
+    number = k.json.piece.kept_number;
+    const got = await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie });
+    permitted = k.text + got.text;
+    head(k); head(got);
+    for (const [name, m, p, who] of [
+      ["piece list", "GET", "/v1/pieces", a], ["preview bytes", "GET", `/v1/pieces/${id}/preview`, a], ["consents", "GET", "/v1/consents", a],
+      ["session", "GET", "/v1/session", a], ["another account", "GET", `/v1/pieces/${id}`, b],
+    ]) {
+      const r = await call(m, p, { cookie: who.cookie });
+      assert.equal(r.status, name === "another account" ? 404 : 200, name);
+      head(r); add(name, r.text);
+    }
+    for (const [key, o] of env.CONSUMER_BUCKET.objects) { add("R2 keys", key); add("R2 metadata", { ...o, bytes: undefined }); add("R2 objects", Buffer.from(o.bytes).toString("latin1")); }
+    for (const kv of ["RATE_LIMIT", "SESSIONS"]) add("KV", [...(env[kv].map ?? env[kv].store ?? env[kv].m ?? [])]);
+    const tables = env.CONSUMER_DB.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map((t) => t.name);
+    for (const t of tables) if (t !== "piece_inputs") add("other D1 tables", rows(env, t));
+    const del = await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie });
+    head(del);
+  });
+  add("logs", lines.join("\n"));
+  add("analytics", points);
+  assert.match(number, /^[0-9a-f]{64}$/);
+  const parts = Array.from({ length: 57 }, (_, i) => number.slice(i, i + 8));
+  const hit = (text) => { const t = text.toLowerCase(); return parts.some((p) => t.includes(p)); };
+  assert.ok(hit(permitted), "the search finds the number where it is allowed");
+  assert.ok(lines.length > 0 && points.length > 0 && out.KV.length > 10, "there was output to search");
+  assert.deepEqual(Object.entries(out).filter(([, t]) => hit(t)).map(([n]) => n), []);
 });
 
 test("delete: 204, rows and objects gone, then 404; an injected R2 failure leaves `deleting` (reads 404) and a repeat completes", async () => {

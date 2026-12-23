@@ -4,18 +4,22 @@
 // same idempotent function the primary path uses:
 //   unclaimed  - awaiting_payment with an open session: re-fetch it; a paid
 //                one goes through fulfilCheckout (the webhook's own claim);
-//                also a second payment held back while a dispute was open
+//                also a second payment held back while a dispute was open,
+//                and unpaid orders past their time to pay are closed
 //   unstarted  - queued job of a paid order, hold over, no workflow start:
 //                startOrderWorkflow ("already exists" is success)
 //   submitting - job stuck in submitting: look up by reference, then
 //                stepSubmit (which looks up before it creates); >1 supplier
 //                order for one reference pages and changes nothing
 //   refunds    - `created` rows re-run executeRefund with key refund:{id};
-//                `pending` rows are read back and passed to applyRefundEvent
+//                `pending` rows are read back and passed to applyRefundEvent;
+//                refund and dispute events that had to wait are replayed
 // No lock between overlapping runs: every repair is a conditional update or
 // an idempotent call. Each check reads at most SWEEP_BATCH rows, oldest
-// first; the run stops starting checks after 60 s. Never expires anything on
-// a local timer. Logs carry check, counts and ids only.
+// first. The run ends within about 60 s: each check may use its quarter plus
+// what earlier checks left over, so one slow provider cannot take the time of
+// the others. A row that throws is recorded and the rows behind it still run.
+// Never expires anything on a local timer. Logs carry check, counts and ids only.
 
 import type { Env } from "../types";
 import { alert, type SummaryId } from "../lib/alerts";
@@ -29,12 +33,22 @@ import { afterClaim } from "./afterClaim";
 import { startOrderWorkflow, WorkflowStartError, type WorkflowBinding } from "./start";
 import { stepSubmit, holdSeconds } from "./steps";
 import { executeRefund, applyRefundEvent } from "./refunds";
+import { replayMoneyEvents } from "./moneyEvents";
+import { payableSeconds } from "./handlers";
+import { transitionStatements } from "./state";
 import { newId } from "../db/orders";
 
 export const CHECKS = ["unclaimed", "unstarted", "submitting", "refunds"] as const;
 export type Check = (typeof CHECKS)[number];
-export interface CheckResult { checked: number; repaired: number; alerts: number }
-export type SweepResult = Record<Check, CheckResult & { error_code?: string }> & { run_id: string; alerts: number };
+export interface CheckResult {
+  checked: number;
+  repaired: number;
+  alerts: number;
+  /** unclaimed only: paid sessions the webhook never claimed. Alert rule W3 counts these. */
+  missed?: number;
+  error_code?: string;
+}
+export type SweepResult = Record<Check, CheckResult> & { run_id: string; alerts: number };
 
 const RUN_BUDGET_MS = 60_000;
 const DUP_SAMPLE = 20;
@@ -55,7 +69,28 @@ export function sweepConfig(env: Env) {
   };
 }
 
-type Ctx = { env: Env; db: D1Database; now: number; cfg: ReturnType<typeof sweepConfig>; alerts: number };
+type Ctx = { env: Env; db: D1Database; now: number; cfg: ReturnType<typeof sweepConfig>; alerts: number; outOfTime: () => boolean };
+
+/**
+ * Runs `f` per row. One row that throws (a session or supplier order the
+ * provider cannot return, say) must not strand the newer rows behind it, so
+ * the first error is kept for the run record and the loop goes on.
+ */
+async function eachRow<T extends { order_id?: string; job_id?: string }>(ctx: Ctx, r: CheckResult, check: Check, rows: T[] | undefined, f: (row: T) => Promise<void>): Promise<void> {
+  for (const row of rows ?? []) {
+    if (ctx.outOfTime()) {
+      r.error_code ??= "budget";
+      return;
+    }
+    try {
+      await f(row);
+    } catch (e) {
+      const code = errorCode(e) ?? "unknown";
+      if (!r.error_code || r.error_code === "budget") r.error_code = `${check}:${code}`.slice(0, 60);
+      commerceLog("sweeper_row_failed", { op: check, order_id: row.order_id, job_id: row.job_id, code }, "warn");
+    }
+  }
+}
 
 async function raise(ctx: Ctx, key: string, severity: "page" | "warn", summary: SummaryId, fields: Record<string, unknown>): Promise<void> {
   ctx.alerts++;
@@ -73,9 +108,9 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
     )
     .bind(now - cfg.unclaimedAfter, cfg.batch)
     .all<{ id: string; order_id: string; session_id: string }>();
-  const r: CheckResult = { checked: 0, repaired: 0, alerts: 0 };
+  const r = { checked: 0, repaired: 0, alerts: 0, missed: 0 };
   const client = getPaymentClient(ctx.env);
-  for (const a of rows.results ?? []) {
+  await eachRow(ctx, r, "unclaimed", rows.results, async (a) => {
     r.checked++;
     const s = await client.retrieveSession(a.session_id);
     if (s.status === "complete" && s.paymentStatus === "paid") {
@@ -83,10 +118,12 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
       if (outcome === "claimed" && orderId) {
         await afterClaim(ctx.env, db, orderId);
         r.repaired++;
+        r.missed++;
         r.alerts++;
         await raise(ctx, `sweeper_repaired_claim:${orderId}`, "warn", "sweeper_repaired_claim", { order_id: orderId, check: "unclaimed" });
       } else if (outcome === "unfulfillable" || outcome === "surplus_refunded") {
         r.repaired++;
+        r.missed++;
       }
       commerceLog("sweeper_claim", { order_id: a.order_id, outcome, source: "sweeper" }, "info");
     } else if (s.status === "expired") {
@@ -97,7 +134,7 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
         .run();
       if ((u.meta.changes ?? 0) > 0) r.repaired++;
     }
-  }
+  });
   // A second payment that arrived during a dispute (claim.ts surplus_held):
   // refund it through the same function once no dispute is open.
   const held = await db
@@ -110,12 +147,12 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
     )
     .bind(cfg.batch)
     .all<{ order_id: string; session_id: string }>();
-  for (const h of held.results ?? []) {
+  await eachRow(ctx, r, "unclaimed", held.results, async (h) => {
     r.checked++;
     const { outcome } = await fulfilCheckout(ctx.env, db, await client.retrieveSession(h.session_id), "sweeper");
     if (outcome === "surplus_refunded") r.repaired++;
     commerceLog("sweeper_claim", { order_id: h.order_id, outcome, source: "sweeper" }, "info");
-  }
+  });
   return r;
 }
 
@@ -126,7 +163,7 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
   const hold = holdSeconds(env);
   const rows = await db
     .prepare(
-      `SELECT pj.id AS job_id, pj.order_id, f.workflow_started_at FROM production_jobs pj
+      `SELECT pj.id AS job_id, pj.order_id, f.workflow_started_at, f.workflow_instance_id FROM production_jobs pj
          JOIN orders o ON o.id = pj.order_id
          LEFT JOIN job_fulfilment f ON f.job_id = pj.id
         WHERE pj.state = 'queued' AND o.status IN ('paid', 'in_hold')
@@ -134,15 +171,16 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
         ORDER BY pj.created_at LIMIT ?`,
     )
     .bind(hold, now - cfg.unstartedAfter, cfg.batch)
-    .all<{ job_id: string; order_id: string; workflow_started_at: number | null }>();
+    .all<{ job_id: string; order_id: string; workflow_started_at: number | null; workflow_instance_id: string | null }>();
   const binding = env.ORDER_WORKFLOW as WorkflowBinding | undefined;
-  for (const j of rows.results ?? []) {
+  await eachRow(ctx, r, "unstarted", rows.results, async (j) => {
     if (j.workflow_started_at !== null) {
-      // Started: repair only an instance the platform reports as dead.
-      if (!binding?.get) continue;
+      // Started: repair only an instance the platform reports as dead. A
+      // resubmitted job runs under its own instance id, not the job id.
+      if (!binding?.get) return;
       r.checked++;
       try {
-        const inst = await binding.get(j.job_id);
+        const inst = await binding.get(j.workflow_instance_id ?? j.job_id);
         const { status } = await inst.status();
         if (status === "errored" || status === "terminated") {
           await inst.restart(); // every step is idempotent
@@ -152,7 +190,7 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
       } catch (e) {
         commerceLog("sweeper_workflow_status_failed", { job_id: j.job_id, code: errorCode(e) }, "warn");
       }
-      continue;
+      return;
     }
     r.checked++;
     try {
@@ -163,7 +201,7 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
       r.alerts++;
       await raise(ctx, `job_not_started:${j.job_id}`, "warn", "job_not_started", { order_id: j.order_id, job_id: j.job_id, check: "unstarted", error_code: code });
     }
-  }
+  });
   // Paid with no job at all: page, no automatic action.
   const orphans = await db
     .prepare(
@@ -194,13 +232,13 @@ export async function sweepStuckSubmitting(ctx: Ctx): Promise<CheckResult> {
     .bind(now - cfg.submittingAfter, cfg.batch)
     .all<{ job_id: string; order_id: string }>();
   const supplier = rows.results?.length ? getSupplierClient(env) : null;
-  for (const j of rows.results ?? []) {
+  await eachRow(ctx, r, "submitting", rows.results, async (j) => {
     r.checked++;
     const found = await supplier!.findOrdersByReference(j.job_id);
     if (found.length > 1) {
       r.alerts++;
       await raise(ctx, `supplier_duplicate_order:${j.job_id}`, "page", "supplier_duplicate_order", { order_id: j.order_id, job_id: j.job_id, check: "submitting", count: found.length });
-      continue;
+      return;
     }
     // One found: submitJob persists it with no create. None: it creates once
     // (lookup first, idempotency key = job id). The lease is long stale.
@@ -210,7 +248,7 @@ export async function sweepStuckSubmitting(ctx: Ctx): Promise<CheckResult> {
     } catch (e) {
       commerceLog("sweeper_submit_failed", { job_id: j.job_id, code: errorCode(e) }, "warn");
     }
-  }
+  });
   // Sample recent submissions: exactly one supplier order per reference.
   const recent = await db
     .prepare(`SELECT job_id FROM supplier_jobs WHERE submitted_at IS NOT NULL AND submitted_at >= ? ORDER BY submitted_at DESC LIMIT ?`)
@@ -218,14 +256,14 @@ export async function sweepStuckSubmitting(ctx: Ctx): Promise<CheckResult> {
     .all<{ job_id: string }>();
   if (recent.results?.length) {
     const sup = supplier ?? getSupplierClient(env);
-    for (const j of recent.results) {
+    await eachRow(ctx, r, "submitting", recent.results, async (j) => {
       r.checked++;
       const n = (await sup.findOrdersByReference(j.job_id)).length;
       if (n > 1) {
         r.alerts++;
         await raise(ctx, `supplier_duplicate_order:${j.job_id}`, "page", "supplier_duplicate_order", { job_id: j.job_id, check: "submitting", count: n });
       }
-    }
+    });
   }
   return r;
 }
@@ -253,7 +291,7 @@ export async function sweepPendingRefunds(ctx: Ctx): Promise<CheckResult> {
     .bind(now - cfg.refundPendingAfter, cfg.batch)
     .all<{ id: string; order_id: string; state: string; provider_refund_id: string | null; created_at: number }>();
   const client = rows.results?.length ? getPaymentClient(env) : null;
-  for (const row of rows.results ?? []) {
+  await eachRow(ctx, r, "refunds", rows.results, async (row) => {
     r.checked++;
     try {
       if (row.state === "created") {
@@ -276,15 +314,41 @@ export async function sweepPendingRefunds(ctx: Ctx): Promise<CheckResult> {
       r.alerts++;
       await raise(ctx, `refund_stuck:${row.id}`, "warn", "refund_stuck", { order_id: row.order_id, refund_id: row.id, check: "refunds" });
     }
+  });
+  return r;
+}
+
+async function closeUnpaidOrders(ctx: Ctx): Promise<CheckResult> {
+  const { db, now, cfg } = ctx;
+  const r: CheckResult = { checked: 0, repaired: 0, alerts: 0 };
+  // The time to pay is over and every attempt was read back as expired: close
+  // the order, so it no longer blocks a new one for the same proof. An attempt
+  // still `creating` never gave the buyer a page; a day later it cannot be
+  // paid. A payment that arrives anyway is refunded by the claim (#60).
+  const over = now - payableSeconds(ctx.env);
+  const unpaid = await db
+    .prepare(
+      `SELECT o.id, o.version FROM orders o WHERE o.status = 'awaiting_payment' AND o.created_at <= ?
+          AND NOT EXISTS (SELECT 1 FROM checkout_attempts a WHERE a.order_id = o.id AND (a.status IN ('open', 'complete') OR (a.status = 'creating' AND a.created_at > ?)))
+        ORDER BY o.created_at LIMIT ?`,
+    )
+    .bind(over, now - DAY, cfg.batch)
+    .all<{ id: string; version: number }>();
+  for (const o of unpaid.results ?? []) {
+    r.checked++;
+    const [u] = await db.batch(transitionStatements(db, { orderId: o.id, from: "awaiting_payment", to: "cancelled", version: o.version, actor: { kind: "sweeper" }, detail: { code: "payment_window_over" }, now }));
+    if ((u.meta.changes ?? 0) > 0) r.repaired++;
   }
   return r;
 }
 
+const sum = (a: CheckResult, b: { checked: number; repaired: number }): CheckResult => ({ ...a, checked: a.checked + b.checked, repaired: a.repaired + b.repaired });
+
 const RUNNERS: Record<Check, (ctx: Ctx) => Promise<CheckResult>> = {
-  unclaimed: sweepUnclaimedSessions,
+  unclaimed: async (ctx) => sum(await sweepUnclaimedSessions(ctx), await closeUnpaidOrders(ctx)),
   unstarted: sweepUnstartedJobs,
   submitting: sweepStuckSubmitting,
-  refunds: sweepPendingRefunds,
+  refunds: async (ctx) => sum(await sweepPendingRefunds(ctx), await replayMoneyEvents(ctx.env, { now: ctx.now, limit: ctx.cfg.batch })),
 };
 
 export async function runSweeper(env: Env, opts: { now?: number; clock?: () => number } = {}): Promise<SweepResult | "skipped"> {
@@ -295,24 +359,23 @@ export async function runSweeper(env: Env, opts: { now?: number; clock?: () => n
   const now = opts.now ?? Math.floor(t0 / 1000);
   const runId = newId("swp");
   await db.prepare(`INSERT INTO sweeper_runs (id, started_at) VALUES (?, ?)`).bind(runId, now).run();
-  const ctx: Ctx = { env, db, now, cfg: sweepConfig(env), alerts: 0 };
+  const ctx: Ctx = { env, db, now, cfg: sweepConfig(env), alerts: 0, outOfTime: () => false };
   const out = { run_id: runId } as SweepResult;
   let firstError: string | null = null;
-  for (const check of CHECKS) {
-    if (clock() - t0 > RUN_BUDGET_MS) {
-      out[check] = { checked: 0, repaired: 0, alerts: 0, error_code: "budget" };
-      firstError ??= "budget";
-      continue;
-    }
+  for (const [i, check] of CHECKS.entries()) {
+    const until = t0 + (RUN_BUDGET_MS / CHECKS.length) * (i + 1);
+    ctx.outOfTime = () => clock() > until;
     try {
       out[check] = await RUNNERS[check](ctx);
     } catch (e) {
-      const code = `${check}:${errorCode(e)}`.slice(0, 60);
-      firstError ??= code;
-      out[check] = { checked: 0, repaired: 0, alerts: 0, error_code: code };
-      ctx.alerts++;
-      await alert(env, { key: `sweeper_failed:${check}`, severity: "page", summary: "sweeper_failed", fields: { check, error_code: code } });
+      out[check] = { checked: 0, repaired: 0, alerts: 0, error_code: `${check}:${errorCode(e)}`.slice(0, 60) };
     }
+    const code = out[check].error_code;
+    if (!code) continue;
+    if (!firstError || firstError === "budget") firstError = code;
+    if (code === "budget") continue;
+    ctx.alerts++;
+    await alert(env, { key: `sweeper_failed:${check}`, severity: "page", summary: "sweeper_failed", fields: { check, error_code: code } });
   }
   out.alerts = ctx.alerts;
   await db
@@ -322,7 +385,8 @@ export async function runSweeper(env: Env, opts: { now?: number; clock?: () => n
     )
     .bind(
       Math.floor(clock() / 1000),
-      out.unclaimed.checked, out.unclaimed.repaired, out.unstarted.checked, out.unstarted.repaired,
+      // Not `repaired`: closing an expired, unpaid session is no webhook failure.
+      out.unclaimed.checked, out.unclaimed.missed ?? 0, out.unstarted.checked, out.unstarted.repaired,
       out.submitting.checked, out.submitting.repaired, out.refunds.checked, out.refunds.repaired,
       ctx.alerts, firstError, runId,
     )
