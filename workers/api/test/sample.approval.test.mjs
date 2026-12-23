@@ -141,6 +141,7 @@ test("the files sent: checked with the master verifier and against the sha256 in
 test("production config: open checkout needs the sample gate", () => {
   const base = { MAIL_TRANSPORT: "resend", CHECKOUT_ENABLED: "1" };
   assert.match(checkProductionVars(base).join(), /REQUIRE_SAMPLE_APPROVAL/);
-  assert.deepEqual(checkProductionVars({ ...base, REQUIRE_SAMPLE_APPROVAL: "1" }), []);
+  // Other checks may refuse this set of values as well; this one no longer does.
+  assert.doesNotMatch(checkProductionVars({ ...base, REQUIRE_SAMPLE_APPROVAL: "1" }).join(), /REQUIRE_SAMPLE_APPROVAL/);
   assert.deepEqual(checkProductionVars({ MAIL_TRANSPORT: "resend" }), []);
 });

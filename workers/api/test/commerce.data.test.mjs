@@ -51,7 +51,7 @@ test("changing a value a policy text shows needs a new version; one it does not 
 });
 
 test("production cannot open the checkout with draft terms, a pending owner value or another terms version", () => {
-  const vars = { MAIL_TRANSPORT: "cloudflare", TERMS_VERSION: "9.9.9" };
+  const vars = { MAIL_TRANSPORT: "cloudflare", TERMS_VERSION: "9.9.9", REQUIRE_SAMPLE_APPROVAL: "1" };
   assert.deepEqual(checkProductionVars(vars), []);
   const errors = checkProductionVars({ ...vars, CHECKOUT_ENABLED: "1" }).join("\n");
   assert.match(errors, /owner_pending: seller/);
