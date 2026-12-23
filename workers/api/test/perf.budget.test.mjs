@@ -51,6 +51,15 @@ test("a wallet bundle or a third-party stylesheet on a consumer page fails", () 
   assert.match(r.out, /\/make\/: third-party origins https:\/\/fonts\.googleapis\.com/);
 });
 
+test("a page in a consumer section that is not on the route list fails by name; one outside is left alone", () => {
+  const maker = { growth_pct: 5, bundles_gzip: {} };
+  const missed = fixture({ pageHtml: page(""), budget: { consumer: { ...consumer, routes: [], sections: ["/make/"] }, maker } });
+  assert.equal(missed.code, 1);
+  assert.match(missed.out, /\/make\/: consumer page not listed in perf-budget\.json/);
+  const other = fixture({ pageHtml: page(""), budget: { consumer: { ...consumer, routes: [], sections: ["/pieces/"] }, maker } });
+  assert.equal(other.code, 0, other.out);
+});
+
 test("a maker bundle that grows past growth_pct fails; one within it passes", () => {
   const bytes = randomBytes(10_000);
   const base = { consumer: { ...consumer, routes: [] }, maker: { growth_pct: 5, bundles_gzip: { "/assets/js/ga-studio.js": 9_000 } } };

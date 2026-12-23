@@ -5,7 +5,7 @@ import { bundleClient } from "./helpers/bundle-client.mjs";
 import { hrRuns, T0 } from "./fixtures/import/generate.mjs";
 
 const M = await bundleClient({
-  "client/make/window-segment": ["fromColumns", "segmentWindows", "segmentIntervals", "summarise", "coverageWords", "durationWords", "coverageOf"],
+  "client/make/window-segment": ["fromColumns", "fromColumnsSliced", "segmentWindows", "prepareWindows", "segmentIntervals", "summarise", "coverageWords", "durationWords", "coverageOf"],
   "src/signals/schema": ["quality", "parseSignalV1", "coverageBand"],
 });
 
@@ -98,4 +98,33 @@ test("interval series (sleep stages) give one candidate per session", () => {
   const { candidates } = M.segmentIntervals(sig);
   assert.deepEqual(candidates.map((c) => c.title), ["Night 1", "Night 2"]);
   assert.match(M.summarise(candidates[0], "en-GB").timeRange, /Europe\/Zurich/);
+});
+
+test("a large import built in slices (#96) equals the one-pass result, and gives the page turns in between", async () => {
+  const meta = { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone: "Europe/Zurich" };
+  const n = 600_000; // more than two slices
+  const make = (naive, shuffled) => {
+    const t = new Float64Array(n), v = new Float64Array(n), offset = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const at = shuffled ? (i * 7919) % n : i;
+      // A gap every 100,000 readings gives several windows; every 5,000th time repeats.
+      t[i] = T0 + at - (at % 5000 === 1 ? 1 : 0) + Math.floor(at / 100_000) * 7200;
+      v[i] = 50 + (at % 40);
+      offset[i] = naive ? NaN : at < n / 2 ? 3600 : 7200;
+    }
+    return { t, v, offset, n, timed: true };
+  };
+  for (const [naive, shuffled] of [[false, false], [true, false], [false, true]]) {
+    const whole = M.fromColumns(make(naive, shuffled), meta);
+    const windows = M.segmentWindows(whole);
+    let turns = 0;
+    const timer = setInterval(() => { turns++; }, 0);
+    const sliced = await M.fromColumnsSliced(make(naive, shuffled), meta);
+    await M.prepareWindows(sliced);
+    clearInterval(timer);
+    assert.deepEqual(sliced, whole);
+    assert.deepEqual(M.segmentWindows(sliced), windows);
+    assert.ok(whole.duplicate_count > 0 && windows.candidates.length > 2);
+    assert.ok(turns >= 3, `${turns} turns`);
+  }
 });

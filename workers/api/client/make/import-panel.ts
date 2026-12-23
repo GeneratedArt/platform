@@ -9,7 +9,7 @@
 import type { ColumnInfo } from "../import/engine";
 import type { ImportClient, ReadMessage, ScanMessage } from "../import/client";
 import { ImportError, isPhone, limitFor, limitSentence, precheck, kindOf, mbText, type ImportErrorCode, type FileKind } from "../import/limits";
-import { fromColumns } from "./window-segment";
+import { fromColumnsSliced, prepareWindows } from "./window-segment";
 import { AppleClient, AppleImportError, inflightOnLoad, type AppleCode } from "../import/apple/client";
 import { APPLE_COPY, appleEntryState } from "../import/apple/limits";
 import type { AppleIndex, AppleWindow } from "../import/apple/parse";
@@ -283,6 +283,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     const f = file;
     const colName = scan.columns[valueCol]?.name ?? "";
     const tick = showProgress(f);
+    const shown = body.firstElementChild;
     let r: ReadMessage;
     try {
       r = await opts.client.read(f, valueCol, timeCol, (p) => tick(p.bytes, p.total, p.rows));
@@ -292,9 +293,11 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       return;
     }
     const { kind, unit } = kindForColumn(colName);
-    const series = fromColumns(r, { kind, unit, source_class: "import", deviceZone });
+    const series = await fromColumnsSliced(r, { kind, unit, source_class: "import", deviceZone });
+    await prepareWindows(series);
     // Yield between building the series and drawing the picker so neither shares one long task.
     await new Promise((res) => setTimeout(res, 0));
+    if (!shown?.isConnected) return; // Cancel, or another file, during the pauses above
     body.textContent = "";
     statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} readings${r.skipped ? `; ${r.skipped.toLocaleString("en-GB")} rows without a usable value or time were skipped` : ""}.`;
     opts.onSeries(series, `${f.name} · read in this browser`);
@@ -384,6 +387,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   async function appleRead(f: File, w: AppleWindow) {
     const client = appleClient();
     const tick = showProgress(f, () => client.cancel(), "");
+    const shown = body.firstElementChild;
     let r;
     try {
       r = await client.extract(f, w, (p) => tick(p.bytes, p.total, 0));
@@ -394,8 +398,9 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       return showAppleError(code);
     }
     if (r.n < 8) return showAppleError("nosignal");
-    const series = fromColumns({ ...r, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone });
+    const series = await fromColumnsSliced({ ...r, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone });
     await new Promise((res) => setTimeout(res, 0));
+    if (!shown?.isConnected) return;
     body.textContent = "";
     statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} heart-rate readings for ${appleWindowLabel(w)}.`;
     const change = h("button", { type: "button", class: "ga-btn", "data-apple-change": "" }, "Choose a different night or workout");
