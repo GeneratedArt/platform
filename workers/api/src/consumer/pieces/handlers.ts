@@ -39,7 +39,6 @@ export const MAX_PIECES = 50;
 export const PAGE_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const KEY_VERSION = 1;
 
 // Guest pieces move to the member on merge; withdrawing keep_recipe deletes them.
 registerMergeRule({ table: "pieces", column: "account_id", mode: "repoint" });
@@ -53,8 +52,10 @@ const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256"
 function keys(env: Env) { return { 1: env.PIECE_KEY_V1, 2: env.PIECE_KEY_V2 }; }
 function storageReady(env: Env): boolean {
   if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return false;
-  try { return !!env.PIECE_KEY_V1 && atob(env.PIECE_KEY_V1).length === 32; } catch { return false; }
+  try { return atob(keys(env)[writeVersion(env)] ?? "").length === 32; } catch { return false; }
 }
+/** New recipes use the newest key; older objects name the key that opens them. */
+function writeVersion(env: Env): 1 | 2 { return env.PIECE_KEY_V2 ? 2 : 1; }
 
 function publicPiece(p: PieceWithInputs, withNumber: boolean) {
   return {
@@ -74,11 +75,12 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
 /** Finish a `saving` piece from the first missing step. Puts overwrite. */
 async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
   const r = d.request;
-  const obj = await encryptRecipe(env.PIECE_KEY_V1, KEY_VERSION, pieceId, {
+  const version = writeVersion(env);
+  const obj = await encryptRecipe(keys(env)[version], version, pieceId, {
     schema_version: r.schema_version, engine_version: r.engine_version, style_id: r.style_id, capture_t_ms: r.capture_t_ms, points_q16: r.recipe.points_q16,
   });
   await env.CONSUMER_BUCKET!.put(recipeKey(pieceId), obj, { httpMetadata: { contentType: "application/octet-stream" } });
-  await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ? WHERE piece_id = ?").bind(await sha256(obj), pieceId).run();
+  await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ?, key_version = ? WHERE piece_id = ?").bind(await sha256(obj), version, pieceId).run();
   await env.CONSUMER_BUCKET!.put(previewKey(pieceId), preview, { httpMetadata: { contentType: "image/png" } });
   await env.CONSUMER_DB!.batch(markKeptStatements(env.CONSUMER_DB!, pieceId, accountId, nowSeconds()));
 }
@@ -142,7 +144,7 @@ export async function createPieceHandler(c: Ctx) {
       piece_id: id, source_class: d.source_class, signal_kind: d.request.provenance.signal_kind,
       duration_band: d.request.provenance.duration_band, coverage_band: d.request.provenance.coverage_band,
       point_count: d.point_count, kept_number: d.kept_number, number_version: d.number_version, salt_version: d.salt_version,
-      recipe_key: recipeKey(id), ciphertext_sha256: "", key_version: KEY_VERSION, created_at: now,
+      recipe_key: recipeKey(id), ciphertext_sha256: "", key_version: writeVersion(env), created_at: now,
     }));
   } catch (e) {
     // A concurrent request with the same key won the UNIQUE claim: resume it.
