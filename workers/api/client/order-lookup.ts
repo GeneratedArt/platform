@@ -77,7 +77,10 @@ function renderCode(lookupId: string, state: "default" | "wrong" | "locked" = "d
   root.replaceChildren(form);
   const a = root.querySelector<HTMLElement>("[role=alert]");
   if (a) a.focus();
-  else code.focus();
+  else {
+    code.focus();
+    announce(status, "Next step: enter the 6-digit code.");
+  }
 }
 
 function renderClosed(): void {
