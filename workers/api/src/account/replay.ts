@@ -23,10 +23,14 @@ import { eraseOrderContact } from "../orders/contact";
 import { TERMINAL_FOR_RETENTION } from "../orders/state";
 import { clearTitlesStatement } from "../certificates/issue";
 import { LEDGER_PREFIX, REPLAY_KEY_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
-import { ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
+import { eraseIssueText, ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
 import { piecesDeletionParticipant } from "./pieceParticipant";
+import { supportDeletionParticipant } from "../support/deletion";
 
 const KINDS: readonly SubjectKind[] = ["account", "identity", "piece", "draft", "order_contact", "r2_object", "support_photo"];
+/** An ordered master that went after the reprint window. The bucket is not
+ *  rewound, so it is still gone: the entry is put back, nothing is deleted. */
+const ORDERED_GONE_RE = /^masters\/ordered\/ord_[0-9a-f]{32}\/$/;
 /** The only objects a replay may delete. Never masters/ordered/ or ops/. */
 const OBJECT_RE = /^(recipes|previews|masters\/draft)\/[A-Za-z0-9_.-]+(\/|\.[a-z0-9.]+)?$/;
 
@@ -44,9 +48,9 @@ export interface ReplayResult {
   /** Personal data gone; the account row stays while an order needs it. */
   accounts_kept_for_orders: number;
   orders_to_review: string[];
-  /** Kept pieces of other accounts whose recipe object is gone. A piece its
-   *  owner deletes has no ledger entry; the bucket, which is not rewound,
-   *  still shows it. Listed, not deleted: a lost object looks the same. */
+  /** Kept pieces with no ledger entry whose recipe object is gone. Listed,
+   *  not deleted: only a deletion from before pieces had their own entry, or a
+   *  lost object, looks like this. */
   pieces_without_recipe: string[];
   /** `kind:id` still present after an executed run. Empty when it is done. */
   remaining: string[];
@@ -114,6 +118,7 @@ async function present(env: Env, e: LedgerEntry): Promise<boolean> {
       return row("SELECT 1 AS x FROM support_photos WHERE id = ? AND deleted_at IS NULL");
     case "r2_object":
       if (e.id.startsWith("export:")) return row("SELECT 1 AS x FROM data_exports WHERE id = ?", e.id.slice(7));
+      if (ORDERED_GONE_RE.test(e.id)) return false;
       return (await objectsOf(env.CONSUMER_BUCKET!, e.id)).length > 0;
   }
 }
@@ -177,6 +182,8 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     // Also from the orders step, and it moves no money: the pieces step below
     // deletes the draft masters, which a paid order may still need.
     await secureOrderedMasters(env, { accountId: id });
+    // Also from the orders step (its slot): support requests and photos (#85).
+    await supportDeletionParticipant.immediate(env, { accountId: id, requestId: row.id, now });
     const state = await runImmediatePhase(env, row); // steps 3 to 7
     if (state === "completed") res.accounts_deleted++;
     else {
@@ -188,11 +195,17 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     if (e.kind === "piece") await deletePiece(env, e.id);
     else if (e.kind === "draft") await db.prepare("DELETE FROM drafts WHERE draft_id = ?").bind(e.id).run();
     else if (e.kind === "order_contact") await eraseOrderContact(env, e.id, now);
+    else if (e.kind === "support_photo") {
+      const p = await db.prepare("SELECT r2_key FROM support_photos WHERE id = ?").bind(e.id).first<{ r2_key: string }>();
+      if (p) await bucket.delete(p.r2_key);
+      await db.prepare("UPDATE support_photos SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL").bind(now, e.id).run();
+    }
     else if (e.kind === "r2_object" && !e.id.startsWith("export:")) {
       const keys = await objectsOf(bucket, e.id);
       for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
     }
   }
+  await eraseIssueText(env); // of the orders erased just above
   for (const e of entries) if (!(e.kind === "account" && kept.has(e.id)) && (await present(env, e))) res.remaining.push(`${e.kind}:${e.id}`);
   return res;
 }

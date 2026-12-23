@@ -285,6 +285,7 @@ export { renderNotice } from ${src("notify/templates")};
 export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
 export { cleanPhoto, readCapped, MAX_PHOTO_BYTES } from ${src("support/photos")};
 export { purgeSupportPhotos } from ${src("support/purge")};
+export { supportDeletionParticipant } from ${src("support/deletion")};
 export { drainSupportMail } from ${src("support/handlers")};
 export { supportReceived } from ${src("support/template")};
 export { newCertificateId, validCertificateId, lookupCertificateId, certificateIdVersion, clearTitlesStatement } from ${src("certificates/issue")};

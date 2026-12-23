@@ -42,6 +42,7 @@ footer:
       - { label: Terms of sale, url: /terms/ }
       - { label: Returns and damage, url: /returns/ }
       - { label: Shipping and duties, url: /shipping/ }
+      - { label: Support, url: /support/ }
   - title: Collect
     links:
       - { label: Explore, url: /explore/ }
