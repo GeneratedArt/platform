@@ -294,6 +294,19 @@ test("a started instance the platform reports errored or terminated is restarted
   }
 });
 
+test("a resubmitted job's failed run is found under its own instance id, not the job's first one", async () => {
+  const asked = [];
+  let restarted = null;
+  const wf = { ...fakeWorkflow(), get: async (id) => (asked.push(id), { status: async () => ({ status: asked[0].endsWith("-r2") ? "errored" : "complete" }), restart: async () => { restarted = id; } }) };
+  const t = await paidOrder({ env: { ...ENV, ORDER_WORKFLOW: wf } });
+  const [j] = jobs(t);
+  t.db.raw.prepare("UPDATE job_fulfilment SET workflow_instance_id = ? WHERE job_id = ?").run(`${j.id}-r2`, j.id);
+  const r = await sweep(t, ful(t, j.id).hold_until + 601);
+  assert.deepEqual(asked, [`${j.id}-r2`]);
+  assert.equal(restarted, `${j.id}-r2`);
+  assert.equal(r.unstarted.repaired, 1);
+});
+
 test("Worker scheduled(): */5 writes a sweeper run and no frozen audit; 0 4 runs the daily jobs and no sweep; an unknown string runs nothing and pages", async () => {
   const t = await paidOrder({ env: ENV });
   const runs = () => t.db.q("SELECT COUNT(*) n FROM sweeper_runs")[0].n;

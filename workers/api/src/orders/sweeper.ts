@@ -149,7 +149,7 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
   const hold = holdSeconds(env);
   const rows = await db
     .prepare(
-      `SELECT pj.id AS job_id, pj.order_id, f.workflow_started_at FROM production_jobs pj
+      `SELECT pj.id AS job_id, pj.order_id, f.workflow_started_at, f.workflow_instance_id FROM production_jobs pj
          JOIN orders o ON o.id = pj.order_id
          LEFT JOIN job_fulfilment f ON f.job_id = pj.id
         WHERE pj.state = 'queued' AND o.status IN ('paid', 'in_hold')
@@ -157,15 +157,16 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
         ORDER BY pj.created_at LIMIT ?`,
     )
     .bind(hold, now - cfg.unstartedAfter, cfg.batch)
-    .all<{ job_id: string; order_id: string; workflow_started_at: number | null }>();
+    .all<{ job_id: string; order_id: string; workflow_started_at: number | null; workflow_instance_id: string | null }>();
   const binding = env.ORDER_WORKFLOW as WorkflowBinding | undefined;
   await eachRow(ctx, r, "unstarted", rows.results, async (j) => {
     if (j.workflow_started_at !== null) {
-      // Started: repair only an instance the platform reports as dead.
+      // Started: repair only an instance the platform reports as dead. A
+      // resubmitted job runs under its own instance id, not the job id.
       if (!binding?.get) return;
       r.checked++;
       try {
-        const inst = await binding.get(j.job_id);
+        const inst = await binding.get(j.workflow_instance_id ?? j.job_id);
         const { status } = await inst.status();
         if (status === "errored" || status === "terminated") {
           await inst.restart(); // every step is idempotent
