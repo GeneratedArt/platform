@@ -73,7 +73,7 @@ test("orderKey: one Idempotency-Key per quote, reused after a reload", () => {
 });
 
 test("parseSavedCheckout: tolerant, bound to the proof, no amounts", () => {
-  assert.deepEqual(M.parseSavedCheckout(null, "pf_1"), { proof_id: "pf_1", address: null, quote_id: null, order_id: null });
+  assert.deepEqual(M.parseSavedCheckout(null, "pf_1"), { proof_id: "pf_1", address: null, quote_id: null, order_id: null, refill: null });
   assert.equal(M.parseSavedCheckout("{nope", "pf_1").quote_id, null);
   assert.equal(M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_2", quote_id: "qt_" + "a".repeat(32) }), "pf_1").quote_id, null);
   const s = M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_1", quote_id: "qt_" + "a".repeat(32), order_id: "evil", address: { name: "A", line1: 5, country: "de", total_minor: 1 } }), "pf_1");
@@ -81,6 +81,9 @@ test("parseSavedCheckout: tolerant, bound to the proof, no amounts", () => {
   assert.equal(s.address.line1, "");
   assert.equal(s.address.country, "DE");
   assert.ok(!("total_minor" in s.address));
+  assert.equal(s.refill, null);
+  const refill = { order_id: "ord_" + "b".repeat(32), proof_ids: ["pf_1", "../x", 5] };
+  assert.deepEqual(M.parseSavedCheckout(JSON.stringify({ proof_id: "cart", refill }), "cart").refill, { ...refill, proof_ids: ["pf_1"] });
 });
 
 test("checkoutFailure: each server code has one screen and one next action", () => {

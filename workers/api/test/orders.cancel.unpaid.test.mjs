@@ -129,7 +129,7 @@ test("complete but the bank has not confirmed: 409 payment_pending, nothing canc
   nothingCancelled(t);
 });
 
-test("provider down, not configured, page still open, or no page id yet: 502 to try again, nothing cancelled; it works afterwards", async () => {
+test("provider down, not configured or page still open: 502 to try again, nothing cancelled; it works afterwards", async () => {
   const t = await withOrder();
   const down = () => { throw new W.PaymentError("timeout"); };
   const refused = async () => {
@@ -149,19 +149,68 @@ test("provider down, not configured, page still open, or no page id yet: 502 to 
   await refused();
   t.env.PAYMENT_PROVIDER = "fake";
   assert.equal((await t.cancel(t.id)).status, 200);
+});
 
-  // The first create got no answer: a page may exist that we cannot name.
-  const u = await shop();
-  pay.script = { createCheckoutSession: down };
+/** An order whose first page got no answer from the provider; `made`: the page exists there all the same. */
+async function noAnswer(made) {
+  const u = await shop({ ANALYTICS_MOCK: "1" });
+  pay.script = {
+    createCheckoutSession: async (req) => {
+      pay.script = {};
+      if (made) await pay.createCheckoutSession(req);
+      pay.script = { createCheckoutSession: () => { throw new W.PaymentError("timeout"); } };
+      throw new W.PaymentError("timeout");
+    },
+  };
   const o = await u.order((await u.quote({ proof_id: u.proof() })).id);
   assert.equal(o.status, 502, o.text);
+  assert.equal(u.sid(o.json.order_id), null);
   u.id = o.json.order_id;
+  return u;
+}
+for (const made of [false, true]) {
+  test(`the first page never answered (${made ? "it exists at the provider" : "it was not made"}): 502 while the provider is down, then the cancel closes it by its own key`, async () => {
+    const u = await noAnswer(made);
+    const r = await u.cancel(u.id);
+    assert.deepEqual([r.status, r.json.error], [502, "payment_provider_unavailable"]);
+    nothingCancelled(u);
+    pay.script = {};
+    W.mockDatapoints.length = 0;
+    const all = await Promise.all([u.cancel(u.id), u.cancel(u.id)]);
+    for (const x of all) assert.deepEqual([x.status, x.json], [200, { outcome: "cancelled", refund: null }], x.text);
+    assert.equal(u.status(u.id), "cancelled");
+    assert.deepEqual([...pay.sessions.values()].map((s) => s.status), ["expired"]);
+    assert.equal(W.mockDatapoints.filter((d) => d.blobs[0] === "checkout_started").length, 0, "the buyer opened no page");
+  });
+}
+
+test("the page that never answered was paid: the cancel claims it, 409 already_paid", async () => {
+  const u = await noAnswer(true);
   pay.script = {};
+  pay.complete([...pay.sessions.keys()][0]);
   const r = await u.cancel(u.id);
-  assert.deepEqual([r.status, r.json.error], [502, "payment_provider_unavailable"]);
+  assert.deepEqual([r.status, r.json.error], [409, "already_paid"]);
+  assert.equal(u.status(u.id), "paid");
+});
+
+test("no answer, and the provider no longer takes the old request: it holds no page, so the order is cancelled; before that nothing is", async () => {
+  const u = await noAnswer(false);
+  pay.script = { createCheckoutSession: () => { throw new W.PaymentError("invalid_request", "expires_at", 400); } };
+  assert.equal((await u.cancel(u.id)).status, 502);
   nothingCancelled(u);
-  assert.equal((await u.resume(u.id)).status, 200);
+  u.db.raw.exec("UPDATE checkout_attempts SET created_at = created_at - 7200");
   assert.equal((await u.cancel(u.id)).status, 200);
+  assert.deepEqual([u.status(u.id), u.count("checkout_attempts"), pay.sessions.size], ["cancelled", 1, 0]);
+});
+
+test("checkout closed: the cancel asks for no new page", async () => {
+  const u = await noAnswer(false);
+  pay.script = {};
+  u.env.CHECKOUT_ENABLED = "0";
+  const mark = pay.calls.length;
+  assert.equal((await u.cancel(u.id)).status, 502);
+  assert.equal(pay.calls.length, mark);
+  nothingCancelled(u);
 });
 
 test("another account and a visitor get the 404 of an unknown order; the order is untouched", async () => {

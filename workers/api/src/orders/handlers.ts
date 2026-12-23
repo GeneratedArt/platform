@@ -71,7 +71,7 @@ async function taxCodeFor(db: D1Database, variantId: string): Promise<string | n
 // Opens (or re-opens with the same key) the provider session for an attempt
 // in `creating`, then records it as open. Throws PaymentError on failure,
 // leaving the attempt in `creating` so a retry reuses the same key.
-async function openSession(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, snap: SnapshotRow, attempt: CheckoutAttemptRow): Promise<CheckoutSession> {
+async function openSession(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, snap: SnapshotRow, attempt: CheckoutAttemptRow, forBuyer = true): Promise<CheckoutSession> {
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
   const now = nowS();
   const lines = await orderLines(db, order.id);
@@ -112,7 +112,7 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
       now,
     }),
   ]);
-  if (opened.meta.changes === 1) await checkoutStarted(env, db, attempt, snap);
+  if (forBuyer && opened.meta.changes === 1) await checkoutStarted(env, db, attempt, snap);
   return session;
 }
 
@@ -394,6 +394,25 @@ async function openCreating(env: Env, db: D1Database, client: PaymentClient, ord
   return openNextAttempt(env, db, client, order, attempt);
 }
 
+/** Before a cancel: a page whose id never arrived is asked for again under its
+ *  own key, so that it can be closed by id. True when the attempt has moved on. */
+export async function settleCreating(env: Env, order: OrderRow): Promise<boolean> {
+  const db = env.CONSUMER_DB!;
+  const attempt = await currentAttempt(db, order.id);
+  if (attempt?.status !== "creating" || closedGate(env)) return false;
+  try {
+    await openSession(env, db, getPaymentClient(env), order, (await findSnapshot(db, order.id))!, attempt, false);
+  } catch (e) {
+    if (!(e instanceof PaymentError && e.code === "invalid_request" && attempt.created_at + RETRY_S <= nowS())) throw e;
+    // As in openCreating: the provider holds no page for this key.
+    await db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE id = ? AND status = 'creating'`).bind(nowS(), attempt.id).run();
+  }
+  return true;
+}
+
+/** Why an order cannot be paid now. */
+const unpayable = (o: OrderRow) => ({ error: o.paid_at === null && ["awaiting_payment", "cancelled"].includes(o.status) ? "not_payable" : "already_paid" });
+
 async function ownedOrder(c: Ctx): Promise<OrderRow | null> {
   const id = c.req.param("id") ?? "";
   if (!/^ord_[0-9a-f]{32}$/.test(id)) return null;
@@ -409,7 +428,7 @@ export async function resumeCheckoutHandler(c: Ctx) {
   const order = await ownedOrder(c);
   if (!order) return c.json(NOT_FOUND, 404);
   const now = nowS();
-  if (order.status !== "awaiting_payment" || order.created_at + payableSeconds(env) <= now) return c.json({ error: "not_payable" }, 409);
+  if (order.status !== "awaiting_payment" || order.created_at + payableSeconds(env) <= now) return c.json(unpayable(order), 409);
   const attempt = await currentAttempt(db, order.id);
   if (!attempt) return c.json({ error: "not_payable" }, 409);
 
@@ -447,7 +466,7 @@ export async function resumeCheckoutHandler(c: Ctx) {
       log("order_payment_error", { order_id: order.id, attempt_no: attempt.attempt_no, code: e.code, status: e.status });
       return c.json({ error: "payment_provider_unavailable", order_id: order.id }, 502);
     }
-    if (e instanceof NotPayable) return c.json({ error: "not_payable" }, 409);
+    if (e instanceof NotPayable) return c.json(unpayable((await findOrder(db, order.id))!), 409);
     throw e;
   }
 }

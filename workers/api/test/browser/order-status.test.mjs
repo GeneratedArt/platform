@@ -259,6 +259,19 @@ for (const name of BROWSERS) {
     await p.click("#ga-ord-end");
     await p.waitForSelector('#ga-order[data-view="ended"]');
 
+    // Also when that address or link opens nothing: a reload must not show the other order.
+    await keep(s.orderId);
+    await at("/orders/view/?o=ord_bad", "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "Which order?");
+    assert.equal(await kept(), null);
+    await keep(s.orderId);
+    await p.goto(ORIGIN + "/x");
+    await at(`/orders/view/#t=${"A".repeat(43)}`, "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "This link no longer works.");
+    await p.reload();
+    await p.waitForSelector('#ga-order[data-view="notfound"]');
+    assert.equal(await p.textContent("#ga-ord-h"), "Which order?");
+
     // Signed out, or the grant ran out.
     s.db.raw.exec("DELETE FROM order_grants");
     await keep(s.orderId);

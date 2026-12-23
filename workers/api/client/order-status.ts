@@ -165,7 +165,10 @@ async function orderPage(root: HTMLElement) {
   // 1. A status link: take the token out of the address bar before anything else.
   const token = fragmentToken(location.hash);
   const wantReceipt = location.hash === "#receipt";
+  const q = new URLSearchParams(location.search).get("o");
   let orderId: string | null = null;
+  // A link or an address that names an order ends an earlier lookup, also when it does not open.
+  if (q !== null || location.hash.startsWith("#t=")) store.del(LOOKUP_KEY);
   if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
   if (token) {
     try {
@@ -181,15 +184,10 @@ async function orderPage(root: HTMLElement) {
         : "Try the link again in a moment. If it keeps failing, sign in or look the order up with its number.";
       return focusHeading(h);
     }
-  } else {
-    const q = new URLSearchParams(location.search).get("o");
-    orderId = isOrderId(q) ? q : null;
-  }
-  // 2. The order a lookup code opened, kept in this tab for a reload. A link or
-  // an address that names an order comes first and ends it.
+  } else orderId = isOrderId(q) ? q : null;
+  // 2. The order a lookup code opened, kept in this tab for a reload.
   let lookedUp = false;
-  if (orderId) store.del(LOOKUP_KEY);
-  else {
+  if (!orderId) {
     const kept = store.get(LOOKUP_KEY);
     lookedUp = isOrderId(kept);
     if (lookedUp) orderId = kept;

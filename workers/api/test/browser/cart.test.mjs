@@ -151,13 +151,8 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name}: unpaid orders hold two of the prints: each is shown and cancelled in turn, then the cart is one order; a new address on the same page prices the same prints`, opts, async () => {
-    const s = await setup();
-    for (const [i, proof_id] of s.proofs.entries()) {
-      const q = await (await s.fetch("POST", "/v1/quotes", { proof_id, ship_to: ADDRESSES.DE })).json();
-      const o = await W.default.fetch(new Request(API + "/v1/orders", { method: "POST", headers: { Origin: ORIGIN, Cookie: s.cookie, "content-type": "application/json", "Idempotency-Key": `cart-old-${i}-0123456789` }, body: JSON.stringify({ quote_id: q.quote.id }) }), s.env, s.ctx);
-      assert.equal(o.status, 201);
-    }
+  /** The cart's checkout on a page that stays when a payment page opens. */
+  async function cartCheckout(s) {
     const { page, ctx } = await open(browser, s, { path: "/checkout/?cart=1" });
     const went = [];
     await ctx.route(PAY + "/**", (r) => { went.push(r.request().url()); return r.fulfill({ status: 204 }); });
@@ -172,6 +167,16 @@ for (const name of BROWSERS) {
       await page.click("#ga-co-go");
     };
     const live = () => s.db.q("SELECT o.id, (SELECT SUM(quantity) FROM order_lines l WHERE l.order_id = o.id) prints FROM orders o WHERE status = 'awaiting_payment'");
+    return { page, ctx, went, gone, price, live };
+  }
+  test(`${name}: unpaid orders hold two of the prints: each is shown and cancelled in turn, then the cart is one order; a new address on the same page prices the same prints`, opts, async () => {
+    const s = await setup();
+    for (const [i, proof_id] of s.proofs.entries()) {
+      const q = await (await s.fetch("POST", "/v1/quotes", { proof_id, ship_to: ADDRESSES.DE })).json();
+      const o = await W.default.fetch(new Request(API + "/v1/orders", { method: "POST", headers: { Origin: ORIGIN, Cookie: s.cookie, "content-type": "application/json", "Idempotency-Key": `cart-old-${i}-0123456789` }, body: JSON.stringify({ quote_id: q.quote.id }) }), s.env, s.ctx);
+      assert.equal(o.status, 201);
+    }
+    const { page, ctx, went, gone, price, live } = await cartCheckout(s);
     await price(ADDRESSES.GB);
     await on(page, "ga-checkout", "earlier");
     assert.match(await page.textContent("#ga-co-new-prints"), /^2 prints · /);
@@ -196,6 +201,44 @@ for (const name of BROWSERS) {
     await gone(2);
     assert.deepEqual(live().map((o) => o.prints), [2]);
     assert.notEqual(live()[0].id, made);
+    await ctx.close();
+  });
+
+  test(`${name}: a new address after a cart order, then "Pay the earlier order": its prints leave the cart again, also after a reload; the new details still work after a Back`, opts, async () => {
+    const s = await setup();
+    const { page, ctx, went, gone, price, live } = await cartCheckout(s);
+    await price(ADDRESSES.DE);
+    await gone(1);
+    const inCart = async () => (await (await s.fetch("GET", "/v1/cart")).json()).items.length;
+    const kept = live()[0].id;
+    await page.click("#ga-co-stay");
+    await page.click("#ga-co-change");
+    await price(ADDRESSES.GB);
+    await on(page, "ga-checkout", "earlier");
+    assert.equal(await inCart(), 2);
+    await page.reload();
+    await on(page, "ga-checkout", "quote");
+    const pay1 = async () => { await page.click("#ga-co-continue"); await page.click("#ga-co-go"); await on(page, "ga-checkout", "earlier"); };
+    await pay1();
+    await page.click("#ga-co-pay-old");
+    await gone(2);
+    assert.equal(went[1], went[0]);
+    assert.deepEqual([live()[0].id, await inCart()], [kept, 0]);
+    // Back without paying, and the new details after all.
+    await page.waitForFunction(() => !document.getElementById("ga-co-pay-old").hasAttribute("aria-busy"));
+    await page.click("#ga-co-replace");
+    await gone(3);
+    assert.deepEqual(live().map((o) => o.prints), [2]);
+    assert.notEqual(live()[0].id, kept);
+    // The earlier order was paid when the buyer chose to cancel it: the same.
+    await page.click("#ga-co-stay");
+    await page.click("#ga-co-change");
+    const last = live()[0].id;
+    await price(ADDRESSES.DE);
+    await on(page, "ga-checkout", "earlier");
+    pay.complete([...pay.sessions.values()].find((x) => x.clientReferenceId === last).id);
+    await Promise.all([page.waitForURL(`${ORIGIN}/checkout/return/?o=${last}`), page.click("#ga-co-replace")]);
+    assert.equal(await inCart(), 0);
     await ctx.close();
   });
 

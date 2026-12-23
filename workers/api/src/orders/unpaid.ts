@@ -7,6 +7,7 @@ import { commerceLog } from "../lib/commerceLog";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { fulfilCheckout } from "./claim";
+import { settleCreating } from "./handlers";
 import { transitionStatements } from "./state";
 
 /** Expire the open session and read it back; true when the order may be
@@ -52,7 +53,7 @@ export type UnpaidOutcome = "cancelled" | "already_paid" | "payment_pending" | "
  *  gives the same answer however often it is asked. */
 export async function cancelUnpaidOrder(env: Env, orderId: string, reason: string | null, now: number): Promise<UnpaidOutcome> {
   const db = env.CONSUMER_DB!;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     // The version is read before the provider is asked. A payment page opened
     // meanwhile (another tab) moves it, so the update below then finds nothing
     // and that page is closed as well.
@@ -62,9 +63,11 @@ export async function cancelUnpaidOrder(env: Env, orderId: string, reason: strin
     if (o.status !== "awaiting_payment") return "already_paid";
     let closed: boolean;
     try {
+      if (await settleCreating(env, o)) continue; // it moved the version
       closed = await closeUnpaid(env, orderId, now);
     } catch (e) {
       const msg = (e as Error).message;
+      if (/UNIQUE/i.test(msg)) continue; // another write took this version: read again
       commerceLog("cancel_unpaid_failed", { order_id: orderId, code: e instanceof PaymentError ? e.code : /^[a-z_]{1,40}$/.test(msg) ? msg : "error" });
       return "provider_unavailable";
     }

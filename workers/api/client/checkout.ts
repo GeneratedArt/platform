@@ -30,7 +30,7 @@ const proofId = fromCart ? "cart" : (params.get("proof") ?? "");
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = () => Math.floor(Date.now() / 1000);
 
-let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null };
+let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
 let quote: Quote | null = null;
 let countries: string[] = [];
 let consent: { needed: boolean; purpose: string; policy_version: string; text_hash: string } | null = null;
@@ -68,6 +68,14 @@ function asFailure(e: unknown, extra: { order_id?: string; country?: string } = 
 }
 const api = consumerJson;
 const readCart = () => consumerJson<Cart>("/v1/cart");
+async function putBack(lines: NonNullable<Quote["lines"]>) {
+  for (const l of lines) await api(`/v1/cart/items/${l.proof_id}`, { method: "PUT", body: { quantity: l.quantity } });
+}
+/** The earlier order is, or is about to be, paid: its prints leave the cart again. */
+async function takeOut(orderId: string) {
+  if (saved.refill?.order_id !== orderId) return;
+  await Promise.all(saved.refill.proof_ids.map((p) => api(`/v1/cart/items/${p}`, { method: "DELETE" }).catch(() => null))); // gone already, or left in: the buyer can remove it
+}
 /** "unquotable_item" names the print and the reason a single one would have had. */
 function cartFailure(e: unknown, country?: string): Failure | null {
   if (!(e instanceof ApiError) || e.code !== "unquotable_item") return null;
@@ -218,8 +226,10 @@ async function requestQuote(a: Address, renewing: boolean) {
       consent.needed = false;
     }
     // Our own order emptied the cart: a new address prices the same prints again.
-    if (fromCart && saved.order_id && quote?.lines && !(await readCart()).items.length)
-      for (const l of quote.lines) await api(`/v1/cart/items/${l.proof_id}`, { method: "PUT", body: { quantity: l.quantity } });
+    if (fromCart && saved.order_id && quote?.lines && !(await readCart()).items.length) {
+      saved.refill = { order_id: saved.order_id, proof_ids: quote.lines.map((l) => l.proof_id) }; store();
+      await putBack(quote.lines);
+    }
     const body = fromCart ? { items: (cart = await readCart()).items.map((i) => ({ proof_id: i.proof_id, quantity: i.quantity })), ship_to: a } : { proof_id: proofId, ship_to: a };
     if (!cart.items.length && fromCart) return location.replace("/cart/");
     const r = await consumerJson<{ quote: Quote }>("/v1/quotes", { method: "POST", body });
@@ -389,14 +399,18 @@ async function onEarlier(buttonId: string, run: (id: string) => Promise<void>, r
   try { await run(id); } catch (e) {
     const f = asFailure(e);
     const words = e instanceof ApiError && e.kind === "http" ? refused(e) : null;
-    if (words === null && e instanceof ApiError && (e.code === "already_paid" || e.code === "payment_pending")) location.assign(`/checkout/return/?o=${encodeURIComponent(id)}`);
+    if (words === null && e instanceof ApiError && (e.code === "already_paid" || e.code === "payment_pending")) { await takeOut(id); location.assign(`/checkout/return/?o=${encodeURIComponent(id)}`); }
     else if (words !== null || f.retry) earlierNote(words ?? f.message);
     else fail(f);
   } finally { busy = false; btn.removeAttribute("aria-busy"); }
 }
 
 const payEarlier = () => onEarlier("ga-co-pay-old",
-  async (id) => leave((await api<{ checkout: { url: string } }>(`/v1/orders/${id}/checkout`, { method: "POST" })).checkout.url),
+  async (id) => {
+    const r = await api<{ checkout: { url: string } }>(`/v1/orders/${id}/checkout`, { method: "POST" });
+    await takeOut(id);
+    leave(r.checkout.url);
+  },
   (e) => (e.code === "not_payable" ? "That order can no longer be paid. Cancel it to use the new details." : null));
 
 async function replaceEarlier() {
@@ -406,6 +420,8 @@ async function replaceEarlier() {
   await onEarlier("ga-co-replace", async (id) => {
     await api(`/v1/orders/${id}/cancel`, { method: "POST", headers: { "Idempotency-Key": randomKey() }, body: { unpaid_only: true } });
     cancelled = true;
+    // Back from its payment page: the prints of this price had left the cart.
+    if (saved.refill?.order_id === id && quote!.lines) await putBack(quote!.lines).catch(() => null);
   }, (e) => {
     if (e.code === "already_paid" || e.code === "payment_pending") {
       try { sessionStorage.setItem(KEPT_KEY, earlier!.id); } catch { /* the return page still shows that order */ }

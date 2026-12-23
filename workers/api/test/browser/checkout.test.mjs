@@ -11,9 +11,10 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
-import { makeCtx, ORIGIN } from "../helpers/app.mjs";
+import { caller, makeCtx, ORIGIN } from "../helpers/app.mjs";
 import { makeEnv, seedMember, seedSession, seedAccount } from "../helpers/env.mjs";
-import { commerceDb, seedOrderableProof, loadCommerceWorker, ADDRESSES } from "../fixtures/commerce/builders.mjs";
+import { commerceDb, seedOrderableProof, loadCommerceWorker, ADDRESSES, WEBHOOK_SECRET } from "../fixtures/commerce/builders.mjs";
+import { deliver } from "../fixtures/payments/events.mjs";
 
 const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = resolve(api, "..", "..");
@@ -45,7 +46,7 @@ beforeEach(() => { pay = new W.FakePayments(); W.resetFakePayments(pay); W.reset
 let n = 0;
 function setup({ consent = false, sample = false, guest = false, env = {} } = {}) {
   const db = commerceDb();
-  const e = makeEnv({ CONSUMER_DB: db, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1", TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: ORIGIN, ...env });
+  const e = makeEnv({ CONSUMER_DB: db, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, CHECKOUT_ENABLED: "1", TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: ORIGIN, ...env });
   const account = guest ? seedAccount(db, "guest") : seedMember(db, `buyer${++n}@example.test`);
   const { cookie } = seedSession(db, account);
   const proof = seedOrderableProof(db, account, { consent, sample });
@@ -304,6 +305,53 @@ for (const name of BROWSERS) {
     assert.deepEqual(orders(s).map((o) => o.status), ["paid"]);
     assert.equal(await page.evaluate(() => sessionStorage.getItem("ga.checkout.kept")), old.id);
     await one.ctx.close(); await ctx.close();
+  });
+
+  const hook = (s) => { // the provider's own message arrives before the buyer presses
+    const sid = [...pay.sessions.keys()][0];
+    pay.complete(sid);
+    return deliver({ env: s.env, db: s.db, call: caller(W.default, s.env) }, "checkout.session.completed", sid);
+  };
+
+  test(`${name}: the payment is already claimed: "Pay the earlier order" and the same page's button go to the return page, never "can no longer be paid"`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { s, one, page, ctx, old } = await changed(l.browser);
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    await hook(s);
+    assert.notEqual(orders(s)[0].status, "awaiting_payment");
+    await Promise.all([page.waitForURL(`${ORIGIN}/checkout/return/?o=${old.id}`), page.click("#ga-co-pay-old")]);
+    await one.ctx.close(); await ctx.close();
+
+    pay = new W.FakePayments(); W.resetFakePayments(pay);
+    const b = setup({ consent: true });
+    const same = await open(l.browser, b);
+    let went = 0;
+    await same.ctx.route(PAY + "/**", (r) => { went++; return r.fulfill({ status: 204 }); });
+    await priced(same.page, ADDRESSES.DE);
+    await pay1(same.page);
+    for (let i = 0; i < 250 && !went; i++) await same.page.waitForTimeout(20);
+    await hook(b);
+    await Promise.all([same.page.waitForURL(`${ORIGIN}/checkout/return/?o=${orders(b)[0].id}`), same.page.click("#ga-co-go")]);
+    await same.ctx.close();
+  });
+
+  test(`${name}: the first payment page never opened: after a new address the earlier order is still cancelled in one press`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    pay.script = { createCheckoutSession: () => { throw new W.PaymentError("timeout"); } };
+    const { page, ctx } = await open(l.browser, s);
+    await priced(page, ADDRESSES.DE);
+    await pay1(page);
+    await page.waitForSelector("#ga-co-handoff-note:not([hidden])");
+    pay.script = {};
+    await page.click("#ga-co-stay"); await page.click("#ga-co-change");
+    await priced(page, ADDRESSES.GB);
+    await pay1(page);
+    await page.waitForSelector('[data-screen="earlier"]:not([hidden])');
+    await Promise.all([page.waitForURL(PAY + "/**"), page.click("#ga-co-replace")]);
+    assert.deepEqual(orders(s).map((o) => [o.status, o.country]), [["cancelled", "DE"], ["awaiting_payment", "GB"]]);
+    await ctx.close();
   });
 
   test(`${name}: the provider cannot confirm: nothing changes and both choices stay; a price that ran out cancels nothing, or says what was cancelled`, async (t) => {
