@@ -144,7 +144,7 @@ test("money queues: each failed refund still owed, and each open dispute, with a
   await quiet(() => W.applyRefundEvent(t.env, pay.refunds.get(rf.p)));
   const failedAt = t.db.q("SELECT updated_at AS u FROM refunds WHERE id = ?", rf.id)[0].u;
   const q = await t.get(SUPPORT, "/v1/admin/orders?queue=refund_failed");
-  assert.deepEqual(q.json.items[0].refunds_failed, [{ amount_minor: 500, currency: "EUR", failure_code: "expired_or_canceled_card", failed_at: failedAt }]);
+  assert.deepEqual(q.json.items[0].refunds_failed, [{ amount_minor: 500, currency: "EUR", failure_code: "expired_or_canceled_card", failed_at: failedAt, second_payment: false }]);
   // Paid out by a later refund: no longer owed, so no longer listed.
   const again = await t.act(ADMIN, { action: "refund", reason: "second try for the scuff", params: { amount_minor: 500 } });
   assert.equal(again.status, 200, again.text);
@@ -159,6 +159,22 @@ test("money queues: each failed refund still owed, and each open dispute, with a
   assert.deepEqual(d.json.items[0].disputes, [{ amount_minor: 1345, currency: "EUR", reason_code: "fraudulent", status: "needs_response", due_by: 2_000_000_000 }]);
   const all = await t.get(SUPPORT, "/v1/admin/orders?queue=all");
   assert.ok(all.json.items.every((x) => !("disputes" in x) && !("refunds_failed" in x)), "only the money queues carry amounts");
+});
+
+test("money queues: a failed refund of a second payment says so, because Refund on the order pays back the first one", async () => {
+  const t = await setup();
+  t.db.raw.prepare("INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, failure_code, idempotency_key, requested_by, created_at, updated_at) VALUES ('rf_dup', ?, 'pi_second', 1345, 1345, 'EUR', 'duplicate_payment', 'failed', 'declined', 'refund:rf_dup', 'system', 5, 5)").run(t.orderId);
+  const { items } = (await t.get(SUPPORT, "/v1/admin/orders?queue=refund_failed")).json;
+  assert.deepEqual(items[0].refunds_failed, [{ amount_minor: 1345, currency: "EUR", failure_code: "declined", failed_at: 5, second_payment: true }]);
+});
+
+test("audit: a role change says whose role it is, by verified email; other entries carry none", async () => {
+  const t = await setup();
+  await t.act(ADMIN, { action: "note", reason: "customer called about delivery" });
+  const emails = async () => Object.fromEntries((await t.get(ADMIN, "/v1/admin/audit")).json.items.map((x) => [x.after?.role ?? x.action, x.target_email]));
+  assert.deepEqual(await emails(), { admin: ADMIN, support: SUPPORT, note: null });
+  t.db.raw.prepare("DELETE FROM identities WHERE account_id = ?").run(t.accounts[SUPPORT]);
+  assert.deepEqual(await emails(), { admin: ADMIN, support: null, note: null });
 });
 
 test("reconciliation: a mismatch on an order says the order's currency; a charge without an order keeps its own", async () => {

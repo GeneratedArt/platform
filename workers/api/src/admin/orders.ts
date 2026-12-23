@@ -62,7 +62,7 @@ function parseCursor(c: string | undefined): { at: number; id: string } | null |
 const MONEY_SQL: Partial<Record<Queue, { key: string; sql: string }>> = {
   refund_failed: {
     key: "refunds_failed",
-    sql: `(SELECT json_group_array(json_object('amount_minor', r.amount_minor, 'currency', r.currency, 'failure_code', r.failure_code, 'failed_at', r.updated_at)) FROM refunds r WHERE ${FAILED_REFUND_OWED_SQL})`,
+    sql: `(SELECT json_group_array(json_object('amount_minor', r.amount_minor, 'currency', r.currency, 'failure_code', r.failure_code, 'failed_at', r.updated_at, 'second_payment', json(iif(r.payment_intent_id IS o.payment_intent_id, 'false', 'true')))) FROM refunds r WHERE ${FAILED_REFUND_OWED_SQL})`,
   },
   disputed: {
     key: "disputes",
@@ -508,14 +508,15 @@ export async function adminAuditHandler(c: AdminCtx) {
     .prepare(
       // A certificate's target is its order's id too.
       `SELECT a.*, o.id AS order_id, o.public_number, o.currency,
-              (SELECT i.subject FROM identities i WHERE i.account_id = a.actor_account_id AND i.type = 'email' AND i.verified_at IS NOT NULL ORDER BY i.verified_at, i.id LIMIT 1) AS actor_email
+              (SELECT i.subject FROM identities i WHERE i.account_id = a.actor_account_id AND i.type = 'email' AND i.verified_at IS NOT NULL ORDER BY i.verified_at, i.id LIMIT 1) AS actor_email,
+              (SELECT i.subject FROM roles g JOIN identities i ON i.account_id = g.account_id WHERE a.target_kind = 'role' AND g.id = a.target_id AND i.type = 'email' AND i.verified_at IS NOT NULL ORDER BY i.verified_at, i.id LIMIT 1) AS target_email
          FROM audit_log a LEFT JOIN orders o ON o.id = a.target_id
         WHERE (? IS NULL OR a.target_id = ?) AND (? IS NULL OR a.actor_account_id = ?) AND (? IS NULL OR a.action = ?)
           AND (? IS NULL OR a.at < ? OR (a.at = ? AND a.id < ?))
         ORDER BY a.at DESC, a.id DESC LIMIT ?`,
     )
     .bind(target, target, actor ?? null, actor ?? null, action ?? null, action ?? null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cId, limit + 1)
-    .all<AuditRow & { order_id: string | null; public_number: string | null; currency: string | null; actor_email: string | null }>();
+    .all<AuditRow & { order_id: string | null; public_number: string | null; currency: string | null; actor_email: string | null; target_email: string | null }>();
   const list = rows.results ?? [];
   const page = list.slice(0, limit);
   const last = page[page.length - 1];
@@ -530,6 +531,7 @@ export async function adminAuditHandler(c: AdminCtx) {
         action: r.action,
         target_kind: r.target_kind,
         target_id: r.target_id,
+        target_email: r.target_email,
         order_id: r.order_id,
         order_ref: r.public_number,
         currency: r.currency,
