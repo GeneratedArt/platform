@@ -1,6 +1,6 @@
 /**
  * Operations workbench (REL-509 #76): /admin/, /admin/orders/,
- * /admin/orders/view/ and /admin/audit/.
+ * /admin/orders/view/, /admin/support/ and /admin/audit/.
  *
  * Every read and action goes to /v1/admin/* behind Cloudflare Access. The
  * server decides every permission (src/admin/permissions.ts); this client
@@ -12,28 +12,16 @@
  *  - each action opens a dialog that needs a reason (10–500 characters) and
  *    carries one idempotency key for as long as it is open, so a double
  *    submit or a retry after a network error replays the first result.
- * No artwork, image, recipe or piece data is requested or shown. Order ids
- * travel in the URL fragment only, which is never sent to a server.
+ * No artwork, recipe or piece data is requested or shown; the only pictures
+ * are the photos a customer sent with a support request. Order ids and support
+ * references travel in the page's URL fragment only.
  */
 import { api, h, announce } from "./consumer/api";
+import { renderAudit } from "./admin/audit";
+import { listMismatches, MONEY_TABLES, type QueueItem } from "./admin/money";
+import { photos, renderSupport } from "./admin/support";
+import { actionRow, age, field, kv, money, nav, notFound, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./admin/ui";
 
-type Role = "admin" | "support";
-interface Me {
-  account_id: string;
-  roles: Role[];
-  allowed_actions: string[];
-}
-interface QueueItem {
-  id: string;
-  order_ref: string;
-  status: string;
-  queue: string;
-  age_minutes: number;
-  country: string;
-  recipient_masked: string;
-  flags: string[];
-  dispute_due_by?: number;
-}
 interface OrderView {
   id: string;
   order_ref: string;
@@ -42,22 +30,13 @@ interface OrderView {
   events: { seq: number; kind: string; from_status: string | null; to_status: string | null; actor_kind: string; created_at: number }[];
   payment: { captured_minor: number; refunded_minor: number; refunds: { id: string; amount_minor: number; state: string; reason: string; created_at: number }[]; dispute?: { status: string; due_by: number | null } };
   jobs: { seq: number; kind: string; state: string; supplier_ref: string | null; tracking?: { carrier: string | null; tracking_number: string | null } }[];
-  issues: { id: string; type: string; state: string; source: string; created_at: number; closed_at: number | null }[];
+  lines: { line_no: number; product: string; size_label: string; quantity: number; unit_minor: number }[];
+  attention: { reason: string; detail_code: string | null; opened_at: number; deadline_at: number; blocked_at: number | null } | null;
+  issues: { id: string; type: string; state: string; source: string; description: string; created_at: number; closed_at: number | null }[];
+  support: { ref: string; category: string; state: string; description: string; created_at: number; photos: number[] }[];
   contact: Record<string, string | null>;
   allowed_actions: string[];
 }
-interface AuditItem {
-  id: string;
-  at: number;
-  actor_account_id: string | null;
-  actor_role: string;
-  action: string;
-  target_kind: string;
-  target_id: string;
-  reason: string;
-  outcome: string;
-}
-
 export const QUEUES: [string, string][] = [
   ["needs_attention", "Needs attention"],
   ["issues", "Issues"],
@@ -96,72 +75,6 @@ const ISSUE_TYPES: [string, string][] = [
   ["other", "Other"],
 ];
 
-const page = document.querySelector<HTMLElement>("[data-admin]");
-const status = document.querySelector<HTMLElement>("[data-admin-status]");
-
-function money(minor: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
-  } catch {
-    return `${(minor / 100).toFixed(2)} ${currency}`;
-  }
-}
-const when = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-function age(min: number): string {
-  if (min < 60) return `${min} min`;
-  if (min < 48 * 60) return `${Math.floor(min / 60)} h`;
-  return `${Math.floor(min / 1440)} d`;
-}
-const words = (s: string) => s.replace(/_/g, " ");
-
-export function newKey(): string {
-  const b = new Uint8Array(16);
-  crypto.getRandomValues(b);
-  return "ui-" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-
-function notFound(): void {
-  if (!page) return;
-  document.title = "Not found — GeneratedArt";
-  page.replaceChildren(h("h1", { class: "ga-h1", tabindex: "-1" }, "Page not found"), h("p", { class: "ga-lede" }, "There is nothing at this address."));
-  page.querySelector<HTMLElement>("h1")!.focus();
-}
-
-function problem(text: string): HTMLElement {
-  return h("p", { role: "alert", class: "ga-notice ga-notice--warn", tabindex: "-1" }, text);
-}
-
-function scrollTable(label: string, table: HTMLTableElement): HTMLElement {
-  // A labelled, focusable region so a keyboard user can scroll a wide table at 390 px.
-  return h("div", { class: "ga-admin-scroll", role: "region", "aria-label": label, tabindex: "0" }, table);
-}
-
-function table(caption: string, head: string[], rows: (Node | string)[][]): HTMLTableElement {
-  return h(
-    "table",
-    { class: "ga-table" },
-    h("caption", { class: "ga-sr" }, caption),
-    h("thead", {}, h("tr", {}, ...head.map((c) => h("th", { scope: "col" }, c)))),
-    h("tbody", {}, ...rows.map((r) => h("tr", {}, ...r.map((c) => h("td", {}, c))))),
-  );
-}
-
-function kv(pairs: [string, string | Node][]): HTMLElement {
-  return h("dl", { class: "ga-admin-kv" }, ...pairs.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
-}
-
-function nav(me: Me, current: string): HTMLElement {
-  const links: [string, string, boolean][] = [
-    ["/admin/orders/", "Orders", true],
-    ["/admin/audit/", "Audit log", me.allowed_actions.includes("view_audit")],
-  ];
-  return h(
-    "nav",
-    { "aria-label": "Workbench" },
-    h("ul", { class: "ga-admin-nav" }, ...links.filter(([, , show]) => show).map(([href, text]) => h("li", {}, h("a", { href, ...(href === current ? { "aria-current": "page" } : {}) }, text)))),
-  );
-}
-
 async function me(): Promise<Me | null> {
   const r = await api<Me>("GET", "/v1/admin/me");
   if (r.status === 200) return r.data;
@@ -174,7 +87,7 @@ function renderHome(m: Me): void {
     h("h1", { class: "ga-h1", tabindex: "-1" }, "Workbench"),
     nav(m, "/admin/"),
     h("p", { class: "ga-lede" }, `Signed in through Access. Role: ${m.roles.join(" and ")}.`),
-    h("p", { class: "ga-meta" }, m.roles.includes("admin") ? "The admin role can take every order action and read the audit log." : "The support role can read orders, resend email, add notes and open issues. Money and supplier actions need the admin role."),
+    h("p", { class: "ga-meta" }, m.roles.includes("admin") ? "The admin role can take every order action and read the audit log." : "The support role can read orders, resend email, add notes, open issues and review support requests. Money and supplier actions need the admin role."),
   );
   page!.querySelector<HTMLElement>("h1")!.focus();
 }
@@ -200,6 +113,7 @@ async function renderQueue(m: Me): Promise<void> {
   );
   const rows: QueueItem[] = [];
   let cursor: string | null = null;
+  const money = MONEY_TABLES[queue];
   const load = async (): Promise<void> => {
     const qs = new URLSearchParams({ queue, limit: "50" });
     if (cursor) qs.set("cursor", cursor);
@@ -220,25 +134,74 @@ async function renderQueue(m: Me): Promise<void> {
           `${QUEUES.find(([q]) => q === queue)![1]} queue`,
           table(
             `Orders in the ${words(queue)} queue`,
-            ["Order", "Status", "Age", "Country", "Recipient", "Flags"],
-            rows.map((it) => [
-              h("a", { href: `/admin/orders/view/#${it.id}` }, it.order_ref),
-              words(it.status),
-              age(it.age_minutes),
-              it.country,
-              it.recipient_masked,
-              it.flags.map(words).join(", ") + (it.dispute_due_by ? ` (respond by ${when(it.dispute_due_by)})` : ""),
-            ]),
+            money?.head ?? ["Order", "Status", "Age", "Country", "Recipient", "Flags"],
+            money
+              ? rows.flatMap(money.rows)
+              : rows.map((it) => [
+                  orderLink(it.id, it.order_ref),
+                  words(it.status),
+                  age(it.age_minutes),
+                  it.country,
+                  it.recipient_masked,
+                  it.flags.map(words).join(", ") + (it.dispute_due_by ? ` (respond by ${when(it.dispute_due_by)})` : ""),
+                ]),
           ),
         ),
       );
     }
     announce(status, `${rows.length} order${rows.length === 1 ? "" : "s"} in this queue.`);
   };
-  more.addEventListener("click", () => void load());
-  await load();
+  if (queue === "reconciliation") await listMismatches(list, more);
+  else {
+    more.addEventListener("click", () => void load());
+    await load();
+  }
   page!.querySelector<HTMLElement>("h1")!.focus();
 }
+
+// Why the order stopped (order_attention, #67) and what an operator does about it.
+const ATTENTION: Record<string, [why: string, next: string]> = {
+  address: ["There is a problem with the delivery address.", "The customer can correct it on their order page. Or retry the supplier order with a corrected address, or refund."],
+  asset: ["The supplier could not fetch the print file.", "Check the print file, then retry the supplier order."],
+  master_unavailable: ["The print file is missing or is not the approved one.", "Refund the order. The file cannot be made again."],
+  supplier_hold: ["The supplier has paused this order.", "Read the reason at the supplier. The pause ends by itself once they continue."],
+  other: ["The print cannot go ahead by itself.", "Retry the supplier order, reprint or refund."],
+};
+const ATTENTION_DETAIL: Record<string, string> = {
+  dispute_closed: "A dispute closed, and the print still waits for a decision.",
+  job_closed: "The print job was closed and the customer has no print yet.",
+};
+function attention(o: OrderView): HTMLElement[] {
+  const a = o.attention;
+  if (!a && o.status !== "needs_attention") return [];
+  const title = h("h2", { class: "ga-h2" }, "Why this order needs a person");
+  if (!a) return [title, h("p", { class: "ga-notice ga-notice--warn" }, "No reason was recorded. Read the events below.")];
+  const [why, next] = ATTENTION[a.reason] ?? ATTENTION.other;
+  return [
+    title,
+    h("div", { class: "ga-notice ga-notice--warn" }, h("p", {}, h("strong", {}, ATTENTION_DETAIL[a.detail_code ?? ""] ?? why)), h("p", {}, next)),
+    kv([
+      ["Detail", a.detail_code ? words(a.detail_code) : "none"],
+      ["Opened", when(a.opened_at)],
+      ["Act before", when(a.deadline_at)],
+    ]),
+    h("p", { class: "ga-note" }, a.blocked_at ? "The supplier refused to cancel after the deadline, so nothing was refunded. A person has to decide." : "Without a decision by then, the order is cancelled and refunded in full, unless the supplier refuses the cancel or a dispute is open."),
+  ];
+}
+
+function issues(o: OrderView): HTMLElement[] {
+  if (!o.issues.length) return [h("p", { class: "ga-meta" }, "No issues.")];
+  return [...o.issues]
+    .sort((a, b) => Number(b.state === "open") - Number(a.state === "open"))
+    .map((i) => {
+      // A support request opens its own issue, with only the reference as text.
+      const from = o.support.find((s) => i.description === `Support request ${s.ref}`);
+      return note(`${sentence(i.type)}: ${words(i.state)}`, `${i.source === "customer" ? "The customer wrote" : "An operator wrote"} · ${when(i.created_at)}${i.closed_at ? ` · closed ${when(i.closed_at)}` : ""}`, from ? h("p", {}, `In support request ${from.ref}, below.`) : quote(i.description));
+    });
+}
+const note = (title: string | Node, meta: string, ...body: (Node | null)[]) => h("article", { class: "ga-admin-note" }, h("h3", { class: "ga-h4" }, title), h("p", { class: "ga-meta" }, meta), ...body);
+const supportNote = (s: OrderView["support"][number]) =>
+  note(h("a", { href: `/admin/support/#${s.ref}` }, s.ref), `${sentence(s.category)} · ${words(s.state)} · ${when(s.created_at)}`, quote(s.description), photos(s.ref, s.photos));
 
 // ── /admin/orders/view/ ──────────────────────────────────────────────────
 async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "heading"): Promise<void> {
@@ -254,30 +217,27 @@ async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "hea
   const cur = o.snapshot.currency;
   document.title = `Order ${o.order_ref} — Workbench`;
   const actions = h("ul", { class: "ga-admin-actions" });
-  for (const a of ACTIONS) {
-    const allowed = o.allowed_actions.includes(a.id);
-    const why = `why-${a.id}`;
-    const btn = h(
-      "button",
-      { type: "button", class: "ga-btn", "data-action": a.id, ...(allowed ? {} : { "aria-disabled": "true", "aria-describedby": why }) },
-      a.label,
-    );
-    btn.addEventListener("click", () => {
-      if (btn.getAttribute("aria-disabled") === "true") return;
-      openAction(m, o, a.id, btn);
-    });
-    actions.append(h("li", {}, btn, allowed ? null : h("span", { id: why, class: "ga-meta" }, "Needs the admin role.")));
-  }
+  for (const a of ACTIONS) actions.append(actionRow(a.id, a.label, o.allowed_actions.includes(a.id) ? null : "Needs the admin role.", (btn) => openAction(m, o, a.id, btn)));
   page!.replaceChildren(
     h("p", { class: "ga-eyebrow" }, h("a", { href: "/admin/orders/" }, "Orders"), " / ", o.order_ref),
     h("h1", { class: "ga-h1", tabindex: "-1" }, `Order ${o.order_ref}`),
     nav(m, ""),
     kv([
       ["Status", words(o.status)],
-      ["Product", `${o.snapshot.product}, ${o.snapshot.size_label}`],
+      ["Product", o.lines.length > 1 ? `${o.lines.length} prints, listed below` : `${o.snapshot.product}, ${o.snapshot.size_label}`],
       ["Total", money(o.snapshot.amounts_minor.total, cur)],
       ["Print master", words(o.snapshot.master_state)],
     ]),
+    ...attention(o),
+    h("h2", { class: "ga-h2" }, "Issues"),
+    ...issues(o),
+    ...(o.support.length ? [h("h2", { class: "ga-h2" }, "Support requests"), ...o.support.map(supportNote)] : []),
+    ...(o.lines.length > 1
+      ? [
+          h("h2", { class: "ga-h2" }, "Prints in this order"),
+          scrollTable("Prints in this order", table("Prints in this order", ["Line", "Product", "Size", "Quantity", "Price each"], o.lines.map((l) => [String(l.line_no), l.product, l.size_label, String(l.quantity), money(l.unit_minor, cur)]))),
+        ]
+      : []),
     h("h2", { class: "ga-h2" }, "Actions"),
     actions,
     h("h2", { class: "ga-h2" }, "Payment"),
@@ -296,10 +256,6 @@ async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "hea
           table("Production jobs", ["Job", "Kind", "State", "Supplier order", "Tracking"], o.jobs.map((j) => [String(j.seq), words(j.kind), words(j.state), j.supplier_ref ?? "—", j.tracking ? [j.tracking.carrier, j.tracking.tracking_number].filter(Boolean).join(" ") : "—"])),
         )
       : h("p", { class: "ga-meta" }, "No production job."),
-    h("h2", { class: "ga-h2" }, "Issues"),
-    o.issues.length
-      ? scrollTable("Issues", table("Issues", ["Type", "State", "From", "Opened", "Closed"], o.issues.map((i) => [words(i.type), words(i.state), words(i.source), when(i.created_at), i.closed_at ? when(i.closed_at) : "—"])))
-      : h("p", { class: "ga-meta" }, "No issues."),
     h("h2", { class: "ga-h2" }, "Contact"),
     kv(
       Object.entries(o.contact)
@@ -315,14 +271,6 @@ async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "hea
   );
   if (focus === "heading") page!.querySelector<HTMLElement>("h1")!.focus();
   else if (typeof focus === "string") page!.querySelector<HTMLElement>(`[data-action="${focus}"]`)?.focus();
-}
-
-function field(id: string, label: string, control: HTMLElement, help?: string): HTMLElement {
-  if (help) control.setAttribute("aria-describedby", `${id}-help`);
-  return h("p", { class: "ga-field" }, h("label", { for: id, class: "ga-label" }, label), control, help ? h("span", { id: `${id}-help`, class: "ga-meta" }, help) : null);
-}
-function select(id: string, options: [string, string][]): HTMLSelectElement {
-  return h("select", { id, class: "ga-input" }, ...options.map(([v, t]) => h("option", { value: v }, t)));
 }
 
 // Address fix before a resubmit (REL-506a #67 server rules, src/quotes/address.ts):
@@ -355,24 +303,9 @@ export function checkAddress(a: Record<string, string>): { field: string; code: 
   return out;
 }
 
-const ERRORS: Record<string, string> = {
-  reason_required: "Write a reason of at least 10 characters.",
-  role_forbidden: "Your role may not do this. The attempt is in the audit log.",
-  invalid_state: "The order is not in a state that allows this.",
-  dispute_open: "A dispute is open. Answer it with the payment provider; refunds wait until it closes.",
-  already_submitted: "The supplier already has this order.",
-  cancel_refused: "The supplier refused the cancellation.",
-  invalid_params: "Check the values in the form.",
-  idempotency_key_reused: "This form was already used for a different request. Close it and start again.",
-  provider_error: "The provider did not answer. The request is saved and shows in the queue; try again later.",
-  network: "The request did not reach the server. Submit again; it will not be applied twice.",
-};
-
 function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): void {
   const spec = ACTIONS.find((a) => a.id === action)!;
-  const key = newKey();
   const extra: HTMLElement[] = [];
-  const reason = h("textarea", { id: "action-reason", class: "ga-input", rows: "3", maxlength: "500", required: true });
   let amount: HTMLInputElement | null = null;
   let mailKind: HTMLSelectElement | null = null;
   let issueType: HTMLSelectElement | null = null;
@@ -439,7 +372,7 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       addrInputs.get(k)?.removeAttribute("aria-invalid");
     }
   };
-  const showFieldErrors = (errs: { field: string; code: string }[]): void => {
+  const showFieldErrors = (errs: { field: string; code: string }[], showError: (text: string) => void): void => {
     clearFieldErrors();
     let first: HTMLElement | null = null;
     for (const e of errs) {
@@ -458,141 +391,45 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
     showError(`The address has ${n} ${n === 1 ? "problem" : "problems"}. Fix the marked ${n === 1 ? "field" : "fields"} and submit again.`);
     first?.focus();
   };
-  const errorSlot = h("div");
-  const submit = h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, spec.label);
-  const cancel = h("button", { type: "button", class: "ga-btn", value: "cancel" }, "Close");
-  const form = h(
-    "form",
-    { method: "dialog", novalidate: true },
-    h("h2", { class: "ga-h2", id: "action-title" }, `${spec.label}: order ${o.order_ref}`),
-    errorSlot,
-    ...extra,
-    field("action-reason", "Reason", reason, "10 to 500 characters. Kept in the audit log; never shown to the customer."),
-    h("div", { class: "ga-row" }, submit, cancel),
-  );
-  const dialog = h("dialog", { class: "ga-admin-dialog", "aria-labelledby": "action-title" }, form);
-  const showError = (text: string) => {
-    errorSlot.replaceChildren(problem(text));
-    errorSlot.querySelector<HTMLElement>("[role=alert]")!.focus();
-  };
-  let busy = false;
-  let done = false;
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    const why = reason.value.trim();
-    if (why.length < 10 || why.length > 500) return showError(ERRORS.reason_required);
-    const params: Record<string, unknown> = {};
-    if (amount) {
-      const v = Math.round(Number(amount.value.replace(",", ".")) * 100);
-      if (!Number.isInteger(v) || v <= 0) return showError("Enter an amount greater than zero.");
-      params.amount_minor = v;
-    }
-    if (mailKind) params.mail_kind = mailKind.value;
-    if (issueType) params.type = issueType.value;
-    if (issueId) {
-      if (!issueId.value) return showError("There is no open issue to resolve.");
-      params.issue_id = issueId.value;
-    }
-    if (changeAddress?.checked) {
-      const a: Record<string, string> = {};
-      for (const [k, input] of addrInputs) a[k] = input.value.trim();
-      const errs = checkAddress(a);
-      if (errs.length) return showFieldErrors(errs);
-      clearFieldErrors();
-      params.address = { ...a, country: o.contact.country ?? "" };
-    }
-    busy = true;
-    submit.setAttribute("aria-disabled", "true");
-    const r = await api<{ audit_id?: string; result?: string | null; order_status?: string | null; error?: string; fields?: { field: string; code: string }[] }>("POST", `/v1/admin/orders/${o.id}/actions`, {
-      action,
-      reason: why,
-      idempotency_key: key,
-      ...(Object.keys(params).length ? { params } : {}),
-    });
-    if (r.status === 200) {
-      // Refresh behind the open dialog, where nothing else can take focus:
-      // a refresh after closing would pull focus back from the next control.
-      done = true;
-      await renderOrder(m, action);
-      dialog.close();
-      (page!.querySelector<HTMLElement>(`[data-action="${action}"]`) ?? page!.querySelector<HTMLElement>("h1"))?.focus();
-      announce(status, `${spec.label}: ${words(r.data.result ?? "requested")}. Order status ${words(r.data.order_status ?? o.status)}.`);
-      return;
-    }
-    busy = false;
-    submit.removeAttribute("aria-disabled");
-    if (r.status === 404) {
-      done = true;
-      dialog.close();
-      return notFound();
-    }
-    if (r.status === 422 && r.data.fields?.length) return showFieldErrors(r.data.fields);
-    showError(ERRORS[r.data.error ?? ""] ?? "The action did not go through. Try again.");
+  openDialog<{ result?: string | null; order_status?: string | null; fields?: { field: string; code: string }[] }>({
+    action,
+    label: spec.label,
+    title: `${spec.label}: order ${o.order_ref}`,
+    opener,
+    fields: extra,
+    path: `/v1/admin/orders/${o.id}/actions`,
+    body: (showError) => {
+      const wrong = (text: string) => (showError(text), null);
+      const params: Record<string, unknown> = {};
+      if (amount) {
+        const v = Math.round(Number(amount.value.replace(",", ".")) * 100);
+        if (!Number.isInteger(v) || v <= 0) return wrong("Enter an amount greater than zero.");
+        params.amount_minor = v;
+      }
+      if (mailKind) params.mail_kind = mailKind.value;
+      if (issueType) params.type = issueType.value;
+      if (issueId) {
+        if (!issueId.value) return wrong("There is no open issue to resolve.");
+        params.issue_id = issueId.value;
+      }
+      if (changeAddress?.checked) {
+        const a: Record<string, string> = {};
+        for (const [k, input] of addrInputs) a[k] = input.value.trim();
+        const errs = checkAddress(a);
+        if (errs.length) return showFieldErrors(errs, showError), null;
+        clearFieldErrors();
+        params.address = { ...a, country: o.contact.country ?? "" };
+      }
+      return { action, ...(Object.keys(params).length ? { params } : {}) };
+    },
+    refused: (r, showError) => {
+      if (r.status !== 422 || !r.data.fields?.length) return false;
+      showFieldErrors(r.data.fields, showError);
+      return true;
+    },
+    refresh: () => renderOrder(m, action),
+    said: (d) => `${spec.label}: ${words(d.result ?? "requested")}. Order status ${words(d.order_status ?? o.status)}.`,
   });
-  cancel.addEventListener("click", () => {
-    if (!done) dialog.close();
-  });
-  dialog.addEventListener("cancel", (e) => {
-    if (done) e.preventDefault(); // applied; it closes itself after the refresh
-  });
-  dialog.addEventListener("close", () => {
-    dialog.remove();
-    if (!done) opener.focus();
-  });
-  document.body.append(dialog);
-  dialog.showModal();
-  reason.focus();
-}
-
-// ── /admin/audit/ ────────────────────────────────────────────────────────
-async function renderAudit(m: Me): Promise<void> {
-  const list = h("div");
-  const more = h("button", { type: "button", class: "ga-btn", hidden: true }, "Show more");
-  const target = h("input", { id: "audit-target", class: "ga-input", autocomplete: "off", spellcheck: "false" });
-  const filter = h("form", { class: "ga-row", role: "search" }, field("audit-target", "Target id", target), h("button", { type: "submit", class: "ga-btn" }, "Filter"));
-  page!.replaceChildren(h("h1", { class: "ga-h1", tabindex: "-1" }, "Audit log"), nav(m, "/admin/audit/"), filter, list, more);
-  let rows: AuditItem[] = [];
-  let cursor: string | null = null;
-  const load = async (reset: boolean): Promise<void> => {
-    if (reset) {
-      rows = [];
-      cursor = null;
-    }
-    const qs = new URLSearchParams({ limit: "100" });
-    if (target.value.trim()) qs.set("target_id", target.value.trim());
-    if (cursor) qs.set("cursor", cursor);
-    const r = await api<{ items: AuditItem[]; next_cursor: string | null }>("GET", `/v1/admin/audit?${qs}`);
-    if (r.status === 404) return notFound();
-    if (r.status === 403) {
-      list.replaceChildren(problem("Only the admin role can read the audit log."));
-      list.querySelector<HTMLElement>("[role=alert]")!.focus();
-      return;
-    }
-    if (!r.ok) {
-      list.replaceChildren(problem("The audit log did not load. Reload the page to try again."));
-      return;
-    }
-    rows.push(...r.data.items);
-    cursor = r.data.next_cursor;
-    more.hidden = !cursor;
-    list.replaceChildren(
-      rows.length
-        ? scrollTable(
-            "Audit entries",
-            table("Audit entries, newest first", ["At", "Role", "Action", "Target", "Outcome", "Reason"], rows.map((a) => [when(a.at), a.actor_role, words(a.action), `${words(a.target_kind)} ${a.target_id}`, a.outcome, a.reason])),
-          )
-        : h("p", { class: "ga-meta" }, "No entries."),
-    );
-    announce(status, `${rows.length} audit entr${rows.length === 1 ? "y" : "ies"}.`);
-  };
-  filter.addEventListener("submit", (e) => {
-    e.preventDefault();
-    void load(true);
-  });
-  more.addEventListener("click", () => void load(false));
-  await load(true);
-  page!.querySelector<HTMLElement>("h1")!.focus();
 }
 
 async function main(): Promise<void> {
@@ -608,6 +445,10 @@ async function main(): Promise<void> {
   if (view === "order") {
     window.addEventListener("hashchange", () => void renderOrder(m));
     return renderOrder(m);
+  }
+  if (view === "support") {
+    window.addEventListener("hashchange", () => void renderSupport(m));
+    return renderSupport(m);
   }
   if (view === "audit") return renderAudit(m);
   notFound();
