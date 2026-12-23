@@ -2,6 +2,7 @@
 // of a displayed price: the client formats `amount_minor`, never computes.
 // No fallback price: with no active variant the answer is 503.
 
+import { cartEnabled } from "../cart/handlers";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import { checkRateLimit } from "../lib/rateLimit";
@@ -36,7 +37,8 @@ export async function catalogHandler(c: Context<{ Bindings: Env }>) {
   // The version is the content hash of the country-independent catalogue,
   // so a price or availability change shows as a new version.
   const version = (await etagOf(JSON.stringify(toPublicCatalog(data, null, "")))).slice(1, 13);
-  const body = JSON.stringify(toPublicCatalog(data, country, version));
+  // `cart` appears only once the owner opens the cart (#89); the proof page reads it.
+  const body = JSON.stringify({ ...toPublicCatalog(data, country, version), ...(cartEnabled(c.env) ? { cart: true } : {}) });
   const etag = await etagOf(body);
   const headers = {
     "Cache-Control": "public, max-age=60",

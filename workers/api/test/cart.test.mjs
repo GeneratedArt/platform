@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { captureLogs, makeEnv, seedAccount, seedMember, seedSession } from "./helpers/env.mjs";
 import { caller } from "./helpers/app.mjs";
 import { KVShim, consumerMigrationsDir } from "./helpers/d1.mjs";
+import { checkCommerce } from "./leak/commerce.mjs";
 import { R2Shim, sha256hex } from "./fixtures/commerce/r2.mjs";
 import {
   ADDRESSES, CATALOG, TOKEN_KEY, VARIANT_ID, WEBHOOK_SECRET, commerceDb, driveTo, loadCommerceWorker, paidOrder, seedOrder, seedOrderableProof, signWebhook,
@@ -227,6 +228,15 @@ test("two prints (1 and 2): one order, one session for the quoted total, then on
   assert.equal(creates.length, 1);
   const p = creates[0].input.payload;
   assert.deepEqual([p.sku, p.copies, p.more_items.map((i) => [i.sku, i.copies])], ["SYN-GICLEE-30X40-EU", 1, [["SYN-GICLEE-45X60-EU", 2]]]);
+  // Leak scan of both captures: only listed keys, no URL to the provider, no id or kept number in a supplier URL.
+  const leak = (payment = pay.calls, calls = sup.calls) => checkCommerce({ payment, supplier: { calls }, mail: [] }, { sitePrefixes: ["https://generatedart.com/"], apiPrefixes: ["https://api.example.test/"] });
+  assert.deepEqual([leak().problems, leak().findings], [[], []]);
+  const withTitle = structuredClone(sup.calls);
+  withTitle.find((c) => c.op === "createOrder").input.payload.more_items[0].title = "x";
+  assert.deepEqual(leak(undefined, withTitle).problems.map((x) => x.problem), ["item_keys"]);
+  const paidFor = structuredClone(pay.calls);
+  paidFor.find((c) => c.op === "createCheckoutSession").input.moreItems[0].image = "https://generatedart.com/x.png";
+  assert.deepEqual(leak(paidFor).problems.map((x) => x.problem).sort(), ["item_keys", "url_outside_return_urls"]);
   // Each address serves its own print, and nothing once the job is closed.
   const file = (u) => t.call("GET", new URL(u).pathname, { origin: null });
   for (const [url, l] of [[p.asset_url, l1], [p.more_items[0].asset_url, l2]]) {

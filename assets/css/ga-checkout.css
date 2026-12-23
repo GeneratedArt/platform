@@ -32,6 +32,13 @@ input.ga-input { min-height: 44px; }
 .ga-co-cells > div { border: 1px solid var(--ga-rule); padding: .75rem 1rem; }
 .ga-co-links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
 .ga-co-links a { display: inline-block; min-height: 44px; line-height: 44px; }
+.ga-cart-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ga-ink); }
+.ga-cart-list li { padding: 1rem 0; border-bottom: 1px solid var(--ga-rule); }
+.ga-cart-list h2, .ga-cart-price { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.ga-cart-list a { display: inline-block; min-height: 44px; line-height: 44px; }
+.ga-cart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.ga-cart-controls select { width: 5rem; }
+.ga-cart-controls .ga-btn { min-height: 44px; }
 .ga-co-msg { max-width: 60ch; }
 #ga-co-summary ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 #ga-co-summary a { display: inline-block; min-height: 32px; padding: 4px 0; }

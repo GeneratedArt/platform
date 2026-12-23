@@ -1,0 +1,54 @@
+---
+layout: ga
+title: Your cart — GeneratedArt
+permalink: /cart/
+robots: noindex, nofollow
+surface: consumer
+styles: [/assets/css/ga-checkout.css]
+scripts: [/assets/js/ga-cart.js]
+---
+{%- comment -%}
+  REL-409 (#89): approved prints to order together. Nothing links here until
+  CART_ENABLED is on; without it the API answers 404 and the page says so.
+{%- endcomment -%}
+<main id="ga-cart" class="ga-wrap ga-main ga-checkout" data-screen="loading">
+  <div data-screen="loading"><p>Loading…</p></div>
+
+  <section data-screen="cart" aria-labelledby="ga-cart-h" hidden>
+    <h1 id="ga-cart-h" class="ga-h1" tabindex="-1">Your cart</h1>
+    <p class="ga-lede">These prints are made and sent together, in one order.</p>
+    <div id="ga-cart-note" class="ga-notice ga-notice--warn" role="alert" tabindex="-1" hidden><span class="ga-label">Not changed</span><p></p></div>
+    <div class="ga-co-layout">
+      <ul id="ga-cart-list" class="ga-cart-list"></ul>
+      <aside class="ga-co-side" aria-labelledby="ga-cart-total-h">
+        <h2 id="ga-cart-total-h" class="ga-label">Prints, before shipping</h2>
+        <p class="ga-co-big" id="ga-cart-total"></p>
+        <div class="ga-co-actions">
+          <a class="ga-btn ga-btn--ink" id="ga-cart-go" role="link" href="/checkout/?cart=1" aria-describedby="ga-cart-reason">Continue to delivery</a>
+          <a class="ga-btn" href="/pieces/">Add another piece</a>
+        </div>
+        <p id="ga-cart-reason" class="ga-co-help"></p>
+      </aside>
+    </div>
+  </section>
+
+  <section data-screen="empty" aria-labelledby="ga-cart-empty-h" hidden>
+    <h1 id="ga-cart-empty-h" class="ga-h1" tabindex="-1">Your cart is empty.</h1>
+    <p>Open a piece, approve its proof and add the print to the cart.</p>
+    <p><a class="ga-btn ga-btn--ink" href="/pieces/">Your pieces</a></p>
+  </section>
+  <section data-screen="signin" aria-labelledby="ga-cart-signin-h" hidden>
+    <h1 id="ga-cart-signin-h" class="ga-h1" tabindex="-1">Sign in to see your cart.</h1>
+    <p><a class="ga-btn ga-btn--ink" href="/account/?next=/cart/">Sign in with your email</a></p>
+  </section>
+  <section data-screen="closed" aria-labelledby="ga-cart-closed-h" hidden>
+    <h1 id="ga-cart-closed-h" class="ga-h1" tabindex="-1">The cart is not open yet.</h1>
+    <p>You can order one print at a time from its proof.</p>
+    <p><a class="ga-btn ga-btn--ink" href="/pieces/">Your pieces</a></p>
+  </section>
+  <section data-screen="failed" aria-labelledby="ga-cart-failed-h" hidden>
+    <h1 id="ga-cart-failed-h" class="ga-h1" tabindex="-1">We could not load your cart.</h1>
+    <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p data-msg></p></div>
+    <p><button type="button" class="ga-btn ga-btn--ink" id="ga-cart-retry">Try again</button></p>
+  </section>
+</main>

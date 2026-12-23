@@ -82,10 +82,10 @@ async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasT
   await ctx.route(ORIGIN + "/**", (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
   await ctx.route(API + "/**", async (r) => {
     const req = r.request();
-    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST" };
+    const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, PUT" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const u = new URL(req.url());
-    if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(CATALOG) });
+    if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ ...CATALOG, ...s.catalog }) });
     // `s.hook(path)` may hold a request (a promise) or drop it ("abort"), for the image-loading states
     const h = s.hook?.(u.pathname);
     if (h === "abort") return r.abort("connectionreset");
@@ -259,6 +259,18 @@ for (const name of BROWSERS) {
     await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__said.includes("Proof 1 approved."));
     assert.equal(await active(page), "ga-proof-continue");
+    assert.ok(await noSideScroll(page));
+    // #89: no cart until the owner opens it; then the approved print can be added from here
+    assert.equal(await page.isVisible("#ga-proof-cart"), false);
+    s.catalog = { cart: true };
+    s.env.CART_ENABLED = "1";
+    s.env.CONSUMER_DB.raw.exec("INSERT INTO variant_regions (variant_id, region, supplier, supplier_sku, size_label, available) VALUES ('var_test_small', 'EU', 'mock', 'SYN-T', '30 × 40 cm', 1)");
+    await page.reload();
+    await page.waitForSelector("#ga-proof-cart:not([hidden])");
+    await page.focus("#ga-proof-cart"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__said.includes("The print is in your cart."));
+    assert.equal(await page.getAttribute("#ga-proof-cart-done a", "href"), "/cart/");
+    assert.equal(s.env.CONSUMER_DB.raw.prepare("SELECT quantity AS n FROM cart_items").get().n, 1);
     assert.ok(await noSideScroll(page));
     await ctx.close();
   });

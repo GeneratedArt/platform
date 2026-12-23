@@ -46,6 +46,7 @@ const cases = [
   ["site data", "_data/nav.yml", true],
   ["Gemfile.lock", "Gemfile.lock", true],
   ["checkout page only", "checkout/index.html", true],
+  ["cart page only", "cart/index.html", true],
   ["checkout bundle", "assets/js/ga-checkout.js", true],
   ["order status bundle", "assets/js/ga-order-status.js", true],
   ["Slice A spec", "tests/e2e/slice-a/buyer.test.mjs", true],
