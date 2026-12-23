@@ -1,13 +1,14 @@
 # Operations workbench (REL-509 #76)
 
-The workbench is the API under `/v1/admin/*` and four pages that call it:
+The workbench is the API under `/v1/admin/*` and five pages that call it:
 
 | Page | What it shows |
 |---|---|
 | `/admin/` | Who is signed in and with which role |
-| `/admin/orders/` | The queues: needs attention, issues, refund failed, disputes, stuck, reconciliation, all. Masked recipient, country, age, flags |
-| `/admin/orders/view/#<order id>` | One order: status, product, payment and refunds, production jobs, issues, contact (masked for support), events, and the action list |
-| `/admin/audit/` | The audit log, admin only, filterable by target id |
+| `/admin/orders/` | The queues: needs attention, issues, refund failed, disputes, stuck, reconciliation, all. Masked recipient, country, age, flags. Refund failed and disputes show the amount, the cause, the date and the next step instead. Reconciliation lists every open mismatch of the daily match, with or without an order, and when a check last succeeded (`reconciliation.md`) |
+| `/admin/orders/view/#<order id>` | One order: status, product, why it needs a person and by when, issues with what the customer wrote, support requests with their photos, every print of a cart order, the action list, payment and refunds, production jobs, contact (masked for support) and events |
+| `/admin/support/` | The support requests: open, resolved, closed, oldest first, with or without an order. `#<reference>` opens one, with its text, photos, contact email (masked for support) and the steps in review, resolve and close (`support.md`) |
+| `/admin/audit/` | The audit log, admin only: who acted (sign-in email), the action, the order number, what changed and the reason. Filters: action, and an order number, order id or support reference |
 
 Page rules:
 - The server decides every permission. An action the role may not take stays on the page, disabled, with "Needs the admin role." beside it.
@@ -17,10 +18,12 @@ Page rules:
 - "Stuck" lists orders that have not moved for two hours, and orders with a refund the payment provider has not received after two hours. A refund that waits for an open dispute is under "disputes" instead.
 - Each operator can make 120 requests a minute over the whole workbench; after that the answer is `429` with `Retry-After`. The number is a proposal for the owner.
 - The access log names the operator by account id on every `/v1/admin/*` line, never by email.
-- No image, recipe or piece data is requested or shown. The order id is in the URL fragment only, which is never sent to a server.
+- No artwork, recipe or piece data is requested or shown. The only pictures are the photos a customer sent with a support request; they are read through the API with the operator's session and are not cached.
+- In a page's address, the order id and the support reference are in the URL fragment only, which is never sent to a server. The audit filter is sent in the `X-Order-Ref` header, so an order number is in no address.
+- What a customer wrote is shown as plain text, never as HTML.
 - The pages are noindex and get the consumer CSP (`_headers.tmpl`); `/admin/stats/` is unchanged.
 
-Browser test: `test/e2e/admin.e2e.mjs` (keyboard only, 1440 and 390 px, both roles), run in `site-tests.yml`.
+Browser tests: `test/e2e/admin.e2e.mjs` (keyboard only, 1440 and 390 px, both roles) and `test/e2e/admin.operations.e2e.mjs` (attention, support, money tabs and audit log at 1440, 390 and 320 px, under the site's CSP), run in `site-tests.yml`.
 
 ## Switching it on (OPS)
 
@@ -47,7 +50,7 @@ The permission table lives in `src/admin/permissions.ts`.
 
 | Role | Can do |
 |---|---|
-| `support` | Read the queue and orders; `resend_mail`, `note`, `open_issue` |
+| `support` | Read the queues, orders, support requests and the daily match; `resend_mail`, `note`, `open_issue`; mark a support request in review |
 | `admin` | Everything `support` can, plus `cancel`, `refund`, `reprint`, `resubmit`, `resolve_issue`, roles and the audit list |
 
 - A forbidden action answers `403 role_forbidden` and writes one `denied` audit row.
@@ -60,6 +63,7 @@ The permission table lives in `src/admin/permissions.ts`.
 - **Money and supplier actions** write a `requested` row first. A refund writes this row in the same D1 batch as its `refunds` row. The outcome (`applied` or `failed`) is a second row.
 - **If a refund answers `502 provider_error`,** only the `requested` row exists and the refund row stays `created`. The sweeper (#64) retries it with the same provider key.
 - `before` and `after` hold statuses, amounts, ids and field names only. The reason is the operator's own text.
+- `GET /v1/admin/audit` adds, when it is read, the operator's verified sign-in email (`null` once the account has none) and the order's number and currency. The email is never stored in `audit_log`, and the route stays admin-only.
 
 ## Rollback of the tables
 
