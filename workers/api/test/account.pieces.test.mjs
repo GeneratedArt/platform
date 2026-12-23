@@ -68,7 +68,7 @@ test("DELETE /v1/account with two kept pieces: rows, recipes, previews and draft
   assert.equal(count(env, "SELECT COUNT(*) n FROM accounts WHERE id = ?", m.acct), 0);
   for (const id of ids) for (const prefix of [`recipes/${id}`, `previews/${id}`, `masters/draft/${id}/`]) assert.deepEqual(env.CONSUMER_BUCKET.keys(prefix), [], prefix);
   const ledger = env.CONSUMER_DB.raw.prepare("SELECT subject_kind || ':' || subject_id AS s FROM deletion_ledger").all().map((x) => x.s);
-  for (const id of ids) for (const want of [`piece:${id}`, `r2_object:recipes/${id}.bin`, `r2_object:previews/${id}.png`, `r2_object:masters/draft/${id}/`]) assert.ok(ledger.includes(want), want);
+  for (const id of ids) for (const want of [`piece:${id}`, `r2_object:recipes/${id}.bin`, `r2_object:previews/${id}.png`, `r2_object:previews/${id}.small.jpg`, `r2_object:masters/draft/${id}/`]) assert.ok(ledger.includes(want), want);
   assert.deepEqual(env.CONSUMER_DB.raw.prepare("PRAGMA foreign_key_check").all(), []);
 });
 
