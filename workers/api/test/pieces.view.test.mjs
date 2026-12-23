@@ -71,6 +71,11 @@ test("description comes from the style only; links carry the piece id, never the
   }
 });
 
+test("coverage: every band the server stores has its own words", () => {
+  const shown = ["full", "most", "partial", "sparse"].map((coverage_band) => Object.fromEntries(M.provenanceRows({ ...piece, provenance: { ...piece.provenance, coverage_band } })).Coverage);
+  assert.deepEqual(shown, ["Complete", "Most of the window", "Partial", "Sparse"]);
+});
+
 test("delete text: the D12 tails, and what happens to an order of the piece", () => {
   const base = M.deleteConsequences();
   assert.equal(base.length, 3);

@@ -23,7 +23,7 @@ const SIGNAL: Record<string, string> = {
   heart_rate: "Heart rate", workout_heart_rate: "Workout heart rate", sleep_stage: "Sleep stages", steps: "Steps", other: "Other series",
 };
 const STYLE: Record<string, string> = { flow: "Flow", pigment: "Pigment", diffuse: "Diffuse", light: "Light", geo: "Geometric", type: "Type" };
-const COVERAGE: Record<string, string> = { complete: "Complete", most: "Most of the window", partial: "Partial", sparse: "Sparse" };
+const COVERAGE: Record<string, string> = { full: "Complete", most: "Most of the window", partial: "Partial", sparse: "Sparse" };
 
 const label = (m: Record<string, string>, v: string) => m[v] ?? v.replace(/_/g, " ");
 
