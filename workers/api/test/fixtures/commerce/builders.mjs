@@ -285,6 +285,7 @@ export { supportReceived } from ${src("support/template")};
 export { newCertificateId, validCertificateId, lookupCertificateId, certificateIdVersion, clearTitlesStatement } from ${src("certificates/issue")};
 export { JOBS, runScheduled } from ${src("cron")};
 export { runOrderWorkflow, MAX_POLLS } from ${src("orders/workflow.run")};
+export { recordErrors } from ${src("orders/workflow.errors")};
 export { resetTestHooks, supplierQueue, hooksEnabled } from ${src("internal/testhooks")};
 `,
   );

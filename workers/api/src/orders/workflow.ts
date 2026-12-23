@@ -9,10 +9,12 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { Env } from "../types";
 import { runOrderWorkflow, type StepRunner } from "./workflow.run";
+import { recordErrors } from "./workflow.errors";
 import type { WorkflowParams } from "./steps";
 
 export class OrderWorkflow extends WorkflowEntrypoint<Env, WorkflowParams> {
   async run(event: WorkflowEvent<WorkflowParams>, step: WorkflowStep): Promise<string> {
-    return runOrderWorkflow(this.env, event.payload, step as unknown as StepRunner);
+    const steps = step as unknown as StepRunner;
+    return recordErrors(this.env, event.payload, steps, () => runOrderWorkflow(this.env, event.payload, steps));
   }
 }

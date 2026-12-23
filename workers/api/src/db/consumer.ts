@@ -52,12 +52,15 @@ export function insertSessionStmt(
     .bind(idHash, accountId, now, now, expiresAt);
 }
 
+// 'acc_unlinked' is S07's reserved account for kept orders of deleted
+// accounts (src/orders/contact.ts UNLINKED_ACCOUNT, migration 0047): no
+// session ever resolves to it, so it cannot sign in, buy or export.
 export async function findSession(db: D1Database, idHash: string): Promise<SessionLookupRow | null> {
   return db
     .prepare(
       `SELECT s.id_hash, s.account_id, a.kind, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at
          FROM sessions s JOIN accounts a ON a.id = s.account_id
-        WHERE s.id_hash = ?`,
+        WHERE s.id_hash = ? AND s.account_id <> 'acc_unlinked'`,
     )
     .bind(idHash)
     .first<SessionLookupRow>();

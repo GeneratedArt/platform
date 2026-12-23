@@ -1,19 +1,18 @@
 {
   "$schema": "./schemas/production-state.schema.json",
   "schema_version": 1,
-  "generated_at": "2026-12-09T10:43:02.648Z",
-  "repo_commit": "d6d2141",
-  "observer": "Session 02 cloud container behind an agent proxy; no Cloudflare credential; GitHub read through gh api",
-  "observations_file": "docs/release/observations/2026-12-09.json",
+  "generated_at": "2026-12-23T13:25:00.000Z",
+  "repo_commit": "95f66137",
+  "observer": "Session S01 through the Cloudflare read-only MCP tools (account lists and SELECT); production hosts still refused by the session proxy",
+  "observations_file": "docs/release/observations/2026-12-23.json",
   "probe": "workers/api/scripts/prod_state_check.mjs",
-  "status": "partial: every account and exercised cell that needs Cloudflare or the production hosts is UNVERIFIED until OPS re-runs the probe with a read-only token",
+  "status": "partial: account inventory and the maker ledger observed 2026-12-23. Secret names, routes, DNS, cron and live responses stay UNVERIFIED until OPS runs the probe with a read-only token",
   "rerun": "cd workers/api && CLOUDFLARE_API_TOKEN=<read-only> CLOUDFLARE_ACCOUNT_ID=<id> CLOUDFLARE_ZONE_ID=<id> node scripts/prod_state_check.mjs --out ../../docs/release/observations/$(date -u +%F).json",
   "site_deploy_path": "unknown",
-  "site_deploy_path_blocked_reason": "Workers Builds (generatedart) and GitHub Pages both deploy main; Cloudflare Pages projects, Worker routes and DNS not observed. No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-  "api_deployed_version": "unknown",
-  "api_deployed_version_blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set); Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+  "site_deploy_path_blocked_reason": "Workers Builds deployed 95f66137 to the Worker generatedart (success 2026-12-23T11:22:32Z) and GitHub Pages is still enabled. Which of them answers generatedart.com needs the Worker's routes and DNS, not observed",
+  "api_deployed_version": "behind",
   "connect_default_live": "unknown",
-  "connect_default_live_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403). On main, connect/index.html:51 still defaults to http://localhost:8787 (REL-001 #21 not merged).",
+  "connect_default_live_blocked_reason": "Production hosts refused by the session proxy. On main no page defaults to http://localhost:8787 any more",
   "findings_d": {
     "d1": {
       "question": "Commit served and localhost default",
@@ -103,9 +102,9 @@
     },
     "d5": {
       "question": "D1 migrations applied and content present",
-      "answer": "unknown",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-      "next_owner": "OPS",
+      "answer": "incompatible schema",
+      "blocked_reason": "Not a pending apply: ledger holds 0001_init, 0002_site_fields, 0003_applications; the last two are not in this repository, and users.id is TEXT where the repository has INTEGER",
+      "next_owner": "owner decision, #23",
       "evidence": [
         {
           "source": "probe",
@@ -118,13 +117,19 @@
           "command": "wrangler d1 execute generatedart --remote --json --command SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'",
           "at": "2026-12-09T10:42:51.565Z",
           "result": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+        },
+        {
+          "source": "probe",
+          "command": "SELECT name FROM d1_migrations ORDER BY id",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "ledger holds 0001_init, 0002_site_fields, 0003_applications; the last two are not in this repository, and users.id is TEXT where the repository has INTEGER"
         }
       ]
     },
     "d6": {
       "question": "Uptime probe target /projects/genesis/",
-      "answer": "target has no source in the repository",
-      "blocked_reason": "Live status not observed. Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "answer": "target is /make/ on main; live status unknown",
+      "blocked_reason": "Production hosts refused by the session proxy",
       "next_owner": "OPS (#41)",
       "evidence": [
         {
@@ -202,7 +207,7 @@
     },
     {
       "id": "F2",
-      "text": "README.md still documents Cloudflare Pages as the host; whether a Cloudflare Pages project still exists is not observed.",
+      "text": "README.md now names Workers Builds as the host. Whether a Cloudflare Pages project still exists is not observed.",
       "owner": "OPS",
       "issue": "#100"
     },
@@ -214,174 +219,370 @@
     },
     {
       "id": "F4",
-      "text": "Uptime probe target /projects/genesis/ has no source page in the repository.",
+      "text": "Resolved on main: the uptime probe now targets /make/.",
       "owner": "OPS",
       "issue": "#41"
     },
     {
       "id": "F5",
-      "text": "Production ledger state is unknown; the 2026-08-16 memory note reports apply stopped on a duplicate projects.license column (added by 0002). No new Worker code should deploy until REL-002 reconciles it.",
-      "owner": "OPS",
+      "text": "The production maker database was built from a different set of migrations: ledger holds 0001_init, 0002_site_fields, 0003_applications; the last two are not in this repository, and users.id is TEXT where the repository has INTEGER. `wrangler d1 migrations apply` would skip 0001 as done and stop at 0002 on the duplicate `projects.license` column. The reconciliation tool refuses this database (needs_review), as it should. Do not deploy the repository's Worker against it. Recommendation: a new, empty maker database, with the old one kept read-only (runbooks/d1-migrations.md).",
+      "owner": "owner decision, then OPS",
       "issue": "#23"
     },
     {
       "id": "F6",
-      "text": "Recommendation: scripts/cf-build.sh writes _site/build.txt with the commit id so the served commit can be read directly (probe already requests /build.txt).",
+      "text": "Done on main: the build writes /build.txt with the commit id. Reading it from production still needs a network that reaches generatedart.com.",
       "owner": "OPS",
+      "issue": "#23"
+    },
+    {
+      "id": "F7",
+      "text": "The deployed API is not this repository's code: generatedart-api last modified 2026-04-23T07:44:19Z; the first repository commit under workers/api is 2026-05-03. Nothing merged under workers/api has reached production.",
+      "owner": "OPS",
+      "issue": "#22"
+    },
+    {
+      "id": "F8",
+      "text": "No staging resource exists: no staging Worker, database or KV namespace, and no staging bucket in the default jurisdiction. EU buckets are listed separately and were not observed. There is no consumer database in any environment.",
+      "owner": "owner approval, then OPS",
       "issue": "#23"
     }
   ],
   "ledger_diff": {
     "compared_against": "fresh in-memory apply of workers/api/migrations (scripts/lib/schema_snapshot.mjs)",
-    "observed": false,
-    "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-    "next_owner": "OPS",
+    "observed": true,
     "rows": [
       {
         "migration": "0001_init.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
-        "differing": []
+        "status": "drift",
+        "ledger_row": true,
+        "missing": [
+          "table follows",
+          "table briefs",
+          "table gallery_projects",
+          "table mints",
+          "table search_index",
+          "index idx_applications_applicant",
+          "index idx_applications_brief",
+          "index idx_briefs_author",
+          "index idx_briefs_status",
+          "index idx_follows_followed",
+          "index idx_gallery_projects_position",
+          "index idx_mints_owner",
+          "index idx_mints_project",
+          "index idx_projects_owner",
+          "index idx_users_handle",
+          "trigger briefs_ad",
+          "trigger briefs_ai",
+          "trigger briefs_au",
+          "trigger projects_ad",
+          "trigger projects_ai",
+          "trigger projects_au",
+          "trigger users_ad",
+          "trigger users_ai",
+          "trigger users_au"
+        ],
+        "differing": [
+          "users.id type TEXT != INTEGER",
+          "users.address missing",
+          "users.handle missing",
+          "users.updated_at missing",
+          "users.github_login not in migrations",
+          "users.wallet_address not in migrations",
+          "users.avatar_r2_key not in migrations",
+          "users.role not in migrations",
+          "users.location not in migrations",
+          "projects.id type TEXT != INTEGER",
+          "projects.owner_id missing",
+          "projects.repo_url missing",
+          "projects.cover_url missing",
+          "projects.updated_at missing",
+          "projects.artist_id not in migrations",
+          "projects.github_repo not in migrations",
+          "projects.release_tag not in migrations",
+          "projects.bundle_cid not in migrations",
+          "projects.edition_size not in migrations",
+          "projects.price_wei not in migrations",
+          "projects.royalty_bps not in migrations",
+          "projects.minted_count not in migrations",
+          "projects.tagline not in migrations",
+          "projects.starts_at not in migrations",
+          "applications.id type TEXT != INTEGER",
+          "applications.brief_id missing",
+          "applications.applicant_id missing",
+          "applications.project_id missing",
+          "applications.message missing",
+          "applications.updated_at missing",
+          "applications.user_id not in migrations",
+          "applications.artist_slug not in migrations",
+          "applications.bio not in migrations",
+          "applications.portfolio_links not in migrations",
+          "applications.wallet_address not in migrations",
+          "applications.github_issue not in migrations",
+          "applications.github_url not in migrations",
+          "applications.reviewed_by not in migrations",
+          "applications.reviewed_at not in migrations",
+          "galleries.id type TEXT != INTEGER",
+          "galleries.title missing",
+          "galleries.curator_id missing",
+          "galleries.cover_url missing",
+          "galleries.created_at missing",
+          "galleries.updated_at missing",
+          "galleries.name not in migrations",
+          "galleries.city not in migrations",
+          "galleries.country not in migrations",
+          "galleries.steward_user_id not in migrations",
+          "galleries.physical not in migrations",
+          "galleries.address not in migrations",
+          "galleries.website not in migrations",
+          "galleries.tagline not in migrations",
+          "galleries.featured not in migrations",
+          "galleries.active not in migrations"
+        ]
       },
       {
         "migration": "0002_projects_extras.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "drift",
+        "ledger_row": false,
+        "missing": [
+          "column projects.engine",
+          "column projects.repo_full",
+          "index idx_projects_repo_full"
+        ],
         "differing": []
       },
       {
         "migration": "0003_user_profile_extras.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "drift",
+        "ledger_row": false,
+        "missing": [
+          "column users.socials",
+          "column users.cover_image"
+        ],
         "differing": []
       },
       {
         "migration": "0004_seed_demo_users.sql",
-        "status": "unknown",
-        "ledger_row": null,
+        "status": "absent",
+        "ledger_row": false,
         "missing": [],
         "differing": []
       },
       {
         "migration": "0005_project_mint_state.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "drift",
+        "ledger_row": false,
+        "missing": [
+          "column projects.frozen_cid",
+          "column projects.deploy_tx_hash",
+          "column projects.chain_id",
+          "index idx_projects_contract_address"
+        ],
         "differing": []
       },
       {
         "migration": "0006_briefs_extras.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column briefs.industry",
+          "column briefs.budget",
+          "column briefs.deadline",
+          "index idx_briefs_created",
+          "index idx_briefs_industry"
+        ],
         "differing": []
       },
       {
         "migration": "0007_frozen_versions.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table frozen_versions",
+          "index idx_frozen_versions_active_unique",
+          "index idx_frozen_versions_cid",
+          "index idx_frozen_versions_project"
+        ],
         "differing": []
       },
       {
         "migration": "0008_frozen_versions_provider_cids.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column frozen_versions.cid_w3s",
+          "column frozen_versions.cid_pinata"
+        ],
         "differing": []
       },
       {
         "migration": "0009_discovery_search.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table featured_projects",
+          "table project_view_events",
+          "index idx_featured_position",
+          "index idx_pve_project_ts",
+          "index idx_pve_ts"
+        ],
         "differing": []
       },
       {
         "migration": "0010_project_last_capture.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column projects.last_capture_key"
+        ],
         "differing": []
       },
       {
         "migration": "0011_frozen_capture_and_display_name_fts.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column projects.frozen_capture_key"
+        ],
         "differing": []
       },
       {
         "migration": "0012_fts_triggers_display_name_and_explore_indexes.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "index idx_projects_status_created",
+          "index idx_projects_updated"
+        ],
         "differing": []
       },
       {
         "migration": "0013_events.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table events",
+          "index idx_events_actor_created",
+          "index idx_events_recipient_created",
+          "index idx_events_unread"
+        ],
         "differing": []
       },
       {
         "migration": "0014_traits.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table mint_traits",
+          "column mints.traits_json",
+          "index idx_mint_traits_filter",
+          "index idx_mint_traits_mint"
+        ],
         "differing": []
       },
       {
         "migration": "0015_mint_seed.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column mints.seed"
+        ],
         "differing": []
       },
       {
         "migration": "0016_galleries_extras.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column users.is_curator",
+          "column galleries.body_md",
+          "column galleries.location",
+          "column galleries.lat",
+          "column galleries.lon",
+          "column galleries.starts_at",
+          "column galleries.ends_at",
+          "column gallery_projects.created_at",
+          "index idx_galleries_curator",
+          "index idx_gallery_projects_project"
+        ],
         "differing": []
       },
       {
         "migration": "0017_metric_counters.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table metric_counters",
+          "index idx_metric_counters_bucket"
+        ],
         "differing": []
       },
       {
         "migration": "0018_token_service.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table token_accounts",
+          "table token_ledger",
+          "table token_packs",
+          "table token_purchases",
+          "table render_models",
+          "table render_model_versions",
+          "table render_jobs",
+          "index idx_render_jobs_model_version",
+          "index idx_render_jobs_user",
+          "index idx_render_model_versions_model",
+          "index idx_render_models_owner",
+          "index idx_render_models_public",
+          "index idx_token_ledger_user",
+          "index idx_token_purchases_user"
+        ],
         "differing": []
       },
       {
         "migration": "0019_custom_model_provider.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "column render_model_versions.training_method",
+          "column render_model_versions.base_model",
+          "column render_model_versions.dataset_note",
+          "column render_model_versions.weights_ref"
+        ],
         "differing": []
       },
       {
         "migration": "0020_dataset_library.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table datasets",
+          "table dataset_items",
+          "table training_jobs",
+          "index idx_dataset_items_dataset",
+          "index idx_datasets_owner",
+          "index idx_training_jobs_dataset",
+          "index idx_training_jobs_status",
+          "index idx_training_jobs_user"
+        ],
         "differing": []
       },
       {
         "migration": "0021_signal_core.sql",
-        "status": "unknown",
-        "ledger_row": null,
-        "missing": [],
+        "status": "absent",
+        "ledger_row": false,
+        "missing": [
+          "table data_sources",
+          "table signal_imports",
+          "table derivations",
+          "table consent_records",
+          "index idx_consent_user_scope",
+          "index idx_data_sources_user",
+          "index idx_derivations_import",
+          "index idx_derivations_user",
+          "index idx_signal_imports_source",
+          "index idx_signal_imports_user"
+        ],
         "differing": []
       }
     ]
@@ -392,8 +593,7 @@
       "capability": "D1 maker database (binding DB, database generatedart)",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "configured_in_account": "partial",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
       "exercised": "UNVERIFIED",
       "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
@@ -409,6 +609,12 @@
           "command": "wrangler d1 info generatedart --json",
           "at": "2026-12-09T10:42:47.696Z",
           "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        },
+        {
+          "source": "probe",
+          "command": "d1 list; sqlite_master",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "database exists with the id in wrangler.toml; its schema is not this repository's"
         }
       ],
       "issues": [
@@ -421,8 +627,7 @@
       "capability": "KV sessions (SESSIONS)",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "configured_in_account": "yes",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
       "exercised": "UNVERIFIED",
       "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
@@ -438,6 +643,12 @@
           "command": "wrangler kv namespace list",
           "at": "2026-12-09T10:42:56.562Z",
           "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        },
+        {
+          "source": "probe",
+          "command": "kv namespace list",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "generatedart-sessions, id as in wrangler.toml"
         }
       ],
       "issues": [
@@ -450,8 +661,7 @@
       "capability": "KV rate limit (RATE_LIMIT)",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "configured_in_account": "yes",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
       "exercised": "UNVERIFIED",
       "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
@@ -467,6 +677,12 @@
           "command": "wrangler kv namespace list",
           "at": "2026-12-09T10:42:56.562Z",
           "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        },
+        {
+          "source": "probe",
+          "command": "kv namespace list",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "generatedart-rate-limit, id as in wrangler.toml"
         }
       ],
       "issues": [
@@ -480,8 +696,7 @@
       "capability": "R2 captures bucket (CAPTURES, generatedart-assets)",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "configured_in_account": "yes",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
       "exercised": "UNVERIFIED",
       "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
@@ -497,6 +712,12 @@
           "command": "wrangler r2 bucket list",
           "at": "2026-12-09T10:42:58.170Z",
           "result": "could not observe: wrangler exit 1: [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-st"
+        },
+        {
+          "source": "probe",
+          "command": "r2 bucket get generatedart-assets",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "exists, location APAC, jurisdiction default"
         }
       ],
       "issues": [
@@ -584,7 +805,7 @@
     },
     {
       "id": "cron",
-      "capability": "Cron triggers (* * * * *, 0 4 * * *)",
+      "capability": "Cron triggers (* * * * *, */5 * * * *, 0 4 * * *)",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
       "configured_in_account": "UNVERIFIED",
@@ -595,9 +816,9 @@
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:workers/api/wrangler.toml",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "[[env.production.triggers.crons]] 0 4 * * * and * * * * *"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "[[env.production.triggers.crons]] 0 4 * * *, * * * * * and */5 * * * *"
         },
         {
           "source": "probe",
@@ -683,9 +904,9 @@
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:workers/api/wrangler.toml",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "UPTIME_PROJECT_PROBE_URL=https://generatedart.com/projects/genesis/; no projects/ directory exists in the repository"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "UPTIME_PROJECT_PROBE_URL=https://generatedart.com/make/"
         },
         {
           "source": "probe",
@@ -704,17 +925,20 @@
       "capability": "Metric counters",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-      "next_owner": "OPS (REL-609 #22 re-run with token)",
-      "exercised": "UNVERIFIED",
-      "exercised_blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403)",
+      "configured_in_account": "no",
+      "exercised": "no",
       "evidence": [
         {
           "source": "repo",
           "command": "git show d6d2141:workers/api/migrations/0017_metric_counters.sql",
           "at": "2026-12-09T10:37:19Z",
           "result": "table metric_counters"
+        },
+        {
+          "source": "probe",
+          "command": "sqlite_master",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "table metric_counters absent"
         }
       ],
       "issues": [
@@ -899,7 +1123,7 @@
       "capability": "Static build and deploy",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "partial",
+      "configured_in_account": "yes",
       "exercised": "yes",
       "evidence": [
         {
@@ -925,11 +1149,15 @@
           "command": "https://generatedart.com/",
           "at": "2026-12-09T10:42:35.109Z",
           "result": "could not observe: fetch failed: Request was cancelled."
+        },
+        {
+          "source": "github",
+          "command": "check run Workers Builds: generatedart on 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "success 2026-12-23T11:22:32Z"
         }
       ],
       "note": "Two deploy paths run on every push to main: Workers Builds (generatedart) and GitHub Pages (generatedart.github.io/platform/). Which one serves generatedart.com is not observed.",
-      "blocked_reason": "Session proxy refused CONNECT to generatedart.com and api.generatedart.com (HTTP 403); No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-      "next_owner": "OPS",
       "issues": [
         "#21",
         "#100"
@@ -938,18 +1166,22 @@
     {
       "id": "preview_deployments",
       "capability": "Preview deployments",
-      "exists_in_code": "no",
-      "configured_in_repo": "no",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-      "next_owner": "OPS (REL-609 #22 re-run with token)",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
+      "configured_in_account": "no",
       "exercised": "no",
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:workers/api/wrangler.toml",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "no env.staging; ALLOWED_ORIGINS production only"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "env.staging declared for the API and the site; ids are staging-pending-* placeholders"
+        },
+        {
+          "source": "probe",
+          "command": "workers, d1, r2 and kv lists",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "no staging Worker, database, namespace or default-jurisdiction bucket"
         }
       ],
       "issues": [
@@ -959,8 +1191,8 @@
     {
       "id": "backups",
       "capability": "Backups and restore",
-      "exists_in_code": "no",
-      "configured_in_repo": "no",
+      "exists_in_code": "yes",
+      "configured_in_repo": "partial",
       "configured_in_account": "UNVERIFIED",
       "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
@@ -968,9 +1200,9 @@
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:workers/api/package.json",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "no export or time-travel script"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "backup Workflow, manifest check, restore drill and runbook exist; production bucket and vars are not configured"
         },
         {
           "source": "probe",
@@ -989,11 +1221,8 @@
       "capability": "Migrations process",
       "exists_in_code": "yes",
       "configured_in_repo": "yes",
-      "configured_in_account": "UNVERIFIED",
-      "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
-      "next_owner": "OPS (REL-609 #22 re-run with token)",
-      "exercised": "UNVERIFIED",
-      "exercised_blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
+      "configured_in_account": "partial",
+      "exercised": "no",
       "evidence": [
         {
           "source": "repo",
@@ -1006,6 +1235,12 @@
           "command": "wrangler d1 execute generatedart --remote --json --command SELECT name FROM d1_migrations ORDER BY id",
           "at": "2026-12-09T10:42:49.666Z",
           "result": "could not observe: wrangler exit 1: \"text\": \"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-s"
+        },
+        {
+          "source": "probe",
+          "command": "SELECT name FROM d1_migrations ORDER BY id",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "ledger holds 0001_init, 0002_site_fields, 0003_applications; the last two are not in this repository, and users.id is TEXT where the repository has INTEGER"
         }
       ],
       "issues": [
@@ -1150,15 +1385,15 @@
       "id": "dependency_scanning",
       "capability": "Dependency and vulnerability scanning",
       "exists_in_code": "yes",
-      "configured_in_repo": "partial",
+      "configured_in_repo": "yes",
       "configured_in_account": "yes",
       "exercised": "yes",
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:.github/workflows/dependency-review.yml",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "dependency-review-action, fail-on-severity high (added by PR #20)"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "dependency-review-action, fail-on-severity high; .github/dependabot.yml committed"
         },
         {
           "source": "github",
@@ -1181,8 +1416,8 @@
     {
       "id": "csp_headers",
       "capability": "CSP and security headers",
-      "exists_in_code": "no",
-      "configured_in_repo": "no",
+      "exists_in_code": "yes",
+      "configured_in_repo": "yes",
       "configured_in_account": "UNVERIFIED",
       "blocked_reason": "No read-only Cloudflare API token in this session (wrangler: CLOUDFLARE_API_TOKEN not set)",
       "next_owner": "OPS (REL-609 #22 re-run with token)",
@@ -1191,9 +1426,9 @@
       "evidence": [
         {
           "source": "repo",
-          "command": "git show d6d2141:_layouts/ga.html",
-          "at": "2026-12-09T10:37:19Z",
-          "result": "no CSP meta; no _headers file"
+          "command": "git show 95f66137",
+          "at": "2026-12-23T13:25:00.000Z",
+          "result": "_headers.tmpl rendered at build time; CSP enforced on consumer pages and the workbench, report-only elsewhere (SITE_CSP_MODE)"
         },
         {
           "source": "probe",

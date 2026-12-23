@@ -4,7 +4,7 @@
 // waits. It runs the same idempotent steps the Workflow class will.
 
 import type { Env } from "../types";
-import { stepLoad, stepRecheck, stepMasterCopy, stepSubmit, stepRefresh, stepNotifyShipped, stepFinish, type WorkflowParams } from "./steps";
+import { stepLoad, stepRecheck, stepMasterCopy, stepCostCheck, stepSubmit, stepRefresh, stepNotifyShipped, stepFinish, type WorkflowParams } from "./steps";
 import type { SendMail } from "./notify";
 import { orderMailer } from "./mailer";
 
@@ -24,11 +24,13 @@ export async function tick(env: Env, p: WorkflowParams, now: number, opts: { sen
   // Held (dispute, asset or address problem) or cancelled before reaching
   // the supplier: nothing to poll. An operator release (#67) starts a new run.
   if ((j?.state === "held" || j?.state === "cancelled") && !j.supplier_order_id) return finish(env, p, `job_${j.state}`);
-  if (j?.state === "queued" || j?.state === "submitting") {
+  // cancel_requested: a cancel (#66) that is not settled yet; the recheck ends the run.
+  if (j?.state === "queued" || j?.state === "submitting" || j?.state === "cancel_requested") {
     const rc = await stepRecheck(env, p);
     if ("end" in rc) return finish(env, p, rc.reason);
     const mc = await stepMasterCopy(env, p);
     if ("end" in mc) return finish(env, p, mc.reason);
+    await stepCostCheck(env, p);
     const sb = await stepSubmit(env, p, now);
     if ("end" in sb) return finish(env, p, sb.reason);
   }

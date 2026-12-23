@@ -33,6 +33,11 @@ export interface SafeFetchOptions {
 
 const DEFAULT_BLOCKED = ["generatedart.com"];
 
+// Public names that resolve to whatever address is written in them, loopback
+// and private ranges included. Other names can do the same: a Worker cannot
+// see the resolved address, so this list is a filter, not a guarantee.
+const ADDRESS_NAMES = ["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "vcap.me", "lacolhost.com", "traefik.me"];
+
 export function checkUrl(raw: string, blockedSuffixes = DEFAULT_BLOCKED): { ok: true; url: URL } | { ok: false; status: "invalid_url" | "blocked_host" } {
   let url: URL;
   try {
@@ -45,7 +50,7 @@ export function checkUrl(raw: string, blockedSuffixes = DEFAULT_BLOCKED): { ok: 
   const host = url.hostname.toLowerCase().replace(/\.$/, "");
   if (host.startsWith("[") || /^[0-9.]+$/.test(host) || /^0x/i.test(host) || host.includes(":")) return { ok: false, status: "blocked_host" };
   if (!host.includes(".") || host === "localhost" || /\.(localhost|local|internal|lan|home|arpa)$/.test(host)) return { ok: false, status: "blocked_host" };
-  if (blockedSuffixes.some((s) => host === s || host.endsWith("." + s))) return { ok: false, status: "blocked_host" };
+  if ([...blockedSuffixes, ...ADDRESS_NAMES].some((s) => host === s || host.endsWith("." + s))) return { ok: false, status: "blocked_host" };
   return { ok: true, url };
 }
 
@@ -69,7 +74,11 @@ export async function safeFetchMedia(raw: string, opts: SafeFetchOptions): Promi
         const loc = res.headers.get("location");
         if (!loc) return { ok: false, status: `fetch_failed_${res.status}` };
         if (hop + 1 > maxRedirects) return { ok: false, status: "too_many_redirects" };
-        current = new URL(loc, checked.url).toString();
+        try {
+          current = new URL(loc, checked.url).toString();
+        } catch {
+          return { ok: false, status: "invalid_url" };
+        }
         continue;
       }
       if (!res.ok) {

@@ -46,6 +46,12 @@ export async function routedContext(browser, { worker, env, ip = "203.0.113.9", 
     if (url.origin === API) {
       calls.push({ method: req.method(), path: url.pathname, body: req.postData() });
       const headers = new Headers(await req.allHeaders());
+      // Playwright WebKit hands intercepted requests over before it attaches cookies (Chromium attaches
+      // them, and its run checks real cookie sending). In WebKit only, add the context's cookies.
+      if (process.env.GA_BROWSER === "webkit" && !headers.has("cookie")) {
+        const jar = await ctx.cookies(req.url());
+        if (jar.length) headers.set("cookie", jar.map((c) => `${c.name}=${c.value}`).join("; "));
+      }
       headers.set("cf-connecting-ip", ip);
       const body = ["GET", "HEAD"].includes(req.method()) ? undefined : req.postDataBuffer();
       const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body }), env, wctx);

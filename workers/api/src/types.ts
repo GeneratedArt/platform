@@ -109,7 +109,7 @@ export interface Env {
   SENTRY_DSN_PUBLIC?: string;     // browser-forwarded errors (separate quota)
   SENTRY_ENVIRONMENT?: string;
   SLACK_WEBHOOK_URL?: string;     // uptime probe pages
-  ADMIN_HANDLES?: string;         // csv allowlist for /v1/internal/*
+  ADMIN_USER_IDS?: string;        // csv of users.id allowed on /v1/internal/* (#97)
   UPTIME_PUBLIC_BASE?: string;
   UPTIME_PROJECT_PROBE_URL?: string;
   // --- Render-token service ---------------------------------------------
@@ -317,6 +317,7 @@ export interface Env {
   // workers-types bump in REL-002 #23; typed loosely until then).
   // ORDER_HOLD_MINUTES: D16 hold, default 45. SUPPLIER_POLL_HOURS default 6.
   // DELIVERY_GRACE_DAYS default 3. ORDER_WORKFLOW_ENABLED "0" stops starts.
+  // SUPPLIER_COST_ALERT_BP: cost change, in basis points, that warns; default 1000.
   ORDER_WORKFLOW?: unknown;
   ORDER_WORKFLOW_ENABLED?: string;
   ORDER_HOLD_MINUTES?: string;
