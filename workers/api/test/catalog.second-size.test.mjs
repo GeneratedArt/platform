@@ -11,7 +11,7 @@ import { caller } from "./helpers/app.mjs";
 import { consumerMigrationsDir } from "./helpers/d1.mjs";
 import { ledgerDb, applyPending } from "./helpers/migrationLedger.mjs";
 import { CATALOG, commerceDb, seedOrderableProof, loadCommerceWorker, paidOrder, catalogSqlBefore, ADDRESSES, VARIANT_ID } from "./fixtures/commerce/builders.mjs";
-import { checkCompleteness, validateCatalog } from "../scripts/catalog_apply.mjs";
+import { buildSql, checkCompleteness, validateCatalog } from "../scripts/catalog_apply.mjs";
 import { approveSql } from "../scripts/approve_sample.mjs";
 
 const W = await loadCommerceWorker();
@@ -127,6 +127,36 @@ test("0050: general rates kept under every size, one rate per size, country and 
   assert.deepEqual(db.q("SELECT * FROM shipping_rates ORDER BY id"), rates);
   assert.deepEqual(db.q("SELECT * FROM variant_regions"), regions);
   assert.deepEqual(ddl(), before);
+});
+
+test("a size whose own rates are all switched off is refused, never sent at the general rate", async () => {
+  const s = await shop();
+  const id = s.proof(BIG);
+  sup.script.quote = () => { throw new W.SupplierError("unavailable"); };
+  assert.equal((await s.quote(id, ADDRESSES.DE)).json.quote.shipping.amount_minor, 555);
+  const off = { ...TWO, shipping_rates: TWO.shipping_rates.map((r) => (r.variant_id === BIG ? { ...r, active: 0 } : r)) };
+  s.db.raw.exec(buildSql(off).join("\n"));
+  const r = await s.quote(id, ADDRESSES.DE);
+  assert.deepEqual([r.status, r.json.error], [409, "no_shipping_rate"]);
+  assert.match(checkCompleteness(off).join("\n"), /country DE .* for var_giclee_45x60, which has rates of its own/);
+});
+
+test("a region added after the sample was approved takes the approval back only for a new supplier product", async () => {
+  const s = await shop();
+  const approved = () => s.db.q("SELECT sample_approved_at a FROM variants WHERE id = ?", BIG)[0].a;
+  const add = (region, sku) => s.db.raw.prepare("INSERT INTO variant_regions (variant_id, region, supplier, supplier_sku, size_label, available) VALUES (?, ?, 'mock', ?, 'x', 1)").run(BIG, region, sku);
+  s.db.raw.exec("DELETE FROM variant_regions WHERE region = 'US'");
+  s.db.raw.prepare("UPDATE variants SET sample_approved_at = 1 WHERE id = ?").run(BIG);
+  add("US", "SYN-GICLEE-45X60-EU");
+  assert.equal(approved(), 1);
+  s.db.raw.exec(buildSql(TWO).join("\n"));
+  assert.equal(approved(), null, "the US region got another product");
+  s.db.raw.prepare("UPDATE variants SET sample_approved_at = 1 WHERE id = ?").run(BIG);
+  s.db.raw.exec(buildSql(TWO).join("\n"));
+  assert.equal(approved(), 1, "applying the same file again changes nothing");
+  s.db.raw.exec("DELETE FROM variant_regions WHERE region = 'US'");
+  s.db.raw.exec(buildSql(TWO).join("\n"));
+  assert.equal(approved(), null, "a new region with a new product");
 });
 
 test("catalogue file: a size with its own rates needs one for every country it is sold in", () => {
