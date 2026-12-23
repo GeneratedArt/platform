@@ -12,6 +12,7 @@ import { PaymentError } from "../payments/types";
 import { verifySignature } from "../payments/webhook";
 import { recordWebhookStatement } from "../db/orders";
 import { countEvent } from "../db/ops";
+import { paymentResult } from "./telemetry";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
 import { afterClaim } from "./afterClaim";
 import { refundsEnabled } from "./refunds";
@@ -108,7 +109,8 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
       const session = await getPaymentClient(env).retrieveSession(objectId);
       if (session.status === "expired") {
         const att = await db.prepare(`SELECT order_id FROM checkout_attempts WHERE session_id = ?`).bind(objectId).first<{ order_id: string }>();
-        await db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE session_id = ? AND status IN ('creating', 'open')`).bind(now, objectId).run();
+        const u = await db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE session_id = ? AND status IN ('creating', 'open')`).bind(now, objectId).run();
+        if ((u.meta.changes ?? 0) > 0) paymentResult(env, "expired");
         orderId = att?.order_id ?? null;
       }
     } else if (type === "checkout.session.async_payment_failed") {
