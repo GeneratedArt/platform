@@ -12,6 +12,8 @@ import { KEEP_CAPTURE_SIZE, canonicalRecipe } from "./keep-capture";
 
 /** Frame shown in a style preview: 110 fixed steps, about 3.7 s into the drawing. */
 export const PREVIEW_FRAME = 110;
+/** The live drawing opens here: the engine starts on blank paper, and a capture taken at once must be a picture (#48). */
+const OPENING_MS = 1000;
 const SLICE_MS = 16;
 
 /** Size a style preview to the largest 3:4 picture its box holds (device pixels, at most 2x). */
@@ -71,7 +73,7 @@ export function paintStylePreviews(cvs: HTMLCanvasElement[], points: number[], c
 }
 
 /**
- * Step 3's live drawing. `still` (reduced motion) draws one finished frame at `periodS` and runs
+ * Step 3's live drawing, from OPENING_MS on. `still` (reduced motion) draws one finished frame at `periodS` and runs
  * no animation loop; seek() still redraws. Null when the style or recipe cannot be drawn.
  */
 export function startPlayer(cv: HTMLCanvasElement, points: number[], style: string, opts: { still: boolean; periodS: number }): Player | null {
@@ -81,7 +83,7 @@ export function startPlayer(cv: HTMLCanvasElement, points: number[], style: stri
   cv.style.objectFit = "contain";
   cv.width = KEEP_CAPTURE_SIZE.width; cv.height = KEEP_CAPTURE_SIZE.height;
   const player = createPlayer(cv, { recipe, style }, opts.still ? { raf: () => 0, caf: () => {} } : {});
-  if (opts.still) player.seek(Math.round(opts.periodS * 1000));
+  player.seek(opts.still ? Math.round(opts.periodS * 1000) : OPENING_MS);
   return player;
 }
 

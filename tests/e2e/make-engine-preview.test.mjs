@@ -29,7 +29,8 @@ const painted = (page) => page.waitForFunction(() => { const c = [...document.qu
 const toStep3 = async (page, style) => {
   await page.click(`[data-style="${style}"]`);
   await page.click('[data-next="3"]');
-  await page.waitForSelector('[data-step="3"]:not([hidden])');
+  // The drawing starts a frame after the step is shown.
+  await page.waitForSelector(`[data-step="3"]:not([hidden]) [data-gen][data-painter="${style}"]`);
 };
 const capture = async (page, n) => {
   await page.click("[data-capture]");
@@ -83,6 +84,23 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(d, 0, "the paused frame is the capture");
       await page.click("[data-pause]");
       await page.waitForFunction((f) => document.querySelector("[data-gen]").toDataURL() !== f, still);
+      await context.close();
+    });
+
+    test("Capture pressed before the drawing's first frame records the picture it opens with, not blank paper", async () => {
+      const { context, page } = await openMake(browser, site, { host, routes: { guest: true } });
+      await importOwn(page, CSV);
+      // Step 3 and Capture in one task: no animation frame can run in between.
+      await page.evaluate(() => { document.querySelector('[data-next="3"]').click(); document.querySelector("[data-capture]").click(); });
+      await page.waitForSelector(cap(1));
+      assert.match(await page.textContent(".gk-cap"), /captured at 0:01/);
+      const colours = await page.$eval(cap(1), async (img) => {
+        await img.decode();
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+        return new Set(new Uint32Array(x.getImageData(0, 0, c.width, c.height).data.buffer)).size;
+      });
+      assert.ok(colours > 50, `${colours} colours`);
       await context.close();
     });
 

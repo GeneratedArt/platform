@@ -449,6 +449,7 @@ function startGen() {
   const cv = genCanvas(), w = curWin(), st = curStyle(), points = w.samples ?? [];
   gen.paused = false; gen.shownAt = performance.now();
   gen.player = startPlayer(cv, points, st.id, { still, periodS: gen.period });
+  if (gen.player) cv.dataset.painter = st.id;
   setText("[data-gen-seed]", hex(previewSeed(points, st.id)) + (w.example ? " · example" : " · local preview"));
   const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = still ? String(gen.period) : "0";
   $("[data-pause]", root!)!.textContent = "Pause";
@@ -460,7 +461,7 @@ function startGen() {
   gen.announcedReady = false;
   gen.timer = window.setInterval(tickGen, 250); tickGen();
 }
-function stopGen() { gen.player?.stop(); gen.player = null; clearInterval(gen.timer); }
+function stopGen() { gen.player?.stop(); gen.player = null; delete genCanvas().dataset.painter; clearInterval(gen.timer); }
 /** Capture time of the frame on screen, in ms: whole engine frames, so a capture is that very frame. */
 function playMs() { return gen.player?.captureT ?? 0; }
 function playT() { return playMs() / 1000; }
@@ -490,6 +491,8 @@ function wireGen() {
   scrub.addEventListener("change", () => gen.player?.seek(Math.round(Number(scrub.value) * 1000)));
   $("[data-capture]", root!)!.addEventListener("click", () => {
     if (!hasWin() || !M.windowPath) return;
+    // A tap can come before the drawing's first frame on a slow phone: capture what it opens with.
+    if (!gen.player) startGen();
     const w = curWin(), style = curStyle().id, points = w.samples ?? [], tMs = playMs(), t = tMs / 1000;
     const src = captureImage(points, style, tMs);
     if (!src) return;
@@ -661,7 +664,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   $$<HTMLButtonElement>("[data-go]", root!).forEach((b) => { if (Number(b.dataset.go) === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   if (step !== 3) stopGen();
   if (step === 2) renderStyles();
-  if (step === 3) requestAnimationFrame(startGen);
+  if (step === 3) requestAnimationFrame(() => { if (S.step === 3 && !gen.player) startGen(); });
   if (step === 4) renderForms();
   if (step === 5) renderOrder();
   syncLabels(); syncExample();
