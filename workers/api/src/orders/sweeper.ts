@@ -204,7 +204,11 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
       const s = await startOrderWorkflow(env, j.job_id);
       // The id is taken: by a live instance whose start we did not record, or
       // by one that ran in a history a restore removed.
-      if (s === "exists") await restartIfFinished(env, j.job_id, now);
+      if (s === "exists" && (await restartIfFinished(env, j.job_id, now)) === "unknown") {
+        r.alerts++;
+        await raise(ctx, `job_not_started:${j.job_id}`, "warn", "job_not_started", { order_id: j.order_id, job_id: j.job_id, check: "unstarted", error_code: "instance_unknown" });
+        return;
+      }
       r.repaired++;
     } catch (e) {
       const code = e instanceof WorkflowStartError ? e.code : errorCode(e);

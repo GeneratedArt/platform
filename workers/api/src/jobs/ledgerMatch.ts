@@ -183,7 +183,7 @@ async function phasePage(env: Env, run: RunRow, c: Cursor, live: boolean, now: n
     const rows = await db
       .prepare(
         `SELECT id, order_id, state, supplier_order_id, created_at FROM production_jobs
-          WHERE created_at >= ? AND created_at < ? AND (supplier_order_id IS NOT NULL OR state IN ('submitted', 'in_production', 'shipped', 'delivered'))
+          WHERE created_at >= ? AND created_at < ? AND (supplier_order_id IS NOT NULL OR state IN ('submitted', 'in_production', 'shipped', 'delivered', 'cancelled', 'failed'))
             AND (? IS NULL OR created_at > ? OR (created_at = ? AND id > ?))
           ORDER BY created_at, id LIMIT ?`,
       )

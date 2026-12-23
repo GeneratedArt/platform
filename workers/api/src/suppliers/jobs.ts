@@ -22,7 +22,9 @@ import { buildOrderPayload } from "./payload";
 import { jobTokens } from "./tokens";
 import { alert as opsAlert } from "../lib/alerts";
 import { faultPoint } from "../lib/faults";
-import { findSnapshot, newId, type ProductionJobRow } from "../db/orders";
+import { findOrder, findSnapshot, newId, type ProductionJobRow } from "../db/orders";
+import { fullyRefunded } from "../orders/refunds";
+import { PaymentError, type PaymentClient } from "../payments/types";
 import type { ShipTo } from "../quotes/address";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 
@@ -44,7 +46,7 @@ export class SubmitError extends Error {
 
 export type SubmitResult =
   | { state: "submitted"; supplier_order_id: string }
-  | { state: "cancelled" }
+  | { state: "cancelled"; failure_code?: "refunded" | "dispute_lost" }
   | { state: "on_hold" | "failed"; failure_class: string | null; failure_code?: string };
 
 export interface SupplierJobRow {
@@ -114,9 +116,49 @@ export interface SubmitHooks {
   // write-ahead timestamps. Defaults to the wall clock; the inline driver
   // and the sweeper pass their own `now` so a test can age the lease.
   now?: number;
+  // The payment client asked for refunds before a create; defaults to the configured one.
+  payments?: PaymentClient;
 }
 
 export const SUBMIT_LEASE_S = 120;
+
+/**
+ * Asked right before every create, a resumed one included: the order may have
+ * been refunded or disputed since it was claimed. Takes the job back and says
+ * why, or returns null when the print is still owed.
+ */
+async function noLongerOwed(env: Env, job: ProductionJobRow, now: number, payments?: PaymentClient): Promise<SubmitResult | null> {
+  const db = env.CONSUMER_DB!;
+  const o = await findOrder(db, job.order_id);
+  if (!o?.payment_intent_id) return null;
+  const take = async (state: "held" | "cancelled", code: string) => {
+    const r = await db.prepare(`UPDATE production_jobs SET state = ?, last_error_code = ?, updated_at = ? WHERE id = ? AND state = 'submitting' AND supplier_order_id IS NULL`).bind(state, code, now, job.id).run();
+    if ((r.meta.changes ?? 0) !== 1) throw new SubmitError("supplier_unavailable"); // moved meanwhile: look again
+  };
+  const d = await db
+    .prepare(`SELECT COALESCE(SUM(closed_at IS NULL), 0) AS open, COALESCE(SUM(outcome = 'lost'), 0) AS lost FROM disputes WHERE order_id = ? AND payment_intent_id = ?`)
+    .bind(o.id, o.payment_intent_id)
+    .first<{ open: number; lost: number }>();
+  if (d!.lost > 0) {
+    await take("cancelled", "dispute_lost");
+    return { state: "cancelled", failure_code: "dispute_lost" };
+  }
+  if (d!.open > 0) {
+    await take("held", "dispute_open");
+    return { state: "on_hold", failure_class: null, failure_code: "dispute_open" };
+  }
+  let refunded: boolean;
+  try {
+    refunded = await fullyRefunded(env, o, payments);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    log("supplier_job_submit_error", { job_id: job.id, state: "submitting", code: `payment_${e.code}` });
+    throw new SubmitError("supplier_unavailable");
+  }
+  if (!refunded) return null;
+  await take("cancelled", "refunded");
+  return { state: "cancelled", failure_code: "refunded" };
+}
 
 /** Takes a `submitting` job back when a cancellation waits for it. */
 async function cancelledWhileSubmitting(db: D1Database, jobId: string, now: number): Promise<boolean> {
@@ -254,10 +296,11 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     const lease = hooks.leaseSeconds ?? SUBMIT_LEASE_S;
     const r = await db
       .prepare(
-        `UPDATE supplier_jobs SET submit_attempts = submit_attempts + 1, submitting_at = ?, updated_at = ?
+        // The hashes too: links revoked since then would make the supplier fetch a 404.
+        `UPDATE supplier_jobs SET submit_attempts = submit_attempts + 1, submitting_at = ?, asset_token_hash = ?, callback_token_hash = ?, updated_at = ?
           WHERE job_id = ? AND (submitting_at IS NULL OR submitting_at <= ?)`,
       )
-      .bind(now, now, jobId, now - lease)
+      .bind(now, tokens.assetHash, tokens.callbackHash, now, jobId, now - lease)
       .run();
     if ((r.meta.changes ?? 0) === 0) throw new SubmitError("supplier_unavailable");
   } else {
@@ -279,6 +322,11 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
       // cancellation (#66) wins, instead of ordering a print to cancel it.
       return { state: "cancelled" };
     } else {
+      const stop = await noLongerOwed(env, job, clock(), hooks.payments);
+      if (stop) {
+        log("supplier_job_taken_back", { job_id: jobId, state: stop.state });
+        return stop;
+      }
       const addr = await db
         .prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`)
         .bind(job.order_id, job.address_seq)

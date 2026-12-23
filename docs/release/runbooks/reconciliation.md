@@ -36,7 +36,7 @@ The fixes go through the workbench (#76): `/admin/orders/` → reconciliation ta
 | `dispute_unflagged` | critical | The provider has a dispute that D1 does not | Replay the dispute webhook (#61), then answer the dispute |
 | `dispute_state_mismatch` | critical | A dispute is open in D1 but closed, or unknown, at the provider. The order stays on hold until it is closed here | Resend the dispute event from the provider's dashboard |
 | `duplicate_supplier_order` | critical | Two live supplier orders carry one job id | Cancel the extra order at the supplier (workbench `cancel` targets ours) |
-| `orphan_supplier_order` | critical | A supplier order whose reference is not one of our jobs | Check the supplier dashboard. Cancel it if it is not ours. |
+| `orphan_supplier_order` | critical | A supplier order whose reference is not one of our jobs, or whose job we have cancelled or closed | Check the supplier dashboard. Cancel it if it is not ours, or if the buyer already has the money back. |
 | `missing_supplier_order` | critical | A job we recorded as submitted has no supplier order | Use workbench `resubmit` or `reprint` |
 | `mode_mismatch` | critical | A live object in staging, or a test object in production | Check the keys |
 | `order_status_mismatch` | warn | The provider shows the payment succeeded while the order is still awaiting payment | The sweeper claims it; check again after 5 minutes |
