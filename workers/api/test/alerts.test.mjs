@@ -71,6 +71,15 @@ test("a post that did not arrive does not mute the next one; one that did still 
   assert.equal(up.calls.length, 1);
 });
 
+test("alert() never throws: with no KV binding, and with KV down, a failed post is still unrouted", async () => {
+  const down = async () => { throw new Error("kv_down"); };
+  for (const RATE_LIMIT of [undefined, { get: down, put: down, delete: down }, { get: async () => null, put: async () => {}, delete: down }]) {
+    const env = { ...makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" }), RATE_LIMIT };
+    const { result } = await captureLogs(() => A.alert(env, { key: "cron:k", severity: "page", summary: "cron_failed" }, { fetch: fakeFetch(500) }));
+    assert.equal(result, "unrouted");
+  }
+});
+
 test("a webhook that hangs is given a deadline", async () => {
   let signal;
   await captureLogs(() => A.alert(makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" }), { key: "cron:h", severity: "page", summary: "cron_failed" }, { fetch: async (_u, init) => { signal = init.signal; return new Response(null, { status: 200 }); } }));

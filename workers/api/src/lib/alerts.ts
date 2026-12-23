@@ -112,7 +112,12 @@ export async function alert(env: Env, input: AlertInput, deps: AlertDeps = {}): 
 
   const url = env.ALERT_WEBHOOK_URL || env.SLACK_WEBHOOK_URL;
   const unmute = async () => {
-    if (mk) await env.RATE_LIMIT.delete(mk).catch(() => {});
+    if (!mk) return;
+    try {
+      await env.RATE_LIMIT.delete(mk);
+    } catch {
+      // KV outage or no binding: the mute runs out by itself.
+    }
   };
   if (!url) {
     await unmute();
