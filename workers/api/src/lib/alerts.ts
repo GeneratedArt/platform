@@ -29,6 +29,7 @@ export const SUMMARIES = {
   sweeper_repaired_claim: "Sweeper claimed a paid order the webhook missed",
   paid_without_job: "Paid order has no production job",
   job_not_started: "Order workflow not started",
+  supplier_cost_drift: "Supplier cost moved since the order was priced", // #63; runbook order-exceptions.md
   supplier_duplicate_order: "More than one supplier order for one job",
   refund_stuck: "Refund still pending",
   refund_failed: "Refund failed at the payment provider",

@@ -6,10 +6,12 @@ import type { Env } from "../types";
 import { orderMailer } from "./mailer";
 import type { SendMail } from "./notify";
 import { siteOrigin } from "./links";
+import { SUPPLIER_UPDATE } from "./wake";
 import {
   stepLoad,
   stepRecheck,
   stepMasterCopy,
+  stepCostCheck,
   stepSubmit,
   stepRefresh,
   stepNotifyShipped,
@@ -28,12 +30,15 @@ export interface StepRunner {
   do<T extends Serializable>(name: string, config: StepConfig, fn: () => Promise<T>): Promise<T>;
   sleep(name: string, duration: string | number): Promise<void>;
   sleepUntil(name: string, timestamp: Date | number): Promise<void>;
+  waitForEvent(name: string, options: { type: string; timeout?: number }): Promise<unknown>;
 }
 
 // Bounded: 6-hourly polls for up to 60 days, then the run ends and the
 // sweeper (#64) and daily reconciliation (#79) take over.
 export const MAX_POLLS = 240;
 const SUPPLIER_RETRY: StepConfig = { retries: { limit: 5, delay: "1 minute", backoff: "exponential" }, timeout: "2 minutes" };
+// One retry: the cost check must not hold up a print.
+const COST_CHECK: StepConfig = { retries: { limit: 1, delay: "10 seconds" }, timeout: "1 minute" };
 const DB_RETRY: StepConfig = { retries: { limit: 5, delay: "10 seconds", backoff: "exponential" }, timeout: "1 minute" };
 
 const ended = (r: object): r is { end: true; reason: string } => "end" in r;
@@ -56,11 +61,17 @@ export async function runOrderWorkflow(env: Env, p: WorkflowParams, step: StepRu
     return { state: j?.state ?? "missing", sent: !!j?.supplier_order_id };
   });
   if ((job.state === "held" || job.state === "cancelled") && !job.sent) return finish(`job_${job.state}`);
-  if (job.state === "queued" || job.state === "submitting") {
+  // cancel_requested: a cancel (#66) that is not settled yet; the recheck ends the run.
+  if (job.state === "queued" || job.state === "submitting" || job.state === "cancel_requested") {
     const rc = (await step.do("recheck", DB_RETRY, () => stepRecheck(env, p) as Promise<Serializable>)) as object;
     if (ended(rc)) return finish(rc.reason);
     const mc = (await step.do("master-copy", DB_RETRY, () => stepMasterCopy(env, p) as Promise<Serializable>)) as object;
     if (ended(mc)) return finish(mc.reason);
+    try {
+      await step.do("cost-check", COST_CHECK, () => stepCostCheck(env, p) as Promise<Serializable>);
+    } catch {
+      // Timed out twice: submit anyway.
+    }
     const sb = (await step.do("submit", SUPPLIER_RETRY, () => stepSubmit(env, p) as Promise<Serializable>)) as object;
     if (ended(sb)) return finish(sb.reason);
   }
@@ -72,7 +83,15 @@ export async function runOrderWorkflow(env: Env, p: WorkflowParams, step: StepRu
     if (ended(rf)) return finish(rf.reason);
     await step.do(`notify-shipped-${i}`, DB_RETRY, () => stepNotifyShipped(env, p, send, statusUrl));
     if (rf.delivered) return finish("delivered");
-    await step.sleep(`poll-${i}`, `${pollSeconds(env)} seconds`);
+    // A supplier callback wakes the run (wake.ts); the timeout, which throws,
+    // is the polling fallback. Either way the next refresh re-reads the state.
+    try {
+      await step.waitForEvent(`poll-${i}`, { type: SUPPLIER_UPDATE, timeout: pollSeconds(env) * 1000 });
+    } catch (e) {
+      // Timed out: poll. Any other failure returns at once, so sleep instead
+      // of spending every poll in a moment.
+      if (!/time(d )?-?out/i.test((e as Error)?.message ?? "")) await step.sleep(`poll-${i}`, `${pollSeconds(env)} seconds`);
+    }
   }
   return finish("poll_limit");
 }
