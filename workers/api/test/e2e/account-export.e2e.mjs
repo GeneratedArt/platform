@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { loadModule } from "../helpers/app.mjs";
 import { makeEnv } from "../helpers/env.mjs";
 import { R2Mem } from "../helpers/r2mem.mjs";
-import { playwright, routedContext, SITE } from "./harness.mjs";
+import { API, playwright, routedContext, SITE } from "./harness.mjs";
 
 const pw = playwright();
 if (!pw) {
@@ -100,4 +100,35 @@ if (!pw) {
     assert.equal(await focused(page), "Export your data");
     await ctx.close();
   });
+
+  // `later`: what the list answers after the request, one per read; the last one repeats. null: it cannot be loaded.
+  for (const [what, later, body, line] of [
+    ["fails", ["building", "failed"], "The export could not be prepared.", ""],
+    ["fails at once", ["failed"], "The export could not be prepared.", ""],
+    ["can no longer be read", ["building", null], "Your exports could not be loaded.", ""],
+    ["cannot be read at all", [null], "Your exports could not be loaded.", ""],
+    ["is ready at once", ["ready"], "Ready since", "Your export is ready to download."],
+  ]) {
+    test(`an export that ${what}: the result line does not go on saying it is being prepared`, async () => {
+      const env = envFor();
+      const { ctx } = await routedContext(browser, { worker: mod.default, env, rewrite: flagOn, viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      await signIn(page, env, "states@example.com");
+      const answers = [[], ...later.map((status) => status && [{ id: "exp_1", status, requested_at: 1, ready_at: 1e9, expires_at: 2e9, bytes: 10, file_count: 0 }])];
+      const headers = { "access-control-allow-origin": "https://generatedart.com", "access-control-allow-credentials": "true", "content-type": "application/json" };
+      await ctx.route(API + "/v1/account/exports", (route) => {
+        if (route.request().method() === "POST") return route.fulfill({ status: 202, headers, body: '{"id":"exp_1","status":"queued"}' });
+        const exports = answers.length > 1 ? answers.shift() : answers[0];
+        return exports ? route.fulfill({ status: 200, headers, body: JSON.stringify({ exports }) }) : route.fulfill({ status: 500, headers, body: "{}" });
+      });
+      await page.goto("/account/privacy/");
+      await press(page, page.getByRole("button", { name: "Request my data" }));
+      if (later[0] === "building") await page.locator("[data-account-status]").filter({ hasText: "Your export is being prepared." }).waitFor();
+      await page.locator("[data-export-body]").filter({ hasText: body }).waitFor();
+      await page.waitForTimeout(150);
+      assert.equal(await page.textContent("[data-account-status]"), line);
+      assert.equal(await focused(page), "Export your data");
+      await ctx.close();
+    });
+  }
 }

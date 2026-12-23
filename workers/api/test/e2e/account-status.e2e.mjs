@@ -86,6 +86,36 @@ if (!pw) {
     await ctx.close();
   });
 
+  test("a passkey that fails where there is no email sign-in: try again, not 'use the email code'", async () => {
+    const env = envFor({ PASSKEYS_ENABLED: "1", WEBAUTHN_RP_ID: "generatedart.com", WEBAUTHN_ORIGINS: "https://generatedart.com" });
+    for (const key of [false, true]) {
+      const { ctx, page } = await openAs(env, null, "/account/", { key });
+      await page.evaluate(() => { navigator.credentials.get = () => Promise.reject(new DOMException("cancelled", "NotAllowedError")); });
+      await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+      await assertSeen(page, STATUS, "That passkey did not work.");
+      assert.equal(await page.textContent(STATUS), `That passkey did not work. ${key ? "Use the email code instead." : "Try again."}`);
+      await ctx.close();
+    }
+  });
+
+  test("no bot check on this build and the session cannot be read: that is said, not 'not available yet'; one failed read is asked again", async () => {
+    const env = envFor();
+    const acct = seedMember(env.CONSUMER_DB, "member@example.com");
+    for (const path of ["/account/", "/account/privacy/"]) {
+      const { ctx, page } = await openAs(env, acct, "/404.html");
+      let fails = Infinity;
+      await ctx.route(API + "/v1/session", (route) => (fails-- > 0 ? route.fulfill({ status: 500, headers: { "access-control-allow-origin": "https://generatedart.com", "access-control-allow-credentials": "true", "content-type": "application/json" }, body: "{}" }) : route.fallback()));
+      await page.goto(path);
+      await page.getByRole("alert").filter({ hasText: "Your account could not be loaded. Nothing was changed. Reload the page to try again." }).waitFor();
+      assert.doesNotMatch(await page.textContent("main"), /not available yet/);
+      assert.equal(await page.evaluate(() => document.activeElement.tagName), "H1");
+      fails = 1;
+      await page.reload();
+      await page.getByText("Signed in as member@example.com").waitFor();
+      await ctx.close();
+    }
+  });
+
   test("no bot check on this build, but a guest session: the code is sent and signs in, as before", async () => {
     const env = envFor();
     const { ctx, page } = await openAs(env, seedAccount(env.CONSUMER_DB), "/account/");
@@ -106,6 +136,44 @@ if (!pw) {
     assert.equal(await page.locator("#ga-signin-email-err").textContent(), "Email sign-in is not available yet.");
     await ctx.close();
   });
+
+  // Phones held sideways, and a desktop zoomed in.
+  for (const [width, height] of [[844, 390], [667, 320], [640, 360], [320, 256]]) {
+    test(`${width}x${height} /account/privacy/: a result comes into view, and no control reached with the keyboard or clicked is behind the header or the line`, async () => {
+      const env = envFor();
+      const { ctx, page, cookie } = await openAs(env, seedMember(env.CONSUMER_DB, "member@example.com"), "/account/", { width, height });
+      await giveConsent(env, cookie);
+      await giveConsent(env, cookie, "keep_recipe");
+      await page.goto("/account/privacy/");
+      const withdraw = page.getByRole("button", { name: "Withdraw", exact: true });
+      await withdraw.first().waitFor();
+      const inView = async (text) => {
+        await page.locator(STATUS).filter({ hasText: text }).waitFor({ state: "attached" });
+        await page.waitForTimeout(150);
+        const v = await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, STATUS);
+        assert.ok(v.top < height - 40 && v.bottom > 61 + 40, `in view: ${v.top}..${v.bottom} of ${height}`);
+      };
+      for (const act of ["Clear this device", "Withdraw", "Withdraw"]) {
+        await page.getByRole("button", { name: act, exact: true }).first().click({ timeout: 5000 });
+        await inView(act === "Withdraw" ? "Consent withdrawn" : "This device is cleared.");
+        for (let i = 0; i < 6; i++) {
+          await page.keyboard.press("Shift+Tab");
+          const bad = await page.evaluate(() => {
+            const a = document.activeElement, b = a.getBoundingClientRect();
+            if (!a.closest("main")) return null;
+            const seen = [b.top + 2, b.bottom - 2].every((y) => a.contains(document.elementFromPoint(b.left + b.width / 2, y)));
+            return seen ? null : `${a.textContent} ${b.top}..${b.bottom}`;
+          });
+          assert.equal(bad, null, `after ${act}`);
+        }
+      }
+      // Focus goes to the heading here, not to the line: the line still comes into view.
+      await page.goto("/account/");
+      await page.locator("[data-account-signout]").click();
+      await inView("Signed out.");
+      await ctx.close();
+    });
+  }
 
   for (const width of [1440, 390, 320]) {
     test(`${width}px /account/privacy/: a cleared device, a failed and a done withdrawal and a failed sign-out are all visible; an old result goes when a new action starts`, async () => {

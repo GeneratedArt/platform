@@ -9,7 +9,7 @@
  * withdrawn, deleteconfirm, liveorder), code, otherdevice; B2: receipt.
  */
 import { api, getSession, h, focusHeading, announce, type SessionView } from "./consumer/api";
-import { clearOnAction } from "./consumer/result-line";
+import { resultLine } from "./consumer/result-line";
 import { mountCodeEntry } from "./consumer/code-entry";
 import { mountConsentList } from "./consumer/consent-receipt";
 import { mountExportBlock } from "./consumer/export-block";
@@ -69,18 +69,19 @@ function afterSignIn(viaEmail: boolean): Promise<void> {
 /** `session`: a guest's, if there is one. It needs no bot check, so email sign-in works without a key. */
 function renderSignIn(session: SessionView | null): void {
   if (!root) return;
+  const closed = !session && !turnstileAvailable();
   const box = h("div", { class: "ga-signin" });
   const alt = h("div", { class: "ga-row", "data-passkey-signin": true });
   root.replaceChildren(box, alt);
   mountCodeEntry(box, {
     emailHeading: "Sign in with your email.",
     turnstile: () => turnstileToken("email_start"),
-    closed: !session && !turnstileAvailable(),
+    closed,
     onVerified: () => void afterSignIn(true),
   });
   // Passkeys are optional: shown only when the API has them on and the
   // browser supports WebAuthn (REL-104 #88).
-  void passkeySignInButton(() => void afterSignIn(false), status).then((b) => {
+  void passkeySignInButton(() => void afterSignIn(false), status, closed).then((b) => {
     if (!b) return;
     alt.append(h("span", { class: "ga-meta" }, "Or "), b);
     void armPasskeyAutofill(() => void afterSignIn(false));
@@ -420,7 +421,17 @@ function renderDeleteIntro(section: HTMLElement): void {
 }
 
 async function render(opts: { offerPasskey?: boolean } = {}): Promise<void> {
-  const s = await getSession();
+  let s = await getSession();
+  if (!s && !turnstileAvailable()) {
+    // The form would say that email sign-in is not available, so make sure that there is no session and not just a failed read.
+    const r = await api<SessionView>("GET", "/v1/session");
+    if (r.ok) s = r.data;
+    else if (r.status !== 401 && r.data.error !== "consumer_unconfigured") {
+      root?.replaceChildren(h("h1", { class: "ga-h1", tabindex: "-1" }, page === "privacy" ? "Privacy" : "Your account"), loadFailed("account"));
+      if (root) focusHeading(root);
+      return;
+    }
+  }
   if (!s || s.account.kind !== "member") {
     renderSignIn(s);
     return;
@@ -429,5 +440,5 @@ async function render(opts: { offerPasskey?: boolean } = {}): Promise<void> {
   else await renderHome(s, opts.offerPasskey === true);
 }
 
-clearOnAction(main, status);
+resultLine(main, status);
 if (root) void render();
