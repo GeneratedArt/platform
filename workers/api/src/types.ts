@@ -187,8 +187,7 @@ export interface Env {
   CONSUMER_SESSION_TTL_GUEST_S?: string;
   CONSUMER_SESSION_TTL_MEMBER_S?: string;
   // --- Transactional mail (REL-110 #33) ------------------------------------
-  // Cloudflare Email Sending binding (beta; shape grade B, see
-  // src/mail/transports/cloudflare.ts).
+  // Cloudflare Email Sending binding (src/mail/transports/cloudflare.ts).
   EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
   // mock | cloudflare | http. `mock` is refused in production by sendMail
   // and by scripts/check_prod_config.mjs.
@@ -234,7 +233,7 @@ export interface Env {
   /** REL-309: "1" lets the daily job run; RETENTION_DRY_RUN=1 counts only. */
   RETENTION_ENABLED?: string;
   RETENTION_DRY_RUN?: string;
-  /** REL-309: owner decision; unset → deferred phase deletes nothing and alerts. */
+  /** REL-309: 60, owner, 2026-12-23. Unset → deferred phase deletes nothing and alerts. */
   REPRINT_WINDOW_DAYS?: string;
   /** REL-310 (#94): "1" turns the export routes on; otherwise 404. */
   EXPORT_ENABLED?: string;

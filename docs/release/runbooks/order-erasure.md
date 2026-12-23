@@ -54,6 +54,6 @@ The migration tests build their database through that same ledger (`test/helpers
 
 ## Not decided here
 
-- **Owner:** `REPRINT_WINDOW_DAYS`, which sets when erasure runs.
+- **Owner:** `REPRINT_WINDOW_DAYS`, which sets when erasure runs: 60 (2026-12-23).
 - **Counsel (#27):** which fields the tax record keeps. Until then, only the country is kept (`ERASED_RETAINS`). Changing that needs a new migration, because the guard pins the exact tombstone.
 - **S06:** an order in `needs_attention` (job held for an address, nothing submitted) also cancels through `requestCancel` (tested). `cancellable()` in `orderParticipant.ts` treats it as "finish then delete" today.

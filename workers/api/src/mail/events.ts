@@ -3,9 +3,10 @@
 // POST /v1/webhooks/mail/:transport — no cookie, exempt from the Origin
 // check; authenticated by an HMAC over the raw body.
 //
-// PROVIDER-NEUTRAL PLACEHOLDER: the primary and fallback providers are
-// owner decisions (REL-004b #26) and each signs its webhooks differently.
-// Until they are signed, every transport uses this scheme:
+// The primary provider, Cloudflare, publishes its events to a Queue instead:
+// see queue.ts. This webhook is a PROVIDER-NEUTRAL PLACEHOLDER for the
+// fallback, which is an open owner decision (REL-004b #26). Until it is
+// chosen, every transport uses this scheme:
 //   header  x-ga-mail-signature: t=<unix seconds>,v1=<hex HMAC-SHA-256(MAIL_WEBHOOK_SECRET, "<t>.<raw body>")>
 //   body    {"events":[{"id","type":"delivered"|"bounced"|"complained","message_id","bounce":"hard"|"soft"}]}
 // A provider adapter later maps its payload to the same normalised event
@@ -13,7 +14,7 @@
 import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
-import { getMessageByProviderId, recordEvent, setStatusStmt, suppressStmt } from "../db/mail";
+import { getMessageByProviderId, hasEvent, recordEventStmt, setStatusStmt, suppressStmt } from "../db/mail";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 
@@ -26,6 +27,8 @@ export interface MailEvent {
   type: "delivered" | "bounced" | "complained";
   message_id: string;
   bounce?: "hard" | "soft";
+  /** HMAC of the recipient, when the provider names it. Never read from a webhook body. */
+  to_hmac?: string;
 }
 
 async function hmacHex(secret: string, data: string): Promise<string> {
@@ -75,22 +78,23 @@ function parseEvents(raw: unknown): MailEvent[] | null {
 
 // Applies normalised events. Idempotent per (transport, event id). A hard
 // bounce or a complaint suppresses the address (by HMAC) for every future
-// sendMail; a soft bounce and a delivery change nothing.
+// sendMail; a soft bounce and a delivery change nothing. The event is
+// recorded in the same batch as its effect, so one that fails half-way is
+// applied when the provider sends it again.
 export async function handleMailEvents(db: D1Database, transport: string, events: MailEvent[]): Promise<{ applied: number }> {
   const now = Math.floor(Date.now() / 1000);
   let applied = 0;
   for (const ev of events) {
-    const fresh = await recordEvent(db, transport, ev.id, ev.type, now);
-    if (!fresh) continue;
+    if (await hasEvent(db, transport, ev.id)) continue;
+    const stmts = [recordEventStmt(db, transport, ev.id, ev.type, now)];
+    if (ev.type === "complained" || (ev.type === "bounced" && ev.bounce !== "soft")) {
+      const msg = await getMessageByProviderId(db, transport, ev.message_id);
+      const address = ev.to_hmac ?? msg?.to_hmac;
+      if (address) stmts.push(suppressStmt(db, address, ev.type === "complained" ? "complaint" : "bounce", now));
+      if (msg) stmts.push(setStatusStmt(db, msg.id, ev.type));
+    }
+    await db.batch(stmts);
     applied += 1;
-    if (ev.type === "delivered" || (ev.type === "bounced" && ev.bounce === "soft")) continue;
-    const msg = await getMessageByProviderId(db, transport, ev.message_id);
-    if (!msg) continue;
-    const reason = ev.type === "complained" ? "complaint" : "bounce";
-    await db.batch([
-      suppressStmt(db, msg.to_hmac, reason, now),
-      setStatusStmt(db, msg.id, ev.type === "complained" ? "complained" : "bounced"),
-    ]);
   }
   return { applied };
 }

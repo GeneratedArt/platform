@@ -14,7 +14,7 @@ One row per class of data: how long it stays, what ends it, and which code does 
 | Order lookups | 24 hours | rule `order_lookups` | `account.deletion` |
 | Guest account with no order or open checkout | 30 days idle | rule `stale_guests` | `account.deletion` |
 | Data export | `EXPORT_TTL_DAYS` (code default 7; owner to confirm), or account deletion | minute cron; step 4 | `account.export` |
-| Order delivery contact and email, after account deletion | order finished + `REPRINT_WINDOW_DAYS` (owner, unset); an order never paid: next run | rule `deferred_orders` | `account.deferred` |
+| Order delivery contact and email, after account deletion | order finished + 60 days (`REPRINT_WINDOW_DAYS`; owner, 2026-12-23); an order never paid: next run | rule `deferred_orders` | `account.deferred` |
 | Ordered print file, after account or piece deletion | the same date; never while a reprint is running; never before a bucket lock ends (`ORDERED_MASTER_LOCK_DAYS`, owner, unset) | rule `deferred_orders` | `account.deferred`, `account.scope` |
 | Ordered print file and delivery contact of a customer who deletes nothing | **not decided** (owner, counsel #27) | nothing | none |
 | Support request and its photos | account deletion, or the end of an open dispute on the order; photos also `SUPPORT_PHOTO_RETENTION_DAYS` after the resolution (owner, unset); otherwise **not decided** | `support/deletion.ts`, `support/purge.ts` | `support.intake`, `account.scope` |
@@ -26,6 +26,6 @@ One row per class of data: how long it stays, what ends it, and which code does 
 | Deletion ledger (ids only), database and bucket | at least as long as any backup it must be replayed over; period **not decided** (#80) | nothing | `account.replay` |
 | Backups; server logs | 30 days; 7 days | platform settings | none |
 
-While `REPRINT_WINDOW_DAYS` is unset, the deferred rule deletes nothing and alerts every day.
+The 60 days are how long we keep the file and address, not how long a customer may ask for a reprint; that offer is a separate decision (#56, #67). If `REPRINT_WINDOW_DAYS` is ever unset, the deferred rule deletes nothing and alerts every day.
 
 **Outside this schedule:** the payment provider's and the print partner's own copies. Their periods are in their contracts (#25, #27).
