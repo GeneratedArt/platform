@@ -41,6 +41,8 @@ Honourable mentions (M / L): vendored Bundler `vendor/bundle/` is gitignored but
 
 ### F-02 — Critical: Two competing static-deploy paths
 
+> **Resolved in this repository** (#100). The site is served by the `generatedart` Worker through Workers Builds, and `.replit` has no `[deployment]` block. One step is left for OPS: disable GitHub Pages, which still builds every push. See `docs/release/runbook.md`. The text below is the original finding.
+
 * **Description.** `.replit` declares:
   ```toml
   [deployment]

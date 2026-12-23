@@ -60,7 +60,7 @@ Errors:
 |---|---|
 | 400 | `invalid_body`, `unknown_field`, `invalid_proof_id`, `idempotency_key_required` / `invalid_idempotency_key` |
 | 422 | `invalid_address` (with `fields`), `unshippable_country` |
-| 409 | `idempotency_conflict`, `proof_not_approved`, `sample_not_printable` |
+| 409 | `idempotency_conflict`, `proof_not_approved`, `sample_not_printable`, `variant_unavailable` (not sold, or not in that region), `no_shipping_rate` (never an estimate) |
 | 404 | `proof_not_found`, `quote_not_found` |
 | 429 | `rate_limited` |
 | 503 | `checkout_closed` (with `reason`: `proofs_unavailable` or `terms_unpublished`) |
@@ -76,6 +76,8 @@ Errors:
 | 409 | `quote_already_used`, `quote_expired`, `master_unavailable`, `open_order_exists` (with `order_id`), `paid_order_exists` (with `order_id`; resend with `confirm_duplicate: true`) |
 | 502 | `payment_provider_unavailable` |
 | 503 | `checkout_closed` |
+
+An order that is still unpaid 24 hours later (`ORDER_PAYABLE_HOURS`), with every session read back as expired, is closed as `cancelled` by the sweeper and no longer answers `open_order_exists`.
 
 **`POST /v1/orders/:id/checkout`** resumes payment. It returns `{ checkout }`, or `409 not_payable` or `409 already_paid`.
 
@@ -104,8 +106,11 @@ order {
 ```
 
 - **`status`** is the server state machine: `docs/release/order-state-machine.md`.
-- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | null`.
-  On the return page, poll with `?refresh=1`; the server rate-limits it to once every 5 s.
+- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | checking | null`.
+  On the return page, poll with `?refresh=1`; the server reads the provider at most once every 5 s per order.
+  In between, it repeats the answer of the last read (at most 10 s old). `checking` means that a refresh was
+  asked for and no recent answer exists, for example because the provider could not be reached: never offer
+  to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.

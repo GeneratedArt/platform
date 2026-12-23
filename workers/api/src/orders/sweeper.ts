@@ -4,14 +4,16 @@
 // same idempotent function the primary path uses:
 //   unclaimed  - awaiting_payment with an open session: re-fetch it; a paid
 //                one goes through fulfilCheckout (the webhook's own claim);
-//                also a second payment held back while a dispute was open
+//                also a second payment held back while a dispute was open,
+//                and unpaid orders past their time to pay are closed
 //   unstarted  - queued job of a paid order, hold over, no workflow start:
 //                startOrderWorkflow ("already exists" is success)
 //   submitting - job stuck in submitting: look up by reference, then
 //                stepSubmit (which looks up before it creates); >1 supplier
 //                order for one reference pages and changes nothing
 //   refunds    - `created` rows re-run executeRefund with key refund:{id};
-//                `pending` rows are read back and passed to applyRefundEvent
+//                `pending` rows are read back and passed to applyRefundEvent;
+//                refund and dispute events that had to wait are replayed
 // No lock between overlapping runs: every repair is a conditional update or
 // an idempotent call. Each check reads at most SWEEP_BATCH rows, oldest
 // first. The run ends within about 60 s: each check may use its quarter plus
@@ -31,11 +33,21 @@ import { afterClaim } from "./afterClaim";
 import { startOrderWorkflow, WorkflowStartError, type WorkflowBinding } from "./start";
 import { stepSubmit, holdSeconds } from "./steps";
 import { executeRefund, applyRefundEvent } from "./refunds";
+import { replayMoneyEvents } from "./moneyEvents";
+import { payableSeconds } from "./handlers";
+import { transitionStatements } from "./state";
 import { newId } from "../db/orders";
 
 export const CHECKS = ["unclaimed", "unstarted", "submitting", "refunds"] as const;
 export type Check = (typeof CHECKS)[number];
-export interface CheckResult { checked: number; repaired: number; alerts: number; error_code?: string }
+export interface CheckResult {
+  checked: number;
+  repaired: number;
+  alerts: number;
+  /** unclaimed only: paid sessions the webhook never claimed. Alert rule W3 counts these. */
+  missed?: number;
+  error_code?: string;
+}
 export type SweepResult = Record<Check, CheckResult> & { run_id: string; alerts: number };
 
 const RUN_BUDGET_MS = 60_000;
@@ -96,7 +108,7 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
     )
     .bind(now - cfg.unclaimedAfter, cfg.batch)
     .all<{ id: string; order_id: string; session_id: string }>();
-  const r: CheckResult = { checked: 0, repaired: 0, alerts: 0 };
+  const r = { checked: 0, repaired: 0, alerts: 0, missed: 0 };
   const client = getPaymentClient(ctx.env);
   await eachRow(ctx, r, "unclaimed", rows.results, async (a) => {
     r.checked++;
@@ -106,10 +118,12 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
       if (outcome === "claimed" && orderId) {
         await afterClaim(ctx.env, db, orderId);
         r.repaired++;
+        r.missed++;
         r.alerts++;
         await raise(ctx, `sweeper_repaired_claim:${orderId}`, "warn", "sweeper_repaired_claim", { order_id: orderId, check: "unclaimed" });
       } else if (outcome === "unfulfillable" || outcome === "surplus_refunded") {
         r.repaired++;
+        r.missed++;
       }
       commerceLog("sweeper_claim", { order_id: a.order_id, outcome, source: "sweeper" }, "info");
     } else if (s.status === "expired") {
@@ -304,11 +318,37 @@ export async function sweepPendingRefunds(ctx: Ctx): Promise<CheckResult> {
   return r;
 }
 
+async function closeUnpaidOrders(ctx: Ctx): Promise<CheckResult> {
+  const { db, now, cfg } = ctx;
+  const r: CheckResult = { checked: 0, repaired: 0, alerts: 0 };
+  // The time to pay is over and every attempt was read back as expired: close
+  // the order, so it no longer blocks a new one for the same proof. An attempt
+  // still `creating` never gave the buyer a page; a day later it cannot be
+  // paid. A payment that arrives anyway is refunded by the claim (#60).
+  const over = now - payableSeconds(ctx.env);
+  const unpaid = await db
+    .prepare(
+      `SELECT o.id, o.version FROM orders o WHERE o.status = 'awaiting_payment' AND o.created_at <= ?
+          AND NOT EXISTS (SELECT 1 FROM checkout_attempts a WHERE a.order_id = o.id AND (a.status IN ('open', 'complete') OR (a.status = 'creating' AND a.created_at > ?)))
+        ORDER BY o.created_at LIMIT ?`,
+    )
+    .bind(over, now - DAY, cfg.batch)
+    .all<{ id: string; version: number }>();
+  for (const o of unpaid.results ?? []) {
+    r.checked++;
+    const [u] = await db.batch(transitionStatements(db, { orderId: o.id, from: "awaiting_payment", to: "cancelled", version: o.version, actor: { kind: "sweeper" }, detail: { code: "payment_window_over" }, now }));
+    if ((u.meta.changes ?? 0) > 0) r.repaired++;
+  }
+  return r;
+}
+
+const sum = (a: CheckResult, b: { checked: number; repaired: number }): CheckResult => ({ ...a, checked: a.checked + b.checked, repaired: a.repaired + b.repaired });
+
 const RUNNERS: Record<Check, (ctx: Ctx) => Promise<CheckResult>> = {
-  unclaimed: sweepUnclaimedSessions,
+  unclaimed: async (ctx) => sum(await sweepUnclaimedSessions(ctx), await closeUnpaidOrders(ctx)),
   unstarted: sweepUnstartedJobs,
   submitting: sweepStuckSubmitting,
-  refunds: sweepPendingRefunds,
+  refunds: async (ctx) => sum(await sweepPendingRefunds(ctx), await replayMoneyEvents(ctx.env, { now: ctx.now, limit: ctx.cfg.batch })),
 };
 
 export async function runSweeper(env: Env, opts: { now?: number; clock?: () => number } = {}): Promise<SweepResult | "skipped"> {
@@ -345,7 +385,8 @@ export async function runSweeper(env: Env, opts: { now?: number; clock?: () => n
     )
     .bind(
       Math.floor(clock() / 1000),
-      out.unclaimed.checked, out.unclaimed.repaired, out.unstarted.checked, out.unstarted.repaired,
+      // Not `repaired`: closing an expired, unpaid session is no webhook failure.
+      out.unclaimed.checked, out.unclaimed.missed ?? 0, out.unstarted.checked, out.unstarted.repaired,
       out.submitting.checked, out.submitting.repaired, out.refunds.checked, out.refunds.repaired,
       ctx.alerts, firstError, runId,
     )

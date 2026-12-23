@@ -31,7 +31,6 @@ export interface Env {
   // REL-604b (#81): ops alert rules. Defaults in src/jobs/alertRules.ts; OPS confirms.
   ALERT_EMAIL_TO?: string;
   ALERT_RULES_DISABLED?: string;
-  PAYMENT_HOLD_MINUTES?: string;
   PRODUCTION_SLA_DAYS?: string;
   REFUND_PENDING_HOURS?: string;
   // REL-605 (#80) part 2: nightly consumer D1 export. All unset = backup off.
