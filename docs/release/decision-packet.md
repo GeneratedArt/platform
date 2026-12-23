@@ -1,6 +1,6 @@
 # Decision packet · REL-004b (#26) · release gate G1
 
-**For:** the owner. **Prepared:** 2026-12-09, session 07. **Updated:** 2026-12-23, S01. **Status:** nothing signed.
+**For:** the owner. **Prepared:** 2026-12-09, session 07. **Updated:** 2026-12-23, S01. **Status:** four answers given on 2026-12-23 (below); nothing signed.
 This packet lists what must be chosen, the recommended default, and which tickets change
 if the choice differs. It is not the record: signatures go into `docs/release/decisions.json`
 (append-only, schema and check script per #26), signed by the owner. Account creation
@@ -9,6 +9,18 @@ LEG-) refer to [`claims-register.json`](claims-register.json); none is re-graded
 
 **Start here.** Three answers unblock the most work: I1 and I2 below (they open staging and a safe
 first production deploy), and S2 (the payment and supplier sandbox accounts).
+
+## Answered by the owner, not yet signed
+
+Given on 2026-12-23. Engineering builds on these. The signature in `decisions.json` and
+counsel's review (#27) are still needed, so G1 and G2 stay open.
+
+| # | Answer | Still open |
+|---|---|---|
+| D13 | As drafted. Before production: cancel and refund. In production: finish the order, then delete the print file after the reprint window. The recipe goes at once | — |
+| D12, reprint window only | `REPRINT_WINDOW_DAYS` = 60. After an account or piece is deleted, the print file, address and email are kept this long after the order finishes | The other periods in D12, and how long a customer may ask for a reprint (section 3) |
+| Mail provider | Cloudflare Email Sending as primary, beta status accepted | Sending subdomain, From and reply-to addresses, fallback provider, how long an address stays suppressed |
+| Order lookup (#78) | The fourth lookup of the same order within an hour still answers 202 and sends no mail. This replaces the 429 in the issue, which would show that the order exists | — |
 
 ## 0 · Infrastructure and operations
 
@@ -55,8 +67,8 @@ Commands for each item are in the linked document. Nobody runs them before the i
 | D9 Order engine | D1 state machine, one Workflow per order, 5-min sweeper, daily ledger | #58, #60, #63, #64 | PAY-1 |
 | D10 Print master | Deferred to the REL-005 spike (#29) | #53, #35 | CF-2 |
 | D11 Storage | New EU consumer D1 + private R2 | #23 (must precede creation) | — |
-| D12 Retention | Draft 30 d; logs 7 d; backups 30 d; reprint window in days | #77, #80, #44, #37 | LEG-6, SUP-8 |
-| D13 Delete during an order | Before production cancel + refund; in production finish then delete | #66, #77, #47, #52 | SUP-8 |
+| D12 Retention | Draft 30 d; logs 7 d; backups 30 d; reprint window 60 d (answered) | #77, #80, #44, #37 | LEG-6, SUP-8 |
+| D13 Delete during an order (answered) | Before production cancel + refund; in production finish then delete | #66, #77, #47, #52 | SUP-8 |
 | D14 Location | No route geometry | #71, #34 | — |
 | D15 Voice | Hidden | #48 | — |
 
@@ -72,7 +84,7 @@ Commands for each item are in the linked document. Nobody runs them before the i
 | Statement descriptor | Live activation | #59 |
 | Customer email/phone passed to supplier? (default: no) | #62 | #62 (LEG-14) |
 | Operations and support role holders | #76 | #76 |
-| Beta mail provider acceptable? | #33 | #33 (CF-1) |
+| Beta mail provider acceptable? Answered: yes, Cloudflare Email Sending | #33 | #33 (CF-1) |
 | Release choice: import + invite-only connect, or wait for verification | Public release | #87 (PRV-3) |
 | Budget and timing for Google verification and assessment | #31 | #31, #87 |
 | Consent to one live staff run | G3b | #74 |
@@ -87,7 +99,7 @@ Real purchase; owner-initiated only. Engineering prepares the checklist in
 
 | Gate | What proves it | State on 2026-12-23 |
 |---|---|---|
-| G1 | D1 to D16 signed | Open: none signed |
+| G1 | D1 to D16 signed | Open: none signed; D13 and part of D12 answered |
 | G2 | Counsel sign-off | Open: the [counsel packet](legal/counsel-packet.md) is ready, not reviewed |
 | G3a | Slice A accepted in staging | Open: passes in CI with fakes; no staging |
 | G3b | Slice B on the mock provider, plus one recorded live run | Open: mock runs pass in CI; no live run |

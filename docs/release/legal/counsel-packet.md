@@ -19,6 +19,7 @@ lands. Dispositions are recorded per claim in
 | LEG-4 | HMAC over the recipe as an internal number | Treated as personal data; never exposed | #45 |
 | LEG-5 | Is 18+ self-declaration enough; wording | Draft wording | #44 |
 | LEG-6 | Retention of order/tax records and consent events; disclosure of 30-day backups, 7-day logs | D12 defaults | #77, #37 |
+| D12 | After a customer deletes an account or piece, may the print file, address and email be kept for 60 days after the order finishes, so that it can be reprinted? | 60 days (owner, 2026-12-23) | #77, #37 |
 | LEG-7 | DPIA, processor agreements, representatives; payment provider as partial controller | Drafts to prepare | `dpia.md`, `processors.md` |
 | LEG-8 | Made-to-order prints: change-of-mind returns, damage and refund terms per launch country | Damage/defect remedies only, marked draft | #56, #85 |
 | LEG-9 | NV / CT / CA obligations beyond MHMDA + GDPR | Strictest baseline | #37 |
@@ -27,9 +28,9 @@ lands. Dispositions are recorded per claim in
 | LEG-12 | Must derived data be deleted on provider revoke? | User chooses; per-provider override | #73 |
 | LEG-13 | Naming Apple's Health app | "an export from the Health app", no badge | #37 |
 | LEG-14 | Supplier DPA: processor role, 45-day artwork deletion, minimum personal data | Send file, spec, name, address, reference only | #62 |
-| SUP-8 | Customer reprint window vs supplier's 14/30 days | Shorter (14 days) | #56, #67 |
+| SUP-8 | Customer reprint window vs supplier's 14/30 days | Shorter (14 days); the owner has not chosen yet | #56, #67 |
 | PAY-6 | Tax shown before payment? Behaviour outside registrations; duties | "Tax included" total; duties buyer's responsibility | #56, #57 |
-| D13 | Deleting or withdrawing during a live order | Before production cancel + refund; in production finish then delete | #66, #77, #47 |
+| D13 | Deleting or withdrawing during a live order | Before production cancel + refund; in production finish, then delete the print file after the reprint window; the recipe goes at once (owner, 2026-12-23) | #66, #77, #47 |
 
 ## Documents to approve (hashes recorded at approval)
 
