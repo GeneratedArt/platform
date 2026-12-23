@@ -4,7 +4,8 @@
  *   POST   /v1/pieces              keep (REL-303 derivation, encrypted recipe, cleaned preview)
  *   GET    /v1/pieces              the caller's kept pieces
  *   GET    /v1/pieces/:id          one piece with its recipe (owner only)
- *   GET    /v1/pieces/:id/preview  preview PNG (owner only)
+ *   GET    /v1/pieces/:id/preview  preview PNG (owner only); ?size=small is the
+ *                                  library's small JPEG, which the list links to
  *   DELETE /v1/pieces/:id          delete (owner only)
  *
  * The kept number appears only in the JSON body of the owner's POST and
@@ -22,6 +23,7 @@ import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, pieceKeys as keys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { keptForPiece, orderEffectOfPiece } from "../../account/orderParticipant";
+import { smallPreview } from "./thumb";
 import { removePiece, removePieces } from "../../account/pieceRemoval";
 import { PaymentError } from "../../payments/types";
 import { registerMergeRule } from "../merge";
@@ -181,7 +183,7 @@ export async function listPiecesHandler(c: Ctx) {
   return c.json({
     pieces: page.map((p) => ({
       id: p.id, is_sample: !!p.is_sample, orderable: !p.is_sample, style_id: p.style_id,
-      engine_version: p.engine_version, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview`,
+      engine_version: p.engine_version, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small`,
     })),
     next_cursor: rows.length > PAGE_SIZE && last ? `${last.created_at}.${last.id}` : null,
   });
@@ -208,9 +210,14 @@ export async function getPiecePreviewHandler(c: Ctx) {
   c.header("Cache-Control", "private, no-store");
   if (!ID.test(id)) return notFound(c);
   const p = await ownedKept(c.env.CONSUMER_DB!, id, consumer.accountId);
-  const obj = p && c.env.CONSUMER_BUCKET ? await c.env.CONSUMER_BUCKET.get(previewKey(id)) : null;
-  if (!p || !obj) return notFound(c);
-  return new Response(obj.body as ReadableStream, { headers: { "content-type": "image/png", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+  if (!p || !c.env.CONSUMER_BUCKET) return notFound(c);
+  const image = (body: BodyInit, type: string) => new Response(body, { headers: { "content-type": type, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+  if (c.req.query("size") === "small") {
+    const small = await smallPreview(c.env, id);
+    if (small) return image(small as BodyInit, "image/jpeg");
+  }
+  const obj = await c.env.CONSUMER_BUCKET.get(previewKey(id));
+  return obj ? image(obj.body as ReadableStream, "image/png") : notFound(c);
 }
 
 export async function deletePieceHandler(c: Ctx) {
