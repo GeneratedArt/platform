@@ -11,6 +11,7 @@
  * Nothing about the connection is written to the URL, storage or analytics from here.
  */
 import { api, apiBase, getSession, h, focusHeading, announce } from "./consumer/api";
+import { clearOnAction } from "./consumer/result-line";
 
 export interface ConnectionView {
   state: "none" | "pending" | "live" | "ended" | "disconnected";
@@ -247,5 +248,6 @@ const main = typeof document !== "undefined" ? document.querySelector<HTMLElemen
 if (main) {
   const root = main.querySelector<HTMLElement>("[data-connections-root]");
   const status = main.querySelector<HTMLElement>("[data-connections-status]");
+  clearOnAction(main, status);
   if (root) void mountConnections({ root, status, apiBase: apiBase() });
 }

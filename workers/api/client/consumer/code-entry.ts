@@ -23,10 +23,16 @@ export interface CodeEntryOptions {
   onVerified: (r: VerifiedResult) => void;
   // Turnstile token provider for callers without a session (optional).
   turnstile?: () => Promise<string | null>;
+  // No code can be sent from here (no session and no bot check on this build):
+  // the email step says so and its field and button are off.
+  closed?: boolean;
   headingLevel?: "h1" | "h2" | "h3";
 }
 
 const STORE_KEY = "ga.signin";
+const NOT_OPEN = "Email sign-in is not available yet.";
+// The server's answers for a sign-in that is switched off or not set up: trying again cannot help.
+const NOT_OPEN_CODES = ["signin_unavailable", "turnstile_unconfigured", "auth_unconfigured", "consumer_unconfigured"];
 const CODE_TTL_MS = 10 * 60 * 1000;
 
 interface Stored {
@@ -78,6 +84,7 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
       autocomplete: "username webauthn",
       inputmode: "email",
       required: true,
+      disabled: opts.closed,
       class: "ga-input",
       "aria-describedby": "ga-signin-email-help" + (error ? " ga-signin-email-err" : ""),
       "aria-invalid": error ? "true" : undefined,
@@ -87,14 +94,14 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
       { class: "ga-form", novalidate: true },
       h("label", { for: "ga-signin-email", class: "ga-label" }, "Email address"),
       input,
-      h(
+      opts.closed ? h("p", { id: "ga-signin-email-help", class: "ga-notice" }, NOT_OPEN) : h(
         "p",
         { id: "ga-signin-email-help", class: "ga-meta" },
         "We send a 6-digit code to this address to sign you in. The code works for 10 minutes. There is no password. ",
         "We show the same message for every address, so this page cannot be used to find out who has an account.",
       ),
       error ? h("p", { id: "ga-signin-email-err", role: "alert", class: "ga-notice ga-notice--warn" }, error) : null,
-      h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Send the code"),
+      h("button", { type: "submit", class: "ga-btn ga-btn--ink", disabled: opts.closed }, "Send the code"),
     );
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -131,7 +138,9 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
             ? `Too many requests. Wait ${r.headers.get("retry-after") ?? "a minute"} seconds, then try again.`
             : r.data.error === "already_signed_in"
               ? "You are already signed in."
-              : "The code could not be sent. Try again in a moment.";
+              : NOT_OPEN_CODES.includes(r.data.error ?? "")
+                ? NOT_OPEN
+                : "The code could not be sent. Try again in a moment.";
       renderEmail(msg);
       root.querySelector<HTMLInputElement>("#ga-signin-email")!.value = email;
       root.querySelector<HTMLInputElement>("#ga-signin-email")!.focus();
