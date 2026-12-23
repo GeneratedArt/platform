@@ -309,7 +309,7 @@ async function closeUnpaidOrders(ctx: Ctx): Promise<CheckResult> {
   return r;
 }
 
-const sum = (a: CheckResult, b: { checked: number; repaired: number }): CheckResult => ({ checked: a.checked + b.checked, repaired: a.repaired + b.repaired, alerts: a.alerts });
+const sum = (a: CheckResult, b: { checked: number; repaired: number }): CheckResult => ({ ...a, checked: a.checked + b.checked, repaired: a.repaired + b.repaired });
 
 const RUNNERS: Record<Check, (ctx: Ctx) => Promise<CheckResult>> = {
   unclaimed: async (ctx) => sum(await sweepUnclaimedSessions(ctx), await closeUnpaidOrders(ctx)),
