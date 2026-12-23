@@ -25,6 +25,7 @@ export interface TimelineInput {
   created_at: number;
   paid_at: number | null;
   hold_until: number | null;
+  reprint?: boolean;
   production_at: number | null;
   shipment: { carrier: string | null; shipped_at: number | null } | null;
   delivered_at: number | null;
@@ -57,7 +58,7 @@ export function buildTimeline(i: TimelineInput): TimelineEntry[] {
       detail: paid && i.hold_until !== null && !production ? "Production starts after the cancellation window." : null,
       until: paid ? i.hold_until : null,
     },
-    { key: "production", state: production ? "done" : "upcoming", at: i.production_at, label: production ? "In production" : "Production", detail: null },
+    { key: "production", state: production ? "done" : "upcoming", at: i.production_at, label: production ? "In production" : "Production", detail: i.reprint && !shipped ? "We are printing this one again for you." : null },
     {
       key: "shipped",
       state: shipped ? "done" : "upcoming",
@@ -145,23 +146,29 @@ export async function loadTimeline(
   extra: { issues_open?: number | null; under_review: boolean; refunds: { state: "pending" | "done" | "failed"; created_at: number }[]; delivery_days: { min: number | null; max: number | null } },
 ): Promise<{ timeline: TimelineEntry[]; shipments: ShipmentView[]; delivery: DeliveryView }> {
   const db = env.CONSUMER_DB!;
+  // After a reprint the steps are those of the new print, from its start.
+  const job = await db
+    .prepare(`SELECT id, seq, created_at FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`)
+    .bind(o.id)
+    .first<{ id: string; seq: number; created_at: number }>();
+  const reprint = !!job && job.seq > 1;
   const [f, prod, ships, att, cx] = await Promise.all([
     db
-      .prepare(`SELECT hold_until, delivered_at, delivered_basis FROM job_fulfilment WHERE order_id = ? ORDER BY hold_until DESC LIMIT 1`)
-      .bind(o.id)
+      .prepare(`SELECT hold_until, delivered_at, delivered_basis FROM job_fulfilment WHERE job_id = ?`)
+      .bind(job?.id ?? "")
       .first<{ hold_until: number; delivered_at: number | null; delivered_basis: DeliveryBasis | null }>(),
     db
-      .prepare(`SELECT MIN(created_at) AS at FROM order_events WHERE order_id = ? AND kind = 'status_changed' AND to_status = 'in_production'`)
-      .bind(o.id)
+      .prepare(`SELECT MIN(created_at) AS at FROM order_events WHERE order_id = ? AND kind = 'status_changed' AND to_status = 'in_production' AND created_at >= ?`)
+      .bind(o.id, reprint ? job.created_at : 0)
       .first<{ at: number | null }>(),
     db
       .prepare(
-        `SELECT s.carrier, s.tracking_number, s.tracking_url, s.shipped_at
+        `SELECT s.job_id, s.carrier, s.tracking_number, s.tracking_url, s.shipped_at
            FROM shipments s JOIN production_jobs j ON j.id = s.job_id
           WHERE j.order_id = ? ORDER BY COALESCE(s.shipped_at, s.created_at), s.id`,
       )
       .bind(o.id)
-      .all<{ carrier: string | null; tracking_number: string | null; tracking_url: string | null; shipped_at: number | null }>(),
+      .all<{ job_id: string; carrier: string | null; tracking_number: string | null; tracking_url: string | null; shipped_at: number | null }>(),
     db
       .prepare(`SELECT reason, opened_at FROM order_attention WHERE order_id = ? AND resolved_at IS NULL ORDER BY opened_at DESC LIMIT 1`)
       .bind(o.id)
@@ -171,7 +178,8 @@ export async function loadTimeline(
       .bind(o.id)
       .first<{ state: string; at: number }>(),
   ]);
-  const shipments: ShipmentView[] = (ships.results ?? []).map((s) => ({
+  // The parcel that is on its way; the first print's is no longer awaited.
+  const shipments: ShipmentView[] = (ships.results ?? []).filter((s) => s.job_id === job?.id).map((s) => ({
     carrier: s.carrier,
     tracking_number: s.tracking_number,
     tracking_url: safeTrackingUrl(s.tracking_url),
@@ -182,7 +190,8 @@ export async function loadTimeline(
     status: o.status,
     created_at: o.created_at,
     paid_at: o.paid_at ?? null,
-    hold_until: f?.hold_until ?? null,
+    hold_until: reprint ? null : (f?.hold_until ?? null),
+    reprint,
     production_at: prod?.at ?? null,
     shipment: shipments[0] ? { carrier: shipments[0].carrier, shipped_at: shipments[0].shipped_at } : null,
     delivered_at: f?.delivered_at ?? null,

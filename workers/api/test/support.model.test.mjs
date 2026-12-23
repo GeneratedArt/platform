@@ -46,7 +46,7 @@ test("redraw size: long side at most 2400, aspect kept, never upscaled", () => {
 });
 
 test("#215 refusals in words, each with a next step; offline keeps the report", () => {
-  for (const [st, code, re] of [[409, "photo_not_yours", /sent again/], [409, "order_not_paid", /not been paid/], [403, "turnstile_failed", /by a person/], [401, "unauthenticated", /Sign in with the email you ordered with/], [413, "too_large", /too large/], [415, "unsupported_type", /add a JPEG/], [404, "not_found", /Sign in with the email/], [429, "rate_limited", /several reports today/], [0, "offline", /Nothing was sent/], [500, "error", /Nothing was lost/]]) assert.match(M.supportFailure(st, code).message, re, code);
+  for (const [st, code, re] of [[409, "photo_not_yours", /sent again/], [409, "order_not_paid", /not been paid/], [409, "idempotency_mismatch", /Send again to add this one/], [403, "turnstile_failed", /by a person/], [401, "unauthenticated", /Sign in with the email you ordered with/], [413, "too_large", /too large/], [415, "unsupported_type", /add a JPEG/], [404, "not_found", /Sign in with the email/], [429, "rate_limited", /several reports today/], [0, "offline", /Nothing was sent/], [500, "error", /Nothing was lost/]]) assert.match(M.supportFailure(st, code).message, re, code);
   assert.equal(M.supportFailure(413, "too_large").field, "photos");
   assert.match(M.supportFailure(404, "not_found", undefined, false).message, /cannot be sent from this page right now/, "intake off: no order wording for a question");
   assert.match(M.supportFailure(503, "turnstile_unconfigured", undefined, false).message, /Nothing was sent/);
@@ -69,6 +69,9 @@ test("sent report: only a well-formed reference is restored after reload", () =>
   const ok = M.parseSent(JSON.stringify({ reference: "SR-0123456789", reason: "damage", photos: 1, order_number: "GA-1", reply_to: "a@example.test", steps: ["we_review", 7], reply_within_days: null }));
   assert.equal(ok.reference, "SR-0123456789");
   assert.deepEqual(ok.steps, ["we_review"]);
+  assert.equal(ok.order_id, null);
+  assert.equal(M.parseSent(JSON.stringify({ reference: "SR-0123456789", order_id: "ord_1" })).order_id, "ord_1");
+  assert.equal(new Set([M.keySlot(null), M.keySlot("ord_1"), M.keySlot("ord_2")]).size, 3, "one kept key per order");
   for (const bad of [null, "{", JSON.stringify({ reference: "<script>" }), JSON.stringify({ reference: "GA-R-0001" }), JSON.stringify({})]) assert.equal(M.parseSent(bad), null);
 });
 

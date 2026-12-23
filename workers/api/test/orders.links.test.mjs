@@ -138,3 +138,16 @@ test("another member's session gets the same 404 as an unknown order; a lookup g
   assert.equal((await t.call("GET", `/v1/orders/${t.orderId}/receipt`, { origin: null })).status, 401);
   assert.equal((await t.call("GET", `/v1/orders/${t.orderId}`, { origin: null })).status, 404);
 });
+
+test("the owner who opens a mailed link while signed in stays the owner; someone else signed in reads through the link", async () => {
+  const t = await paidOrder();
+  const r = await exchange(t, tokenOf(await W.mintStatusLink(t.env, t.orderId)));
+  const link = `__Host-ga_o=${accessCookie(r.setCookies)}`;
+  const read = async (cookie) => (await t.call("GET", `/v1/orders/${t.orderId}`, { cookie, origin: null })).json.order;
+  const own = await read(`${link}; ${t.cookie}`);
+  assert.ok(own.destination.name);
+  assert.equal(own.actions.can_cancel, true);
+  const other = seedSession(t.db, seedMember(t.db, "someone-else@example.test")).cookie;
+  const seen = await read(`${link}; ${other}`);
+  assert.deepEqual([seen.destination.name, seen.actions.can_cancel], [null, false]);
+});

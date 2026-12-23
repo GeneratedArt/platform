@@ -17,7 +17,7 @@ import { announce, focusHeading } from "./lib/a11y";
 import { turnstileToken } from "./consumer/turnstile";
 import { isOrderId, statusWords, type OrderRead } from "./checkout/model";
 import {
-  CATEGORY, DESCRIPTION_MAX, ORDER_REASONS, PHOTO_HELPS, PHOTO_MAX, SENT_KEY, UPLOAD_BYTES_MAX, bytesText, nextSteps, parseSent, photoProblem,
+  CATEGORY, DESCRIPTION_MAX, ORDER_REASONS, PHOTO_HELPS, PHOTO_MAX, SENT_KEY, UPLOAD_BYTES_MAX, bytesText, keySlot, nextSteps, parseSent, photoProblem,
   reasonLabel, scaleTo, stepsAfter, supportErrors, supportFailure, type SentReport, type SupportError, type SupportField, type SupportReason,
 } from "./support/model";
 
@@ -53,11 +53,12 @@ async function redraw(file: File): Promise<Blob | null> {
 
 async function main(root: HTMLElement) {
   const h = $("ga-sp-h")!;
-  const sent = parseSent(store.get(SENT_KEY));
-  if (sent) return showSent(root, sent);
-
   // order: ?o= is an id, not a credential; the server decides what we may read
   const q = new URLSearchParams(location.search).get("o");
+  // a reload shows the report that was sent, but only on the page it was sent from
+  const sent = parseSent(store.get(SENT_KEY));
+  if (sent && sent.order_id === (isOrderId(q) ? q : null)) return showSent(root, sent);
+
   let order: OrderRead | null = null;
   if (isOrderId(q)) {
     try { order = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${q}`)).order; } catch { order = null; }
@@ -196,7 +197,7 @@ async function main(root: HTMLElement) {
     if (errors.length) return showErrors(errors);
     busy = true; send.disabled = true;
     const progress = $("ga-sp-progress")!;
-    const KEY = "ga.support.key";
+    const KEY = keySlot(orderBound && order ? order.id : null);
     const key = store.get(KEY) ?? `sup_${uuid().replace(/[^A-Za-z0-9_-]/g, "")}`;
     store.set(KEY, key);
     try {
@@ -228,7 +229,7 @@ async function main(root: HTMLElement) {
       store.del(KEY);
       for (const p of photos) URL.revokeObjectURL(p.url);
       const done: SentReport = {
-        reference: r.request_ref, reason: sentReason, photos: orderBound ? photos.length : 0, order_number: orderBound ? order?.public_number ?? null : null,
+        order_id: isOrderId(q) ? q : null, reference: r.request_ref, reason: sentReason, photos: orderBound ? photos.length : 0, order_number: orderBound ? order?.public_number ?? null : null,
         reply_to: replyEmail ?? email.trim(), steps: Array.isArray(r.next_steps) ? r.next_steps : [], reply_within_days: typeof r.reply_within_days === "number" ? r.reply_within_days : null,
       };
       store.set(SENT_KEY, JSON.stringify(done));

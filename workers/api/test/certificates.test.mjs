@@ -540,3 +540,32 @@ test("read via order grant: live grant reads, an expired or revoked grant is 404
   t.db.raw.prepare("UPDATE sessions SET revoked_at = ? WHERE account_id = ?").run(now, t.account);
   assert.equal((await get(t.cookie)).status, 404);
 });
+
+test("a certificate is issued when no poll saw 'shipped': delivered while a problem was open, or shipped while a dispute was open", async () => {
+  const start = async () => {
+    const t = await paidOrder({ env: ENV });
+    t.hold = t.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].h;
+    t.p = { order_id: t.orderId, job_id: t.jobId };
+    await quiet(() => W.tick(t.env, t.p, t.hold + 1));
+    t.soid = t.db.q("SELECT supplier_order_id s FROM production_jobs WHERE id = ?", t.jobId)[0].s;
+    return t;
+  };
+  const a = await start();
+  await quiet(() => W.advanceOrderStatus(a.env, a.orderId, "needs_attention", { kind: "supplier" }));
+  await quiet(() => W.openAttention(a.env, a.orderId, a.jobId, "supplier_hold", "issue"));
+  assert.equal(await quiet(() => W.advanceOrderStatus(a.env, a.orderId, "shipped", { kind: "supplier" })), "noop");
+  await quiet(() => W.advanceOrderStatus(a.env, a.orderId, "delivered", { kind: "supplier" }, { basis: "supplier" }));
+  assert.equal(a.db.q("SELECT status s FROM orders")[0].s, "delivered");
+  assert.equal(certs(a).length, 1);
+
+  const b = await start();
+  const d = pay.dispute(b.db.q("SELECT payment_intent_id p FROM orders")[0].p);
+  await quiet(() => W.applyDisputeEvent(b.env, d));
+  sup.advance(b.soid, "shipped", { id: "shp_1" });
+  await quiet(() => W.tick(b.env, b.p, b.hold + 60));
+  assert.equal(certs(b).length, 0);
+  pay.setDispute(d.id, "won");
+  await quiet(() => W.applyDisputeEvent(b.env, pay.disputes.get(d.id)));
+  assert.equal(b.db.q("SELECT status s FROM orders")[0].s, "shipped");
+  assert.equal(certs(b).length, 1);
+});
