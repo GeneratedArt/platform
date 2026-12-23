@@ -2,7 +2,7 @@
 // available, the supplier's tracked quotes. Nothing comes from the request
 // except the proof (which fixes the variant) and the address country.
 
-import { rateFor, regionFor, type CatalogData, type VariantRegionRow } from "../db/catalog";
+import { priceIn, rateFor, regionFor, type CatalogData, type VariantRegionRow } from "../db/catalog";
 import type { SupplierQuote } from "../suppliers/types";
 
 export type SupplierOutcome =
@@ -52,11 +52,12 @@ export function priceQuote(
   if (supplier.status === "sku_unavailable") return { ok: false, error: "variant_unavailable" };
   if (supplier.status === "cannot_ship") return { ok: false, error: "unshippable_country" };
   const variant = data.variants.find((v) => v.id === variantId)!;
+  const item = priceIn(variant, r.region);
   const currency = variant.currency;
   const supplierStatus = supplier.status === "ok" ? "ok" : "unavailable";
 
   let shipping: Pick<PricedQuote, "shipping_minor" | "shipping_method" | "shipping_source" | "delivery_days_min" | "delivery_days_max"> | null = null;
-  const rate = rateFor(data, country, currency);
+  const rate = rateFor(data, variantId, country, currency);
   if (rate) {
     shipping = {
       shipping_minor: rate.amount_minor,
@@ -86,9 +87,9 @@ export function priceQuote(
       variant_id: variantId,
       region: r.region,
       currency,
-      item_minor: variant.unit_amount_minor,
+      item_minor: item,
       ...shipping,
-      total_minor: variant.unit_amount_minor + shipping.shipping_minor,
+      total_minor: item + shipping.shipping_minor,
       supplier_quote_status: supplierStatus,
     },
   };

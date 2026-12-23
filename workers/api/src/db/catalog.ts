@@ -37,6 +37,8 @@ export interface VariantRegionRow {
   supplier: string;
   supplier_sku: string;
   size_label: string;
+  /** The price in this region; null: the variant's (0050). */
+  unit_amount_minor?: number | null;
   available: number;
 }
 
@@ -49,6 +51,8 @@ export interface CountryRow {
 
 export interface RateRow {
   id: string;
+  /** null: every size that has no rate of its own (0050). */
+  variant_id?: string | null;
   country: string;
   method: string;
   amount_minor: number;
@@ -64,6 +68,8 @@ export interface CatalogData {
   regions: VariantRegionRow[];
   countries: CountryRow[];
   rates: RateRow[];
+  /** Sizes that have rates of their own, switched off ones included. */
+  own_rates?: string[];
 }
 
 /** What is for sale (catalogue, quotes): with REQUIRE_SAMPLE_APPROVAL=1, only prints whose sample the owner approved (#83). */
@@ -73,7 +79,7 @@ export const loadSaleCatalog = (env: { CONSUMER_DB?: D1Database; REQUIRE_SAMPLE_
 // Only active rows of an active product are ever read. Orders already placed
 // read it without the sample rule: a paid print is still made.
 export async function loadCatalog(db: D1Database, approvedOnly = false): Promise<CatalogData> {
-  const [p, v, r, c, s] = await db.batch([
+  const [p, v, r, c, s, own] = await db.batch([
     db.prepare(
       "SELECT id, slug, name, description, kind, tax_code FROM products WHERE active = 1 ORDER BY slug",
     ),
@@ -87,7 +93,7 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
     // A region is sellable only if the reviewed file says so AND the latest
     // supplier check (REL-502a #55) has not found the SKU missing or unavailable.
     db.prepare(
-      `SELECT vr.variant_id, vr.region, vr.supplier, vr.supplier_sku, vr.size_label,
+      `SELECT vr.variant_id, vr.region, vr.supplier, vr.supplier_sku, vr.size_label, vr.unit_amount_minor,
               CASE WHEN vr.available = 1 AND COALESCE(sc.sku_exists, 1) = 1 AND COALESCE(sc.available, 1) = 1
                     ${approvedOnly ? "AND (SELECT sample_approved_at FROM variants WHERE id = vr.variant_id) IS NOT NULL" : ""}
                    THEN 1 ELSE 0 END AS available
@@ -100,9 +106,10 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
       "SELECT country, region, postal_code_pattern, region_required FROM shippable_countries WHERE active = 1 ORDER BY country",
     ),
     db.prepare(
-      `SELECT id, country, method, amount_minor, currency, tracked, delivery_days_min, delivery_days_max
+      `SELECT id, variant_id, country, method, amount_minor, currency, tracked, delivery_days_min, delivery_days_max
          FROM shipping_rates WHERE active = 1 AND tracked = 1 ORDER BY country, amount_minor, method`,
     ),
+    db.prepare("SELECT DISTINCT variant_id FROM shipping_rates WHERE variant_id IS NOT NULL"),
   ]);
   return {
     products: (p.results ?? []) as unknown as ProductRow[],
@@ -110,6 +117,7 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
     regions: (r.results ?? []) as unknown as VariantRegionRow[],
     countries: (c.results ?? []) as unknown as CountryRow[],
     rates: (s.results ?? []) as unknown as RateRow[],
+    own_rates: ((own.results ?? []) as unknown as { variant_id: string }[]).map((x) => x.variant_id),
   };
 }
 
@@ -120,7 +128,8 @@ export interface PublicVariant {
   paper: string;
   size_label: string | null;
   aspect: string;
-  price: { amount_minor: number; currency: string; tax_included: true };
+  // varies_by_country: only without ?country=, when a region has its own price.
+  price: { amount_minor: number; currency: string; tax_included: true; varies_by_country?: true };
   available: boolean;
   unavailable_reason?: "not_shippable" | "region_unavailable";
   // Print geometry for the maker's safe-area overlay: the master the
@@ -160,9 +169,12 @@ export function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);
 }
 
-// The cheapest active tracked rate for a country in the given currency.
-export function rateFor(data: CatalogData, country: string, currency: string): RateRow | null {
-  return data.rates.find((r) => r.country === country && r.currency === currency && r.tracked === 1) ?? null;
+// The cheapest active tracked rate for a size and country in the given
+// currency. A size with rates of its own never falls back to the general ones,
+// also when its own are switched off: the parcel would go out at a wrong price.
+export function rateFor(data: CatalogData, variantId: string, country: string, currency: string): RateRow | null {
+  const own = data.own_rates?.includes(variantId) || data.rates.some((r) => r.variant_id === variantId);
+  return data.rates.find((r) => (r.variant_id ?? null) === (own ? variantId : null) && r.country === country && r.currency === currency && r.tracked === 1) ?? null;
 }
 
 export function regionFor(data: CatalogData, variantId: string, country: string): VariantRegionRow | null {
@@ -170,6 +182,9 @@ export function regionFor(data: CatalogData, variantId: string, country: string)
   if (!c) return null;
   return data.regions.find((r) => r.variant_id === variantId && r.region === c.region) ?? null;
 }
+
+/** What the print costs in a region. */
+export const priceIn = (v: VariantRow, r: VariantRegionRow | null) => r?.unit_amount_minor ?? v.unit_amount_minor;
 
 // Pure: shapes the public response. `country` is a validated alpha-2 code or null.
 export function toPublicCatalog(data: CatalogData, country: string | null, version: string): PublicCatalog {
@@ -203,14 +218,15 @@ export function toPublicCatalog(data: CatalogData, country: string | null, versi
             if (!r || r.available !== 1) {
               return { ...base, size_label: r?.size_label ?? null, available: false, unavailable_reason: "region_unavailable" };
             }
-            return { ...base, size_label: r.size_label, available: true };
+            return { ...base, price: { ...base.price, amount_minor: priceIn(v, r) }, size_label: r.size_label, available: true };
           }
           // No destination yet: sellable if any active country's region carries it.
           const any = data.countries.some((c) =>
             data.regions.some((r) => r.variant_id === v.id && r.region === c.region && r.available === 1),
           );
+          const varies = data.regions.some((r) => r.variant_id === v.id && r.available === 1 && priceIn(v, r) !== v.unit_amount_minor);
           return any
-            ? { ...base, size_label: null, available: true }
+            ? { ...base, ...(varies ? { price: { ...base.price, varies_by_country: true as const } } : {}), size_label: null, available: true }
             : { ...base, size_label: null, available: false, unavailable_reason: "region_unavailable" };
         }),
     }))
@@ -218,7 +234,8 @@ export function toPublicCatalog(data: CatalogData, country: string | null, versi
 
   let destination: PublicCatalog["destination"] = null;
   if (country) {
-    const rate = shippable ? rateFor(data, country, currency) : null;
+    // of the first size; the quote prices the one that was chosen
+    const rate = shippable && data.variants[0] ? rateFor(data, data.variants[0].id, country, currency) : null;
     destination = {
       country,
       shippable,
