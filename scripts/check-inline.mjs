@@ -8,6 +8,7 @@
 // page not on the list gains one, when a listed page gains more, and when a
 // listed page is cleaner than its entry (so the list only shrinks).
 // /studio/preview/ runs user code by design and is exempt.
+// Markup that a client bundle writes (ga-*.js) counts too: it has no allow-list.
 // JSON-LD and template <script> types are data, not script, and are ignored.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -55,6 +56,11 @@ export function inlineCount(html) {
   return n;
 }
 
+/** An on* attribute inside a tag that a script writes as text, or null. */
+export function handlerInMarkup(js) {
+  return js.match(/<[a-z][a-z0-9]*\s[^<>`]*?\s(on[a-z]+)\s*=\s*\\?["']/i)?.[1] ?? null;
+}
+
 function pages(dir, out = []) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
@@ -91,8 +97,13 @@ function main() {
     console.log(`check-inline: wrote ${found.size} entries`);
     return;
   }
-  const allow = existsSync(ALLOW) ? parseAllow(readFileSync(ALLOW, "utf8")) : new Map();
   const errors = [];
+  const js = join(site, "assets", "js");
+  for (const n of existsSync(js) ? readdirSync(js).filter((n) => /^ga-.*\.js$/.test(n)) : []) {
+    const m = handlerInMarkup(readFileSync(join(js, n), "utf8"));
+    if (m) errors.push(`/assets/js/${n}: writes markup with an inline handler (${m}); add a listener instead`);
+  }
+  const allow = existsSync(ALLOW) ? parseAllow(readFileSync(ALLOW, "utf8")) : new Map();
   for (const [r, n] of found) {
     if (!allow.has(r)) errors.push(`${r}: ${n} inline script(s) or on* attribute(s); move them to a bundle`);
     else if (n > allow.get(r)) errors.push(`${r}: ${n} inline, allow-list says ${allow.get(r)}`);

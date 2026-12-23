@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadWorker, caller } from "./helpers/app.mjs";
 import { makeEnv, captureLogs } from "./helpers/env.mjs";
-import { inlineCount, parseAllow } from "../../../scripts/check-inline.mjs";
+import { handlerInMarkup, inlineCount, parseAllow } from "../../../scripts/check-inline.mjs";
 
 const worker = await loadWorker();
 const report = (doc, blocked = "inline") => ({ "csp-report": { "document-uri": doc, "violated-directive": "script-src-elem", "effective-directive": "script-src-elem", "blocked-uri": blocked } });
@@ -47,5 +47,7 @@ test("inline ratchet: counts executable inline scripts and on* attributes, not d
   assert.equal(inlineCount('<script type="module">x()</script><button onclick="y()">b</button>'), 2);
   assert.equal(inlineCount('<script>var s = "<a onclick=\\"z\\">";</script>'), 1, "on* inside a script body is not double counted");
   assert.equal(inlineCount('<script>var s = "<a onclick=\\"z\\">";</script ><button onclick="y()">b</button>'), 2, "a closing tag with space before > still ends the script");
+  assert.equal(handlerInMarkup('x.innerHTML=`<img src="${u(a)}" alt="Map"\n onerror="f()" />`'), "onerror", "markup written by a bundle");
+  assert.equal(handlerInMarkup('a<b;x.onclick=function(){};y=`<button class="on-air" data-on="1">`'), null);
   assert.deepEqual([...parseAllow("# c\n/a/ 2\n\n/b/ 1\n")], [["/a/", 2], ["/b/", 1]]);
 });
