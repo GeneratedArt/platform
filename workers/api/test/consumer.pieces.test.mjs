@@ -108,6 +108,29 @@ test("storage: the recipe object is ciphertext bound to its piece id; no points 
   assert.deepEqual(keys, [`previews/${id}.png`, `recipes/${id}.bin`]);
 });
 
+test("delete: 204, rows and objects gone, then 404; an injected R2 failure leaves `deleting` (reads 404) and a repeat completes", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const a = await member(env, call);
+  const id = (await keep(call, a.cookie)).json.piece.id;
+  await env.CONSUMER_BUCKET.put(`masters/draft/${id}/v1.png`, new Uint8Array([1]));
+  assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 204);
+  assert.deepEqual(rows(env, "pieces"), []);
+  assert.deepEqual(rows(env, "piece_inputs"), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.equal((await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
+  assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
+
+  const id2 = (await keep(call, a.cookie)).json.piece.id;
+  env.CONSUMER_BUCKET.failNext("delete");
+  await assert.rejects(call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie }).then((r) => { if (r.status >= 500) throw new Error(String(r.status)); return r; }));
+  assert.equal(rows(env, "pieces")[0].status, "deleting");
+  assert.equal((await call("GET", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 404);
+  assert.equal((await call("GET", "/v1/pieces", { cookie: a.cookie })).json.pieces.length, 0);
+  assert.equal((await call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 204);
+  assert.deepEqual(rows(env, "pieces"), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+});
+
 test("key rotation: with PIECE_KEY_V2 set new pieces use it and old ones still open; without V1 the old ones answer 503 and are not lost", async () => {
   const env = pEnv(), call = caller(worker, env);
   const a = await member(env, call);
@@ -130,29 +153,6 @@ test("key rotation: with PIECE_KEY_V2 set new pieces use it and old ones still o
   assert.equal((await call("GET", `/v1/pieces/${old}`, { cookie: a.cookie })).status, 200);
   env.PIECE_KEY_V2 = "not a key";
   assert.equal((await keep(call, a.cookie, body({}, 3))).status, 503, "a malformed new key stops Keep; it does not fall back");
-});
-
-test("delete: 204, rows and objects gone, then 404; an injected R2 failure leaves `deleting` (reads 404) and a repeat completes", async () => {
-  const env = pEnv(), call = caller(worker, env);
-  const a = await member(env, call);
-  const id = (await keep(call, a.cookie)).json.piece.id;
-  await env.CONSUMER_BUCKET.put(`masters/draft/${id}/v1.png`, new Uint8Array([1]));
-  assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 204);
-  assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(rows(env, "piece_inputs"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
-  assert.equal((await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
-  assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
-
-  const id2 = (await keep(call, a.cookie)).json.piece.id;
-  env.CONSUMER_BUCKET.failNext("delete");
-  await assert.rejects(call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie }).then((r) => { if (r.status >= 500) throw new Error(String(r.status)); return r; }));
-  assert.equal(rows(env, "pieces")[0].status, "deleting");
-  assert.equal((await call("GET", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 404);
-  assert.equal((await call("GET", "/v1/pieces", { cookie: a.cookie })).json.pieces.length, 0);
-  assert.equal((await call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 204);
-  assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
 });
 
 test("idempotency: two concurrent POSTs with one key → one row, one recipe object, same id; aborted after insert then retried → one kept piece", async () => {
