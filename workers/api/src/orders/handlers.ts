@@ -343,15 +343,19 @@ async function resumeExisting(c: Ctx, order: OrderRow, status: 200 | 201) {
       log("order_payment_error", { order_id: order.id, attempt_no: attempt.attempt_no, code: e.code, status: e.status });
       return c.json({ error: "payment_provider_unavailable", order_id: order.id }, 502);
     }
-    throw e;
+    if (!(e instanceof NotPayable)) throw e;
+    order = (await findOrder(db, order.id))!;
   }
   return c.json({ order: orderSummary(order), checkout: null }, status, NO_STORE);
 }
+
+class NotPayable extends Error {}
 
 // Attempt n is closed: mark it expired and open attempt n+1 in one batch.
 async function openNextAttempt(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, attempt: CheckoutAttemptRow): Promise<CheckoutSession> {
   const now = nowS();
   const fresh = (await findOrder(db, order.id))!;
+  if (fresh.status !== "awaiting_payment") throw new NotPayable(); // cancelled in another tab: no new page for it
   const next = attempt.attempt_no + 1;
   const nextId = newId("ca");
   await db.batch([
@@ -368,7 +372,9 @@ async function openNextAttempt(env: Env, db: D1Database, client: PaymentClient, 
     db
       .prepare(`INSERT INTO checkout_attempts (id, order_id, attempt_no, provider, idempotency_key, status, created_at) VALUES (?, ?, ?, ?, ?, 'creating', ?)`)
       .bind(nextId, order.id, next, client.name, `checkout:${order.id}:${next}`, now),
-  ]);
+  ]).catch(async (e) => {
+    throw (await findOrder(db, order.id))!.status === "awaiting_payment" ? e : new NotPayable();
+  });
   const created = (await currentAttempt(db, order.id))!;
   return openSession(env, db, client, (await findOrder(db, order.id))!, (await findSnapshot(db, order.id))!, created);
 }
@@ -441,6 +447,7 @@ export async function resumeCheckoutHandler(c: Ctx) {
       log("order_payment_error", { order_id: order.id, attempt_no: attempt.attempt_no, code: e.code, status: e.status });
       return c.json({ error: "payment_provider_unavailable", order_id: order.id }, 502);
     }
+    if (e instanceof NotPayable) return c.json({ error: "not_payable" }, 409);
     throw e;
   }
 }
@@ -515,6 +522,7 @@ export async function getOrderHandler(c: Ctx) {
   }
   const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
   if (display === "expired" && !payable) display = null;
+  if (order.status === "cancelled" && order.paid_at === null) display = null; // closed before any payment
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
   // REL-410 (#61): refund states and a neutral review flag; never a
   // provider id, reason code or dispute detail.
