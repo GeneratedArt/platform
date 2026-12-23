@@ -98,7 +98,8 @@ test("priced quote: amounts from the catalogue, address masked, one supplier cal
   const row = t.db.q("SELECT * FROM quotes")[0];
   assert.equal(row.supplier_quote_status, "ok");
   assert.equal(row.shipping_source, "table");
-  assert.equal(JSON.parse(row.supplier_cost_json).method, "Standard");
+  const cost = JSON.parse(row.supplier_cost_json);
+  assert.deepEqual([cost.method, cost.supplier, cost.api_version, cost.quoted_at], ["Standard", mock.name, mock.apiVersion, row.created_at]);
 });
 
 test("price, currency, sku or variant in the body is refused as unknown_field", async () => {
@@ -238,6 +239,7 @@ test("checkout closed: flag off, terms unset, proofs tables absent, mock refused
     [{ CHECKOUT_ENABLED: undefined }, {}, undefined],
     [{ CHECKOUT_ENABLED: "true" }, {}, undefined],
     [{ TERMS_VERSION: " " }, {}, "terms_unpublished"],
+    [{ TERMS_VERSION: "9.9.9" }, {}, "terms_unpublished"],
     [{}, { withProofs: false }, "proofs_unavailable"],
   ]) {
     const t = setup(over, dbOpts);
