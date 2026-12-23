@@ -373,10 +373,16 @@ dataset = "ga_events_staging"
 [env.staging.images]
 binding = "IMAGES"
 
+# REL-307 (#53), REL-005 (#29): Browser Run draws the print masters. The owner approved 20
+# full-size renders on staging (2026-12-23). Not in production before decision D10.
+[env.staging.browser]
+binding = "BROWSER"
+
 [env.staging.vars]
 ENVIRONMENT          = "staging"
 COOKIE_DOMAIN        = ".staging.generatedart.com"
 ALLOWED_ORIGINS      = "https://staging.generatedart.com"
+SITE_ORIGIN          = "https://staging.generatedart.com"   # the renderer opens /engine/ref/ here
 CAPTURES_PUBLIC_BASE = "https://api.staging.generatedart.com"
 GA_CHAIN_ID          = "84532"
 GA_RPC_URL           = "https://sepolia.base.org"
