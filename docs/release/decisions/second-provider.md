@@ -2,7 +2,7 @@
 
 # Second provider or aggregator: decision record
 
-Tracking: REL-211 (#93). Facts from matrix version `2026-12-23.1`. Every fact below is a matrix cell with its grade; B and C cells start with `Unconfirmed:`. Bracketed numbers are the matrix references (docs/release/provider-matrix.md).
+Tracking: REL-211 (#93). Facts from matrix version `2026-12-23.2`. Every fact below is a matrix cell with its grade; B and C cells start with `Unconfirmed:`. Bracketed numbers are the matrix references (docs/release/provider-matrix.md).
 
 ## Decision
 
