@@ -17,7 +17,7 @@ import { alert as opsAlert } from "../lib/alerts";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
-import { refundableMinor, settleOrder } from "./refunds";
+import { importUnrecordedRefunds, refundableMinor, settleOrder } from "./refunds";
 import { onJobFailed } from "./failsafe";
 import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
 
@@ -98,6 +98,8 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
   if (["disputed", "cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed"].includes(o.status)) return end(`order_${o.status}`);
   // Refunded in full by any route, the provider's dashboard included, while
   // the order still waited: never print it.
+  // The provider is asked too: after a restore (#80) our rows can be behind.
+  if (j.state === "queued" && o.payment_intent_id) await importUnrecordedRefunds(env, o.payment_intent_id);
   if (j.state === "queued" && o.captured_minor > 0 && (await refundableMinor(db, o)) <= 0) {
     await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(Math.floor(Date.now() / 1000), j.id).run();
     await advanceOrderStatus(env, o.id, "needs_attention", { kind: "workflow", ref: j.id }, { code: "refunded_in_hold" });

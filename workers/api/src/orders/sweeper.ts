@@ -30,7 +30,7 @@ import { PaymentError } from "../payments/types";
 import { getSupplierClient } from "../suppliers";
 import { fulfilCheckout } from "./claim";
 import { afterClaim } from "./afterClaim";
-import { startOrderWorkflow, WorkflowStartError, type WorkflowBinding } from "./start";
+import { restartIfFinished, startOrderWorkflow, WorkflowStartError, type WorkflowBinding } from "./start";
 import { stepSubmit, holdSeconds } from "./steps";
 import { executeRefund, applyRefundEvent } from "./refunds";
 import { replayMoneyEvents } from "./moneyEvents";
@@ -177,6 +177,9 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
           await inst.restart(); // every step is idempotent
           r.repaired++;
           commerceLog("sweeper_workflow_restarted", { job_id: j.job_id, state: status }, "warn");
+        } else if (status === "complete" && (await restartIfFinished(env, j.job_id, now)) === "restarted") {
+          r.repaired++;
+          commerceLog("sweeper_workflow_restarted", { job_id: j.job_id, state: status }, "warn");
         }
       } catch (e) {
         commerceLog("sweeper_workflow_status_failed", { job_id: j.job_id, code: errorCode(e) }, "warn");
@@ -185,7 +188,10 @@ export async function sweepUnstartedJobs(ctx: Ctx): Promise<CheckResult> {
     }
     r.checked++;
     try {
-      await startOrderWorkflow(env, j.job_id);
+      const s = await startOrderWorkflow(env, j.job_id);
+      // The id is taken: by a live instance whose start we did not record, or
+      // by one that ran in a history a restore removed.
+      if (s === "exists") await restartIfFinished(env, j.job_id, now);
       r.repaired++;
     } catch (e) {
       const code = e instanceof WorkflowStartError ? e.code : errorCode(e);

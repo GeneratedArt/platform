@@ -13,6 +13,13 @@ Status on 2026-12-09:
 
 Before any production migration, `scripts/migrate_with_bookmark.sh` records a bookmark (#23). That bookmark is the first restore target.
 
+## Before any restore: stop what cannot be undone
+Set these to `"0"` and deploy, so nothing charges, refunds or prints from a rewound row while you work:
+`CHECKOUT_ENABLED`, `ORDER_WORKFLOW_ENABLED`, `SUPPLIER_SUBMIT_ENABLED`, `REFUNDS_ENABLED`, `SWEEP_ENABLED`.
+Refund and dispute events that arrive meanwhile are stored and applied by the sweeper once `REFUNDS_ENABLED` is back on. After step 3 below, set all of them back and deploy; then do step 4.
+
+Events that were delivered **after the restore point and before the restore** are gone from D1, and the provider does not send them again by itself. Resend them from the provider's dashboard (payments, refunds and disputes since the restore point). Every handler is idempotent.
+
 ## Time Travel restore (production needs owner approval; whether a second person is required is open on #80)
 1. Get the bookmark for the target minute and keep it in the incident notes:
    ```bash
@@ -38,15 +45,20 @@ A restore rewinds `CONSUMER_DB` only. The payment provider, the supplier and Wor
 | `awaiting_payment`, checkout session open | buyer paid; webhook already handled | `sweepUnclaimedSessions` re-fetches the session and claims it: one order, one job, `sweeper_repaired_claim` warn. A late webhook replay changes nothing | `orders.sweeper.test.mjs` "missed webhook: one run claims the paid session" |
 | same, amount differs at the provider | paid a different amount | `paid_unfulfillable` with exactly one refund row | "missed webhook with a mismatched amount" |
 | `awaiting_payment`, session open | session expired at the provider | the attempt closes. No local timer is used | "an open session is left alone; one the provider reports expired closes its attempt" |
-| `paid`, job queued | Workflow instance started (its state is not in D1) | `sweepUnstartedJobs` starts the instance once, with instance id = job id, so an existing instance counts as started. Without a binding: `job_not_started` warn | "fault after_paid_batch_before_workflow_start", "without a Workflow binding" |
+| `paid`, job queued | Workflow instance still running | the instance is left alone and noted as started | `orders.restore.test.mjs` "an instance that is alive is left alone" |
+| `paid`, job queued | the instance finished: the print is at the supplier | the job gets a new instance. Its submit looks the order up by reference and stores it; no second create | "back to before the payment, after the print was ordered" |
+| `awaiting_payment` | paid, and the print is at the supplier | the claim makes the job again under the **same id** (derived from order and sequence), then as above | same |
+| `paid` or `in_hold` | print ordered; the buyer cancels before the sweeper runs | past the hold, the cancel looks the order up first and asks the supplier. No answer: the cancel waits | "a buyer's cancel asks the supplier, and never refunds a live print" |
+| before a reprint | reprint ordered | the operator's new reprint has the same job id, so it finds the same supplier order | "a lost reprint made again is the same job" |
 | `paid`, no job row | — | `paid_without_job` **page**. Nothing is automatic | "a paid order with no job pages paid_without_job" |
 | job `submitting` | supplier order created | `sweepStuckSubmitting` looks the order up by reference (`job_…`). It is persisted as `submitted` with no new create | "stuck submitting with the supplier order already made" |
 | job `submitting` | nothing at the supplier | exactly one create | "stuck submitting with no supplier order" |
 | job `submitted` or later | supplier shipped or delivered | D1 is behind until the next supplier callback or poll. The status guard is monotonic (`order-state-machine.md`), so a replayed callback moves it forward once | `notify.outbox.test.mjs` "duplicate and out-of-order callbacks" |
 | any | two supplier orders for one reference | `supplier_duplicate_order` **page**. No cancel, no refund | "two supplier orders for one reference" |
 | refund row `created` or `pending` | refund settled or failed at the provider | re-driven under the same `refund:{row id}` key. Failed becomes `refund_failed` (alert). Stuck becomes `refund_stuck`, at most once a day | "a refund left `created` for two hours", "a pending refund the provider reports failed", "a refund pending past REFUND_STUCK_ALERT_H" |
-| **no refund row** (cancelled or auto-refunded after the restore point) | refund issued at the provider | **Not repaired by the sweeper.** The refund row and its `refund:{row id}` key are gone. A new cancellation would mint a new row id, so a new key, so a second refund. Until the ledger match (REL-407b #79) runs, compare provider refunds since the restore point by `payment_intent` before any operator cancel or refund | none: residual, owner #79 |
-| mail sent (receipt, shipped, cancelled) | message delivered | `mail_messages` rows after the restore point are gone, so the drain can send a second copy under the same key. This is a duplicate notice only, not a money effect | none: residual, owner #33 |
+| **no refund row** (cancelled or refunded after the restore point) | refund issued at the provider | before any refund, and before any print is ordered, the provider's refunds for that payment are read. An unknown one is recorded, the new refund stops as `unrecorded_provider_refund`, and a fully refunded order is not printed | "after it was cancelled and refunded"; `payments.integrity.test.mjs` "a refund the database lost" |
+| **no order row** (ordered after the restore point) | paid, perhaps printed | **Not repaired.** The webhook raises `payment_unknown_session` and the ledger match opens `orphan_charge`, with the order id from the payment. Refund it in the provider's dashboard, or rebuild it by hand | none: residual |
+| mail sent (receipt, shipped, cancelled, support) | message delivered | a marker in KV (hash of the message key, 45 days) stops a second copy. If KV has no marker, the provider's own dedupe on the key is all that is left | "receipt mail: sent once" |
 
 ## Switch on the nightly backup (staging first)
 The Workflow is bound in `[env.staging]` only. Production gets the same block after one green drill. Every step below is an OPS action against staging.

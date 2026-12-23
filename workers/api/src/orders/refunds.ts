@@ -120,6 +120,34 @@ export async function requestRefund(env: Env, input: RefundRequestInput): Promis
   return (await db.prepare(`SELECT * FROM refunds WHERE id = ?`).bind(id).first<RefundRow>())!;
 }
 
+/** Refunds at the provider that this ledger has no row for. */
+async function unrecorded(db: D1Database, listed: ProviderRefund[]): Promise<ProviderRefund[]> {
+  const out: ProviderRefund[] = [];
+  for (const r of listed) {
+    if (rowStateFor(r.status) === "failed") continue;
+    const known = await db
+      .prepare(`SELECT 1 AS x FROM refunds WHERE provider_refund_id = ? OR (id = ? AND state <> 'cancelled')`)
+      .bind(r.id, r.metadata?.refund_id ?? "")
+      .first();
+    if (!known) out.push(r);
+  }
+  return out;
+}
+async function importRefunds(env: Env, pi: string, refunds: ProviderRefund[]): Promise<void> {
+  for (const r of refunds) await applyRefundEvent(env, { ...r, paymentIntentId: r.paymentIntentId ?? pi });
+}
+
+/**
+ * Before a print is ordered: records refunds the provider made for this
+ * payment and we do not know. Throws PaymentError when it cannot be asked; the
+ * caller tries again rather than print something already refunded.
+ */
+export async function importUnrecordedRefunds(env: Env, pi: string): Promise<number> {
+  const unknown = await unrecorded(env.CONSUMER_DB!, await getPaymentClient(env).listRefunds(pi));
+  await importRefunds(env, pi, unknown);
+  return unknown.length;
+}
+
 export type ExecuteResult = "pending" | "succeeded" | "failed" | "skipped" | "provider_error" | "deferred";
 
 // One provider refund per row, key refund:{row id}; after an unknown outcome
@@ -152,18 +180,10 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
     const listed = await client.listRefunds(row.payment_intent_id);
     refund = listed.find((r) => r.metadata?.refund_id === row.id);
     if (!refund) {
-      const unknown: ProviderRefund[] = [];
-      for (const r of listed) {
-        if (rowStateFor(r.status) === "failed") continue;
-        const known = await db
-          .prepare(`SELECT 1 AS x FROM refunds WHERE provider_refund_id = ? OR (id = ? AND state <> 'cancelled')`)
-          .bind(r.id, r.metadata?.refund_id ?? "")
-          .first();
-        if (!known) unknown.push(r);
-      }
+      const unknown = await unrecorded(db, listed);
       if (unknown.length) {
         const res = await refuse("unrecorded_provider_refund");
-        for (const r of unknown) await applyRefundEvent(env, { ...r, paymentIntentId: r.paymentIntentId ?? row.payment_intent_id });
+        await importRefunds(env, row.payment_intent_id, unknown);
         await settleOrder(env, row.order_id, { kind: "system", ref: row.id });
         return res;
       }
