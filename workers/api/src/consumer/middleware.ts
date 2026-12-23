@@ -51,6 +51,14 @@ function hasBody(headers: Headers): boolean {
   return headers.has("transfer-encoding");
 }
 
+/**
+ * The one route that takes an image as its body (#85). Its bytes are checked
+ * by the handler; a type a plain form can send still answers 415.
+ */
+export function acceptsBody(path: string, contentType: string): boolean {
+  return contentType === "application/json" || (path === "/v1/support/uploads" && /^image\/[a-z0-9.+-]+$/.test(contentType));
+}
+
 export const requireAllowedOrigin: MiddlewareHandler<Ctx> = async (c, next) => {
   if (STATE_CHANGING_METHODS.has(c.req.method)) {
     if (!isAllowedOrigin(c.env, c.req.header("origin"))) {
@@ -58,7 +66,7 @@ export const requireAllowedOrigin: MiddlewareHandler<Ctx> = async (c, next) => {
     }
     if (hasBody(c.req.raw.headers)) {
       const ct = (c.req.header("content-type") || "").split(";")[0].trim().toLowerCase();
-      if (ct !== "application/json") {
+      if (!acceptsBody(c.req.path, ct)) {
         return c.json({ error: "unsupported_media_type" }, 415);
       }
     }
