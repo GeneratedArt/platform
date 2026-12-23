@@ -122,8 +122,9 @@ function epochNeedles() {
     { encoding: "leading_7_digits", needle: String(WINDOW_START).slice(0, 7), numeric: true },
     { encoding: "iso_date", needle: iso.slice(0, 10) },
     // 23:31 inside a timestamp of another date (a log line's own ts, a
-    // created_at of today) is not the window; anywhere else it is.
-    { encoding: "clock_time", needle: iso.slice(11, 16), guard: (hay, at) => !/(\d{4}-\d{2}-\d{2})[T ]$/.test(hay.slice(Math.max(0, at - 11), at)) || hay.slice(at - 11, at - 1) === iso.slice(0, 10) },
+    // created_at of today) is not the window, and neither is minute 23, second 31 of another
+    // hour (16:23:31); anywhere else it is.
+    { encoding: "clock_time", needle: iso.slice(11, 16), guard: (hay, at) => !/\d:$/.test(hay.slice(Math.max(0, at - 2), at)) && (!/(\d{4}-\d{2}-\d{2})[T ]$/.test(hay.slice(Math.max(0, at - 11), at)) || hay.slice(at - 11, at - 1) === iso.slice(0, 10)) },
   ];
   const be = Buffer.alloc(4);
   be.writeUInt32BE(WINDOW_START);

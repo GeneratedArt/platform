@@ -83,6 +83,7 @@ export const accessMiddleware: MiddlewareHandler<{
 
     try {
       const consumer = isConsumerRoute(c.req.path);
+      const operator = (c as unknown as { get(k: "operator"): { accountId: string } | undefined }).get("operator");
       logAccess({
         request_id: requestId,
         route,
@@ -92,6 +93,7 @@ export const accessMiddleware: MiddlewareHandler<{
         // Consumer routes log no user id and only the /24 or /48 (REL-510a
         // #40); maker routes keep the existing behaviour.
         user_id: consumer ? null : (c.get("user")?.uid ?? null),
+        ...(operator ? { operator_id: operator.accountId } : {}),
         ip: consumer
           ? ipPrefix(c.req.header("cf-connecting-ip"))
           : (c.req.header("cf-connecting-ip") ?? null),

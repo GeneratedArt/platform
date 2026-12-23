@@ -55,7 +55,7 @@ export interface Rule {
   /** Count rules fire at count >= threshold; age rules at any age > limit. */
   test: { kind: "count"; threshold: number } | { kind: "age"; limitSeconds: (t: Thresholds) => number };
   /** Where the sample comes from; `table` is read by alertCollectors.ts; `pending` names the issue that adds the store. */
-  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { heartbeat: string; enabledBy: keyof Env } | { table: TableSource } | { pending: string };
+  source: { counter: CounterKind; windowSeconds: number } | { heartbeats: true } | { heartbeat: string; enabledBy: keyof Env; unless?: keyof Env } | { table: TableSource } | { pending: string };
 }
 
 export const HEARTBEAT_LIMITS: Record<string, number> = {
@@ -93,6 +93,7 @@ export const RULES: Rule[] = [
   { id: "dispute_opened", code: "R3", severity: "page", remindSeconds: DAILY, queue: Q("disputed"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
   // Platform rules registered by other issues.
   { id: "backup_missing", code: "B1", severity: "page", queue: OPS, test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
+  { id: "retention_missing", code: "T1", severity: "page", queue: OPS, test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "retention", enabledBy: "RETENTION_ENABLED", unless: "RETENTION_DRY_RUN" } },
 ];
 
 export function thresholds(env: Env): Thresholds {
@@ -159,7 +160,7 @@ export function collectorFor(rule: Rule): Collector {
     // Unlike S6, a producer that never reported counts as missing, but only
     // once its feature is switched on (e.g. BACKUP_ENABLED=1).
     return async (env, now) => {
-      if (!env.CONSUMER_DB || env[src.enabledBy] !== "1") return null;
+      if (!env.CONSUMER_DB || env[src.enabledBy] !== "1" || (src.unless && env[src.unless] === "1")) return null;
       const at = (await heartbeats(env.CONSUMER_DB))[src.heartbeat];
       return { ages: [at === undefined ? Number.MAX_SAFE_INTEGER : now - at] };
     };

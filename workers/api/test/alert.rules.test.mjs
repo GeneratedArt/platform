@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { loadModule, loadWorker, caller } from "./helpers/app.mjs";
 import { makeEnv, captureLogs } from "./helpers/env.mjs";
 import * as S from "./leak/sentinels.mjs";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const R = await loadModule("src/jobs/alertRules.ts", "alertRules");
 const A = await loadModule("src/lib/alerts.ts", "alerts");
@@ -16,7 +17,7 @@ const NOW = 1_900_000_000; // fixed clock, unix seconds
 const byId = Object.fromEntries(R.RULES.map((r) => [r.id, r]));
 
 test("the rule set is the one in the issue (W1–W5, S1–S6, R1–R3) plus registered platform rules, unique ids", () => {
-  assert.deepEqual(R.RULES.map((r) => r.code), ["W1", "W2", "W3", "W4", "W5", "S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "B1"]);
+  assert.deepEqual(R.RULES.map((r) => r.code), ["W1", "W2", "W3", "W4", "W5", "S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "B1", "T1"]);
   assert.equal(new Set(R.RULES.map((r) => r.id)).size, R.RULES.length);
   for (const r of R.RULES) assert.match(r.id, /^[a-z_]+$/);
 });
@@ -202,7 +203,7 @@ test("GET /health/ops: 503 when the sweeper heartbeat is older than 15 minutes, 
   assert.equal(await H.opsHealthy({ ...env, CONSUMER_DB: undefined }, now()), false);
 });
 
-test("GET /health/ops is rate limited per IP", async () => {
+test("GET /health/ops is rate limited per IP", () => insideWindow(async () => {
   const worker = await loadWorker();
   const env = makeEnv();
   const call = caller(worker, env);
@@ -210,4 +211,4 @@ test("GET /health/ops is rate limited per IP", async () => {
   for (let i = 0; i <= H.HEALTH_OPS_PER_MINUTE; i++) last = await call("GET", "/health/ops", { origin: null, ip: "203.0.113.9" });
   assert.equal(last.status, 429);
   assert.equal((await call("GET", "/health/ops", { origin: null, ip: "198.51.100.1" })).status, 503);
-});
+}));
