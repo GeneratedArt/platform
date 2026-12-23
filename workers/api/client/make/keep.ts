@@ -33,6 +33,8 @@ export interface KeepHooks {
    * change of member, a sign-out or "Clear this device" forgets every key first.
    */
   bindKeys?: () => Promise<void>;
+  /** "Keep it again" was pressed; `again` runs it. Default: run it at once. */
+  onRetry?: (again: () => Promise<KeepState>) => void;
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 }
 
@@ -159,7 +161,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
     } finally { busy = false; }
   }
 
-  retry.addEventListener("click", () => void start());
+  retry.addEventListener("click", () => void (hooks.onRetry ? hooks.onRetry(start) : start()));
   const online = () => { if (state.kind === "offline") status.textContent = "You are back online. Keep it again to save the piece."; };
   addEventListener("online", online);
 

@@ -86,7 +86,8 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   const btn = el("button", { type: "button", class: "ga-btn ga-btn--accent", "data-keep-own": "", "aria-describedby": `${id}-why` }, "Keep this piece") as HTMLButtonElement;
   const why = el("p", { class: "ga-meta", id: `${id}-why`, "data-keep-why": "" });
   const view = el("div", { "data-keep-view": "" });
-  box.append(consent, btn, why, view);
+  const check = el("div", { "data-keep-check": "" }); // the bot check, when it asks the visitor something
+  box.append(consent, btn, why, check, view);
   host.replaceChildren(box);
 
   let texts: Texts | null = null;
@@ -147,7 +148,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
 
   /** Null once there is a session to record consent for, else why there is none. */
   async function noSession(): Promise<KeepState | null> {
-    if (await ensureGuest().catch(() => null)) return null;
+    if (await ensureGuest(check).catch(() => null)) return null;
     // ensureGuest does not say why. 401 is a plain "no session"; anything else is the connection or the server.
     const r = await api("GET", "/v1/session");
     if (r.ok) return null;
@@ -177,13 +178,31 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     return PURPOSES.every((p) => given.has(p)) || CONSENT_TEXT_DOWN;
   }
 
-  btn.addEventListener("click", async () => {
+  /** Keep and "Keep it again": one at a time, and the button and the prompt are set right after either. */
+  async function run(start: () => Promise<unknown>): Promise<void> {
+    if (busy) return;
+    busy = true; sync();
+    try {
+      await start();
+    } finally {
+      busy = false;
+      // Only a refusal of consent we took as given needs a new prompt; any other failure keeps the ticks.
+      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent && PURPOSES.every((p) => given.has(p));
+      if (refused) await loadConsent();
+      sync();
+      // Consent given when the page loaded but withdrawn or expired since: keep.ts focused the
+      // consent control before the prompt existed (the Keep button, now disabled), so move focus
+      // to the first box of the prompt that has just reappeared.
+      if (refused) (boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age)?.focus();
+    }
+  }
+
+  btn.addEventListener("click", () => {
     const c = src.capture();
     const recipe = src.recipe();
     const p = src.provenance();
-    if (keepBlocker(c, recipe, p) || busy) return;
-    busy = true; sync();
-    try {
+    if (keepBlocker(c, recipe, p)) return;
+    void run(() => {
       keep?.destroy();
       keep = mountKeep(view, {
         capture: { capture_id: c!.capture_id, source_class: c!.source_class, is_example: c!.is_example, style: c!.style, engine_version: c!.engine_version, t_ms: c!.t_ms, src: c!.src },
@@ -196,21 +215,12 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
         signInHref: opts.signInHref,
         // #243 §2: a key minted for another member, or before a sign-out, is forgotten first.
         bindKeys: async () => { await bindKeepKeys(await getSession().catch(() => null)); },
+        onRetry: (again) => void run(again),
         onKept: opts.onKept,
         ...(opts.storage !== undefined ? { storage: opts.storage } : {}),
       });
-      await keep.start();
-    } finally {
-      busy = false;
-      // Only a refusal of consent we took as given needs a new prompt; any other failure keeps the ticks.
-      const refused = keep?.state.kind === "failed" && !!(keep.state as { consent?: boolean }).consent && PURPOSES.every((p) => given.has(p));
-      if (refused) await loadConsent();
-      sync();
-      // Consent given when the page loaded but withdrawn or expired since: keep.ts focused the
-      // consent control before the prompt existed (the Keep button, now disabled), so move focus
-      // to the first box of the prompt that has just reappeared.
-      if (refused) (boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age)?.focus();
-    }
+      return keep.start();
+    });
   });
 
   loadConsent().then(sync, sync);
