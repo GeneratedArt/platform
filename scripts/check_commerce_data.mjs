@@ -10,7 +10,8 @@
 //  3. Retired claims never appear on the buying pages; 'tax included' or
 //     'VAT included' appears only when docs/release/tax-registrations.md lists
 //     a registration.
-//  4. With --release: no owner_pending value and no draft policy remain.
+//  4. With --release: no owner_pending value, no draft policy, no page that
+//     calls itself a draft, and no unset value that a page shows.
 //
 // Usage: node scripts/check_commerce_data.mjs [--release]
 
@@ -32,9 +33,9 @@ export function policyBlock(html) {
 }
 
 // The values a policy text shows: every top-level key of `commerce` it names.
+const shownKeys = (html) => [...new Set([...html.matchAll(/\bcm\.([a-z_]+)/g)].map((m) => m[1]))].sort();
 function shownValues(html, commerce) {
-  const keys = [...new Set([...html.matchAll(/\bcm\.([a-z_]+)/g)].map((m) => m[1]))].sort();
-  return JSON.stringify(keys.map((k) => [k, commerce[k] ?? null]), (k, v) => (k === "owner_pending" ? undefined : v));
+  return JSON.stringify(shownKeys(html).map((k) => [k, commerce[k] ?? null]), (k, v) => (k === "owner_pending" ? undefined : v));
 }
 
 export function policyHash(html, commerce) {
@@ -54,6 +55,12 @@ function pending(obj, path = "") {
     for (const [k, v] of Object.entries(obj)) if (k !== "owner_pending") out.push(...pending(v, path ? `${path}.${k}` : k));
   }
   return out;
+}
+
+// Paths of the values that are not set.
+function unset(v, path) {
+  if (v === null || v === undefined || v === "") return [path];
+  return typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => unset(x, `${path}.${k}`)) : [];
 }
 
 export function check({ root = ROOT, release = false, termsVersion, read = (p) => readFileSync(join(root, p), "utf8") } = {}) {
@@ -80,6 +87,8 @@ export function check({ root = ROOT, release = false, termsVersion, read = (p) =
     const h = policyHash(read(page), commerce);
     if (!h) errors.push(`${page}: no <main data-policy> block`);
     else if (h !== current.text_sha256) errors.push(`${page}: text changed without a new version (sha256 ${h})`);
+    if (release && /\bdraft\b/i.test(read(page))) errors.push(`${page}: the page still calls itself a draft`);
+    if (release) for (const p of shownKeys(read(page)).flatMap((k) => unset(commerce[k], k))) errors.push(`${page}: shows ${p}, which is not set`);
     if (release && current.status !== "approved") errors.push(`${kind}: version ${current.version} is ${current.status}, not approved`);
     if (kind === "sale_terms" && termsVersion !== undefined && termsVersion !== current.version) errors.push(`TERMS_VERSION "${termsVersion}" is not the current terms version ${current.version}`);
   }

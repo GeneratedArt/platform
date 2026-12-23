@@ -146,12 +146,13 @@ export async function loadTimeline(
   extra: { issues_open?: number | null; under_review: boolean; refunds: { state: "pending" | "done" | "failed"; created_at: number }[]; delivery_days: { min: number | null; max: number | null } },
 ): Promise<{ timeline: TimelineEntry[]; shipments: ShipmentView[]; delivery: DeliveryView }> {
   const db = env.CONSUMER_DB!;
-  // After a reprint the steps are those of the new print, from its start.
+  // After a reprint the steps are those of the new print, from its start. One
+  // that was closed or refused is not being printed: the print before it counts.
   const job = await db
-    .prepare(`SELECT id, seq, created_at FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`)
+    .prepare(`SELECT id, seq, state, created_at FROM production_jobs WHERE order_id = ? ORDER BY state IN ('cancelled', 'failed'), seq DESC LIMIT 1`)
     .bind(o.id)
-    .first<{ id: string; seq: number; created_at: number }>();
-  const reprint = !!job && job.seq > 1;
+    .first<{ id: string; seq: number; state: string; created_at: number }>();
+  const reprint = !!job && job.seq > 1 && !["cancelled", "failed"].includes(job.state);
   const [f, prod, ships, att, cx] = await Promise.all([
     db
       .prepare(`SELECT hold_until, delivered_at, delivered_basis FROM job_fulfilment WHERE job_id = ?`)

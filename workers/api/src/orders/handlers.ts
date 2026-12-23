@@ -105,7 +105,7 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
       now,
     }),
   ]);
-  if (attempt.attempt_no === 1 && opened.meta.changes === 1) await checkoutStarted(env, db, snap.variant_id, snap.currency);
+  if (opened.meta.changes === 1) await checkoutStarted(env, db, attempt, snap);
   return session;
 }
 

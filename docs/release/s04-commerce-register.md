@@ -1,51 +1,62 @@
 # S04 commerce register
 
 State of the 22 commerce issues S04 owns, and what is needed from outside the
-repository to finish them. Updated 2026-12-23, against main `a918d572`. No
+repository to finish them. Updated 2026-12-23, against main `0ebef217`. No
 issue is complete until its code is on main and its external row is done.
 Evidence below comes from the fake payment provider and the mock supplier. No
 sandbox or live call has been made.
 
 ## Merge order for the open pull requests
 
-1. #350 (test only), #343, #342, #351 and #355, in any order.
-2. #333, then #340, which contains it.
-3. #334, then #346, which contains it.
-4. #321, then #348, then #349. Each contains the one before, and their
-   migrations are 0048, 0049 and 0050.
-5. #352 last. It contains all of the above; its migration is 0051.
+1. The follow-ups to the reviews of #346, #351 and #355 (the pull request that
+   carries this version of the register) and #363, in either order. #363 has
+   migration 0052.
+2. #349, migration 0050.
+3. #352 last. It contains #349 and #363; its migration is 0051.
+
+If #363 lands before the other two, apply 0050 and 0051 when they land: the
+three migrations do not depend on each other's order.
 
 Apply each migration before deploying the Worker that needs it, then the
 catalogue file (`workers/api/scripts/catalog_apply.mjs`).
 
-S01's #332 pins some order transitions that #333 and the merged #338 change.
-Whichever lands second updates those expectations. It also asks for a leak-scan
-row per route, which the cart routes in #352 will need.
+## Review of 23 December
+
+An outside review reproduced defects in merged and open S04 work. Its tests
+are in #362, which is not for merging. All are fixed in open pull requests:
+
+| Reviewed | Fixed in |
+|---|---|
+| Refunds, disputes, prints and restore on main (#61, #64, #80) | #363 |
+| #346 notices, certificates, photos; #351 release check; #355 events | The pull request of this register |
+| #349 own rates switched off; a region added after the sample | #349 |
+| #352 lines of older orders, a deleted piece, a failed partial reprint | #352 |
+| #348 one approval opens every region and supplier product | Waits for the owner (O6) |
 
 ## Issues
 
 | Issue | On main | Open work | Waits for |
 |---|---|---|---|
-| #36 Catalogue | Catalogue API, regions, rates | #321 sheet size | Supplier's trimmed size (S2) |
-| #55 Supplier client | Mock and adapter | #343 refusals read, #355 quote privacy check | S1, S2 |
-| #56 Sale terms | Pages in draft, release check | #351 hash of the terms text on each order, #355 page tests | O1, O2, C1 |
-| #57 Quotes | Server-priced, expiring, single use | #351 source of the supplier's shipping price | S1 |
-| #58 Orders | Schema, state machine, append-only history | #351 the same evidence on the order | - |
-| #59 Checkout | Hosted page, idempotent start, #320 return states, #338 retry key | #355 `checkout_started` event | P1, P2 |
-| #60 Webhooks | Signature, replay, re-fetch, #338 early and out-of-order events | #355 `payment_result` event | P2 |
-| #61 Refunds, disputes | Refund cap, dispute isolation, #338 lost and repeated refunds | #355 test only | P2 |
-| #62 Supplier order | Write-ahead, lookup before create | #343 no blind repeat, #350 test | S1 |
+| #36 Catalogue | Catalogue API, regions, rates, sheet size (0048) | None | Supplier's trimmed size (S2) |
+| #55 Supplier client | Mock and adapter, refusals read, quote privacy check | None | S1, S2 |
+| #56 Sale terms | Pages in draft, terms hash on each order, release check | Release check refuses a page still marked draft | O1, O2, C1 |
+| #57 Quotes | Server-priced, expiring, single use, source of the shipping price | None | S1 |
+| #58 Orders | Schema, state machine, append-only history | #363 `refunded` can become `refund_failed` | - |
+| #59 Checkout | Hosted page, idempotent start, return states, retry key, `checkout_started` | A failed count no longer fails the checkout | P1, P2 |
+| #60 Webhooks | Signature, replay, re-fetch, out-of-order events, `payment_result` | None | P2 |
+| #61 Refunds, disputes | Refund cap, dispute isolation, lost and repeated refunds | #363 returned and partial refunds | P2 |
+| #62 Supplier order | Write-ahead, lookup before create, no blind repeat | #363 money read again before each create | S1 |
 | #63 Workflow | #317, with a real local Workflow in CI | None | T1 |
-| #64 Sweeper | #317 | None | T1, O4 |
+| #64 Sweeper | #317 | #363 restarts an errored Workflow | T1, O4 |
 | #65 Receipts, links | Mail, link exchange | None | O5 |
-| #66 Cancellation | Cancel and refund | #333 no print after a refund, #355 test only | O3 |
-| #67 Exceptions | #317, operator routes | #333; address change on a paused supplier order | S1, O4 |
-| #68 Order page | Order list and timeline | #346 | O5 |
-| #79 Ledger match | Provider to ours | #342 ours to provider, #340 after a restore | P2, S1 |
-| #83 Sample | Checklist | #348 nothing sells without an approved sample | O6 |
-| #84 Notices | Notices | #346 | O5 |
-| #85 Support | Intake, photo storage | #334, #346 | O5 |
-| #86 Certificates | Registry | #346 rendered pages checked | O7 |
+| #66 Cancellation | Cancel and refund, no print after a refund | #363 | O3 |
+| #67 Exceptions | Failure refund, operator routes | #363; address change on a paused supplier order | S1, O4 |
+| #68 Order page | Order list and timeline | A closed reprint is not shown as printing | O5 |
+| #79 Ledger match | Both directions, after a restore | #363 live print under a closed job | P2, S1 |
+| #83 Sample | Checklist, nothing sells without an approved sample (0049) | #349 a new region voids the approval | O6 |
+| #84 Notices | Notices | A delivery check for each print | O5 |
+| #85 Support | Intake, photo storage and removal | A repeated report keeps its new photos | O5 |
+| #86 Certificates | Registry, rendered pages checked | None issued after a full refund | O7 |
 | #89 Cart | One proof per order | #352, switched off | S3, O8, C1 |
 | #90 Second size | One size | #349 price and shipping per size | O6, S2; 5:7 also needs S03 |
 
@@ -97,7 +108,7 @@ Check in the sandbox:
 | O3 | Cancellation hold; days to report damage and days to ask for a reprint, both shorter than the supplier's | 45 minutes; the others unset | `ORDER_HOLD_MINUTES`, `_data/commerce.json`, `REPRINT_WINDOW_DAYS` |
 | O4 | Hours before an unresolved problem is refunded automatically; who receives alerts; the supplier cost rise that raises a warning | 120 hours; nobody; 1000 basis points | `ATTENTION_AUTO_REFUND_HOURS`, `SUPPLIER_COST_ALERT_BP` |
 | O5 | Sending domain and support mailbox; the wording of #320, #334 and #346 | Unset | #33 |
-| O6 | The spend for a sample print of each size, then measure and sign it | No size approved | `sample-checklist.md` |
+| O6 | The spend for a sample print of each size, then measure and sign it; whether one approved sample covers every region and supplier product, or each needs its own | No size approved | `sample-checklist.md` |
 | O7 | Certificate wording, whether the card shows the number, and what it says for several prints | Draft wording; none for several prints | #86 |
 | O8 | For the cart: shipping as one charge, the highest rate among the prints; at most 10 prints, 5 copies each | As stated, switched off | `CART_ENABLED` |
 
