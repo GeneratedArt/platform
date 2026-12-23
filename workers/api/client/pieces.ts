@@ -8,6 +8,7 @@
  */
 import { ApiError, consumerFetch, consumerJson, errorView, type ErrorView } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
+import { printVariant, type Catalog } from "./lib/catalog";
 import { matchPreview, supportsEngine } from "./art/preview-match";
 import {
   DELETE_DEFERRED, DELETE_PAID, deleteConsequences, describe, NO_DATES_SENTENCE, proofHref, provenanceRows, viewHref, type OnDelete, type PieceDetail, type PieceSummary,
@@ -108,6 +109,23 @@ async function library(root: HTMLElement) {
 
 // ------------------------------------------------------------------ piece page
 
+/** Whether a print can be started, from the server; null when it did not say. */
+async function printingOpen(): Promise<boolean | null> {
+  try {
+    const cat = await consumerJson<Catalog>("/v1/catalog");
+    if (cat.proofs === undefined) return null;
+    return cat.proofs && !!printVariant(cat);
+  } catch (e) {
+    // No size on sale is an answer; a failed request is not.
+    return e instanceof ApiError && e.code === "catalog_unconfigured" ? false : null;
+  }
+}
+
+function cannotPrint(print: HTMLAnchorElement, note: HTMLElement, why: string) {
+  print.removeAttribute("href"); print.setAttribute("aria-disabled", "true");
+  note.textContent = why;
+}
+
 async function pieceView(root: HTMLElement) {
   const id = new URLSearchParams(location.search).get("id") ?? "";
   if (!ID.test(id)) { show(root, "notfound"); return; }
@@ -136,11 +154,13 @@ async function pieceView(root: HTMLElement) {
   const print = $<HTMLAnchorElement>("ga-piece-print")!;
   const printNote = $("ga-piece-print-note")!;
   if (p.is_sample) {
-    print.removeAttribute("href"); print.setAttribute("aria-disabled", "true");
-    printNote.textContent = "Examples can be kept but not printed.";
+    cannotPrint(print, printNote, "Examples can be kept but not printed.");
   } else {
     print.href = proofHref(id);
-    printNote.textContent = "Printing is not open yet.";
+    void printingOpen().then((open) => {
+      if (open === false) cannotPrint(print, printNote, "Printing is not open yet.");
+      else printNote.textContent = open ? "You choose the print and check a proof before you pay." : "The next page shows which prints can be made now.";
+    });
   }
 
   // artwork: stored preview first, then the match check

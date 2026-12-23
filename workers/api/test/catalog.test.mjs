@@ -136,6 +136,18 @@ test("GET /v1/catalog: ETag revalidates; a price change changes version and ETag
   assert.equal(b.json.products[0].variants[0].price.amount_minor, 4321);
 });
 
+test("GET /v1/catalog: `proofs` follows PROOFS_ENABLED; the ETag changes with it, the catalogue version does not", async () => {
+  const db = seeded();
+  const get = (env, headers) => caller(worker, makeEnv({ CONSUMER_DB: db, ...env }))("GET", "/v1/catalog", { origin: null, headers });
+  const off = await get({}), on = await get({ PROOFS_ENABLED: "1" });
+  assert.deepEqual([off.json.proofs, on.json.proofs], [false, true]);
+  assert.equal((await get({ PROOFS_ENABLED: "0" })).json.proofs, false);
+  assert.notEqual(on.headers.get("etag"), off.headers.get("etag"));
+  assert.equal(on.json.version, off.json.version);
+  assert.equal((await get({ PROOFS_ENABLED: "1" }, { "If-None-Match": off.headers.get("etag") })).status, 200, "a cached closed answer is not confirmed once proofs open");
+  assert.equal((await get({ PROOFS_ENABLED: "1" }, { "If-None-Match": on.headers.get("etag") })).status, 304);
+});
+
 // checkRateLimit (src/lib/rateLimit.ts) keys a fixed window on
 // floor(now / window). A burst that crosses a window boundary is split across
 // two buckets, so these tests pin Date.now (#245). Production semantics are
