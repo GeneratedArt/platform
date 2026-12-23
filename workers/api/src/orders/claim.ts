@@ -16,7 +16,7 @@
 import type { Env } from "../types";
 import type { CheckoutSession } from "../payments/types";
 import { isProduction } from "../suppliers";
-import { findOrder, findSnapshot, newId, type CheckoutAttemptRow, type OrderRow, type RefundRow } from "../db/orders";
+import { findOrder, findSnapshot, jobIdFor, newId, type CheckoutAttemptRow, type OrderRow, type RefundRow } from "../db/orders";
 import { orderEventStatements, transitionStatements } from "./state";
 import { executeRefund } from "./refunds";
 import type { ShipTo } from "../quotes/address";
@@ -157,7 +157,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
              SELECT ?, ?, 1, 'original', 'queued', ?, 'claim', ?, ? WHERE ${paidNow}
              ON CONFLICT DO NOTHING`,
           )
-          .bind(newId("job"), order.id, snap.supplier, now, now, ...paidArgs),
+          .bind(await jobIdFor(order.id, 1), order.id, snap.supplier, now, now, ...paidArgs),
         // Commits with the claim: stepRecheck (#63) holds the job on this note.
         ...(mismatch ? orderEventStatements(db, { orderId: order.id, version: v + 1, kind: "note", actor: { kind: "system" }, detail: { code: "address_mismatch" }, now }) : []),
       ]);

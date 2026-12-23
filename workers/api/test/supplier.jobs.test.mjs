@@ -111,17 +111,16 @@ test("concurrent submits: one create", async () => {
 });
 
 test("two supplier orders found for one reference: alert, stop, no create", async () => {
-  const t = await paidOrder({ env: { FAULT_INJECT: "after_supplier_create_before_persist" } });
+  W.mockAlerts.length = 0;
+  const t = await paidOrder({ env: { FAULT_INJECT: "after_supplier_create_before_persist", ALERT_MOCK: "1" } });
   await assert.rejects(W.submitJob(t.env, t.jobId));
   // Someone created a second order with the same reference at the supplier.
   const first = ordersFor(t)[0];
   sup.orders.set("so_dup", { ...structuredClone(first), id: "so_dup" });
   t.env.FAULT_INJECT = undefined;
-  const logs = JSON.stringify(await captureLogs(async () => {
-    const r = await W.submitJob(t.env, t.jobId, { leaseSeconds: 0 });
-    assert.equal(r.failure_code, "supplier_duplicate_order");
-  }));
-  assert.ok(logs.includes("alert_supplier_duplicate_order"));
+  const r = await W.submitJob(t.env, t.jobId, { leaseSeconds: 0 });
+  assert.equal(r.failure_code, "supplier_duplicate_order");
+  assert.deepEqual(W.mockAlerts.map((a) => [a.summary, a.severity, a.fields.job_id]), [["supplier_duplicate_order", "page", t.jobId]]);
   assert.equal(sup.count("createOrder"), 1);
 });
 
@@ -182,7 +181,8 @@ test("refreshJob: stages only rise, events dedupe, shipments upsert, job follows
 });
 
 test("asset route: streams the ordered master with fixed headers; one 404 body for every refusal", async () => {
-  const t = await paidOrder();
+  W.mockAlerts.length = 0;
+  const t = await paidOrder({ env: { ALERT_MOCK: "1" } });
   const { supplier_order_id: so } = await W.submitJob(t.env, t.jobId);
   const url = sup.orders.get(so).payload.asset_url;
   const path = new URL(url).pathname;
@@ -203,12 +203,14 @@ test("asset route: streams the ordered master with fixed headers; one 404 body f
   // Hash differs from the one recorded at submit.
   await t.bucket.put(t.snap.ordered_master_key, new TextEncoder().encode("tampered"));
   const logs = JSON.stringify(await captureLogs(async () => refusals.push(await t.call("GET", path, { origin: null }))));
-  assert.ok(logs.includes("alert_master_hash_mismatch"));
+  assert.deepEqual(W.mockAlerts.map((a) => [a.summary, a.severity]), [["master_hash_mismatch", "page"]]);
   assert.ok(!logs.includes(path.split("/").pop()), "token never logged");
   await t.bucket.put(t.snap.ordered_master_key, MASTER_BYTES);
   // Terminal job.
-  t.db.raw.prepare("UPDATE production_jobs SET state = 'delivered' WHERE id = ?").run(t.jobId);
-  refusals.push(await t.call("GET", path, { origin: null }));
+  for (const state of ["delivered", "cancelled", "failed"]) {
+    t.db.raw.prepare("UPDATE production_jobs SET state = ? WHERE id = ?").run(state, t.jobId);
+    refusals.push(await t.call("GET", path, { origin: null }));
+  }
   t.db.raw.prepare("UPDATE production_jobs SET state = 'submitted' WHERE id = ?").run(t.jobId);
   await t.bucket.delete(t.snap.ordered_master_key);
   refusals.push(await t.call("GET", path, { origin: null }));
@@ -219,9 +221,54 @@ test("asset route: streams the ordered master with fixed headers; one 404 body f
   // A token for another purpose (the callback token) is not an asset token.
   const cb = sup.orders.get(so).payload.callback_url.split("/").pop();
   assert.equal((await t.call("GET", `/v1/supplier/assets/${cb}`, { origin: null })).status, 404);
-  // Raising token_version revokes.
+  // A token nobody was given yet.
   const v2 = await W.deriveToken(TOKEN_KEY, "asset", t.jobId, 2);
   assert.equal((await t.call("GET", `/v1/supplier/assets/${v2}`, { origin: null })).status, 404);
+});
+
+test("raising token_version revokes the URLs already sent; the next submit sends new ones that work", async () => {
+  const t = await paidOrder();
+  const at = (u) => new URL(u).pathname;
+  let old;
+  sup.script.createOrder = ({ payload }) => { old = payload; throw new W.SupplierError("rejected", "address", 400); };
+  await W.submitJob(t.env, t.jobId); // held, to be sent again
+  delete sup.script.createOrder;
+  assert.equal((await t.call("GET", at(old.asset_url), { origin: null })).status, 200);
+  t.db.raw.exec("UPDATE supplier_jobs SET token_version = 2");
+  assert.equal((await t.call("GET", at(old.asset_url), { origin: null })).status, 404);
+  assert.equal((await t.call("POST", at(old.callback_url), { origin: null, body: "{}" })).status, 404);
+  t.db.raw.exec("UPDATE production_jobs SET state = 'queued'");
+  const again = sup.orders.get((await W.submitJob(t.env, t.jobId)).supplier_order_id).payload;
+  assert.notEqual(again.asset_url, old.asset_url);
+  assert.equal((await t.call("GET", at(again.asset_url), { origin: null })).status, 200);
+  assert.equal((await t.call("POST", at(again.callback_url), { origin: null, body: "{}" })).status, 200);
+  assert.equal((await t.call("GET", at(old.asset_url), { origin: null })).status, 404);
+});
+
+test("an asset token serves its own job's file only", async () => {
+  const a = await paidOrder();
+  const pa = sup.orders.get((await W.submitJob(a.env, a.jobId)).supplier_order_id).payload;
+  const b = await paidOrder();
+  await W.submitJob(b.env, b.jobId);
+  assert.equal((await b.call("GET", new URL(pa.asset_url).pathname, { origin: null })).status, 404);
+});
+
+test("callback: three identical ones make one event and one shipment; after a failed re-fetch the supplier's retry is not skipped", async () => {
+  const t = await paidOrder();
+  const { supplier_order_id: so } = await W.submitJob(t.env, t.jobId);
+  const path = new URL(sup.orders.get(so).payload.callback_url).pathname;
+  const post = () => t.call("POST", path, { origin: null, body: "{}" });
+  sup.advance(so, "shipped", { id: "shp_1" });
+  sup.script.getOrder = () => { throw new W.SupplierError("unavailable"); };
+  assert.equal((await post()).status, 502);
+  delete sup.script.getOrder;
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await post()).status, 200);
+    t.env.RATE_LIMIT = new t.env.RATE_LIMIT.constructor(); // past the 30 s throttle
+  }
+  assert.equal(sjob(t).stage, "shipped");
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM shipments")[0].n, 1);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM supplier_events WHERE stage = 'shipped' AND shipment_id <> ''")[0].n, 1);
 });
 
 test("asset route rate limit 60/min per token; 503 without a bucket", async () => {

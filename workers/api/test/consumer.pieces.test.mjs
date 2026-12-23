@@ -171,7 +171,7 @@ test("delete: 204, rows and objects gone, then 404; an injected R2 failure leave
   assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 204);
   assert.deepEqual(rows(env, "pieces"), []);
   assert.deepEqual(rows(env, "piece_inputs"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
   assert.equal((await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
   assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
 
@@ -183,7 +183,31 @@ test("delete: 204, rows and objects gone, then 404; an injected R2 failure leave
   assert.equal((await call("GET", "/v1/pieces", { cookie: a.cookie })).json.pieces.length, 0);
   assert.equal((await call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 204);
   assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
+});
+
+test("key rotation: with PIECE_KEY_V2 set new pieces use it and old ones still open; without V1 the old ones answer 503 and are not lost", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const a = await member(env, call);
+  const old = (await keep(call, a.cookie, body({}, 1))).json.piece.id;
+  env.PIECE_KEY_V2 = randomBytes(32).toString("base64");
+  const fresh = (await keep(call, a.cookie, body({}, 2))).json.piece.id;
+  const version = (id) => env.CONSUMER_DB.raw.prepare("SELECT key_version v FROM piece_inputs WHERE piece_id = ?").get(id).v;
+  for (const [id, v, seed] of [[old, 1, 1], [fresh, 2, 2]]) {
+    assert.equal(env.CONSUMER_BUCKET.objects.get(`recipes/${id}.bin`).bytes[1], v, "the object names its key");
+    assert.equal(version(id), v);
+    const r = await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.piece.recipe.points_q16, body({}, seed).recipe.points_q16);
+  }
+  const v1 = env.PIECE_KEY_V1;
+  delete env.PIECE_KEY_V1;
+  assert.equal((await call("GET", `/v1/pieces/${old}`, { cookie: a.cookie })).status, 503);
+  assert.equal((await call("GET", `/v1/pieces/${fresh}`, { cookie: a.cookie })).status, 200);
+  env.PIECE_KEY_V1 = v1;
+  assert.equal((await call("GET", `/v1/pieces/${old}`, { cookie: a.cookie })).status, 200);
+  env.PIECE_KEY_V2 = "not a key";
+  assert.equal((await keep(call, a.cookie, body({}, 3))).status, 503, "a malformed new key stops Keep; it does not fall back");
 });
 
 test("idempotency: two concurrent POSTs with one key → one row, one recipe object, same id; aborted after insert then retried → one kept piece", async () => {
@@ -294,7 +318,7 @@ test("withdrawing keep_recipe deletes the account's pieces and reports the count
   assert.equal(w.status, 200, w.text);
   assert.ok(JSON.stringify(w.json).includes("pieces_deleted:2"), w.text);
   assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
 });
 
 test("merge rule: pieces is registered to repoint guest rows to the member", async () => {

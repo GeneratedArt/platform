@@ -21,14 +21,15 @@ import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, pieceKeys as keys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
-import { deletePiece, deleteAllPiecesForAccount } from "./delete";
-import { secureOrderedMasters } from "../../account/orderParticipant";
+import { keptForPiece, orderEffectOfPiece } from "../../account/orderParticipant";
+import { removePiece, removePieces } from "../../account/pieceRemoval";
+import { PaymentError } from "../../payments/types";
 import { registerMergeRule } from "../merge";
 import { emit } from "../../analytics/emit";
 import { registerWithdrawEffect } from "../../consent/service";
 import { nowSeconds } from "../session";
 import {
-  byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept,
+  byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept, pieceIdsOf,
   previewKey, recipeKey, type PieceWithInputs,
 } from "../../db/consumer/pieces";
 
@@ -39,11 +40,13 @@ export const MAX_PIECES = 50;
 export const PAGE_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const KEY_VERSION = 1;
 
 // Guest pieces move to the member on merge; withdrawing keep_recipe deletes them.
 registerMergeRule({ table: "pieces", column: "account_id", mode: "repoint" });
-registerWithdrawEffect("keep_recipe", async (env, accountId) => [`pieces_deleted:${await deleteAllPiecesForAccount(env, accountId)}`]);
+registerWithdrawEffect("keep_recipe", async (env, accountId) => {
+  const r = await removePieces(env, await pieceIdsOf(env.CONSUMER_DB!, accountId));
+  return [`pieces_deleted:${r.deleted}`, ...(r.deferred ? [`pieces_deferred:${r.deferred}`] : [])];
+});
 
 const err = (c: Ctx, status: number, error: string) => c.json({ error }, status as 400);
 const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
@@ -52,8 +55,10 @@ const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256"
 
 function storageReady(env: Env): boolean {
   if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return false;
-  try { return !!env.PIECE_KEY_V1 && atob(env.PIECE_KEY_V1).length === 32; } catch { return false; }
+  try { return atob(keys(env)[writeVersion(env)] ?? "").length === 32; } catch { return false; }
 }
+/** New recipes use the newest key; older objects name the key that opens them. */
+function writeVersion(env: Env): 1 | 2 { return env.PIECE_KEY_V2 ? 2 : 1; }
 
 function publicPiece(p: PieceWithInputs, withNumber: boolean) {
   return {
@@ -73,11 +78,12 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
 /** Finish a `saving` piece from the first missing step. Puts overwrite. */
 async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
   const r = d.request;
-  const obj = await encryptRecipe(env.PIECE_KEY_V1, KEY_VERSION, pieceId, {
+  const version = writeVersion(env);
+  const obj = await encryptRecipe(keys(env)[version], version, pieceId, {
     schema_version: r.schema_version, engine_version: r.engine_version, style_id: r.style_id, capture_t_ms: r.capture_t_ms, points_q16: r.recipe.points_q16,
   });
   await env.CONSUMER_BUCKET!.put(recipeKey(pieceId), obj, { httpMetadata: { contentType: "application/octet-stream" } });
-  await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ? WHERE piece_id = ?").bind(await sha256(obj), pieceId).run();
+  await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ?, key_version = ? WHERE piece_id = ?").bind(await sha256(obj), version, pieceId).run();
   await env.CONSUMER_BUCKET!.put(previewKey(pieceId), preview, { httpMetadata: { contentType: "image/png" } });
   await env.CONSUMER_DB!.batch(markKeptStatements(env.CONSUMER_DB!, pieceId, accountId, nowSeconds()));
 }
@@ -141,7 +147,7 @@ export async function createPieceHandler(c: Ctx) {
       piece_id: id, source_class: d.source_class, signal_kind: d.request.provenance.signal_kind,
       duration_band: d.request.provenance.duration_band, coverage_band: d.request.provenance.coverage_band,
       point_count: d.point_count, kept_number: d.kept_number, number_version: d.number_version, salt_version: d.salt_version,
-      recipe_key: recipeKey(id), ciphertext_sha256: "", key_version: KEY_VERSION, created_at: now,
+      recipe_key: recipeKey(id), ciphertext_sha256: "", key_version: writeVersion(env), created_at: now,
     }));
   } catch (e) {
     // A concurrent request with the same key won the UNIQUE claim: resume it.
@@ -193,7 +199,7 @@ export async function getPieceHandler(c: Ctx) {
   let plain;
   try { plain = await decryptRecipe(keys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
   catch (e) { if (e instanceof PieceCryptoError) return err(c, 503, "storage_unavailable"); throw e; }
-  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 } } });
+  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 }, on_delete: await orderEffectOfPiece(c.env, consumer.accountId, id) } });
 }
 
 export async function getPiecePreviewHandler(c: Ctx) {
@@ -215,14 +221,20 @@ export async function deletePieceHandler(c: Ctx) {
   if (!c.env.CONSUMER_BUCKET) return err(c, 503, "storage_unconfigured");
   const p = await ownedAnyStatus(c.env.CONSUMER_DB!, id, consumer.accountId);
   if (!p) return notFound(c);
-  // REL-309 (#77, S06 #218): a paid order still in its hold prints from this
-  // piece's draft master. Copy it to masters/ordered/{order}/ first (S07's
-  // idempotent, hash-checked step). If it cannot be secured, keep the piece:
-  // S07's step has held the job and raised master_unavailable, and a later
-  // retry deletes it once the copy exists.
-  const { unsecured } = await secureOrderedMasters(c.env, { pieceId: id });
-  if (unsecured.length) return err(c, 409, "deferred_live_order");
-  await deletePiece(c.env, id);
+  // REL-309 (#77): orders first (src/account/pieceRemoval.ts). Refused, the
+  // piece stays: a payment that just went through is claimed and a later
+  // retry deletes the piece; an order whose print file could not be copied is
+  // held by its own step, which has alerted.
+  const kept = await keptForPiece(c.env, consumer.accountId, id);
+  let outcome;
+  try {
+    outcome = await removePiece(c.env, id);
+  } catch (e) {
+    // The provider could not be asked, or a checkout is being opened now.
+    if (e instanceof PaymentError || /^(attempt_creating|session_not_expired)$/.test((e as Error).message)) return err(c, 503, "payment_unavailable");
+    throw e;
+  }
+  if (outcome !== "deleted") return err(c, 409, outcome);
   emit(c.env, "piece_deleted");
-  return c.body(null, 204);
+  return kept ? c.json({ deleted: true, ...kept }) : c.body(null, 204);
 }

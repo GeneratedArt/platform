@@ -124,6 +124,12 @@ function logMail(fields: { template: string; id: string; transport: string | nul
   logEvent("mail", fields, fields.status === "failed" ? "warn" : "info");
 }
 
+const SENT_MARKER_S = 45 * 86_400; // past the 30 days a restore can go back
+async function sha256Hex(v: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface SendMailOptions {
   // Test seam: replace transports by name.
   transports?: Partial<Record<string, MailTransport>>;
@@ -162,6 +168,15 @@ export async function sendMail(env: Env, input: SendMailInput, opts: SendMailOpt
     return { status: "replayed", messageId: existing?.id ?? "" };
   }
 
+  // Outside D1, so a restored database (#80) does not send an order's mail a
+  // second time. The key is hashed: it names an order.
+  const marker = /^(order|support)_/.test(input.template) && input.template !== "order_lookup_code" ? `mail_sent:${await sha256Hex(input.idempotencyKey)}` : null;
+  if (marker && (await env.RATE_LIMIT.get(marker).catch(() => null))) {
+    await finishMessage(db, id, { status: "sent", transport: null, providerMessageId: null, attempts: 0, errorCode: "sent_before_restore", sentAt: now });
+    logMail({ template: input.template, id, transport: null, status: "replayed", last_error_code: null });
+    return { status: "replayed", messageId: id };
+  }
+
   const finish = async (status: "sent" | "failed" | "suppressed", transport: string | null, providerId: string | null, attempts: number, errorCode: string | null) => {
     await finishMessage(db, id, { status, transport, providerMessageId: providerId, attempts, errorCode, sentAt: status === "sent" ? Math.floor(Date.now() / 1000) : null });
     logMail({ template: input.template, id, transport, status, last_error_code: errorCode });
@@ -198,6 +213,7 @@ export async function sendMail(env: Env, input: SendMailInput, opts: SendMailOpt
     try {
       const { providerMessageId } = await t.send(env, mail);
       await finish("sent", t.name, providerMessageId, attempts, null);
+      if (marker) await env.RATE_LIMIT.put(marker, "1", { expirationTtl: SENT_MARKER_S }).catch(() => undefined); // the provider still dedupes on the key
       return { status: "sent", messageId: id };
     } catch (err) {
       const e = asTransportError(err);

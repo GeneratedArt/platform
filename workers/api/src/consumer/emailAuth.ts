@@ -235,6 +235,15 @@ export async function emailVerifyHandler(c: Ctx) {
   if ((claim.meta?.changes ?? 0) === 0) return c.json({ error: "invalid_code" }, 400);
 
   const email = row.email_norm;
+  // A deletion that stopped half way still holds this address until the daily
+  // job finishes it. Signing in would open the account again, and a guest's
+  // pieces would be merged into it and lost. Only the owner of the address
+  // gets this far.
+  const leaving = await db
+    .prepare("SELECT 1 AS x FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.type = 'email' AND i.subject = ? AND a.deletion_state <> 'active'")
+    .bind(email)
+    .first();
+  if (leaving) return c.json({ error: "deletion_in_progress" }, 409);
   const outcome = await completeSignIn(env, db, email, session ? { accountId: session.account_id, kind: session.kind, idHash: session.id_hash } : null, now);
   // A fresh code is the re-verification that DELETE /v1/account (REL-309
   // #77) asks of members: it is valid for 10 minutes on this session.

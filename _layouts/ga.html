@@ -45,7 +45,7 @@
   {% include utilities/analytics.html %}
   {%- endunless %}
 </head>
-<body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}">
+<body class="ga-page{% if page.body_class %} {{ page.body_class }}{% endif %}"{% if page.surface == "consumer" and site.turnstile_site_key and site.turnstile_site_key != "" %} data-ga-turnstile-sitekey="{{ site.turnstile_site_key | escape }}"{% endif %}>
   <a class="ga-skip" href="#ga-content">Skip to content</a>
   {%- unless page.chrome == "none" or page.header == false %}
   {% include ga/nav.html %}

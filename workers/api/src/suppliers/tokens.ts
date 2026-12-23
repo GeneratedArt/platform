@@ -1,6 +1,7 @@
 // Per-job asset and callback tokens (REL-502b #62). Deterministic: a
 // retried create sends the same URLs. Never stored in plain text; the
-// database keeps SHA-256 hex for lookup. Raising token_version revokes.
+// database keeps SHA-256 hex for lookup. Raising token_version revokes
+// (tokenRevoked); the next submit stores the new hashes.
 
 import type { Env } from "../types";
 
@@ -23,6 +24,11 @@ function tokenKey(env: Env): string {
   const k = env.SUPPLIER_TOKEN_KEY;
   if (!k || k.length < 32) throw new Error("supplier_token_key_unconfigured");
   return k;
+}
+
+/** True when the job's token_version was raised after this token's hash was stored. */
+export async function tokenRevoked(env: Env, purpose: "asset" | "callback", jobId: string, version: number, token: string): Promise<boolean> {
+  return version > 1 && token !== (await deriveToken(tokenKey(env), purpose, jobId, version));
 }
 
 export async function jobTokens(env: Env, jobId: string, version: number) {

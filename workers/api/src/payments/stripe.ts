@@ -41,6 +41,9 @@ export function sessionParams(req: CheckoutSessionRequest, paymentMethodConfigId
     ui_mode: "hosted",
     client_reference_id: req.orderId,
     metadata: { order_id: req.orderId, attempt_no: String(req.attemptNo) },
+    // On the payment as well: refunds, disputes and the ledger match (#79)
+    // start from the payment, which does not carry the session's metadata.
+    payment_intent_data: { metadata: { order_id: req.orderId, attempt_no: String(req.attemptNo) } },
     customer_email: req.customerEmail,
     expires_at: req.expiresAt,
     success_url: req.successUrl,
@@ -207,6 +210,9 @@ export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): Payment
     },
     async retrieveDispute(id) {
       return mapDispute(await call("GET", `/v1/disputes/${encodeURIComponent(id)}`));
+    },
+    async retrievePayment(id) {
+      return mapPayment(await call("GET", `/v1/payment_intents/${encodeURIComponent(id)}`));
     },
     // REL-407b (#79): created-window listing, 100 per page, cursor = last id.
     async listPayments(w) {

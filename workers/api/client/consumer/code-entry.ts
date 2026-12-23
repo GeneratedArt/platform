@@ -140,16 +140,17 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
     heading.focus();
   }
 
-  function renderCode(state: "default" | "wrong" | "expired" | "locked" = "default") {
+  function renderCode(state: "default" | "wrong" | "expired" | "locked" | "leaving" = "default") {
     window.clearInterval(timer);
     root.replaceChildren();
-    const heading = h(H, { tabindex: "-1", class: "ga-h2" }, state === "locked" ? "Too many tries for this code." : state === "expired" ? "This code has expired." : "Enter the 6-digit code.");
+    const heading = h(H, { tabindex: "-1", class: "ga-h2" }, state === "locked" ? "Too many tries for this code." : state === "expired" ? "This code has expired." : state === "leaving" ? "This account is being deleted." : "Enter the 6-digit code.");
     const messages: Record<string, string> = {
       wrong: "That code is not right. Check the latest message and try again.",
       expired: "The code worked for 10 minutes and has run out. Send a new one.",
       locked: "This code no longer works after 5 tries. Send a new one.",
+      leaving: "You asked for this account to be deleted, and that is not finished yet. You can use this email again once it is, usually within a day.",
     };
-    const blocked = state === "expired" || state === "locked";
+    const blocked = state === "expired" || state === "locked" || state === "leaving";
     const input = h("input", {
       id: "ga-signin-code",
       name: "code",
@@ -212,7 +213,7 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
         opts.onVerified(r.data);
         return;
       }
-      const next = r.data.error === "code_expired" ? "expired" : r.data.error === "too_many_attempts" ? "locked" : "wrong";
+      const next = r.data.error === "code_expired" ? "expired" : r.data.error === "too_many_attempts" ? "locked" : r.data.error === "deletion_in_progress" ? "leaving" : "wrong";
       if (next !== "wrong") clearSignInState();
       renderCode(next);
       const field = root.querySelector<HTMLInputElement>("#ga-signin-code")!;
