@@ -15,7 +15,7 @@ const stub = discoveryStub;
 test("a document carrying every fact passes", () => {
   const r = checkDiscovery(stub());
   assert.equal(r.ok, true, JSON.stringify(r.results));
-  assert.equal(r.revision, "20261207");
+  assert.equal(r.revision, "20261217");
 });
 
 test("each fact fails on its own when the document drops it", () => {
@@ -94,7 +94,7 @@ test("offline report: the printed stub checks clean through the CLI, with the sa
     const once = () => execFileSync(process.execPath, [resolve(root, "scripts/check_google_discovery.mjs"), p], { encoding: "utf8", env: { PATH: process.env.PATH } });
     const a = once(), b = once();
     assert.equal(a, b, "byte-identical report");
-    assert.match(a, /20261207/);
+    assert.match(a, /20261217/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -9,7 +9,7 @@ import { D1_SCOPES, LOCATION_SCOPE } from "./provider-matrix.mjs";
 const method = (m) => ({ id: `health.users.dataTypes.dataPoints.${m}`, description: "stub" });
 
 export const discoveryStub = () => ({
-  revision: "20261207",
+  revision: "20261217",
   auth: { oauth2: { scopes: Object.fromEntries([...D1_SCOPES, LOCATION_SCOPE].map((s) => [s, { description: "stub" }])) } },
   resources: { users: { resources: { dataTypes: { resources: { dataPoints: { methods: {
     list: { ...method("list"), parameters: { pageSize: { description: "Optional. If unspecified, at most 1440 data points will be returned. The maximum page size is 10000; values above that will be truncated." } } },

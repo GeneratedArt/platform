@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/provider-matrix.schema.json",
   "schema_version": 1,
-  "matrix_version": "2026-12-09.1",
+  "matrix_version": "2026-12-23.1",
   "stale_after_days": 60,
   "grades": {
     "A": "First-party source read directly.",
@@ -81,7 +81,7 @@
       "url": "https://developer.apple.com/app-store/review/guidelines/",
       "kind": "first_party",
       "publisher": "Apple",
-      "link_checked_on": "2026-12-09",
+      "link_checked_on": "2026-12-23",
       "reachable_from_ci_session": true,
       "note": "Read 2026-12-09 (page says Last Updated: October 16, 2026). 2.5.1: \"Apps should use APIs and frameworks for their intended purposes ... HealthKit should be used for health and fitness purposes and integrate with the Health app.\" 5.1.3(i): health data may not be used or disclosed to third parties \"for advertising, marketing, or other use-based data mining purposes other than improving health management, or for the purpose of health research, and then only with permission\"; \"You must disclose the specific health data that you are collecting from the device.\" 5.1.3(ii): may not store personal health information in iCloud. Whether an art-first app passes 2.5.1 is not stated: inference only."
     },
@@ -91,8 +91,9 @@
       "url": "https://developer.apple.com/support/terms/apple-developer-program-license-agreement/",
       "kind": "first_party",
       "publisher": "Apple",
-      "link_checked_on": "2026-12-09",
-      "reachable_from_ci_session": true
+      "link_checked_on": "2026-12-23",
+      "reachable_from_ci_session": true,
+      "note": "Read 2026-12-23, section 3.3.3(H): \"Your Application must not access the HealthKit APIs or Motion & Fitness APIs unless the use of such APIs is for health, motion, and/or fitness purposes\"; \"Any such uses must be clearly evident in Your marketing text and user interface\"; disclosure to a third party needs consent \"and then only for purposes of enabling the third party to provide health, motion, fitness, and/or journaling services\"."
     },
     {
       "id": "apple-support-health-export",
@@ -115,13 +116,13 @@
     },
     {
       "id": "google-health-discovery-v4",
-      "title": "Google Health API v4 discovery document (revision 20261207)",
+      "title": "Google Health API v4 discovery document (revision 20261217)",
       "url": "https://health.googleapis.com/$discovery/rest?version=v4",
       "kind": "first_party",
       "publisher": "Google",
-      "link_checked_on": "2026-12-09",
+      "link_checked_on": "2026-12-23",
       "reachable_from_ci_session": true,
-      "note": "Fetched 2026-12-09: revision 20261207; scope list, dataPoints list/reconcile/rollUp/dailyRollUp, pageSize default 1440 and maximum 10000 (25 for exercise and sleep), rollUp range 14 days for heart-rate, 90 for others, classic sleep stages AWAKE/RESTLESS/ASLEEP, daily-respiratory-rate collection. Re-check: node scripts/check_google_discovery.mjs --fetch (REL-201 drift check); passed on 2026-12-09 at revision 20261207."
+      "note": "Fetched 2026-12-23: revision 20261217; scope list, dataPoints list/reconcile/rollUp/dailyRollUp, pageSize default 1440 and maximum 10000 (25 for exercise and sleep), rollUp range 14 days for heart-rate, 90 for others, classic sleep stages AWAKE/RESTLESS/ASLEEP, daily-respiratory-rate collection. Re-check: node scripts/check_google_discovery.mjs --fetch (REL-201 drift check); passed on 2026-12-23 at revision 20261217."
     },
     {
       "id": "google-health-docs",
@@ -410,6 +411,16 @@
       "publisher": "GeneratedArt",
       "link_checked_on": "2026-12-09",
       "reachable_from_ci_session": true
+    },
+    {
+      "id": "android-hc-declare-access",
+      "title": "Health Connect: declare access to data types",
+      "url": "https://developer.android.com/health-and-fitness/health-connect/publish",
+      "kind": "first_party",
+      "publisher": "Google (Android)",
+      "link_checked_on": "2026-12-23",
+      "reachable_from_ci_session": true,
+      "note": "Read 2026-12-23 (page says last updated 2026-03-10). Every publishing request needs the Data safety section and the Health apps declaration, with a reason per data type and a choice from a fixed list of health features; the list names no art or print use."
     }
   ],
   "groups": [
@@ -555,6 +566,11 @@
               "date": "2026-12-09",
               "by": "session 04",
               "change": "App Review Guidelines (updated 2026-10-16) re-read: 2.5.1 and 5.1.3 quoted in the reference note for REL-210 (#92). No grade changed."
+            },
+            {
+              "date": "2026-12-23",
+              "by": "S03",
+              "change": "Licence 3.3.3(H), Guideline 2.5.1 and the 99 USD fee re-read on developer.apple.com; no cell changed."
             }
           ],
           "paths_possible_under_d3": [
@@ -573,7 +589,7 @@
           "evidence_summary": "A for API surface, scopes, data types, paging and CORS (discovery document and a live preflight). B for verification, assessment, user cap, 7-day token expiry, rate limits, legacy shutdown, export. C for terms.",
           "fields": {
             "access_model": {
-              "text": "Cloud REST API at health.googleapis.com/v4 behind Google OAuth 2.0; discovery document revision 20261207 read directly. It replaces the legacy Fitbit Web API. The legacy endpoints' shutdown (HTTP 410; 30 Sep, 30 Oct or 2 Nov 2026 reported) is grade B and unconfirmed.",
+              "text": "Cloud REST API at health.googleapis.com/v4 behind Google OAuth 2.0; discovery document revision 20261217 read directly. It replaces the legacy Fitbit Web API. The legacy endpoints' shutdown (HTTP 410; 30 Sep, 30 Oct or 2 Nov 2026 reported) is grade B and unconfirmed.",
               "grade": "A",
               "sources": [
                 "google-health-discovery-v4"
@@ -662,8 +678,8 @@
             "Real heart-rate cadence per device?",
             "Does removing a test user free a slot?"
           ],
-          "last_verified": "2026-12-09",
-          "verified_by": "session 04: discovery document revision 20261207 re-fetched 2026-12-09; scope names, page sizes, roll-up ranges, classic sleep stages and the daily respiratory collection match the cells. Policy cells unchanged (B/C).",
+          "last_verified": "2026-12-23",
+          "verified_by": "S03: discovery document revision 20261217 fetched 2026-12-23; scope names, page sizes, roll-up ranges, classic sleep stages and the daily respiratory collection match the cells. Policy cells not re-read (B/C).",
           "reviewed_by_owner": null,
           "change_log": [
             {
@@ -675,6 +691,11 @@
               "date": "2026-12-09",
               "by": "session 04",
               "change": "Discovery document re-fetched (revision 20261207); A-graded cells confirmed; D1 scope block added."
+            },
+            {
+              "date": "2026-12-23",
+              "by": "S03",
+              "change": "Discovery document re-read live at revision 20261217: all six checked facts hold, and the schemas, scopes and methods the adapter uses are unchanged."
             }
           ],
           "d1": {
@@ -771,7 +792,8 @@
                 "android-health-connect",
                 "android-hc-data-types",
                 "android-hc-read-data",
-                "android-hc-migration"
+                "android-hc-migration",
+                "android-hc-declare-access"
               ]
             },
             "signals": {
@@ -869,6 +891,11 @@
               "date": "2026-12-09",
               "by": "session 04",
               "change": "Imported from the REL-201 issue table; grades carried unchanged."
+            },
+            {
+              "date": "2026-12-23",
+              "by": "S03",
+              "change": "Declaration page read: the health-features list is first-party (reference added). The Play policy use-case list is still unread, so the cell stays B."
             }
           ],
           "paths_possible_under_d3": []
