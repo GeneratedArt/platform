@@ -170,6 +170,9 @@ export function checkJob(job: D1Job, found: SupplierOrder[]): Mismatch[] {
   if (SUBMITTED.has(job.state) && found.length === 0)
     return [mk("missing_supplier_order", "supplier", job.id, { order_id: job.order_id, job_id: job.id, provider_ref: job.supplier_order_id, expected: { state: job.state }, actual: { orders: 0 }, object_at: job.created_at })];
   const o = live[0];
+  // We closed the job, yet a print is under way for it (e.g. lost in a restore).
+  if (o && (job.state === "cancelled" || job.state === "failed"))
+    return [mk("orphan_supplier_order", "supplier", o.id, { order_id: job.order_id, job_id: job.id, provider_ref: o.id, expected: { state: job.state }, actual: { stage: o.stage }, object_at: job.created_at })];
   if (o && JOB_RANK[job.state] !== undefined && STAGE[o.stage] > JOB_RANK[job.state])
     return [mk("supplier_state_ahead", "supplier", job.id, { order_id: job.order_id, job_id: job.id, provider_ref: o.id, expected: { state: job.state }, actual: { stage: o.stage }, object_at: job.created_at })];
   return [];

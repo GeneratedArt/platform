@@ -207,6 +207,20 @@ test("confirmed cancellations with nothing left to refund do not fill the batch;
   assert.equal(refunds(t).length, 1);
 });
 
+test("everything returned in the dashboard while a cancel waits for the supplier: the order ends as refunded", async () => {
+  const t = await paidOrder({ env: ENV });
+  await tick(t, hold(t) + 1);
+  sup.script.cancelOrder = () => { throw new W.SupplierError("unavailable"); };
+  assert.equal((await cancel(t)).status, 202);
+  delete sup.script.cancelOrder;
+  await dashboard(t, order(t).captured_minor);
+  const settle = (s) => quiet(() => W.settleOpenCancellations(t.env, Math.floor(Date.now() / 1000) + s));
+  await settle(0);
+  assert.equal(order(t).status, "refunded");
+  assert.equal(returned(), order(t).captured_minor);
+  assert.equal(await settle(300), 0);
+});
+
 test("a resumed create stores the hashes of the links it sends", async () => {
   const t = await paidOrder({ env: { ...ENV, FAULT_INJECT: "supplier_create_timeout" } });
   await tick(t, hold(t) + 1);

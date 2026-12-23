@@ -22,7 +22,7 @@ import { SupplierError } from "../suppliers/types";
 import { adoptLostOrder } from "./adopt";
 import { refreshJob, SubmitError } from "../suppliers/jobs";
 import { transitionStatements, type ActorKind, type OrderStatus } from "./state";
-import { refundableMinor, requestRefund, standingRefund } from "./refunds";
+import { refundableMinor, requestRefund, settleOrder, standingRefund } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import { orderMailer } from "./mailer";
 import { mintStatusLink } from "./links";
@@ -308,7 +308,10 @@ async function refundFor(env: Env, c: CancellationRow): Promise<void> {
   let refundId = existing?.id ?? null;
   if (!refundId) {
     const amount = await refundableMinor(db, o);
-    if (amount <= 0) return;
+    if (amount <= 0) {
+      await settleOrder(env, o.id, { kind: "system", ref: c.id }); // returned some other way: on to refunded
+      return;
+    }
     try {
       refundId = (await requestRefund(env, { orderId: o.id, amountMinor: amount, reason: "cancelled", requestedBy: c.requested_by === "ops" ? "ops" : c.requested_by, dedupeKey: dedupe })).id;
     } catch (e) {
@@ -373,17 +376,17 @@ export async function settleOpenCancellations(env: Env, now = nowS(), limit = 20
   if (!db) return 0;
   const rows = await db
     .prepare(
-      // Confirmed without a refund: only while one is still owed, or finished
-      // rows would fill the batch for good.
+      // Confirmed without a refund: only while one is still owed. A mail: only
+      // when it can be sent. Other rows would fill the batch for good.
       `SELECT c.id FROM order_cancellations c JOIN orders o ON o.id = c.order_id
         WHERE c.state IN ('requested', 'supplier_cancel_pending')
            OR (c.state = 'confirmed' AND ((c.refund_id IS NULL AND o.status <> 'disputed' AND o.payment_intent_id IS NOT NULL
                  AND o.captured_minor > (SELECT COALESCE(SUM(r.amount_minor), 0) FROM refunds r WHERE r.payment_intent_id = o.payment_intent_id AND r.state IN ('created', 'pending', 'succeeded')))
                OR (c.refund_id IS NULL AND EXISTS (SELECT 1 FROM refunds r WHERE r.dedupe_key = 'cancel:' || c.id))
-               OR (c.mail_state IN ('pending', 'failed') AND c.mail_attempts < ?)))
+               OR (? = 1 AND c.mail_state IN ('pending', 'failed') AND c.mail_attempts < ?)))
         ORDER BY c.updated_at LIMIT ?`,
     )
-    .bind(MAIL_MAX_ATTEMPTS, limit)
+    .bind(orderMailer() ? 1 : 0, MAIL_MAX_ATTEMPTS, limit)
     .all<{ id: string }>();
   for (const r of rows.results ?? []) {
     // One bad row must not keep the rows behind it from settling.
