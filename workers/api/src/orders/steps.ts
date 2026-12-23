@@ -18,7 +18,7 @@ import { alert as opsAlert } from "../lib/alerts";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
-import { importUnrecordedRefunds, refundableMinor, settleOrder } from "./refunds";
+import { fullyRefunded, settleOrder } from "./refunds";
 import { clearWorkflowErrored } from "./workflow.errors";
 import { onJobFailed } from "./failsafe";
 import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
@@ -101,15 +101,21 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
   // Refunded in full by any route, the provider's dashboard included, while
   // the order still waited: never print it.
   // The provider is asked too: after a restore (#80) our rows can be behind.
-  if (j.state === "queued" && o.payment_intent_id) await importUnrecordedRefunds(env, o.payment_intent_id);
-  if (j.state === "queued" && o.captured_minor > 0 && (await refundableMinor(db, o)) <= 0) {
+  // submitJob asks again right before it creates the order.
+  if (j.state === "queued" && (await fullyRefunded(env, o))) {
     await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(Math.floor(Date.now() / 1000), j.id).run();
-    await advanceOrderStatus(env, o.id, "needs_attention", { kind: "workflow", ref: j.id }, { code: "refunded_in_hold" });
-    await settleOrder(env, o.id, { kind: "workflow", ref: j.id }); // on to refund_pending or refunded
-    alert("job_cancelled_refunded", { order_id: o.id, job_id: j.id });
-    return end("refunded");
+    return refundedInstead(env, p);
   }
   return { ok: true };
+}
+
+// The print was taken back because the buyer has the money: move the order on
+// to refund_pending or refunded.
+async function refundedInstead(env: Env, p: WorkflowParams): Promise<StepEnd> {
+  await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "workflow", ref: p.job_id }, { code: "refunded_in_hold" });
+  await settleOrder(env, p.order_id, { kind: "workflow", ref: p.job_id });
+  alert("job_cancelled_refunded", { order_id: p.order_id, job_id: p.job_id });
+  return end("refunded");
 }
 
 async function addressInDoubt(db: D1Database, orderId: string, jobId: string): Promise<boolean> {
@@ -232,7 +238,10 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
     if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
+  if (r.state !== "cancelled" && r.failure_code === "dispute_open") return end("order_disputed"); // held; the bank decides (#61)
   if (r.state === "cancelled") {
+    if (r.failure_code === "refunded") return refundedInstead(env, p);
+    if (r.failure_code === "dispute_lost") return end("order_disputed");
     const cx = await openCancellationId(env, p.order_id);
     if (cx) await settleCancellation(env, cx);
     return end("job_cancelled");
