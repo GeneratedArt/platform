@@ -17,6 +17,7 @@ import { PaymentError, type ProviderRefund } from "../payments/types";
 import { findOrder, newId, type RefundRow, type OrderRow } from "../db/orders";
 import { orderEventStatements, transitionStatements, type ActorKind, type OrderStatus } from "./state";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { emit } from "../analytics/emit";
 
 export type RefundReason = RefundRow["reason"];
 export type RefundErrorCode = "dispute_open" | "refund_exceeds_captured" | "nothing_captured" | "order_not_found" | "invalid_amount";
@@ -31,6 +32,11 @@ export class RefundError extends Error {
 const DAY = 86400;
 const log = commerceLog;
 const alert = commerceAlert;
+// One alert and one `order_issue` datapoint (type only, no id) per failed row.
+function refundFailed(env: Env, orderId: string, refundId: string, code: string | null | undefined): void {
+  alert("refund_failed", { order_id: orderId, refund_id: refundId, code: code ?? "failed" });
+  emit(env, "order_issue", { type: "refund_failed" });
+}
 const nowS = () => Math.floor(Date.now() / 1000);
 
 export const refundsEnabled = (env: Env) => env.REFUNDS_ENABLED !== "0";
@@ -127,6 +133,9 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
     alert("refund_deferred", { order_id: row.order_id, refund_id: row.id });
     return "deferred";
   }
+  // No refund while a dispute is open. Only a second payment's row can be
+  // here (the disputed payment's rows were cancelled); the sweeper retries it.
+  if (await openDispute(db, row.order_id)) return "deferred";
   const client = getPaymentClient(env);
   let refund: ProviderRefund | undefined;
   try {
@@ -148,11 +157,12 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
   }
   const state = rowStateFor(refund.status);
   const now = nowS();
-  await db
+  const upd = await db
     .prepare(`UPDATE refunds SET state = ?, provider_refund_id = ?, failure_code = ?, updated_at = ? WHERE id = ? AND state = 'created'`)
     .bind(state, refund.id, state === "failed" ? refund.failureReason ?? "failed" : null, now, row.id)
     .run();
-  if (state === "failed") alert("refund_failed", { order_id: row.order_id, refund_id: row.id, code: refund.failureReason ?? "failed" });
+  // A webhook may have recorded the failure first; it then did the reporting.
+  if (state === "failed" && (upd.meta.changes ?? 0) === 1) refundFailed(env, row.order_id, row.id, refund.failureReason);
   await settleOrder(env, row.order_id, { kind: "system", ref: row.id });
   return state as ExecuteResult;
 }
@@ -209,7 +219,7 @@ export async function applyRefundEvent(env: Env, refund: ProviderRefund): Promis
     if ((r.meta.changes ?? 0) === 1) {
       result = "applied";
       log("refund_state", { order_id: row.order_id, refund_id: row.id, state });
-      if (state === "failed") alert("refund_failed", { order_id: row.order_id, refund_id: row.id, code: refund.failureReason ?? "failed" });
+      if (state === "failed") refundFailed(env, row.order_id, row.id, refund.failureReason);
     }
   }
   await settleOrder(env, row.order_id, { kind: "payment_webhook", ref: row.id });

@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { createHash } from "node:crypto";
 import { captureLogs } from "./helpers/env.mjs";
-import { paidOrder, loadCommerceWorker, signWebhook, seedOrder } from "./fixtures/commerce/builders.mjs";
+import { paidOrder, loadCommerceWorker, signWebhook, seedOrder, seedOrderableProof, ADDRESSES } from "./fixtures/commerce/builders.mjs";
+
+import { deliver } from "./fixtures/payments/events.mjs";
 
 const W = await loadCommerceWorker();
 let outbox;
@@ -82,6 +84,29 @@ test("gives up after 5 attempts", async () => {
   assert.equal(receipts().length, 0);
 });
 
+test("one receipt that cannot be built is recorded on its own row; the rest of the drain is still sent", async () => {
+  W.registerOrderMailer(null);
+  const bad = await paidOrder();
+  // A second paid order in the same database, through the real routes.
+  const proof = seedOrderableProof(bad.db, bad.account);
+  const q = await bad.call("POST", "/v1/quotes", { cookie: bad.cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } });
+  const o = await bad.call("POST", "/v1/orders", { cookie: bad.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": "receipt-second-0123456789" } });
+  assert.equal(o.status, 201, o.text);
+  const good = { ...bad, orderId: o.json.order.id };
+  const sid = bad.db.q("SELECT session_id s FROM checkout_attempts WHERE order_id = ?", good.orderId)[0].s;
+  W.fakePayments().complete(sid);
+  await deliver(good, "checkout.session.completed", sid);
+  // Earliest first in the drain, and with an address that cannot be read.
+  for (const { name } of bad.db.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'order_snapshots'")) bad.db.raw.exec(`DROP TRIGGER "${name}"`);
+  bad.db.raw.prepare("UPDATE order_snapshots SET ship_to_json = '{' WHERE order_id = ?").run(bad.orderId);
+  bad.db.raw.prepare("UPDATE orders SET paid_at = paid_at - 60 WHERE id = ?").run(bad.orderId);
+  W.registerOrderMailer(async (m) => (outbox.push(m), { ok: true }));
+  const r = await captureLogs(() => W.drainReceiptMail(bad.env));
+  assert.deepEqual(r.result, { failed: 1, sent: 1 });
+  assert.equal(mailRow(bad).state, "failed");
+  assert.equal(mailRow(good).state, "sent");
+});
+
 test("no mailer registered: the receipt stays pending and is sent once one is", async () => {
   W.registerOrderMailer(null);
   const t = await paidOrder();
@@ -107,6 +132,9 @@ test("mail: fragment status link, no token in a query string, only its hash in D
   assert.ok(!dump.includes(tok));
   assert.ok(dump.includes(createHash("sha256").update(tok).digest("hex")));
   assert.ok(!JSON.stringify(t.db.q("SELECT * FROM order_mail")).includes("@"));
+  // The real token in no table at all, and in no analytics datapoint.
+  for (const { name } of t.db.q("SELECT name FROM sqlite_master WHERE type = 'table'")) assert.ok(!JSON.stringify(t.db.q(`SELECT * FROM "${name}"`)).includes(tok), name);
+  assert.ok(!JSON.stringify(W.mockDatapoints).includes(tok));
   const all = logs.lines.join("\n");
   for (const leak of [tok, t.email, createHash("sha256").update(tok).digest("hex")]) assert.ok(!all.includes(leak), leak);
 });

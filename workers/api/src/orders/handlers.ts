@@ -445,6 +445,15 @@ export async function getOrderHandler(c: Ctx) {
   const destination = isOwner
     ? { name: cur.name, city: cur.city, postal_code: cur.postal_code, country: cur.country }
     : { name: null, city: cur.city, postal_code: null, country: cur.country };
+  // #68: what the picture looks like, from the style alone (no value, time or
+  // device). The image only for the owner, and only while the piece is kept.
+  const piece = order.piece_id
+    ? await db.prepare(`SELECT style_id, preview_key FROM pieces WHERE id = ? AND status = 'kept'`).bind(order.piece_id).first<{ style_id: string; preview_key: string | null }>()
+    : null;
+  const artwork = {
+    description: describeArtwork(piece?.style_id ?? ""),
+    preview_url: isOwner && piece?.preview_key ? `/v1/pieces/${order.piece_id}/preview` : null,
+  };
   return c.json(
     {
       order: {
@@ -469,6 +478,7 @@ export async function getOrderHandler(c: Ctx) {
         shipments: tl.shipments,
         delivery: tl.delivery,
         destination,
+        artwork,
       },
     },
     200,
@@ -485,6 +495,7 @@ import { hasOpenDispute } from "./disputes";
 import { cancelView } from "./cancel";
 import { attentionView } from "./attention";
 import { loadTimeline } from "./timeline";
+import { describeArtwork } from "../../client/lib/describe";
 import { issueSummary } from "./issues";
 import { requireConsumer } from "../consumer/middleware";
 import { commerceLog } from "../lib/commerceLog";

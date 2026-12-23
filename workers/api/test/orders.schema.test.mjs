@@ -5,8 +5,12 @@ import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { consumerMigrationsDir } from "./helpers/d1.mjs";
-import { commerceDb, seedOrder, driveTo, loadCommerce, quoteRow, insertQuoteRow } from "./fixtures/commerce/builders.mjs";
-import { seedAccount } from "./helpers/env.mjs";
+import { ADDRESSES, MASTER_BYTES, WEBHOOK_SECRET, commerceDb, seedOrder, seedOrderableProof, signWebhook, driveTo, loadCommerce, loadCommerceWorker, quoteRow } from "./fixtures/commerce/builders.mjs";
+import { R2Shim, sha256hex } from "./fixtures/commerce/r2.mjs";
+import { captureLogs, makeEnv, seedAccount, seedMember, seedSession } from "./helpers/env.mjs";
+import { caller } from "./helpers/app.mjs";
+import { DEVICE_LABEL, PROVIDER_LABEL, RECIPE_FRAGMENT, RESERVED, SAMPLE_VALUE, WINDOW_START, sentinelRecipe, sentinelSeries } from "./leak/sentinels.mjs";
+import { scan } from "./leak/scan.mjs";
 
 const C = await loadCommerce();
 const NEW_TABLES = ["order_transitions", "orders", "order_snapshots", "order_addresses", "order_events", "checkout_attempts", "production_jobs", "webhook_events", "refunds"];
@@ -159,4 +163,85 @@ test("leak scan (schema): columns match the allow-list; no recipe, kept number o
     assert.deepEqual(cols, ALLOWED[t].split(" "), t);
     for (const c of cols) assert.doesNotMatch(c, /recipe|seed|kept|preview|window|signal|params/, `${t}.${c}`);
   }
+});
+
+const PAYMENT_FACTS = ["sealed_at", "checkout_session_id", "payment_intent_id", "amount_paid_minor", "tax_included_minor"];
+// Same value and a different value, whatever the column's type.
+const changed = (col) => `CASE typeof(${col}) WHEN 'integer' THEN ${col} + 1 ELSE COALESCE(${col}, '') || 'x' END`;
+
+test("snapshot: every creation column is immutable; after the seal every column is, except the exact 0047 contact erasure", async () => {
+  const { db, account } = fresh();
+  const { orderId } = await seedOrder(db, account);
+  const cols = db.q("PRAGMA table_info(order_snapshots)").map((c) => c.name);
+  const creation = cols.filter((c) => !PAYMENT_FACTS.includes(c));
+  assert.equal(creation.length, cols.length - 5);
+  const row = () => JSON.stringify(db.q("SELECT * FROM order_snapshots")[0]);
+  const refused = (list, re, when) => {
+    const before = row();
+    for (const col of list) for (const v of [col, changed(col)]) {
+      assert.throws(() => db.raw.prepare(`UPDATE order_snapshots SET ${col} = ${v} WHERE order_id = ?`).run(orderId), re, `${when}: ${col} = ${v}`);
+    }
+    assert.equal(row(), before);
+  };
+  refused(creation, /snapshot_immutable/, "unsealed");
+  await db.batch([C.sealSnapshotStatement(db, { orderId, checkoutSessionId: "cs_1", paymentIntentId: "pi_1", amountPaidMinor: 1345, taxIncludedMinor: 215, now: 5 })]);
+  refused(PAYMENT_FACTS, /snapshot_sealed/, "sealed");
+  refused(creation, /snapshot_sealed|snapshot_immutable/, "sealed");
+  // The erasure exception: terminal orders only, exactly that change only.
+  const erase = (extra = "") => db.raw.prepare(`UPDATE order_snapshots SET ship_to_json = json_object('erased', 1, 'country', json_extract(ship_to_json, '$.country')), contact_email = NULL${extra} WHERE order_id = ?`).run(orderId);
+  assert.throws(() => erase(), /snapshot_sealed|snapshot_immutable/, "not terminal");
+  await driveTo(db, orderId, "delivered");
+  refused(cols, /snapshot_sealed|snapshot_immutable/, "delivered");
+  for (const col of cols.filter((c) => c !== "ship_to_json" && c !== "contact_email")) {
+    assert.throws(() => erase(`, ${col} = ${changed(col)}`), /snapshot_sealed|snapshot_immutable/, `erasure with ${col}`);
+  }
+  assert.equal(erase().changes, 1);
+  refused(cols, /snapshot_sealed|snapshot_immutable/, "erased");
+});
+
+test("leak scan (dump): an order built from the sentinel piece leaves no sentinel in any 0033 table", async () => {
+  const W = await loadCommerceWorker();
+  W.resetMockSupplier(new W.MockSupplier());
+  W.resetFakePayments(new W.FakePayments());
+  W.registerOrderMailer(null);
+  const db = commerceDb();
+  const bucket = new R2Shim();
+  const env = makeEnv({ CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1", TERMS_VERSION: "0.1.0-draft", SITE_ORIGIN: "https://generatedart.com", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET });
+  const account = seedMember(db, "dump@example.test");
+  const { cookie } = seedSession(db, account);
+  const call = caller(W.default, env);
+  const { pieceId, proofId } = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
+  // The piece's recipe, its inputs and its times all carry sentinels.
+  const recipeKey = `recipes/${DEVICE_LABEL}/${PROVIDER_LABEL}.bin`;
+  db.raw.prepare("UPDATE piece_inputs SET kept_number = ?, recipe_key = ?, ciphertext_sha256 = ?, created_at = ? WHERE piece_id = ?").run(RESERVED.kept_number, recipeKey, `[${RECIPE_FRAGMENT}] ${SAMPLE_VALUE}`, WINDOW_START, pieceId);
+  await bucket.put(recipeKey, JSON.stringify({ recipe: sentinelRecipe(), series: sentinelSeries() }));
+  const H = ["device_label", "kept_number", "provider_label", "recipe_fragment", "sample_value", "window_start"];
+  const found = (text) => [...new Set(scan([{ name: "dump", kind: "d1_dump", content: text }], { includeReserved: true }).map((f) => f.sentinel))].sort();
+  assert.deepEqual(found(JSON.stringify(db.q("SELECT * FROM piece_inputs"))), H, "the piece really carries every sentinel");
+
+  let orderId;
+  await captureLogs(async () => {
+    const q = await call("POST", "/v1/quotes", { cookie, body: { proof_id: proofId, ship_to: ADDRESSES.DE } });
+    const o = await call("POST", "/v1/orders", { cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": "dump-0123456789abcdef" } });
+    assert.equal(o.status, 201, o.text);
+    orderId = o.json.order.id;
+    const sid = db.q("SELECT session_id s FROM checkout_attempts")[0].s;
+    W.fakePayments().complete(sid);
+    const evt = JSON.stringify({ id: "evt_dump_1", type: "checkout.session.completed", livemode: false, data: { object: { id: sid } } });
+    assert.equal((await call("POST", "/v1/webhooks/payments", { origin: null, body: evt, headers: { "Stripe-Signature": signWebhook(evt) } })).status, 200);
+    await W.requestRefund(env, { orderId, amountMinor: 1, reason: "ops", requestedBy: "ops:test", dedupeKey: "dump" });
+  });
+  assert.equal(db.q("SELECT piece_id p FROM orders WHERE id = ?", orderId)[0].p, pieceId);
+  const sql = readFileSync(join(consumerMigrationsDir, "0033_orders.sql"), "utf8");
+  const tables = [...sql.matchAll(/^CREATE TABLE (\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual([...tables].sort(), [...NEW_TABLES].sort());
+  const dump = () => tables.map((t) => {
+    const rows = db.q(`SELECT * FROM ${t}`);
+    assert.ok(rows.length > 0, `${t} has a row to scan`);
+    return JSON.stringify({ [t]: rows });
+  }).join("\n");
+  assert.deepEqual(found(dump()), []);
+  // Control: the same values planted in one of these tables are all found.
+  db.raw.prepare("INSERT INTO order_events (order_id, seq, kind, actor_kind, detail_json, created_at) VALUES (?, 999, 'note', 'system', ?, ?)").run(orderId, JSON.stringify([DEVICE_LABEL, PROVIDER_LABEL, RESERVED.kept_number, SAMPLE_VALUE, ...RECIPE_FRAGMENT]), WINDOW_START);
+  assert.deepEqual(found(dump()), H);
 });

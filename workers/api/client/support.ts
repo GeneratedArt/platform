@@ -272,7 +272,7 @@ function showSent(root: HTMLElement, s: SentReport) {
   for (const [k, v] of rows) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
   $("ga-sp-another")!.onclick = () => { store.del(SENT_KEY); location.reload(); };
   announce(`${question ? "Question" : "Report"} ${s.reference} received.`);
-  $("ga-sp-sent")!.focus();
+  focusHeading($("ga-sp-sent-h"));
 }
 
 const root = $("ga-support");

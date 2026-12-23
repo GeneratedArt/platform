@@ -5,9 +5,12 @@
 import assert from "node:assert/strict";
 import { test, beforeEach, after } from "node:test";
 import { captureLogs, seedMember, seedSession } from "./helpers/env.mjs";
-import { paidOrder, loadCommerceWorker, ADDRESSES, seedOrder } from "./fixtures/commerce/builders.mjs";
+import { paidOrder, loadCommerceWorker, ADDRESSES, seedOrder, signWebhook } from "./fixtures/commerce/builders.mjs";
 import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
 import { grantRoleSql } from "../scripts/grant_role.mjs";
+import { providerEvent } from "./fixtures/payments/events.mjs";
+import { RESERVED, WINDOW_START, sentinelRecipe, sentinelSeries } from "./leak/sentinels.mjs";
+import { scan } from "./leak/scan.mjs";
 
 const W = await loadCommerceWorker();
 after(installAccessFetch());
@@ -233,6 +236,55 @@ test("lookup leak test: exactly the allowed keys; no sentinel, order number, pie
   assert.ok(!JSON.stringify(W.mockDatapoints).includes(certs(t)[0].id));
 });
 
+test("lookup leak test, planted: with sample value, window, device, recipe, kept and preview number behind the order, none is in the lookup; nor the piece id", async () => {
+  const PREVIEW = "GA-SENTINEL-PREVIEW-0001";
+  const t = await shipped();
+  const { piece_id: piece } = t.db.q("SELECT piece_id FROM orders WHERE id = ?", t.orderId)[0];
+  assert.equal(piece, t.proof.pieceId, "the order row names the piece");
+  const run = (sql, ...a) => assert.equal(Number(t.db.raw.prepare(sql).run(...a).changes), 1, sql);
+  const inputs = JSON.stringify({ series: sentinelSeries(), recipe: sentinelRecipe(), window_date: new Date(WINDOW_START * 1000).toISOString().slice(0, 10), preview_number: PREVIEW });
+  run("UPDATE piece_inputs SET kept_number = ? WHERE piece_id = ?", RESERVED.kept_number, piece);
+  run("INSERT INTO drafts (account_id, draft_id, entry_path, style_id, step, created_at, updated_at, expires_at) VALUES (?, ?, 'import', ?, 3, ?, ?, ?)", t.account, PREVIEW, inputs, WINDOW_START, WINDOW_START, 9_999_999_999);
+  // The snapshot is what a certificate is copied from; lift its guards to plant.
+  t.db.raw.exec("DROP TRIGGER order_snapshots_immutable; DROP TRIGGER order_snapshots_sealed;");
+  run("UPDATE order_snapshots SET crop_json = ? WHERE order_id = ?", inputs, t.orderId);
+  await t.bucket.put(`recipes/${piece}.bin`, inputs);
+  const hits = (text) => {
+    const h = scan([{ name: "lookup", kind: "http_out", content: text }]).map((f) => f.sentinel);
+    for (const [k, v] of [["kept_number", RESERVED.kept_number], ["preview_number", PREVIEW], ["piece_id", piece]]) if (text.includes(v)) h.push(k);
+    return [...new Set(h)].sort();
+  };
+  const stored = JSON.stringify(["piece_inputs", "drafts", "order_snapshots"].map((n) => t.db.q(`SELECT * FROM ${n}`)));
+  assert.deepEqual(hits(stored), ["device_label", "kept_number", "piece_id", "preview_number", "provider_label", "recipe_fragment", "sample_value", "window_start"], "planted, and the search finds each");
+  // Issue the certificate again from the planted rows, through the real statement.
+  t.db.raw.prepare("DELETE FROM certificates").run();
+  t.db.raw.exec("DROP TRIGGER orders_status_guard");
+  run("UPDATE orders SET status = 'in_production' WHERE id = ?", t.orderId);
+  assert.equal(await quiet(() => W.advanceOrderStatus(t.env, t.orderId, "shipped", { kind: "supplier" }, {})), "moved");
+  const r = await quiet(() => lookup(t, certs(t)[0].id));
+  assert.equal(r.status, 200);
+  assert.equal(r.json.status, "valid");
+  assert.deepEqual(hits(r.text), []);
+  assert.deepEqual(hits(JSON.stringify(certs(t))), [], "nor in the registry row");
+});
+
+test("lookup: the raw 404 bodies of an unknown and a malformed id are identical but for the request_id", async () => {
+  const t = await shipped();
+  const unknown = await quiet(() => lookup(t, W.newCertificateId()));
+  assert.equal(unknown.status, 404);
+  // The app puts a fresh request_id in every 404 body; only its value is
+  // masked, every other byte is compared.
+  const raw = (r) => r.text.replace(/"request_id":"[0-9a-f-]{36}"/, '"request_id":"-"');
+  assert.equal(raw(unknown), '{"error":"not_found","request_id":"-"}');
+  for (const bad of ["not-an-id", "", certs(t)[0].id.toLowerCase(), 42, null]) {
+    const r = await quiet(() => lookup(t, bad));
+    assert.equal(r.status, 404, JSON.stringify(bad));
+    assert.equal(raw(r), raw(unknown));
+    assert.equal(r.text.length, unknown.text.length);
+    for (const h of ["content-type", "content-length", "cache-control"]) assert.equal(r.headers.get(h), unknown.headers.get(h), h);
+  }
+});
+
 test("lookup: unknown and malformed ids give the same 404 body; disabled gives it too; example ids are labelled; GET status", async () => {
   const t = await shipped();
   const unknown = await quiet(() => lookup(t, W.newCertificateId()));
@@ -310,6 +362,61 @@ test("full refund after shipment revokes in the same batch; lookup then returns 
   const r = await quiet(() => lookup(t, id));
   assert.deepEqual(r.json, { status: "revoked", certificate_id: id });
   assert.equal((await quiet(() => t.call("PATCH", `/v1/orders/${t.orderId}/certificate`, { cookie: t.cookie, body: { public_title: "x" } }))).status, 409);
+});
+
+test("signed refund event: the refund-complete event and the revocation commit in one batch; when it fails once neither exists, and redelivery does both", async () => {
+  const t = await shipped();
+  const order = () => t.db.q("SELECT status, version, refunded_minor, captured_minor FROM orders WHERE id = ?", t.orderId)[0];
+  const refundEvents = () => t.db.q("SELECT kind FROM order_events WHERE order_id = ? AND kind = 'refund_state'", t.orderId).length;
+  const cap = order().captured_minor;
+  const rf = await quiet(() => W.requestRefund(t.env, { orderId: t.orderId, amountMinor: cap, reason: "ops", requestedBy: "ops:test" }));
+  assert.equal(certs(t)[0].status, "valid", "a requested refund does not revoke");
+  pay.setRefund(rf.provider_refund_id, "succeeded");
+  const before = order();
+  const orig = t.db.batch.bind(t.db);
+  let injected = 0;
+  t.db.batch = (stmts) => {
+    if (injected || !stmts.some((s) => /UPDATE certificates SET status = 'revoked'/.test(s.sql))) return orig(stmts);
+    injected++;
+    // Aborts only if both changes are visible inside the transaction.
+    return orig([...stmts, t.db.prepare("INSERT INTO roles (id) SELECT c.id FROM certificates c JOIN orders o ON o.id = c.order_id WHERE c.status = 'revoked' AND o.refunded_minor = o.captured_minor")]);
+  };
+  const raw = providerEvent("refund.updated", rf.provider_refund_id);
+  const post = (sig = signWebhook(raw)) => quiet(() => t.call("POST", "/v1/webhooks/payments", { origin: null, body: raw, headers: { "Stripe-Signature": sig } }));
+  assert.equal((await post(signWebhook(raw, "whsec_wrong"))).status, 400, "an unsigned event does nothing");
+  assert.equal(injected, 0);
+  assert.equal((await post()).status, 500);
+  assert.equal(injected, 1, "both changes were in the aborted batch");
+  assert.deepEqual(order(), before);
+  assert.equal(refundEvents(), 0);
+  assert.equal(certs(t)[0].status, "valid");
+  assert.equal((await post()).status, 200);
+  assert.equal(order().refunded_minor, cap);
+  assert.equal(refundEvents(), 1);
+  assert.deepEqual([certs(t)[0].status, certs(t)[0].revoked_reason], ["revoked", "full_refund"]);
+});
+
+test("a reprint driven to shipped and delivered keeps the order's one certificate", async () => {
+  const t = await shipped();
+  const [c] = certs(t);
+  sup.advance(t.soid, "delivered");
+  await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, t.hold + 200));
+  const job = await quiet(() => W.createReprintJob(t.env, t.orderId, "cert-reprint-1"));
+  assert.equal(job.seq, 2);
+  const P2 = { order_id: t.orderId, job_id: job.id };
+  const hold = t.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", job.id)[0].h;
+  await quiet(() => W.tick(t.env, P2, hold + 1));
+  const soid = t.db.q("SELECT supplier_order_id s FROM production_jobs WHERE id = ?", job.id)[0].s;
+  assert.ok(soid && soid !== t.soid, "a second supplier order");
+  sup.advance(soid, "shipped", { id: "shp_2" });
+  await quiet(() => W.tick(t.env, P2, hold + 60));
+  const ships = t.db.q("SELECT COUNT(*) n FROM order_events WHERE order_id = ? AND to_status = 'shipped'", t.orderId)[0].n;
+  assert.equal(ships, 2, "the order was shipped twice");
+  assert.deepEqual(certs(t), [c]);
+  sup.advance(soid, "delivered");
+  await quiet(() => W.tick(t.env, P2, hold + 120));
+  assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "delivered");
+  assert.deepEqual(certs(t), [c]);
 });
 
 test("ops revoke: admin only, audited with the order as target (no certificate id in the audit row), replay-safe", async () => {

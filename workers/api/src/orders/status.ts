@@ -42,6 +42,12 @@ export async function advanceOrderStatus(
   const target = FULFILMENT_RANK[to];
   if (from !== undefined && target !== undefined && target <= from) return "noop";
   if (!isAllowed(o.status, to)) return "noop";
+  // An open problem keeps the order in needs_attention: a poll that sees the
+  // same stage again is not "issue cleared" (#67). Delivery still ends it.
+  if (o.status === "needs_attention" && (to === "in_production" || to === "shipped")) {
+    const open = await db.prepare(`SELECT 1 AS x FROM order_attention WHERE order_id = ? AND resolved_at IS NULL LIMIT 1`).bind(orderId).first();
+    if (open) return "noop";
+  }
   try {
     // REL-505 (#84): the notice row commits with the transition.
     const notices: D1PreparedStatement[] = [];

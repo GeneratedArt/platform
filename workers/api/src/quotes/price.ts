@@ -67,7 +67,7 @@ export function priceQuote(
     };
   } else if (supplier.status === "ok") {
     const cheapest = supplier.quotes
-      .filter((q) => q.tracked === true && q.currency === currency)
+      .filter((q) => q.tracked === true && q.currency === currency && q.shipping_minor > 0) // never sell with zero shipping (#57)
       .sort((a, b) => a.shipping_minor - b.shipping_minor)[0];
     if (cheapest) {
       shipping = {

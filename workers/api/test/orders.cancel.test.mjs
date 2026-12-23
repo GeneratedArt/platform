@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { captureLogs, seedAccount, seedSession, seedMember } from "./helpers/env.mjs";
 import { paidOrder, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
+import { deliver } from "./fixtures/payments/events.mjs";
 
 const W = await loadCommerceWorker();
 let sup, pay, sent;
@@ -143,20 +144,23 @@ test("a recoverable submit rejection is left to attention (#67): sweepFailedJobs
   assert.equal(refunds(t).length, 0);
 });
 
-test("dispute open: cancel is 409 dispute_open; autoRefund creates nothing and raises auto_refund_blocked", async () => {
+test("dispute opened by a signed webhook: cancel is 409 dispute_open; autoRefund creates nothing and raises auto_refund_blocked", async () => {
   const t = await paidOrder();
   const d = pay.dispute(order(t).payment_intent_id);
-  await quiet(() => W.applyDisputeEvent(t.env, d));
+  await quiet(() => deliver(t, "charge.dispute.created", d.id));
+  assert.equal(order(t).status, "disputed");
+  const before = JSON.stringify(order(t));
   const r = await cancel(t);
   assert.equal(r.status, 409);
-  assert.equal(r.json.reason, "dispute_open");
+  assert.deepEqual([r.json.error, r.json.reason], ["cancel_refused", "dispute_open"]);
+  assert.equal(JSON.stringify(order(t)), before);
   const { result, lines } = await captureLogs(() => W.autoRefund(t.env, t.orderId, "supplier_failure", t.jobId));
   assert.equal(result, "blocked");
   assert.ok(lines.some((l) => l.includes('"event":"alert_auto_refund_blocked"')));
   assert.equal(refunds(t).length, 0);
 });
 
-test("authorisation: guest, another member, status-link cookie only and a foreign Origin change nothing", async () => {
+test("authorisation: guest, another member, status-link cookie only, a foreign Origin and no Origin change nothing", async () => {
   const t = await paidOrder();
   const guest = seedSession(t.db, seedAccount(t.db, "guest"));
   const other = seedSession(t.db, seedMember(t.db, "other@example.test"));
@@ -168,13 +172,16 @@ test("authorisation: guest, another member, status-link cookie only and a foreig
     [{ cookie: other.cookie }, 404, "not_found"],
     [{ cookie: linkCookie }, 401, "unauthenticated"],
     [{ cookie: t.cookie, origin: "https://evil.example" }, 403, null],
+    [{ cookie: t.cookie, origin: null }, 403, null],
   ];
+  const before = JSON.stringify([order(t), job(t)]);
   for (const [opts, status, error] of cases) {
     const r = await cancel(t, newKey(), opts);
     assert.equal(r.status, status, JSON.stringify(opts));
     if (error) assert.equal(r.json.error, error);
   }
   assert.equal(cx(t).length, 0);
+  assert.equal(JSON.stringify([order(t), job(t)]), before);
   assert.equal(job(t).state, "queued");
   assert.equal(refunds(t).length, 0);
 });

@@ -9,6 +9,8 @@
 //   not_paid                 the session is not complete and paid
 //   unfulfillable            paid, but a guard failed: paid_unfulfillable + full refund
 //   surplus_refunded         a second payment: order unchanged, surplus refunded
+//   surplus_held             the same, but a dispute is open: noted on the order,
+//                            refunded by the sweeper once the dispute closes
 //   ignored_unknown_session  no attempt matches, or the mode is wrong
 
 import type { Env } from "../types";
@@ -20,7 +22,7 @@ import { executeRefund } from "./refunds";
 import type { ShipTo } from "../quotes/address";
 import { commerceAlert } from "../lib/commerceLog";
 
-export type ClaimOutcome = "claimed" | "duplicate" | "not_paid" | "unfulfillable" | "surplus_refunded" | "ignored_unknown_session";
+export type ClaimOutcome = "claimed" | "duplicate" | "not_paid" | "unfulfillable" | "surplus_refunded" | "surplus_held" | "ignored_unknown_session";
 export type ClaimSource = "webhook" | "return_refresh" | "resume" | "sweeper";
 
 const alert = commerceAlert;
@@ -59,6 +61,25 @@ async function findAttempt(db: D1Database, s: CheckoutSession): Promise<Checkout
 
 async function refundFor(db: D1Database, pi: string): Promise<RefundRow | null> {
   return db.prepare(`SELECT * FROM refunds WHERE dedupe_key = ?`).bind(`auto:${pi}`).first<RefundRow>();
+}
+
+// One `surplus_held` event per payment. The sweeper finds it there.
+async function holdSurplus(db: D1Database, orderId: string, pi: string, sessionId: string, now: number): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    const seen = await db
+      .prepare(`SELECT 1 AS x FROM order_events WHERE order_id = ? AND kind = 'payment_event' AND json_extract(detail_json, '$.code') = 'surplus_held' AND actor_ref = ? LIMIT 1`)
+      .bind(orderId, pi)
+      .first();
+    if (seen) return;
+    const o = (await findOrder(db, orderId))!;
+    try {
+      const [u] = await db.batch(orderEventStatements(db, { orderId, version: o.version, kind: "payment_event", actor: { kind: "system", ref: pi }, detail: { code: "surplus_held", session_id: sessionId }, now }));
+      if ((u.meta.changes ?? 0) === 1) return alert("payment_surplus_held", { order_id: orderId, reason: "dispute_open" });
+    } catch (e) {
+      if (!/UNIQUE/i.test((e as Error).message)) throw e;
+    }
+  }
+  throw new Error("surplus_hold_contended");
 }
 
 export async function fulfilCheckout(env: Env, db: D1Database, session: CheckoutSession, source: ClaimSource): Promise<{ outcome: ClaimOutcome; orderId: string | null }> {
@@ -202,6 +223,12 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
     await executeRefund(env, db, refundId);
     return { outcome: "unfulfillable", orderId: order.id };
   } catch (e) {
+    // refunds_block_on_dispute: a retry of this delivery would fail the same
+    // way until the provider gives up, so record it for the sweeper instead.
+    if (surplus && /dispute_open/.test((e as Error).message)) {
+      await holdSurplus(db, order.id, pi, session.id, now);
+      return { outcome: "surplus_held", orderId: order.id };
+    }
     // Lost a race to the same refund (dedupe) or the same version: the
     // winner's state is the answer on the next delivery.
     if (/UNIQUE|refund_exceeds_captured/i.test((e as Error).message)) {

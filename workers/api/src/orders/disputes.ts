@@ -3,7 +3,7 @@
 // Opened (one batch): upsert `disputes`; order -> disputed with
 // resume_status = previous status; queued jobs -> held (the workflow's
 // queued -> submitting claim then matches nothing); `created` refund rows
-// -> cancelled. While open, trigger refunds_block_on_dispute refuses refunds.
+// of the disputed payment -> cancelled (a second payment's row waits). While open, trigger refunds_block_on_dispute refuses refunds.
 //
 // Closed, first time only:
 //   won | warning_closed -> back to resume_status when fulfilment was
@@ -21,6 +21,7 @@ import { CLOSED_DISPUTE, type ProviderDispute } from "../payments/types";
 import type { OrderRow } from "../db/orders";
 import { isAllowed, orderEventStatements, transitionStatements, type OrderStatus } from "./state";
 import { commerceAlert } from "../lib/commerceLog";
+import { emit } from "../analytics/emit";
 
 const alert = commerceAlert;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -72,7 +73,7 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
         stmts.push(
           ...transitionStatements(db, { orderId: order.id, from: order.status, to: "disputed", version: order.version, actor, detail: { dispute_id: d.id }, now }),
           db.prepare(`UPDATE production_jobs SET state = 'held', last_error_code = 'dispute_open', updated_at = ? WHERE order_id = ? AND state = 'queued'`).bind(now, order.id),
-          db.prepare(`UPDATE refunds SET state = 'cancelled', failure_code = 'dispute_open', updated_at = ? WHERE order_id = ? AND state = 'created'`).bind(now, order.id),
+          db.prepare(`UPDATE refunds SET state = 'cancelled', failure_code = 'dispute_open', updated_at = ? WHERE order_id = ? AND payment_intent_id = ? AND state = 'created'`).bind(now, order.id, d.paymentIntentId),
         );
         result = "opened";
       } else if (prior && prior.status === d.status) {
@@ -104,7 +105,10 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
       if (/UNIQUE|dispute_closed/i.test((e as Error).message)) continue;
       throw e;
     }
-    if (result === "opened") alert("dispute_opened", { order_id: order.id, dispute_id: d.id, due_by: d.dueBy });
+    if (result === "opened") {
+      alert("dispute_opened", { order_id: order.id, dispute_id: d.id, due_by: d.dueBy });
+      emit(env, "order_issue", { type: "dispute" }); // type only, no id
+    }
     if (result === "closed_won" || result === "closed_lost") alert("dispute_closed", { order_id: order.id, dispute_id: d.id, outcome: d.status });
     return { result, orderId: order.id };
   }
