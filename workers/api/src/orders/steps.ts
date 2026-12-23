@@ -13,6 +13,9 @@ import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { alert as opsAlert } from "../lib/alerts";
+import { getSupplierClient } from "../suppliers";
+import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
 import { refundableMinor, settleOrder } from "./refunds";
 import { onJobFailed } from "./failsafe";
@@ -45,6 +48,12 @@ export function pollSeconds(env: Env): number {
 export function graceSeconds(env: Env): number {
   const n = Number(env.DELIVERY_GRACE_DAYS);
   return (Number.isFinite(n) && n >= 0 ? n : 3) * 86400;
+}
+
+// Proposed default 1000 (10 %); the owner sets SUPPLIER_COST_ALERT_BP (#26).
+export function costAlertBp(env: Env): number {
+  const n = Number(env.SUPPLIER_COST_ALERT_BP || NaN);
+  return Number.isFinite(n) && n >= 0 ? n : 1000;
 }
 
 async function job(db: D1Database, id: string) {
@@ -146,6 +155,42 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
   }
   await db.prepare(`UPDATE job_fulfilment SET master_copied_at = COALESCE(master_copied_at, ?), updated_at = ? WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), p.job_id).run();
   return { key: dest };
+}
+
+// 5. cost-check: a live supplier quote against the cost stored with the
+//    order. Warns when it moved, up or down, by more than
+//    SUPPLIER_COST_ALERT_BP. Never blocks: every failure is an outcome.
+export type CostOutcome = "ok" | "drift" | "no_snapshot" | "unavailable" | "skipped";
+export async function stepCostCheck(env: Env, p: WorkflowParams): Promise<{ cost: CostOutcome }> {
+  const done = (cost: CostOutcome, code: string | null = null) => {
+    log("cost_check", { order_id: p.order_id, job_id: p.job_id, outcome: cost, code });
+    return { cost };
+  };
+  try {
+    const db = env.CONSUMER_DB!;
+    const j = await job(db, p.job_id);
+    if (j?.state !== "queued") return done("skipped"); // resumed after the create began
+    const snap = await findSnapshot(db, p.order_id);
+    const was = JSON.parse(snap?.supplier_cost_json ?? "null") as { method: string; items_minor: number; shipping_minor: number; currency: string } | null;
+    const before = was ? was.items_minor + was.shipping_minor : 0;
+    if (!snap || !was || !(before > 0)) return done("no_snapshot");
+    const addr = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`).bind(p.order_id, j.address_seq).first<{ ship_to_json: string }>();
+    const to = JSON.parse(addr!.ship_to_json) as { country: string; postal_code: string; region?: string };
+    const quotes = await getSupplierClient(env).quote({
+      sku: snap.supplier_sku,
+      copies: 1,
+      destination: { country: to.country, postal_code: to.postal_code, ...(to.region ? { region: to.region } : {}) },
+      currency: was.currency,
+    });
+    const live = quotes.find((q) => q.method === was.method && q.currency === was.currency);
+    if (!live) return done("unavailable", "no_quote");
+    const after = live.items_minor + live.shipping_minor;
+    if ((Math.abs(after - before) * 10_000) / before <= costAlertBp(env)) return done("ok");
+    await opsAlert(env, { key: `supplier_cost_drift:${p.job_id}`, severity: "warn", summary: "supplier_cost_drift", fields: { order_id: p.order_id, job_id: p.job_id, expect: before, got: after, code: was.currency } });
+    return done("drift");
+  } catch (e) {
+    return done("unavailable", e instanceof SupplierError ? e.code : "error");
+  }
 }
 
 // 6. submit: job queued -> submitting in the same batch as the order's

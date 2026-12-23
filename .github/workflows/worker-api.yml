@@ -406,6 +406,25 @@ jobs:
             --project chromium-1440 --project chromium-390 --project chromium-320 \
             --project webkit-1440 --project webkit-390 --project webkit-320
 
+      # The journeys above drive the order steps with the inline driver on an
+      # injected clock. This one leaves them to OrderWorkflow on the Workflows
+      # engine of wrangler dev, on the wall clock with a 30 s hold (#63, #64, #67):
+      # its own stack, because the hold is read at start.
+      - name: Order fulfilment on the Workflows engine (30 s hold, no inline driver)
+        if: success() || failure()
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a-engine
+          SLICE_A_HOLD_MINUTES: "0.5"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -o pipefail
+          pkill -f 'wrangler.* dev --port 8787' || true
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1 || break; sleep 1; done
+          (cd workers/api && FORCE=1 bash scripts/slice_a_local.sh "$SLICE_A_STATE" 4)
+          cd tests
+          node --test e2e/slice-a/workflow-engine.test.mjs | tee "$RUNNER_TEMP/slice-a-3.tap"
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-3.tap"
+
       - name: Evidence summary
         if: always()
         run: |
@@ -423,7 +442,7 @@ jobs:
 
       - name: Worker log tail on failure
         if: failure()
-        run: tail -80 "$RUNNER_TEMP/slice-a/wrangler-dev.log" || true
+        run: tail -n 80 "$RUNNER_TEMP"/slice-a*/wrangler-dev.log || true
 
       # Only what the specs write under tests/e2e/artifacts/slice-a/:
       # evidence.jsonl, commerce-leak-report.json (counts and problems) and

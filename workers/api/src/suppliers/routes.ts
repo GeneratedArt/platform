@@ -11,6 +11,7 @@ import { checkRateLimit } from "../lib/rateLimit";
 import { TOKEN_RE, tokenHash } from "./tokens";
 import { objectSha256, refreshJob, SubmitError } from "./jobs";
 import { commerceAlert } from "../lib/commerceLog";
+import { wakeOrderWorkflow } from "../orders/wake";
 
 const NOT_FOUND = { error: "not_found" } as const;
 const TERMINAL = new Set(["delivered", "cancelled", "failed"]);
@@ -72,5 +73,6 @@ export async function supplierCallbackHandler(c: Ctx) {
     if (e instanceof SubmitError) return c.json({ error: "supplier_unavailable" }, 502);
     throw e;
   }
+  await wakeOrderWorkflow(env, row.job_id); // #63: the order status and the shipped mail follow now, not at the next poll
   return c.json({ ok: true });
 }

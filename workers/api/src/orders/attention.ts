@@ -167,7 +167,7 @@ export async function resubmit(env: Env, orderId: string, opts: { address?: Ship
   const ok = await moveThrough(db, orderId, (o) => (o.status === "needs_attention" ? ["in_hold"] : []), { kind: opts.by === "customer" ? "customer" : "ops", ref: att.id }, () => stmts, { code: "resubmitted" });
   if (!ok) throw new AttentionError("invalid_state", "order_changed");
   commerceLog("attention_resolved", { order_id: orderId, job_id: job.id, outcome: "resubmitted", source: opts.by });
-  await restart(env, job.id, `r${addressSeq}`, now);
+  await restart(env, job.id, att.id, now); // one instance per resubmission: the address may be unchanged
   return { status: (await findOrder(db, orderId))!.status };
 }
 
