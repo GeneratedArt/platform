@@ -22,6 +22,8 @@ is grade A and `MAPPING_VERIFIED` is set in `workers/api/src/suppliers/prodigi.t
 | Bleed, sizing, formats, colour profile | Automatic bleed and fill sizing reported; sRGB advice is third-party only | B | SUP-5 |
 | Quote shape | One quote per shipping method; `costSummary` items/shipping/tax; Budget untracked | B | SUP-7 |
 | Rate limit | Unknown; adapter does not retry on 429 | C | SUP-9 |
+| Retry of a create | None by the adapter: after a lost answer the order is looked up by reference first | n/a | SUP-2 |
+| Refusal body | Class (address, asset, sku, other) read from the 4xx body; field names unverified | C | SUP-1 |
 
 ## Version equality
 

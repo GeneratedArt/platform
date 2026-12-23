@@ -17,6 +17,7 @@ import { alert as opsAlert } from "../lib/alerts";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
+import { importUnrecordedRefunds, refundableMinor, settleOrder } from "./refunds";
 import { clearWorkflowErrored } from "./workflow.errors";
 import { onJobFailed } from "./failsafe";
 import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
@@ -86,8 +87,39 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
   const j = await job(db, p.job_id);
   if (!o || !j) return end("not_found");
   if (j.state === "cancel_requested" || j.state === "cancelled") return end("job_cancelled");
+  // #60: the buyer typed another address on the payment page than the one we
+  // quoted. Ask which is right; a resubmitted job has the answer.
+  if (o.status === "in_hold" && j.state === "queued" && (await addressInDoubt(db, o.id, j.id))) {
+    const now = Math.floor(Date.now() / 1000);
+    const r = await db.prepare(`UPDATE production_jobs SET state = 'held', last_error_code = 'address_mismatch', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(now, j.id).run();
+    if ((r.meta.changes ?? 0) === 0) return end("job_cancelled"); // a cancel won
+    await openAttention(env, o.id, j.id, "address", "address_mismatch");
+    return end("address_mismatch");
+  }
   if (["disputed", "cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed"].includes(o.status)) return end(`order_${o.status}`);
+  // Refunded in full by any route, the provider's dashboard included, while
+  // the order still waited: never print it.
+  // The provider is asked too: after a restore (#80) our rows can be behind.
+  if (j.state === "queued" && o.payment_intent_id) await importUnrecordedRefunds(env, o.payment_intent_id);
+  if (j.state === "queued" && o.captured_minor > 0 && (await refundableMinor(db, o)) <= 0) {
+    await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(Math.floor(Date.now() / 1000), j.id).run();
+    await advanceOrderStatus(env, o.id, "needs_attention", { kind: "workflow", ref: j.id }, { code: "refunded_in_hold" });
+    await settleOrder(env, o.id, { kind: "workflow", ref: j.id }); // on to refund_pending or refunded
+    alert("job_cancelled_refunded", { order_id: o.id, job_id: j.id });
+    return end("refunded");
+  }
   return { ok: true };
+}
+
+async function addressInDoubt(db: D1Database, orderId: string, jobId: string): Promise<boolean> {
+  return !!(await db
+    .prepare(
+      `SELECT 1 AS x FROM order_events e WHERE e.order_id = ? AND e.kind = 'note' AND json_extract(e.detail_json, '$.code') = 'address_mismatch'
+          AND NOT EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = e.order_id AND a.detail_code = 'address_mismatch' AND a.resolved_at IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM production_jobs j WHERE j.id = ? AND j.seq = 1) LIMIT 1`,
+    )
+    .bind(orderId, jobId)
+    .first());
 }
 
 async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
@@ -194,7 +226,11 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
     if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
-  if (r.state === "cancelled") return end("job_cancelled");
+  if (r.state === "cancelled") {
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
+    return end("job_cancelled");
+  }
   await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "supplier", ref: p.job_id }, { failure_class: r.failure_class ?? "other" });
   const cls = r.failure_class ?? "other";
   const reason: AttentionReason = cls === "address" || cls === "asset" ? cls : "other";

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # REL-005 (#29) render comparison: one setup path for both jobs of render-compare.yml.
 # Playwright comes from tests/package-lock.json (the version the site tests pin), not from an
-# ad-hoc install. The browsers are installed with up to three attempts, and the step fails
-# when the last attempt fails. Toolchain versions are logged so an upgrade is visible in the run.
+# ad-hoc install. playwright-install.sh gives each of up to three attempts its own time limit,
+# and the step fails when the last attempt fails. Toolchain versions are logged so an upgrade is visible in the run.
 # Usage: rel005-setup.sh chromium firefox webkit
 set -euo pipefail
 [ "$#" -gt 0 ] || { echo "::error::rel005-setup.sh: name the browsers to install"; exit 2; }
@@ -16,13 +16,7 @@ cd "$GITHUB_WORKSPACE/tests"
 npm ci --no-audit --no-fund
 echo "playwright: $(npx playwright --version)"
 
-ok=0
-for attempt in 1 2 3; do
-  if npx playwright install --with-deps "$@"; then ok=1; break; fi
-  echo "::warning::playwright install attempt $attempt of 3 failed"
-  if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
-done
-if [ "$ok" -ne 1 ]; then echo "::error::playwright could not install $* after 3 attempts"; exit 1; fi
+bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" "$@"
 
 # Launch each browser once and log its build: a browser that cannot start fails here, by name.
 node - "$@" <<'JS'

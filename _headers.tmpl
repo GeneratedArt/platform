@@ -16,6 +16,11 @@
 # as Content-Security-Policy-Report-Only for the first production deploy;
 # staging and CI always enforce.
 #
+# __CONSUMER_FORM_CSP__ is for the pages that can show the Turnstile widget
+# (guest session, email code, order lookup, support). It is the same policy
+# until `turnstile_site_key` is set in _config.yml; then these pages, and no
+# others, may also load challenges.cloudflare.com (#42).
+#
 # The rest of the site (`/*` and the classes below it) has its own switch:
 # SITE_CSP_MODE=report-only (default) | enforce. The owner sets the length of
 # the report period, then sets it to enforce.
@@ -61,17 +66,17 @@
   X-Robots-Tag: noindex
 
 /make/*
-  __CSP_HEADER__: __CONSUMER_CSP__
+  __CSP_HEADER__: __CONSUMER_FORM_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
 /orders/*
-  __CSP_HEADER__: __CONSUMER_CSP__
+  __CSP_HEADER__: __CONSUMER_FORM_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
 /account/*
-  __CSP_HEADER__: __CONSUMER_CSP__
+  __CSP_HEADER__: __CONSUMER_FORM_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
@@ -86,6 +91,6 @@
   X-Content-Type-Options: nosniff
 
 /support/*
-  __CSP_HEADER__: __CONSUMER_CSP__
+  __CSP_HEADER__: __CONSUMER_FORM_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff

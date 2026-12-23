@@ -16,7 +16,7 @@
 import type { Env } from "../types";
 import type { CheckoutSession } from "../payments/types";
 import { isProduction } from "../suppliers";
-import { findOrder, findSnapshot, newId, type CheckoutAttemptRow, type OrderRow, type RefundRow } from "../db/orders";
+import { findOrder, findSnapshot, jobIdFor, newId, type CheckoutAttemptRow, type OrderRow, type RefundRow } from "../db/orders";
 import { orderEventStatements, transitionStatements } from "./state";
 import { executeRefund } from "./refunds";
 import type { ShipTo } from "../quotes/address";
@@ -82,7 +82,7 @@ async function holdSurplus(db: D1Database, orderId: string, pi: string, sessionI
   throw new Error("surplus_hold_contended");
 }
 
-export async function fulfilCheckout(env: Env, db: D1Database, session: CheckoutSession, source: ClaimSource): Promise<{ outcome: ClaimOutcome; orderId: string | null }> {
+export async function fulfilCheckout(env: Env, db: D1Database, session: CheckoutSession, source: ClaimSource, tries = 0): Promise<{ outcome: ClaimOutcome; orderId: string | null }> {
   const pi = session.paymentIntentId;
   if (session.status !== "complete" || session.paymentStatus !== "paid" || !pi) {
     if (session.status === "complete") alert("payment_unpaid_complete", { session_ref: session.clientReferenceId, source });
@@ -101,6 +101,13 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
   const snap = (await findSnapshot(db, order.id))!;
   const amount = session.amountTotalMinor ?? 0;
   const now = Math.floor(Date.now() / 1000);
+  // Another write moved the order version between our read and our batch (a
+  // second tab opening its session, say): start again from a fresh read. The
+  // payment is not at fault, so it is never refunded for this.
+  const again = () => {
+    if (tries >= 4) throw new Error("claim_contended"); // the provider delivers again
+    return fulfilCheckout(env, db, session, source, tries + 1);
+  };
 
   if (order.payment_intent_id === pi) return { outcome: "duplicate", orderId: order.id };
   const prior = await refundFor(db, pi);
@@ -120,6 +127,8 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
     const v = order.version;
     const paidNow = `EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'paid' AND version = ? AND payment_intent_id = ?)`;
     const paidArgs = [order.id, v + 1, pi];
+    const ship = JSON.parse(snap.ship_to_json) as ShipTo;
+    const mismatch = addressMismatch(ship, session.shippingAddress);
     try {
       const res = await db.batch([
         ...transitionStatements(db, {
@@ -148,15 +157,12 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
              SELECT ?, ?, 1, 'original', 'queued', ?, 'claim', ?, ? WHERE ${paidNow}
              ON CONFLICT DO NOTHING`,
           )
-          .bind(newId("job"), order.id, snap.supplier, now, now, ...paidArgs),
+          .bind(await jobIdFor(order.id, 1), order.id, snap.supplier, now, now, ...paidArgs),
+        // Commits with the claim: stepRecheck (#63) holds the job on this note.
+        ...(mismatch ? orderEventStatements(db, { orderId: order.id, version: v + 1, kind: "note", actor: { kind: "system" }, detail: { code: "address_mismatch" }, now }) : []),
       ]);
       if (res[0].meta.changes === 1) {
-        const ship = JSON.parse(snap.ship_to_json) as ShipTo;
-        if (addressMismatch(ship, session.shippingAddress)) {
-          // #63 holds the job and sets needs_attention instead of submitting.
-          await db.batch(orderEventStatements(db, { orderId: order.id, version: v + 1, kind: "note", actor: { kind: "system" }, detail: { code: "address_mismatch" }, now }));
-          alert("payment_address_mismatch", { order_id: order.id });
-        }
+        if (mismatch) alert("payment_address_mismatch", { order_id: order.id });
         return { outcome: "claimed", orderId: order.id };
       }
     } catch (e) {
@@ -165,6 +171,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
     }
     order = (await findOrder(db, order.id))!;
     if (order.payment_intent_id === pi) return { outcome: "duplicate", orderId: order.id };
+    if (order.version !== v) return again();
   }
 
   // Paid but cannot claim. Choose: unfulfillable (this payment was meant for
@@ -197,7 +204,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
       : amount !== snap.total_minor ? "amount_mismatch"
       : order.status === "cancelled" ? "order_cancelled"
       : "claim_guard";
-    await db.batch([
+    const [moved] = await db.batch([
       ...transitionStatements(db, {
         orderId: order.id,
         from: order.status,
@@ -209,8 +216,9 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
         set: { payment_intent_id: pi, captured_minor: amount },
       }),
       db
-        .prepare(`UPDATE checkout_attempts SET status = 'complete', session_id = COALESCE(session_id, ?), closed_at = ? WHERE id = ? AND status IN ('creating', 'open', 'expired')`)
-        .bind(session.id, now, attempt.id),
+        .prepare(`UPDATE checkout_attempts SET status = 'complete', session_id = COALESCE(session_id, ?), closed_at = ? WHERE id = ? AND status IN ('creating', 'open', 'expired')
+                    AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'paid_unfulfillable' AND payment_intent_id = ?)`)
+        .bind(session.id, now, attempt.id, order.id, pi),
       db
         .prepare(
           `INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, dedupe_key, requested_by, created_at, updated_at)
@@ -219,6 +227,7 @@ export async function fulfilCheckout(env: Env, db: D1Database, session: Checkout
         )
         .bind(refundId, order.id, pi, amount, amount, (session.currency ?? snap.currency).toUpperCase(), `refund:${refundId}`, `auto:${pi}`, now, now, order.id, pi),
     ]);
+    if ((moved.meta.changes ?? 0) === 0) return again();
     alert("payment_unfulfillable", { order_id: order.id, code: reason, refund_id: refundId });
     await executeRefund(env, db, refundId);
     return { outcome: "unfulfillable", orderId: order.id };

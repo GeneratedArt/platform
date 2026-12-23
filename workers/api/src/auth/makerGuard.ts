@@ -4,15 +4,15 @@
 //                   session cookie (`ga_session`), plus the SIWE and
 //                   logout routes, must send an Origin listed in
 //                   ALLOWED_ORIGINS: 403 `bad_origin`. With a body, the
-//                   Content-Type must be application/json: 415
-//                   `unsupported_media_type`.
+//                   Content-Type must be application/json (an image for
+//                   POST /v1/support/uploads): 415 `unsupported_media_type`.
 //                   MAKER_ORIGIN_CHECK=report logs and lets the request
 //                   through (rollback switch); unset or `enforce` blocks.
 //                   Consumer routes have their own check (requireAllowedOrigin,
 //                   403 origin_forbidden) and never read `ga_session`, so a
 //                   request without the maker cookie is left to them.
 // makerBodyLimit    one global request-body cap before any handler: 1 MB,
-//                   larger only for the base64 upload routes. 413
+//                   larger only for the upload routes. 413
 //                   `payload_too_large`.
 
 import type { MiddlewareHandler } from "hono";
@@ -22,8 +22,9 @@ import type { Env } from "../types";
 import type { AuthVariables } from "./middleware";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { logEvent, routeTemplate } from "../lib/log";
-import { isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
+import { acceptsBody, isAllowedOrigin, STATE_CHANGING_METHODS } from "../consumer/middleware";
 import { MAX_KEEP_BYTES } from "../consumer/recipe";
+import { MAX_PHOTO_BYTES } from "../support/photos";
 
 type Ctx = { Bindings: Env; Variables: AuthVariables };
 
@@ -49,7 +50,7 @@ export const makerOriginGuard: MiddlewareHandler<Ctx> = async (c, next) => {
     problem = { status: 403, error: "bad_origin" };
   } else if (hasBody(c.req.raw.headers)) {
     const ct = (c.req.header("content-type") || "").split(";")[0]!.trim().toLowerCase();
-    if (ct !== "application/json") problem = { status: 415, error: "unsupported_media_type" };
+    if (!acceptsBody(path, ct)) problem = { status: 415, error: "unsupported_media_type" };
   }
   if (!problem) return next();
   if ((c.env.MAKER_ORIGIN_CHECK || "enforce") === "report") {
@@ -69,6 +70,8 @@ const UPLOAD_LIMITS: Array<[RegExp, number]> = [
   [/^\/v1\/galleries\/cover$/, 8 * 1024 * 1024],
   // REL-305 Keep: a base64 preview up to 2 MB; the handler enforces MAX_KEEP_BYTES itself
   [/^\/v1\/pieces$/, MAX_KEEP_BYTES],
+  // #85: the handler answers its own `too_large` above MAX_PHOTO_BYTES
+  [/^\/v1\/support\/uploads$/, 2 * MAX_PHOTO_BYTES],
 ];
 
 const limiters = new Map<number, MiddlewareHandler>();

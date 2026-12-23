@@ -22,7 +22,7 @@ import { RETURNED_TTL_S } from "./connect/state";
 import { drainReceiptMail } from "./orders/receipt";
 import { purgeQuotes } from "./db/quotes";
 import { getSupplierClient } from "./suppliers";
-import { refreshSupplierAvailability } from "./suppliers/availability";
+import { alertStaleAvailability, refreshSupplierAvailability } from "./suppliers/availability";
 import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
 import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
@@ -91,13 +91,15 @@ export const JOBS: Record<string, Record<string, Job>> = {
     },
     // REL-213 (#87): renewal 60 days ahead, expiry, and an open mode with no record.
     provider_renewal: (env) => checkProviderRenewal(env),
+    // REL-502a (#55): some supplier check is older than 48 h.
+    supplier_check_stale: withConsumer((env, db) => alertStaleAvailability(env, db)),
     backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
     prune_ops_counters: async (env) => {
       if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));
     },
     // REL-502a (#55): supplier SKU and availability check.
     supplier_availability: withConsumer(async (env, db) => (env.SUPPLIER ? refreshSupplierAvailability(db, getSupplierClient(env)) : "skipped")),
-    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
+    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 24 h.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
     // REL-507 (#85): support photo retention.

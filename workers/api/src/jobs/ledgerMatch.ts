@@ -10,18 +10,22 @@
 
 import type { Env } from "../types";
 import { getPaymentClient } from "../payments";
+import { PaymentError } from "../payments/types";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { alert } from "../lib/alerts";
 import { commerceLog } from "../lib/commerceLog";
-import { checkDispute, checkJob, checkPayment, checkRefund, checkRefundSum, checkSupplierOrder, type D1Job, type D1Order, type D1Refund, type Mismatch } from "./ledgerRules";
+import { checkDispute, checkJob, checkOurDispute, checkOurPayment, checkOurRefund, checkPayment, checkRefund, checkRefundSum, checkSupplierOrder, type D1Job, type D1Order, type D1Refund, type Mismatch } from "./ledgerRules";
 
 const OVERLAP_S = 72 * 3600;
 const LAG_S = 600;
 const STALE_S = 26 * 3600;
 const RUN_TIMEOUT_S = 30 * 60;
 const JOB_PAGE = 50;
-const PHASES = ["payments", "refunds", "disputes", "jobs", "supplier"] as const;
+// One tick stays under the 1,000 D1 queries and subrequests an invocation may
+// make: at most this many objects, plus the page in hand, at up to 3 queries.
+const OBJECT_BUDGET = 200;
+const PHASES = ["payments", "refunds", "disputes", "our_payments", "our_refunds", "our_disputes", "jobs", "supplier"] as const;
 type Phase = (typeof PHASES)[number];
 interface Cursor {
   phase: Phase;
@@ -46,22 +50,38 @@ const newRunId = () => "lr_" + [...crypto.getRandomValues(new Uint8Array(12))].m
 const newMismatchId = () => "lm_" + [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 async function windowFor(db: D1Database, now: number, override?: { start?: number; end?: number }): Promise<{ start: number; end: number }> {
-  const end = override?.end ?? now - LAG_S;
+  // Never past the lag: a run into the future would count as covering it.
+  const end = Math.min(override?.end ?? now - LAG_S, now - LAG_S);
   if (override?.start !== undefined) return { start: override.start, end };
-  const prev = await db.prepare(`SELECT MAX(window_end) AS e FROM ledger_runs WHERE state = 'ok'`).first<{ e: number | null }>();
-  if (prev?.e) return { start: prev.e - OVERLAP_S, end };
+  // From where the finished runs stop covering time without a gap. An
+  // operator's run over a later window must not make this one skip days.
+  const runs = await db.prepare(`SELECT window_start AS s, window_end AS e FROM ledger_runs WHERE state = 'ok' ORDER BY window_start`).all<{ s: number; e: number }>();
   const first = await db.prepare(`SELECT MIN(created_at) AS c FROM orders`).first<{ c: number | null }>();
-  return { start: Math.min(first?.c ?? end - OVERLAP_S, end - OVERLAP_S), end };
+  const from = Math.min(first?.c ?? end - OVERLAP_S, end - OVERLAP_S);
+  let covered: number | null = null;
+  for (const r of runs.results ?? []) if (r.s <= (covered ?? first?.c ?? r.s)) covered = Math.max(covered ?? r.e, r.e);
+  return { start: covered === null ? from : covered - OVERLAP_S, end };
 }
 
 async function record(env: Env, runId: string, ms: Mismatch[], now: number): Promise<number> {
   const db = env.CONSUMER_DB!;
   let opened = 0;
   for (const m of ms) {
-    const prior = await db.prepare(`SELECT id, state FROM ledger_mismatches WHERE dedupe_key = ?`).bind(m.dedupe_key).first<{ id: string; state: string }>();
+    const prior = await db.prepare(`SELECT id, state, resolved_reason, actual_json FROM ledger_mismatches WHERE dedupe_key = ?`).bind(m.dedupe_key).first<{ id: string; state: string; resolved_reason: string | null; actual_json: string | null }>();
+    const actual = m.actual ? JSON.stringify(m.actual) : null;
+    if (prior && prior.state === "resolved" && (prior.resolved_reason !== "operator" || prior.actual_json !== actual)) {
+      // It was gone, or an operator settled other facts: open again, and say so.
+      await db
+        .prepare(`UPDATE ledger_mismatches SET state = 'open', resolved_reason = NULL, last_seen_at = ?, run_id = ?, expected_json = ?, actual_json = ? WHERE id = ?`)
+        .bind(now, runId, m.expected ? JSON.stringify(m.expected) : null, actual, prior.id)
+        .run();
+      opened++;
+      await announce(env, m);
+      continue;
+    }
     if (prior) {
       await db
-        .prepare(`UPDATE ledger_mismatches SET last_seen_at = ?, run_id = ?, state = CASE WHEN state = 'resolved' THEN 'open' ELSE state END, resolved_reason = CASE WHEN state = 'resolved' THEN NULL ELSE resolved_reason END WHERE id = ?`)
+        .prepare(`UPDATE ledger_mismatches SET last_seen_at = ?, run_id = ? WHERE id = ?`)
         .bind(now, runId, prior.id)
         .run();
       continue;
@@ -71,13 +91,26 @@ async function record(env: Env, runId: string, ms: Mismatch[], now: number): Pro
         `INSERT INTO ledger_mismatches (id, dedupe_key, run_id, kind, severity, provider, order_id, job_id, provider_ref, expected_json, actual_json, object_at, first_seen_at, last_seen_at, state)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') ON CONFLICT (dedupe_key) DO NOTHING`,
       )
-      .bind(newMismatchId(), m.dedupe_key, runId, m.kind, m.severity, m.provider, m.order_id, m.job_id, m.provider_ref, m.expected ? JSON.stringify(m.expected) : null, m.actual ? JSON.stringify(m.actual) : null, m.object_at, now, now)
+      .bind(newMismatchId(), m.dedupe_key, runId, m.kind, m.severity, m.provider, m.order_id, m.job_id, m.provider_ref, m.expected ? JSON.stringify(m.expected) : null, actual, m.object_at, now, now)
       .run();
     opened++;
-    if (m.severity === "critical") await alert(env, { key: `ledger_mismatch:${m.kind}`, severity: "page", summary: "ledger_mismatch", fields: { check: m.kind, order_id: m.order_id, job_id: m.job_id } });
-    commerceLog("ledger_mismatch", { type: m.kind, order_id: m.order_id, job_id: m.job_id, state: m.severity }, m.severity === "critical" ? "error" : "warn");
+    await announce(env, m);
   }
   return opened;
+}
+async function announce(env: Env, m: Mismatch): Promise<void> {
+  if (m.severity === "critical") await alert(env, { key: `ledger_mismatch:${m.kind}`, severity: "page", summary: "ledger_mismatch", fields: { check: m.kind, order_id: m.order_id, job_id: m.job_id } });
+  commerceLog("ledger_mismatch", { type: m.kind, order_id: m.order_id, job_id: m.job_id, state: m.severity }, m.severity === "critical" ? "error" : "warn");
+}
+
+/** Null when the provider says it does not have it; any other failure throws. */
+async function ifFound<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    return await p;
+  } catch (e) {
+    if (e instanceof PaymentError && e.code === "not_found") return null;
+    throw e;
+  }
 }
 
 const orderCols = `id, status, payment_intent_id, captured_minor, currency`;
@@ -91,7 +124,8 @@ async function phasePage(env: Env, run: RunRow, c: Cursor, live: boolean, now: n
     for (const p of page.items) {
       const byPi = await db.prepare(`SELECT ${orderCols} FROM orders WHERE payment_intent_id = ?`).bind(p.id).first<D1Order>();
       const byId = !byPi && p.orderId ? await db.prepare(`SELECT ${orderCols} FROM orders WHERE id = ?`).bind(p.orderId).first<D1Order>() : null;
-      out.push(...checkPayment(p, byPi, byId, live));
+      const back = byPi ? null : await db.prepare(`SELECT SUM(amount_minor) AS s FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')`).bind(p.id).first<{ s: number | null }>();
+      out.push(...checkPayment(p, byPi, byId, live, back?.s ?? 0));
     }
     return { ms: out, next: page.next, pay: page.items.length, sup: 0 };
   }
@@ -122,6 +156,27 @@ async function phasePage(env: Env, run: RunRow, c: Cursor, live: boolean, now: n
       out.push(...checkDispute(d, flagged, order, live));
     }
     return { ms: out, next: page.next, pay: page.items.length, sup: 0 };
+  }
+  if (c.phase === "our_payments" || c.phase === "our_refunds" || c.phase === "our_disputes") {
+    const client = getPaymentClient(env);
+    // Ids are unique and stable, so they are the cursor. Open disputes are
+    // read at any age: one can stay open for months.
+    const page = <T extends { id: string }>(sql: string, ...binds: unknown[]) => db.prepare(sql).bind(...binds, c.cursor ?? "", JOB_PAGE).all<T>().then((r) => r.results ?? []);
+    let rows: { id: string }[];
+    if (c.phase === "our_payments") {
+      const orders = await page<D1Order & { paid_at: number }>(`SELECT ${orderCols}, paid_at FROM orders WHERE payment_intent_id IS NOT NULL AND paid_at >= ? AND paid_at < ? AND id > ? ORDER BY id LIMIT ?`, w.gte, w.lt);
+      for (const o of orders) out.push(...checkOurPayment(o, await ifFound(client.retrievePayment(o.payment_intent_id!))));
+      rows = orders;
+    } else if (c.phase === "our_refunds") {
+      const refunds = await page<D1Refund & { created_at: number }>(`SELECT id, order_id, provider_refund_id, state, amount_minor, created_at FROM refunds WHERE provider_refund_id IS NOT NULL AND created_at >= ? AND created_at < ? AND id > ? ORDER BY id LIMIT ?`, w.gte, w.lt);
+      for (const r of refunds) out.push(...checkOurRefund(r, !!(await ifFound(client.retrieveRefund(r.provider_refund_id!)))));
+      rows = refunds;
+    } else {
+      const open = await page<{ id: string; order_id: string; status: string; opened_at: number }>(`SELECT id, order_id, status, opened_at FROM disputes WHERE closed_at IS NULL AND id > ? ORDER BY id LIMIT ?`);
+      for (const d of open) out.push(...checkOurDispute(d, await ifFound(client.retrieveDispute(d.id))));
+      rows = open;
+    }
+    return { ms: out, next: rows.length === JOB_PAGE ? rows[rows.length - 1].id : null, pay: rows.length, sup: 0 };
   }
   if (c.phase === "jobs") {
     const [cAt, cId] = c.cursor ? c.cursor.split("|") : [null, null];
@@ -193,7 +248,7 @@ export async function runLedgerMatch(env: Env, opts: { now?: number; start?: boo
   let sup = 0;
   let reverse: "ok" | "not_supported" | "failed" | null = null;
   try {
-    while (pages < budget) {
+    while (pages < budget && pay + sup < OBJECT_BUDGET) {
       const r = await phasePage(env, run, c, live, now);
       pages++;
       opened += await record(env, run.id, r.ms, now);
@@ -209,7 +264,7 @@ export async function runLedgerMatch(env: Env, opts: { now?: number; start?: boo
           const cl = await db
             .prepare(
               `UPDATE ledger_mismatches SET state = 'resolved', resolved_reason = 'cleared'
-                WHERE state IN ('open', 'acknowledged') AND last_seen_at < ? AND object_at >= ? AND object_at < ?`,
+                WHERE state IN ('open', 'acknowledged') AND last_seen_at < ? AND (object_at >= ? AND object_at < ? OR kind = 'dispute_state_mismatch')`,
             )
             .bind(run.started_at, run.window_start, run.window_end)
             .run();

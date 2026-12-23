@@ -6,7 +6,8 @@
  * requests left in 'requested' or 'failed'):
  *   1 mark the account 'requested', revoke every session
  *   2 order participants (cancel/refund before production, keep after)
- *   3 piece participants (recipes, previews, draft masters, proofs)
+ *   3 piece participants (recipes, previews, draft masters, proofs) and
+ *     support questions
  *   4 server draft, data exports (rows and objects, REL-310)
  *   5 confirmation mail, while the address still exists
  *   6 identities, pending email codes; consent principals are unlinked
@@ -23,7 +24,7 @@ import { sendMail } from "../mail";
 import { purgeAccountExports } from "./export";
 
 export const TAILS = { backups_days: 30, logs_days: 7 } as const;
-export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "sign_in_identities", "sessions"] as const;
+export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "support_requests", "sign_in_identities", "sessions"] as const;
 export const KEPT_ALWAYS = ["consent_events (random id)", "order_and_tax_records (no artwork inputs)"] as const;
 
 export type SubjectKind = "account" | "identity" | "piece" | "draft" | "order_contact" | "r2_object" | "support_photo";
@@ -208,15 +209,19 @@ export async function openRequest(env: Env, accountId: string, idempotencyKey: s
     .first<RequestRow>();
   if (existing) return { row: existing, created: false };
   const id = randomId(16);
+  // The client picks the key, so it is stored under its account: the same key
+  // from another account must neither block this request nor answer with
+  // the other account's reference.
+  const key = idempotencyKey === null ? null : `${accountId}:${idempotencyKey}`;
   const res = await db
     .prepare("INSERT OR IGNORE INTO deletion_requests (id, account_ref, requested_at, state, step, idempotency_key) VALUES (?, ?, ?, 'requested', 0, ?)")
-    .bind(id, accountId, nowSeconds(), idempotencyKey)
+    .bind(id, accountId, nowSeconds(), key)
     .run();
   if ((res.meta?.changes ?? 0) === 0) {
     // Lost a race (same account) or reused idempotency key.
     const row = await db
       .prepare("SELECT id, account_ref, state, step FROM deletion_requests WHERE account_ref = ? AND state != 'completed' OR idempotency_key = ?")
-      .bind(accountId, idempotencyKey)
+      .bind(accountId, key)
       .first<RequestRow>();
     return { row: row!, created: false };
   }

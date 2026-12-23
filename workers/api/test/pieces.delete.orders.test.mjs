@@ -29,7 +29,8 @@ test("paid, in the hold: delete copies the master to masters/ordered/ first, the
   assert.ok(["paid", "in_hold"].includes(status0), status0);
 
   const r = await del(t);
-  assert.equal(r.status, 204, r.text);
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json, { deleted: true, kept: ["snapshot", "ordered_master"], kept_until: null }, "the answer says what the order keeps");
   const copy = await t.bucket.get(t.snap.ordered_master_key);
   assert.ok(copy, "the ordered copy exists");
   assert.equal(sha(new Uint8Array(await copy.arrayBuffer())), sha(MASTER_BYTES), "the copy is the paid master, byte for byte");
@@ -73,7 +74,7 @@ test("paid, in the hold, draft master already missing: the piece is kept (409 de
   // Once the draft is back (an operator restores it), a retry secures the copy and deletes.
   await t.bucket.put(t.snap.master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
   const done = await del(t);
-  assert.equal(done.status, 204, done.text);
+  assert.equal(done.status, 200, done.text);
   assert.ok(await t.bucket.head(t.snap.ordered_master_key));
   assert.equal(piece(t), null);
 });
@@ -82,6 +83,6 @@ test("no live order, or the master already copied: delete goes straight through"
   const t = await paidOrder({ masterAt: "ordered" });
   t.db.raw.prepare("UPDATE job_fulfilment SET master_copied_at = ? WHERE job_id = ?").run(Math.floor(Date.now() / 1000), t.jobId);
   const r = await del(t);
-  assert.equal(r.status, 204, r.text);
+  assert.equal(r.status, 200, r.text);
   assert.ok(await t.bucket.head(t.snap.ordered_master_key), "the ordered copy stays");
 });

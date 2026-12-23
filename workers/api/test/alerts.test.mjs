@@ -57,6 +57,35 @@ test("a failed post is unrouted, not silent", async () => {
   assert.ok(lines.some((l) => l.includes('"alert_unrouted"') && l.includes("status_500")));
 });
 
+test("a post that did not arrive does not mute the next one; one that did still does", async () => {
+  const env = makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" });
+  const send = (fetch) => captureLogs(() => A.alert(env, { key: "cron:z", severity: "page", summary: "cron_failed" }, { fetch }));
+  const down = async () => { throw new TypeError("fetch failed: https://hooks.example/x"); };
+  const failed = await send(down);
+  assert.equal(failed.result, "unrouted");
+  assert.ok(!failed.lines.some((l) => l.includes("hooks.example")), "the webhook URL is a secret and stays out of the log");
+  assert.equal((await send(fakeFetch(500))).result, "unrouted");
+  const up = fakeFetch();
+  assert.equal((await send(up)).result, "sent");
+  assert.equal((await send(up)).result, "muted");
+  assert.equal(up.calls.length, 1);
+});
+
+test("alert() never throws: with no KV binding, and with KV down, a failed post is still unrouted", async () => {
+  const down = async () => { throw new Error("kv_down"); };
+  for (const RATE_LIMIT of [undefined, { get: down, put: down, delete: down }, { get: async () => null, put: async () => {}, delete: down }]) {
+    const env = { ...makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" }), RATE_LIMIT };
+    const { result } = await captureLogs(() => A.alert(env, { key: "cron:k", severity: "page", summary: "cron_failed" }, { fetch: fakeFetch(500) }));
+    assert.equal(result, "unrouted");
+  }
+});
+
+test("a webhook that hangs is given a deadline", async () => {
+  let signal;
+  await captureLogs(() => A.alert(makeEnv({ SLACK_WEBHOOK_URL: "https://hooks.example/x" }), { key: "cron:h", severity: "page", summary: "cron_failed" }, { fetch: async (_u, init) => { signal = init.signal; return new Response(null, { status: 200 }); } }));
+  assert.ok(signal instanceof AbortSignal);
+});
+
 test("ALERT_MOCK records instead of posting", async () => {
   const env = makeEnv({ ALERT_MOCK: "1", SLACK_WEBHOOK_URL: "https://hooks.example/x" });
   const f = fakeFetch();
@@ -93,6 +122,6 @@ test("0 4 * * *: a throwing frozen audit raises exactly one cron_task_failed:fro
 test("the real job table covers every cron", () => {
   assert.deepEqual(Object.keys(C.JOBS).sort(), ["* * * * *", "*/5 * * * *", "0 4 * * *"]);
   assert.deepEqual(Object.keys(C.JOBS["*/5 * * * *"]), ["sweeper", "cancel_settle", "failed_jobs", "attention_expiry", "ledger_resume", "ledger_stale"]);
-  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "consumer_retention", "frozen_audit", "ledger_match", "provider_renewal", "prune_metrics", "prune_ops_counters", "prune_views", "quote_purge", "supplier_availability", "support_purge", "sweeper_prune"]);
+  assert.deepEqual(Object.keys(C.JOBS["0 4 * * *"]).sort(), ["backup_start", "consumer_retention", "frozen_audit", "ledger_match", "provider_renewal", "prune_metrics", "prune_ops_counters", "prune_views", "quote_purge", "supplier_availability", "supplier_check_stale", "support_purge", "sweeper_prune"]);
   assert.deepEqual(Object.keys(C.JOBS["* * * * *"]).sort(), ["alert_eval", "connect_expire", "consumer_exports", "master_reap", "notify_drain", "receipt_drain", "training_dispatch", "training_poll", "uptime_probe"]);
 });

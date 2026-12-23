@@ -6,7 +6,7 @@
 
 import { PaymentError, type CheckoutSession, type CheckoutSessionRequest, type CollectedAddress, type PaymentClient, type ProviderDispute, type ProviderRefund, type RefundRequest, type ProviderPayment, type ListedRefund, type ListedDispute, type ListWindow, type ListPage } from "./types";
 
-export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession" | "createRefund" | "retrieveRefund" | "listRefunds" | "retrieveDispute" | "listPayments" | "listRefundsCreated" | "listDisputesCreated";
+export type FakeOp = "createCheckoutSession" | "retrieveSession" | "expireSession" | "createRefund" | "retrieveRefund" | "listRefunds" | "retrieveDispute" | "retrievePayment" | "listPayments" | "listRefundsCreated" | "listDisputesCreated";
 export interface FakeCall {
   op: FakeOp;
   input: unknown;
@@ -24,6 +24,7 @@ export class FakePayments implements PaymentClient {
   // provider acted), this many times.
   dropRefundResponses = 0;
   livemode = false;
+  private readonly sessionRequests = new Map<string, string>();
   private readonly byKey = new Map<string, string>();
   script: Partial<Record<FakeOp, (input: any) => unknown | Promise<unknown>>> = {};
   private n = 0;
@@ -43,11 +44,21 @@ export class FakePayments implements PaymentClient {
   }
   listPayments(w: ListWindow): Promise<ListPage<ProviderPayment>> {
     return this.run("listPayments", w, () => {
-      const fromSessions: ProviderPayment[] = [...this.sessions.values()]
-        .filter((x) => x.status === "complete" && x.paymentStatus === "paid" && x.paymentIntentId)
-        .map((x) => ({ id: x.paymentIntentId!, status: "succeeded" as const, amountMinor: x.amountTotalMinor ?? 0, currency: (x.currency ?? "").toUpperCase(), orderId: x.metadata.order_id ?? null, livemode: this.livemode, created: this.created.get(x.paymentIntentId!) ?? this.clock() }));
-      return this.page([...fromSessions, ...this.extraPayments], w);
+      return this.page(this.allPayments(), w);
     });
+  }
+  retrievePayment(id: string): Promise<ProviderPayment> {
+    return this.run("retrievePayment", { id }, () => {
+      const p = this.allPayments().find((x) => x.id === id);
+      if (!p) throw new PaymentError("not_found", "no such payment", 404);
+      return structuredClone(p);
+    });
+  }
+  private allPayments(): ProviderPayment[] {
+    const fromSessions = [...this.sessions.values()]
+      .filter((x) => x.status === "complete" && x.paymentStatus === "paid" && x.paymentIntentId)
+      .map((x) => ({ id: x.paymentIntentId!, status: "succeeded" as const, amountMinor: x.amountTotalMinor ?? 0, currency: (x.currency ?? "").toUpperCase(), orderId: x.metadata.order_id ?? null, livemode: this.livemode, created: this.created.get(x.paymentIntentId!) ?? this.clock() }));
+    return [...fromSessions, ...this.extraPayments];
   }
   listRefundsCreated(w: ListWindow): Promise<ListPage<ListedRefund>> {
     return this.run("listRefundsCreated", w, () => this.page([...this.refunds.values()].map((r) => ({ ...r, created: this.created.get(r.id) ?? this.clock(), livemode: this.livemode })), w));
@@ -79,7 +90,11 @@ export class FakePayments implements PaymentClient {
   createCheckoutSession(req: CheckoutSessionRequest): Promise<CheckoutSession> {
     return this.run("createCheckoutSession", req, () => {
       const existing = this.byKey.get(req.idempotencyKey);
-      if (existing) return structuredClone(this.sessions.get(existing)!);
+      if (existing) {
+        // As the provider does: one key, one set of parameters.
+        if (this.sessionRequests.get(existing) !== JSON.stringify(req)) throw new PaymentError("invalid_request", "idempotency key reused with other parameters", 400);
+        return structuredClone(this.sessions.get(existing)!);
+      }
       const id = `cs_fake_${++this.n}`;
       const s: CheckoutSession = {
         id,
@@ -100,6 +115,7 @@ export class FakePayments implements PaymentClient {
       };
       this.sessions.set(id, s);
       this.byKey.set(req.idempotencyKey, id);
+      this.sessionRequests.set(id, JSON.stringify(req));
       return structuredClone(s);
     });
   }
