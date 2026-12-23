@@ -138,7 +138,7 @@ export function requireOperator(permission?: Permission): MiddlewareHandler<{ Bi
     const op = await resolveOperator(c);
     if (!op) return c.json(NOT_FOUND, 404, NO_STORE);
     c.set("operator", op); // before any refusal, so the access line names the operator
-    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `admin:${op.accountId}`, limit: OPERATOR_PER_MINUTE, windowSeconds: 60 });
+    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `admin:${op.accountId}`, limit: OPERATOR_PER_MINUTE, windowSeconds: 60, onStoreError: "allow" });
     if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429, { ...NO_STORE, "Retry-After": String(Math.max(1, rl.resetAt - Math.floor(Date.now() / 1000))) });
     if (permission && !can(op.roles, permission)) return c.json({ error: "role_forbidden" }, 403, NO_STORE);
     await next();

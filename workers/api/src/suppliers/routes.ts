@@ -27,7 +27,7 @@ export async function supplierAssetHandler(c: Ctx) {
   if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return c.json({ error: "storage_unconfigured" }, 503);
   if (!TOKEN_RE.test(token)) return c.json(NOT_FOUND, 404);
   const h = await tokenHash(token);
-  const rl = await checkRateLimit(env.RATE_LIMIT, { key: `sasset:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60 });
+  const rl = await checkRateLimit(env.RATE_LIMIT, { key: `sasset:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60, onStoreError: "allow" });
   if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
   // The job's first print, or a further one (#89), each by its own token.
   const row = await env.CONSUMER_DB
@@ -79,7 +79,8 @@ export async function supplierCallbackHandler(c: Ctx) {
   const row = await env.CONSUMER_DB.prepare(`SELECT job_id, token_version FROM supplier_jobs WHERE callback_token_hash = ?`).bind(h).first<{ job_id: string; token_version: number }>();
   if (!row || (await tokenRevoked(env, "callback", row.job_id, row.token_version, token))) return c.json(NOT_FOUND, 404);
   // At most one re-fetch per job per 30 s; polling covers the rest.
-  const once = { key: `scb_job:${row.job_id}`, limit: 1, windowSeconds: 30 };
+  // Uncounted when KV fails: a refusal here would answer ok and drop the news.
+  const once = { key: `scb_job:${row.job_id}`, limit: 1, windowSeconds: 30, onStoreError: "allow" as const };
   const throttle = await checkRateLimit(env.RATE_LIMIT, once);
   if (!throttle.ok) return c.json({ ok: true });
   try {

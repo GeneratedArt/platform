@@ -23,6 +23,9 @@ export const ROUTE_LIMITS = {
   retry_pin: { limit: 10, windowSeconds: 3600 }, // each call rebuilds from GitHub and pins again
 } as const;
 
+/** Throttles only: these still answer when KV cannot count. The rest pin or mint, which costs money. */
+const ALLOW_UNCOUNTED: ReadonlySet<RouteLimitName> = new Set(["search", "explore", "og", "feed", "capture"]);
+
 export type RouteLimitName = keyof typeof ROUTE_LIMITS;
 
 function clientIp(c: { req: { header(n: string): string | undefined } }): string {
@@ -32,6 +35,7 @@ function clientIp(c: { req: { header(n: string): string | undefined } }): string
 /** Keyed by the signed-in maker's uid when there is one, else by IP. */
 export function routeRateLimit(name: RouteLimitName): MiddlewareHandler<Ctx> {
   const { limit, windowSeconds } = ROUTE_LIMITS[name];
+  const onStoreError = ALLOW_UNCOUNTED.has(name) ? "allow" : "refuse";
   return async (c, next) => {
     let who = `ip:${clientIp(c)}`;
     const token = getCookie(c, SESSION_COOKIE);
@@ -39,7 +43,7 @@ export function routeRateLimit(name: RouteLimitName): MiddlewareHandler<Ctx> {
       const p = await verifySessionRotating(c.env, token);
       if (p) who = `u:${p.uid}`;
     }
-    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `route:${name}:${who}`, limit, windowSeconds });
+    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `route:${name}:${who}`, limit, windowSeconds, onStoreError });
     if (!rl.ok) {
       c.header("retry-after", String(Math.max(1, rl.resetAt - Math.floor(Date.now() / 1000))));
       return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429);
