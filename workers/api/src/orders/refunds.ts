@@ -201,6 +201,15 @@ export async function executeRefund(env: Env, db: D1Database, refundId: string):
   return state as ExecuteResult;
 }
 
+/** Captured on the order's payment, less every refund that is made or under way. */
+export async function refundableMinor(db: D1Database, o: { payment_intent_id: string | null; captured_minor: number }): Promise<number> {
+  const r = await db
+    .prepare(`SELECT COALESCE(SUM(amount_minor), 0) AS s FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')`)
+    .bind(o.payment_intent_id)
+    .first<{ s: number }>();
+  return o.captured_minor - (r?.s ?? 0);
+}
+
 export type ApplyResult = "applied" | "noop" | "inserted" | "mismatch" | "unknown_payment";
 
 

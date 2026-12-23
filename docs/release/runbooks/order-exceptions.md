@@ -44,8 +44,8 @@ Every action needs a reason of 10 to 500 characters, an operator name and an ide
 |---|---|---|
 | `resubmit` | open attention, and the job is held or failed with no supplier order | Requeues the same job id under a fresh Workflow instance. Lookup before create still applies. |
 | `reprint` | no active job (for example, job 1 delivered) | Creates job `seq + 1`, kind `reprint`, with a new id. That gives it a new supplier reference, idempotency key and asset token. It reuses `masters/ordered/{order_id}/` and makes no charge. |
-| `refund` | no open dispute; amount at most captured minus already refunded | A live supplier order is cancelled and confirmed first (through #66), unless `--without-supplier-cancel` is set, which must be explained in the reason. |
-| `close_job` | a queued or held job with no supplier order | The job becomes `cancelled`. Use it before a reprint when the original will not be resubmitted. |
+| `refund` | no open dispute; amount at most captured minus already refunded | A **full** refund cancels the print first (through #66): a job not yet submitted is closed, a submit in flight is waited for (`supplier_cancel_pending`, refunded once it settles), and a supplier order is cancelled and confirmed. `--without-supplier-cancel` refunds past a known supplier order and must be explained in the reason. A **partial** refund leaves the print alone. The admin page's refund follows the same rules. |
+| `close_job` | a queued or held job with no supplier order | The job becomes `cancelled`. Use it before a reprint when the original will not be resubmitted. A paid order gets an attention row with a deadline, so it ends in a reprint or a refund. |
 | `extend_deadline` | open attention | Moves the deadline by `--hours` (1 to 720). It also clears a blocked marker. |
 
 **Before a reprint**, check by hand:
