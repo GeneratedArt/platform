@@ -225,10 +225,10 @@ test("GET /v1/internal/mail-mock: reads the outbox with mock on; 404 otherwise",
 
 test("check_prod_config: the runbook's test-only switches fail in production; sandbox and real values pass", () => {
   const errs = (v) => prodcheck.checkProductionVars(prodcheck.parseTableVars(`[env.production.vars]\nMAIL_TRANSPORT = "cloudflare"\n${v}\n`, "env.production.vars"));
-  for (const bad of ['TEST_HOOKS = "1"', 'FAULT_INJECT = "submit_kill"', 'LOG_STRICT = "1"', 'PAYMENT_PROVIDER = "fake"', 'PAYMENT_MODE = "fake"', 'SUPPLIER = "mock"', 'SUPPLIER_MODE = "mock"']) {
+  for (const bad of ['TEST_HOOKS = "1"', 'FAULT_INJECT = "submit_kill"', 'LOG_STRICT = "1"', 'PAYMENT_PROVIDER = "fake"', 'PAYMENT_MODE = "fake"', 'SUPPLIER = "mock"', 'SUPPLIER_MODE = "mock"', 'MAKER_ORIGIN_CHECK = "report"']) {
     assert.equal(errs(bad).length, 1, bad);
   }
-  for (const ok of ['PAYMENT_PROVIDER = "stripe"', 'SUPPLIER = "prodigi"', 'SUPPLIER_MODE = "sandbox"']) assert.deepEqual(errs(ok), [], ok);
+  for (const ok of ['PAYMENT_PROVIDER = "stripe"', 'SUPPLIER = "prodigi"', 'SUPPLIER_MODE = "sandbox"', 'MAKER_ORIGIN_CHECK = "enforce"']) assert.deepEqual(errs(ok), [], ok);
   // The real file carries none of them (it still fails on MAIL_TRANSPORT
   // until the owner picks a provider, which keeps deploy:prod closed).
   const real = prodcheck.parseTableVars(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"), "env.production.vars");

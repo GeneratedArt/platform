@@ -69,6 +69,15 @@ jobs:
         working-directory: workers/api
         run: npm ci
 
+      # The site Worker as Workers Builds deploys it, and its staging twin. It
+      # runs the build hook and reads _site/; no credentials, nothing uploaded.
+      - name: Site Worker dry run (production, staging)
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx --prefix workers/api wrangler deploy --env staging --dry-run
+          npx --prefix workers/api wrangler deploy --env "" --dry-run
+
       # Warn-only until the five bundles that drift on main are rebuilt
       # (see scripts/check_bundles.sh); then remove BUNDLE_DRIFT.
       - name: Committed bundles match build:all
@@ -113,7 +122,7 @@ jobs:
         working-directory: tests
         run: |
           npm ci
-          npx playwright install --with-deps chromium webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
 
       # The matrix completeness test bundles src/orders/state.ts with esbuild
       # once REL-400 (#58) is on the tree.

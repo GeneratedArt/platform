@@ -37,6 +37,7 @@ on:
       - "tests/package.json"
       - "tests/package-lock.json"
       - ".github/scripts/rel005-*"
+      - ".github/scripts/playwright-install.sh"
       - ".github/workflows/render-compare.yml"
 
 concurrency:
