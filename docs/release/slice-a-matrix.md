@@ -21,6 +21,8 @@ In the spec columns, `planned: name (#issue)` marks a spec that will be written 
 | keep with an email code | mail mock `GET /v1/internal/mail-mock` | planned: journey-happy (#43, #45, #46) | `MAIL_ALLOWED_RECIPIENT_DOMAINS` | planned: slice-a-sandbox |
 | proof, address, quote | fake clients | planned: journey-happy (#54, #57) | supplier sandbox quote | planned: slice-a-sandbox |
 
+The whole purchase, from import to the paid order page, also runs with the keyboard only and under reduced motion: `tests/e2e/slice-a/keyboard.test.mjs` (Chromium 1440, fakes).
+
 ## Order transitions
 | From | To | CI method (mock) | CI spec | Staging method (sandbox) | Staging spec |
 |---|---|---|---|---|---|
