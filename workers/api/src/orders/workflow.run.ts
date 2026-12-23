@@ -54,7 +54,15 @@ export async function runOrderWorkflow(env: Env, p: WorkflowParams, step: StepRu
 
   const loaded = await step.do("load", DB_RETRY, () => stepLoad(env, p) as Promise<Serializable>) as { hold_until: number } | { end: true; reason: string };
   if (ended(loaded)) return finish(loaded.reason);
-  await step.sleepUntil("hold", new Date(loaded.hold_until * 1000));
+  try {
+    await step.sleepUntil("hold", new Date(loaded.hold_until * 1000));
+  } catch (e) {
+    // sleepUntil throws when its time has passed: a reprint, a resubmitted
+    // job, or a run that was started late or restarted has no hold left. Any
+    // other failure must not cut a hold short, so read the clock.
+    const over = await step.do("hold-over", DB_RETRY, async () => Date.now() >= loaded.hold_until * 1000);
+    if (!over) throw e;
+  }
 
   const job = await step.do("job-state", DB_RETRY, async () => {
     const j = await env.CONSUMER_DB!.prepare(`SELECT state, supplier_order_id FROM production_jobs WHERE id = ?`).bind(p.job_id).first<{ state: string; supplier_order_id: string | null }>();

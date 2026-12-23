@@ -54,7 +54,12 @@ function fakeStep({ onSleep = () => {}, onWait = null, cache = new Map(), failOn
       await onSleep(name, o.timeout);
       throw new Error("wait timed out");
     },
-    async sleepUntil(name, ts) { log.push(`sleepUntil:${name}`); await onSleep(name, ts); },
+    // Throws for a time already past, as the platform's does.
+    async sleepUntil(name, ts) {
+      log.push(`sleepUntil:${name}`);
+      if (Number(ts) <= Date.now()) throw new Error("You can't sleep until a time in the past, time-traveler");
+      await onSleep(name, ts);
+    },
   };
   return step;
 }
@@ -246,4 +251,22 @@ test("params and step results of a full run hold ids, state names and keys only"
   JSON.parse(stored, (k, v) => (k && !/^\d+$/.test(k) && keys.add(k), v));
   const names = [...keys].filter((k) => !step.cache.has(k)).sort();
   assert.deepEqual(names, ["cost", "delivered", "hold_until", "job_id", "key", "ok", "order_id", "params", "sent", "stage", "state", "steps"]);
+});
+
+// ── the hold ────────────────────────────────────────────────────────────────
+test("a run that starts after the hold (late start, restart, resubmit, reprint) goes on to the supplier", async () => {
+  const t = await paidOrder();
+  t.db.raw.prepare("UPDATE job_fulfilment SET hold_until = ? WHERE job_id = ?").run(Math.floor(Date.now() / 1000) - 60, t.jobId);
+  const step = fakeStep({ onSleep: (n) => { if (n === "poll-0") sup.advance(job(t).supplier_order_id, "delivered"); } });
+  assert.equal(await W.runOrderWorkflow(t.env, P(t), step), "delivered");
+  assert.equal(sup.count("createOrder"), 1);
+  assert.deepEqual(step.log.slice(0, 5), ["load", "sleepUntil:hold", "hold-over", "job-state", "recheck"]);
+});
+
+test("a hold that fails for another reason is not cut short: the run fails and nothing reaches the supplier", async () => {
+  const t = await paidOrder();
+  const step = fakeStep({ onSleep: (n) => { if (n === "hold") throw new Error("internal error"); } });
+  await assert.rejects(W.runOrderWorkflow(t.env, P(t), step), /internal error/);
+  assert.equal(sup.count("createOrder"), 0);
+  assert.equal(job(t).state, "queued");
 });
