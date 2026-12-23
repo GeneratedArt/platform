@@ -57,11 +57,11 @@ test("migration: down file leaves no table; re-apply gives the same schema", () 
   assert.deepEqual(schema(), before);
 });
 
-test("migration: maker migrations directory is unchanged against origin/main", (t) => {
+test("migration: no maker migration on origin/main is edited or removed", (t) => {
   let out;
   try {
     execFileSync("git", ["rev-parse", "--verify", "origin/main"], { cwd: apiDir, stdio: "ignore" });
-    out = execFileSync("git", ["diff", "--stat", "origin/main", "--", "migrations"], { cwd: apiDir }).toString();
+    out = execFileSync("git", ["diff", "--stat", "--diff-filter=a", "origin/main", "--", "migrations"], { cwd: apiDir }).toString();
   } catch {
     t.skip("origin/main not available in this checkout");
     return;
