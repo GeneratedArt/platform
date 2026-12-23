@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { apiDir, D1Shim, applyMigrations } from "../../helpers/d1.mjs";
-import { buildSql } from "../../../scripts/catalog_apply.mjs";
+import { buildSql, TABLES } from "../../../scripts/catalog_apply.mjs";
 
 export const CATALOG = JSON.parse(readFileSync(join(apiDir, "catalog", "catalog.staging.json"), "utf8"));
 delete CATALOG._comment;
@@ -22,6 +22,11 @@ export const ADDRESSES = {
 };
 
 // Consumer DB with the catalogue seeded and the proofs/pieces test tables.
+/** The catalogue SQL for a database from before 0048 (no sheet size columns). */
+export function catalogSqlBefore0048(at) {
+  const cols = TABLES.variants.cols.filter((c) => !c.startsWith("sheet_"));
+  return buildSql(CATALOG, at, { ...TABLES, variants: { ...TABLES.variants, cols } }).join("\n");
+}
 export function commerceDb({ catalog = CATALOG, withProofs = true, at = 1_800_000_000 } = {}) {
   const db = applyMigrations(new D1Shim());
   db.raw.exec(buildSql(catalog, at).join("\n"));
