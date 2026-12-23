@@ -55,7 +55,9 @@ export interface SupplierQuote {
 // email, phone, artwork, piece or order id.
 export interface QuoteRequest {
   sku: string;
-  copies: 1;
+  copies: number;
+  /** Further prints in the same parcel (#89); absent for one. */
+  more_items?: { sku: string; copies: number }[];
   destination: { country: string; postal_code?: string; region?: string };
   currency: string;
 }
@@ -66,9 +68,11 @@ export interface QuoteRequest {
 export interface SupplierOrderPayload {
   reference: string; // = production job id = idempotency key
   sku: string;
-  copies: 1;
+  copies: number;
   sizing: "fillPrintArea";
   asset_url: string;
+  /** Further prints in the same order (#89); absent for one. */
+  more_items?: { sku: string; copies: number; asset_url: string }[];
   callback_url: string;
   shipping_method: string;
   recipient: {

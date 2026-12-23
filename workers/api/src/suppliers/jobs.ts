@@ -19,7 +19,8 @@ import type { Env } from "../types";
 import { getSupplierClient } from "./index";
 import { SupplierError, type SupplierClient, type SupplierOrder, type SupplierStage } from "./types";
 import { buildOrderPayload } from "./payload";
-import { jobTokens } from "./tokens";
+import { jobTokens, lineAsset } from "./tokens";
+import { NO_REFUNDED_LINE, fixJobLines, jobLines, type OrderLineRow } from "../db/orderLines";
 import { alert as opsAlert } from "../lib/alerts";
 import { faultPoint } from "../lib/faults";
 import { findSnapshot, newId, type ProductionJobRow } from "../db/orders";
@@ -92,6 +93,16 @@ async function masterReady(env: Env, key: string, sha: string): Promise<boolean>
   const head = await env.CONSUMER_BUCKET.head(key);
   return !!head && objectSha256(head as never) === sha;
 }
+
+/**
+ * The job's prints, each with its file address. The first uses the job's own
+ * asset token, so an order of one print looks as it always did.
+ */
+async function jobItems(env: Env, jobId: string, version: number, firstUrl: string) {
+  const lines = await jobLines(env.CONSUMER_DB!, jobId);
+  return Promise.all(lines.map(async (l: OrderLineRow, i) => ({ line: l, asset: i === 0 ? { url: firstUrl, hash: null } : await lineAsset(env, jobId, l.id, version) })));
+}
+const fixItems = (db: D1Database, jobId: string, items: Awaited<ReturnType<typeof jobItems>>) => fixJobLines(db, jobId, items.map((i) => ({ id: i.line.id, asset_hash: i.asset.hash })));
 
 function followStored(job: ProductionJobRow, sj: SupplierJobRow | null): SubmitResult | null {
   if (["submitted", "in_production", "shipped", "delivered"].includes(job.state) && sj?.supplier_order_id) {
@@ -177,17 +188,17 @@ export async function attachLostOrder(env: Env, jobId: string, now: number, clie
     alert("supplier_duplicate_order", { job_id: jobId, count: found.length });
     return "unknown";
   }
-  const job = (await readJob(db, jobId))!;
-  const snap = (await findSnapshot(db, job.order_id))!;
   const tokens = await jobTokens(env, jobId, 1);
+  const items = await jobItems(env, jobId, 1, tokens.assetUrl);
   await db.batch([
+    ...fixItems(db, jobId, items),
     db.prepare(`UPDATE production_jobs SET state = 'submitting', updated_at = ? WHERE id = ? AND state IN ('queued', 'held')`).bind(now, jobId),
     db
       .prepare(
         `INSERT INTO supplier_jobs (job_id, supplier, api_version, reference, master_key, master_sha256, asset_token_hash, callback_token_hash, submit_attempts, submitting_at, created_at, updated_at)
          SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM production_jobs WHERE id = ? AND state = 'submitting') ON CONFLICT (job_id) DO NOTHING`,
       )
-      .bind(jobId, supplier.name, supplier.apiVersion, jobId, snap.ordered_master_key ?? "", snap.master_sha256 ?? "", tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
+      .bind(jobId, supplier.name, supplier.apiVersion, jobId, items[0].line.ordered_master_key ?? "", items[0].line.master_sha256 ?? "", tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
   ]);
   await persistSubmitted(db, jobId, found[0].id, now);
   return (await readJob(db, jobId))!.supplier_order_id ? "live" : "unknown";
@@ -211,9 +222,10 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
   if (env.SUPPLIER_SUBMIT_ENABLED === "0") throw new SubmitError("supplier_submit_disabled");
 
   const snap = (await findSnapshot(db, job.order_id))!;
-  const masterKey = snap.ordered_master_key ?? "";
-  const masterSha = snap.master_sha256 ?? "";
-  if (!(await masterReady(env, masterKey, masterSha))) {
+  const lines = await jobLines(db, jobId);
+  const masterKey = lines[0]?.ordered_master_key ?? "";
+  const masterSha = lines[0]?.master_sha256 ?? "";
+  if (!lines.length || (await Promise.all(lines.map((l) => masterReady(env, l.ordered_master_key ?? "", l.master_sha256 ?? "")))).includes(false)) {
     alert("master_unavailable", { job_id: jobId });
     throw new SubmitError("master_unavailable");
   }
@@ -224,23 +236,26 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     throw new SubmitError("supplier_unavailable");
   }
   const tokens = await jobTokens(env, jobId, sj?.token_version ?? 1);
+  const items = await jobItems(env, jobId, sj?.token_version ?? 1, tokens.assetUrl);
   const clock = hooks.now === undefined ? nowS : () => hooks.now!;
   const now = clock();
 
   if (job.state === "queued") {
     const extra = hooks.onSubmitting ? await hooks.onSubmitting(db, job) : [];
+    const fixed = fixItems(db, jobId, items);
     const res = await db.batch([
-      db.prepare(`UPDATE production_jobs SET state = 'submitting', attempt = attempt + 1, updated_at = ? WHERE id = ? AND state = 'queued'`).bind(now, jobId),
+      ...fixed,
+      db.prepare(`UPDATE production_jobs SET state = 'submitting', attempt = attempt + 1, updated_at = ? WHERE id = ? AND state = 'queued' AND ${NO_REFUNDED_LINE}`).bind(now, jobId),
       db
         .prepare(
           `INSERT INTO supplier_jobs (job_id, supplier, api_version, reference, master_key, master_sha256, asset_token_hash, callback_token_hash, submit_attempts, submitting_at, created_at, updated_at)
            SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM production_jobs WHERE id = ? AND state = 'submitting')
-           ON CONFLICT (job_id) DO UPDATE SET asset_token_hash = excluded.asset_token_hash, callback_token_hash = excluded.callback_token_hash, submit_attempts = submit_attempts + 1, submitting_at = excluded.submitting_at, updated_at = excluded.updated_at`,
+           ON CONFLICT (job_id) DO UPDATE SET master_key = excluded.master_key, master_sha256 = excluded.master_sha256, asset_token_hash = excluded.asset_token_hash, callback_token_hash = excluded.callback_token_hash, submit_attempts = submit_attempts + 1, submitting_at = excluded.submitting_at, updated_at = excluded.updated_at`,
         )
         .bind(jobId, supplier.name, supplier.apiVersion, jobId, masterKey, masterSha, tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
       ...extra,
     ]);
-    if (res[0].meta.changes === 0) {
+    if (res[fixed.length].meta.changes === 0) {
       // Another actor moved the job: follow what it did; if it is still
       // submitting, it holds the lease.
       job = (await readJob(db, jobId))!;
@@ -283,7 +298,13 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
         .prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`)
         .bind(job.order_id, job.address_seq)
         .first<{ ship_to_json: string }>();
-      const payload = buildOrderPayload(job, snap, JSON.parse(addr!.ship_to_json) as ShipTo, { asset: tokens.assetUrl, callback: tokens.callbackUrl });
+      const payload = buildOrderPayload(
+        job,
+        snap,
+        items.map((i) => ({ sku: i.line.supplier_sku, copies: i.line.quantity, asset_url: i.asset.url })),
+        JSON.parse(addr!.ship_to_json) as ShipTo,
+        tokens.callbackUrl,
+      );
       faultPoint(env, "supplier_create_timeout");
       try {
         order = await supplier.createOrder(payload, { idempotencyKey: jobId });

@@ -10,10 +10,11 @@
 // nothing (one open row per order). No address, reason text or token is
 // logged.
 
+import { orderLines, unrefundedLines } from "../db/orderLines";
 import { notificationStatement } from "../notify/outbox";
 import { dedupeKey } from "../notify/kinds";
 import type { Env } from "../types";
-import { findOrder, findSnapshot, jobIdFor, newId, type OrderRow } from "../db/orders";
+import { findOrder, findSnapshot, jobIdFor, newId, type OrderRow, type RefundRow } from "../db/orders";
 import { alert } from "../lib/alerts";
 import { emit } from "../analytics/emit";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
@@ -23,7 +24,7 @@ import { JOB_NOT_SHIPPED, openCancellation, requestCancel } from "./cancel";
 import { adoptLostOrder } from "./adopt";
 import { reconcileSubmitting } from "../suppliers/jobs";
 import { autoRefund } from "./failsafe";
-import { refundableMinor, requestRefund, RefundError } from "./refunds";
+import { refundableMinor, requestRefund, RefundError, lineRefund } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import type { ShipTo } from "../quotes/address";
 
@@ -173,13 +174,18 @@ export async function resubmit(env: Env, orderId: string, opts: { address?: Ship
 }
 
 // ── reprint (operator) ──────────────────────────────────────────────────────
-export async function createReprintJob(env: Env, orderId: string, actionKey: string, now = nowS()): Promise<{ id: string; seq: number; kind: "reprint" }> {
+// `lineNos`: print only these lines again (#89). Without it, every line that
+// has not been refunded.
+export async function createReprintJob(env: Env, orderId: string, actionKey: string, now = nowS(), lineNos?: number[]): Promise<{ id: string; seq: number; kind: "reprint" }> {
   const db = env.CONSUMER_DB!;
   if (await activeJob(db, orderId)) throw new AttentionError("invalid_state", "job_active");
   const last = await latestJob(db, orderId);
   if (!last) throw new AttentionError("invalid_state", "no_job");
   const o = (await findOrder(db, orderId))!;
   if (o.status === "disputed" || ["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"].includes(o.status)) throw new AttentionError("invalid_state", `order_${o.status}`);
+  const left = await unrefundedLines(db, orderId);
+  const lines = lineNos ? left.filter((l) => lineNos.includes(l.line_no)) : left;
+  if (!lines.length || (lineNos && lines.length !== new Set(lineNos).size)) throw new AttentionError("invalid_state", "line_not_printable");
   const id = await jobIdFor(orderId, last.seq + 1);
   const snap = (await findSnapshot(db, orderId))!;
   const att = await openAttentionRow(db, orderId);
@@ -195,6 +201,7 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
            VALUES (?, ?, ?, 'reprint', 'queued', ?, ?, 'ops', ?, ?, ?)`,
         )
         .bind(id, orderId, last.seq + 1, snap.supplier, last.address_seq, actionKey, now, now),
+      ...(lineNos ? [db.prepare(`DELETE FROM production_job_lines WHERE job_id = ? AND order_line_id NOT IN (${lines.map(() => "?").join(", ")})`).bind(id, ...lines.map((l) => l.id))] : []),
       ...(att ? [db.prepare(`UPDATE order_attention SET resolved_at = ?, resolution = 'reprinted', action_id = ? WHERE id = ? AND resolved_at IS NULL`).bind(now, actionKey, att.id)] : []),
       notificationStatement(db, { orderId, kind: "order_reprint_started", dedupeKey: dedupeKey.reprint_started(orderId, last.seq + 1), now }, { sql: "EXISTS (SELECT 1 FROM production_jobs WHERE id = ?)", binds: [id] }),
     ],
@@ -206,17 +213,30 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
   return { id, seq: last.seq + 1, kind: "reprint" };
 }
 
+// One line (#89): what it cost. The last one left takes the shipping with it
+// (no lineId, no amount), so an order with nothing to print is refunded in full.
+export async function lineToRefund(db: D1Database, orderId: string, lineNo: number): Promise<{ prior?: RefundRow; lineId?: string; amountMinor?: number }> {
+  const line = (await orderLines(db, orderId)).find((l) => l.line_no === lineNo);
+  if (!line) throw new AttentionError("invalid_state", "line_unknown");
+  const prior = await lineRefund(db, line.id);
+  if (prior) return { prior };
+  const others = (await unrefundedLines(db, orderId)).some((l) => l.id !== line.id);
+  return others ? { lineId: line.id, amountMinor: line.quantity * line.unit_amount_minor } : {};
+}
+
 // ── operator refund ─────────────────────────────────────────────────────────
 // A full refund cancels the print first (through #66): the job is locked
 // before it is submitted, or the supplier confirms the cancel. The operator
 // can set without_supplier_cancel, with a reason, for a known supplier order.
 // A partial refund leaves the print alone.
-export async function opsRefund(env: Env, orderId: string, input: { amountMinor?: number; withoutSupplierCancel?: boolean; operator: string; actionKey: string }, now = nowS()): Promise<{ result: string; refund_id?: string }> {
+export async function opsRefund(env: Env, orderId: string, input: { amountMinor?: number; lineNo?: number; withoutSupplierCancel?: boolean; operator: string; actionKey: string }, now = nowS()): Promise<{ result: string; refund_id?: string }> {
   const db = env.CONSUMER_DB!;
   const o = (await findOrder(db, orderId))!;
   if (o.status === "disputed" || (await hasOpenDispute(db, orderId))) throw new AttentionError("invalid_state", "dispute_open");
   const remaining = await refundableMinor(db, o);
-  const amount = input.amountMinor ?? remaining;
+  const line = input.lineNo === undefined ? null : await lineToRefund(db, orderId, input.lineNo);
+  if (line?.prior) return { result: "refund_requested", refund_id: line.prior.id };
+  const amount = line?.amountMinor ?? input.amountMinor ?? remaining;
   if (!Number.isInteger(amount) || amount <= 0 || amount > remaining) throw new AttentionError("invalid_state", "amount_exceeds_remaining");
   const job = await activeJob(db, orderId);
   const cancelFirst = !!job && (job.supplier_order_id ? !input.withoutSupplierCancel : JOB_NOT_SHIPPED.has(job.state));
@@ -234,7 +254,7 @@ export async function opsRefund(env: Env, orderId: string, input: { amountMinor?
   }
   let row;
   try {
-    row = await requestRefund(env, { orderId, amountMinor: amount, reason: "ops", requestedBy: `ops:${input.operator}`.slice(0, 60), dedupeKey: `ops:${input.actionKey}` });
+    row = await requestRefund(env, { orderId, amountMinor: amount, reason: "ops", requestedBy: `ops:${input.operator}`.slice(0, 60), dedupeKey: `ops:${input.actionKey}`, orderLineId: line?.lineId ?? null });
   } catch (e) {
     if (e instanceof RefundError) throw new AttentionError("invalid_state", e.code);
     throw e;

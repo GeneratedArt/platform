@@ -191,8 +191,11 @@ export async function seedOrder(db, accountId, { now = Math.floor(Date.now() / 1
   const C = await loadCommerce();
   const q = insertQuoteRow(db, quoteRow(accountId, `pf_${randomBytes(4).toString("hex")}`, { now, ...quote }));
   const orderId = C.newId("ord");
+  // A test may stop at a migration from before order lines (0051).
+  const lines = db.raw.prepare("SELECT 1 FROM sqlite_master WHERE name = 'order_lines'").get();
   await db.batch(
     C.createOrderStatements(db, {
+      ...(lines ? {} : { lines: [] }),
       id: orderId,
       publicNumber: C.newPublicNumber(),
       accountId,

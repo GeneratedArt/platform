@@ -77,6 +77,8 @@ export function certificateStatement(db: D1Database, orderId: string, now: numbe
        SELECT ?, s.order_id, s.product_title, s.size_label, COALESCE(v.paper, ''), strftime('%Y-%m', o.paid_at, 'unixepoch'), 'valid', ?
          FROM order_snapshots s JOIN orders o ON o.id = s.order_id LEFT JOIN variants v ON v.id = s.variant_id
         WHERE s.order_id = ? AND o.paid_at IS NOT NULL AND ${guard.sql}
+          -- #89: a certificate names one print ("1 of 1"). What an order of several gets is an owner decision.
+          AND NOT EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = s.order_id AND (l.line_no > 1 OR l.quantity > 1))
        ON CONFLICT (order_id) DO NOTHING`,
     )
     .bind(id, now, orderId, ...guard.binds);

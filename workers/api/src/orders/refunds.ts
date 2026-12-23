@@ -65,9 +65,16 @@ export interface RefundRequestInput {
   reason: RefundReason;
   requestedBy: string; // "system", "ops:{id}", "customer"
   dedupeKey?: string | null;
+  /** The one line this refund is for (#89). At most one stands per line. */
+  orderLineId?: string | null;
   // #76: statements committed in the same D1 batch as the refund row (an
   // audit row). They must guard themselves on the refund row existing.
   withStatements?: (refundId: string, now: number) => D1PreparedStatement[];
+}
+
+/** The refund that stands for a line: made or under way. */
+export async function lineRefund(db: D1Database, orderLineId: string): Promise<RefundRow | null> {
+  return db.prepare(`SELECT * FROM refunds WHERE order_line_id = ? AND state IN ('created', 'pending', 'succeeded')`).bind(orderLineId).first<RefundRow>();
 }
 
 // Every caller goes through here: #60 (unfulfillable, duplicate payment),
@@ -98,16 +105,20 @@ export async function requestRefund(env: Env, input: RefundRequestInput): Promis
   try {
     const ins = db
       .prepare(
-        `INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, dedupe_key, requested_by, created_at, updated_at)
-         SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?, ?, ?, ?
+        `INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, dedupe_key, requested_by, order_line_id, created_at, updated_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?, ?, ?, ?, ?
           WHERE ? + (SELECT COALESCE(SUM(amount_minor), 0) FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')) <= ?
             AND NOT EXISTS (SELECT 1 FROM disputes WHERE order_id = ? AND closed_at IS NULL)`,
       )
-      .bind(id, order.id, pi, captured, input.amountMinor, order.currency, input.reason, `refund:${id}`, input.dedupeKey ?? null, input.requestedBy, now, now, input.amountMinor, pi, captured, order.id);
+      .bind(id, order.id, pi, captured, input.amountMinor, order.currency, input.reason, `refund:${id}`, input.dedupeKey ?? null, input.requestedBy, input.orderLineId ?? null, now, now, input.amountMinor, pi, captured, order.id);
     const extra = input.withStatements?.(id, now) ?? [];
     const r = extra.length ? (await db.batch([ins, ...extra]))[0] : await ins.run();
     changes = r.meta.changes ?? 0;
   } catch (e) {
+    if (/UNIQUE/i.test((e as Error).message) && input.orderLineId) {
+      const prior = await lineRefund(db, input.orderLineId);
+      if (prior) return prior;
+    }
     if (/UNIQUE/i.test((e as Error).message) && input.dedupeKey) {
       const prior = await db.prepare(`SELECT * FROM refunds WHERE dedupe_key = ?`).bind(input.dedupeKey).first<RefundRow>();
       if (prior) return prior;

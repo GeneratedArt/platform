@@ -31,7 +31,10 @@ const alert = commerceAlert;
 // cannot be claimed, checked inside the same UPDATE.
 const CLAIM_GUARD = `NOT EXISTS (SELECT 1 FROM pieces pc WHERE pc.id = orders.piece_id AND pc.is_sample = 1)
   AND EXISTS (SELECT 1 FROM order_snapshots s JOIN master_renders m ON m.id = s.master_id
-               WHERE s.order_id = orders.id AND m.state = 'ready' AND m.sha256 = s.master_sha256)`;
+               WHERE s.order_id = orders.id AND m.state = 'ready' AND m.sha256 = s.master_sha256)
+  AND NOT EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = orders.id
+               AND (EXISTS (SELECT 1 FROM pieces pc WHERE pc.id = l.piece_id AND pc.is_sample = 1)
+                    OR NOT EXISTS (SELECT 1 FROM master_renders m WHERE m.id = l.master_id AND m.state = 'ready' AND m.sha256 = l.master_sha256)))`;
 
 const norm = (v: string | null | undefined) => (v ?? "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 

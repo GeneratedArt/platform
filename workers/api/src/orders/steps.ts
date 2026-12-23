@@ -4,6 +4,7 @@
 // toolchain bump in REL-002 #23) and the inline driver call the same steps.
 // Params and results hold ids, keys, state names and timestamps only.
 
+import { jobLines, orderLines } from "../db/orderLines";
 import { notificationStatement } from "../notify/outbox";
 import { dedupeKey, deliveryCheckDelayS } from "../notify/kinds";
 import type { Env } from "../types";
@@ -131,9 +132,7 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
 //    hash checked against the snapshot. Never re-renders.
 export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key: string } | StepEnd> {
   const db = env.CONSUMER_DB!;
-  const snap = (await findSnapshot(db, p.order_id))!;
-  const dest = snap.ordered_master_key ?? "";
-  const want = snap.master_sha256 ?? "";
+  const lines = await jobLines(db, p.job_id);
   const bucket = env.CONSUMER_BUCKET;
   const fail = async (code: string) => {
     const o = (await findOrder(db, p.order_id))!;
@@ -145,19 +144,23 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
     await openAttention(env, p.order_id, p.job_id, "master_unavailable", code); // #67: deadline, then refund
     return end("master_unavailable");
   };
-  if (!bucket || !dest.startsWith(`masters/ordered/${p.order_id}/`) || !snap.master_key) return fail("master_unavailable");
-  const existing = await bucket.head(dest);
-  if (existing) {
-    if (objectSha256(existing as never) !== want) return fail("master_hash_mismatch");
-  } else {
-    const src = await bucket.get(snap.master_key);
+  if (!bucket || !lines.length) return fail("master_unavailable");
+  for (const l of lines) {
+    const dest = l.ordered_master_key ?? "", want = l.master_sha256 ?? "";
+    if (!dest.startsWith(`masters/ordered/${p.order_id}/`) || !l.master_key) return fail("master_unavailable");
+    const existing = await bucket.head(dest);
+    if (existing) {
+      if (objectSha256(existing as never) !== want) return fail("master_hash_mismatch");
+      continue;
+    }
+    const src = await bucket.get(l.master_key);
     if (!src) return fail("master_unavailable");
     const bytes = await src.arrayBuffer();
     if ((await sha256Hex(bytes)) !== want) return fail("master_hash_mismatch");
     await bucket.put(dest, bytes, { httpMetadata: { contentType: src.httpMetadata?.contentType ?? "image/png" }, customMetadata: { sha256: want } });
   }
   await db.prepare(`UPDATE job_fulfilment SET master_copied_at = COALESCE(master_copied_at, ?), updated_at = ? WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), p.job_id).run();
-  return { key: dest };
+  return { key: lines[0].ordered_master_key! };
 }
 
 // 5. cost-check: a live supplier quote against the cost stored with the
@@ -177,11 +180,14 @@ export async function stepCostCheck(env: Env, p: WorkflowParams): Promise<{ cost
     const was = JSON.parse(snap?.supplier_cost_json ?? "null") as { method: string; items_minor: number; shipping_minor: number; currency: string } | null;
     const before = was ? was.items_minor + was.shipping_minor : 0;
     if (!snap || !was || !(before > 0)) return done("no_snapshot");
+    const [first, ...more] = (await jobLines(db, p.job_id)).map((l) => ({ sku: l.supplier_sku, copies: l.quantity }));
+    // The stored cost is for the whole order; a job for part of it has none.
+    if (!first || more.length + 1 !== (await orderLines(db, p.order_id)).length) return done("skipped", "part_of_order");
     const addr = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`).bind(p.order_id, j.address_seq).first<{ ship_to_json: string }>();
     const to = JSON.parse(addr!.ship_to_json) as { country: string; postal_code: string; region?: string };
     const quotes = await getSupplierClient(env).quote({
-      sku: snap.supplier_sku,
-      copies: 1,
+      ...first,
+      ...(more.length ? { more_items: more } : {}),
       destination: { country: to.country, postal_code: to.postal_code, ...(to.region ? { region: to.region } : {}) },
       currency: was.currency,
     });

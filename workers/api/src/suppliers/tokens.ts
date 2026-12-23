@@ -31,6 +31,12 @@ export async function tokenRevoked(env: Env, purpose: "asset" | "callback", jobI
   return version > 1 && token !== (await deriveToken(tokenKey(env), purpose, jobId, version));
 }
 
+/** File address of a further print in the same job (#89): its own token, revoked with the job's. */
+export async function lineAsset(env: Env, jobId: string, orderLineId: string, version: number): Promise<{ url: string; hash: string }> {
+  const t = await deriveToken(tokenKey(env), "asset", `${jobId}:${orderLineId}`, version);
+  return { url: `${(env.PUBLIC_API_BASE ?? "").replace(/\/$/, "")}/v1/supplier/assets/${t}`, hash: await tokenHash(t) };
+}
+
 export async function jobTokens(env: Env, jobId: string, version: number) {
   const key = tokenKey(env);
   const asset = await deriveToken(key, "asset", jobId, version);

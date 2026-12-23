@@ -116,15 +116,16 @@ export class MockSupplier implements SupplierClient {
 
   quote(input: QuoteRequest): Promise<SupplierQuote[]> {
     return this.run("quote", input, () => {
-      const s = this.skus[input.sku];
-      if (!s?.exists) throw new SupplierError("not_found", "sku missing");
-      if (!s.countries.includes(input.destination.country)) return [];
-      return (s.quotes ?? DEFAULT_QUOTES)
+      const parcel = [input, ...(input.more_items ?? [])].map((i) => ({ copies: i.copies, s: this.skus[i.sku] }));
+      if (parcel.some((i) => !i.s?.exists)) throw new SupplierError("not_found", "sku missing");
+      if (parcel.some((i) => !i.s.countries.includes(input.destination.country))) return [];
+      const items = (method: string) => parcel.reduce((n, i) => n + i.copies * ((i.s.quotes ?? DEFAULT_QUOTES).find((q) => q.method === method)?.items_minor ?? 0), 0);
+      return (parcel[0].s.quotes ?? DEFAULT_QUOTES)
         .filter((q) => q.tracked)
         .map((q) => ({
           method: q.method,
           tracked: true as const,
-          items_minor: q.items_minor,
+          items_minor: items(q.method),
           shipping_minor: q.shipping_minor,
           tax_minor: null,
           currency: input.currency,
@@ -145,9 +146,9 @@ export class MockSupplier implements SupplierClient {
       if (this.dedupe && [...this.orders.values()].some((o) => o.reference === payload.reference)) {
         throw new SupplierError("already_exists", "reference exists", 409);
       }
-      const sku = this.skus[payload.sku];
-      if (!sku?.exists) throw new SupplierError("rejected", "sku", 400);
-      if (!sku.countries.includes(payload.recipient.country)) throw new SupplierError("rejected", "address", 400);
+      const skus = [payload, ...(payload.more_items ?? [])].map((i) => this.skus[i.sku]);
+      if (skus.some((s) => !s?.exists)) throw new SupplierError("rejected", "sku", 400);
+      if (skus.some((s) => !s.countries.includes(payload.recipient.country))) throw new SupplierError("rejected", "address", 400);
       const o = {
         id: `so_mock_${++this.orderN}`,
         reference: payload.reference,

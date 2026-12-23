@@ -52,10 +52,13 @@ export async function opsActionHandler(c: Ctx) {
   const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   const key = typeof body.idempotency_key === "string" ? body.idempotency_key : "";
   const operator = typeof body.operator === "string" ? body.operator.trim() : "";
-  const params = (body.params && typeof body.params === "object" ? body.params : {}) as { amount_minor?: unknown; hours?: unknown; without_supplier_cancel?: unknown };
+  const params = (body.params && typeof body.params === "object" ? body.params : {}) as { amount_minor?: unknown; hours?: unknown; without_supplier_cancel?: unknown; line_no?: unknown; line_nos?: unknown };
   if (!ACTIONS.has(action) || reason.length < 10 || reason.length > 500 || !/^[A-Za-z0-9_:-]{8,80}$/.test(key) || !/^[A-Za-z0-9_.@-]{1,60}$/.test(operator)) {
     return c.json({ error: "invalid_request" }, 400);
   }
+  const lineNos = params.line_nos;
+  if (lineNos !== undefined && !(Array.isArray(lineNos) && lineNos.length > 0 && lineNos.every((n) => Number.isInteger(n)))) return c.json({ error: "invalid_request" }, 400);
+  if (params.line_no !== undefined && (!Number.isInteger(params.line_no) || params.amount_minor !== undefined)) return c.json({ error: "invalid_request" }, 400);
   const prior = await db.prepare(`SELECT result FROM order_actions WHERE idempotency_key = ?`).bind(key).first<{ result: string }>();
   if (prior) return c.json(JSON.parse(prior.result), 200, NO_STORE);
   if (!/^ord_[0-9a-f]{32}$/.test(id) || !(await findOrder(db, id))) return c.json({ error: "not_found" }, 404);
@@ -67,11 +70,11 @@ export async function opsActionHandler(c: Ctx) {
         result = { result: "resubmitted", ...(await resubmit(env, id, { by: "ops", actionId: key })) };
         break;
       case "reprint":
-        result = { result: "reprinted", job: await createReprintJob(env, id, key) };
+        result = { result: "reprinted", job: await createReprintJob(env, id, key, undefined, lineNos as number[] | undefined) };
         break;
       case "refund":
         if (params.amount_minor !== undefined && !Number.isInteger(params.amount_minor)) return c.json({ error: "invalid_request" }, 400);
-        result = await opsRefund(env, id, { amountMinor: params.amount_minor as number | undefined, withoutSupplierCancel: params.without_supplier_cancel === true, operator, actionKey: key });
+        result = await opsRefund(env, id, { amountMinor: params.amount_minor as number | undefined, lineNo: params.line_no as number | undefined, withoutSupplierCancel: params.without_supplier_cancel === true, operator, actionKey: key });
         break;
       case "close_job":
         result = await closeJob(env, id);

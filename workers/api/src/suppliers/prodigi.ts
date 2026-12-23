@@ -154,7 +154,7 @@ export function createProdigiClient(cfg: { base: string; key: string; version: s
       const body = {
         destinationCountryCode: input.destination.country,
         currencyCode: input.currency,
-        items: [{ sku: input.sku, copies: input.copies, attributes: {}, assets: [{ printArea: "default" }] }],
+        items: [input, ...(input.more_items ?? [])].map((i) => ({ sku: i.sku, copies: i.copies, attributes: {}, assets: [{ printArea: "default" }] })),
       };
       const res = (await supplierFetch(deps, meta("quote"), url("/quotes"), {
         method: "POST",
@@ -185,7 +185,7 @@ export function createProdigiClient(cfg: { base: string; key: string; version: s
             stateOrCounty: p.recipient.region || undefined,
           },
         },
-        items: [{ sku: p.sku, copies: p.copies, sizing: p.sizing, assets: [{ printArea: "default", url: p.asset_url }] }],
+        items: [p, ...(p.more_items ?? [])].map((i) => ({ sku: i.sku, copies: i.copies, sizing: p.sizing, assets: [{ printArea: "default", url: i.asset_url }] })),
       };
       try {
         const res = (await supplierFetch(deps, meta("create_order"), url("/orders"), {

@@ -40,31 +40,62 @@ export function sellableRegion(
   return { ok: true, region };
 }
 
+export interface PricedLine {
+  variant_id: string;
+  region: VariantRegionRow;
+  quantity: number;
+  unit_minor: number;
+}
+
 export function priceQuote(
   data: CatalogData,
   variantId: string,
   country: string,
   supplier: SupplierOutcome,
 ): { ok: true; quote: PricedQuote } | { ok: false; error: PriceError } {
-  const r = sellableRegion(data, variantId, country);
-  if (!r.ok) return r;
+  const r = priceLines(data, [{ variant_id: variantId, quantity: 1 }], country, supplier);
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true, quote: { variant_id: variantId, region: r.lines[0].region, ...r.quote } };
+}
+
+/**
+ * Prices one or more prints sent together (#89). One shipping charge covers
+ * the order: the dearest of the lines' own table rates, or, when any line has
+ * none, what the supplier quotes for the whole parcel. `line` is the index of
+ * the line that cannot be sold.
+ */
+export function priceLines(
+  data: CatalogData,
+  input: { variant_id: string; quantity: number }[],
+  country: string,
+  supplier: SupplierOutcome,
+): { ok: true; lines: PricedLine[]; quote: Omit<PricedQuote, "variant_id" | "region"> } | { ok: false; error: PriceError; line?: number } {
+  const lines: PricedLine[] = [];
+  let currency = "";
+  for (const [i, l] of input.entries()) {
+    const r = sellableRegion(data, l.variant_id, country);
+    if (!r.ok) return { ...r, line: i };
+    const v = data.variants.find((x) => x.id === l.variant_id)!;
+    if (currency && v.currency !== currency) return { ok: false, error: "variant_unavailable", line: i }; // one payment has one currency
+    currency = v.currency;
+    lines.push({ variant_id: v.id, region: r.region, quantity: l.quantity, unit_minor: priceIn(v, r.region) });
+  }
   // An explicit supplier refusal fails the quote even when a table rate exists.
   if (supplier.status === "sku_unavailable") return { ok: false, error: "variant_unavailable" };
   if (supplier.status === "cannot_ship") return { ok: false, error: "unshippable_country" };
-  const variant = data.variants.find((v) => v.id === variantId)!;
-  const item = priceIn(variant, r.region);
-  const currency = variant.currency;
-  const supplierStatus = supplier.status === "ok" ? "ok" : "unavailable";
 
   let shipping: Pick<PricedQuote, "shipping_minor" | "shipping_method" | "shipping_source" | "delivery_days_min" | "delivery_days_max"> | null = null;
-  const rate = rateFor(data, variantId, country, currency);
-  if (rate) {
+  const rates = lines.map((l) => rateFor(data, l.variant_id, country, currency));
+  if (rates.every((r) => r !== null)) {
+    const top = rates.reduce((a, b) => (b!.amount_minor > a!.amount_minor ? b : a))!;
+    // The parcel is complete when its slowest print is.
+    const slowest = (k: "delivery_days_min" | "delivery_days_max") => (rates.some((r) => r![k] === null) ? null : Math.max(...rates.map((r) => r![k]!)));
     shipping = {
-      shipping_minor: rate.amount_minor,
-      shipping_method: rate.method,
+      shipping_minor: top.amount_minor,
+      shipping_method: top.method,
       shipping_source: "table",
-      delivery_days_min: rate.delivery_days_min,
-      delivery_days_max: rate.delivery_days_max,
+      delivery_days_min: slowest("delivery_days_min"),
+      delivery_days_max: slowest("delivery_days_max"),
     };
   } else if (supplier.status === "ok") {
     const cheapest = supplier.quotes
@@ -81,16 +112,10 @@ export function priceQuote(
     }
   }
   if (!shipping) return { ok: false, error: "no_shipping_rate" };
+  const item = lines.reduce((n, l) => n + l.unit_minor * l.quantity, 0);
   return {
     ok: true,
-    quote: {
-      variant_id: variantId,
-      region: r.region,
-      currency,
-      item_minor: item,
-      ...shipping,
-      total_minor: item + shipping.shipping_minor,
-      supplier_quote_status: supplierStatus,
-    },
+    lines,
+    quote: { currency, item_minor: item, ...shipping, total_minor: item + shipping.shipping_minor, supplier_quote_status: supplier.status === "ok" ? "ok" : "unavailable" },
   };
 }

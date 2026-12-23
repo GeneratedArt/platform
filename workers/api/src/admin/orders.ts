@@ -17,7 +17,8 @@ import { findOrder, findSnapshot, type OrderRow } from "../db/orders";
 import { auditStatement, auditByKey, newAuditId, type AuditRow } from "../db/audit";
 import { refundableMinor, requestRefund, RefundError } from "../orders/refunds";
 import { JOB_NOT_SHIPPED, requestCancel, sendCancelledMail } from "../orders/cancel";
-import { AttentionError, createReprintJob, resubmit } from "../orders/attention";
+import { AttentionError, createReprintJob, lineToRefund, resubmit } from "../orders/attention";
+import { orderLines } from "../db/orderLines";
 import { sendReceiptMail } from "../orders/receipt";
 import { normaliseShipTo, maskPostalCode, type ShipTo } from "../quotes/address";
 import { loadCatalog } from "../db/catalog";
@@ -155,8 +156,10 @@ export async function adminOrderHandler(c: AdminCtx) {
     db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(id).first<{ ship_to_json: string }>(),
   ]);
   let masterState: "present" | "missing" | "deleted" = "deleted";
-  const mk = snap.ordered_master_key ?? snap.master_key;
-  if (mk) masterState = env.CONSUMER_BUCKET && (await env.CONSUMER_BUCKET.head(mk)) ? "present" : "missing";
+  const lines = await orderLines(db, id);
+  const keys = lines.map((l) => l.ordered_master_key ?? l.master_key).filter((k): k is string => !!k);
+  // "missing" when any print of the order has no file.
+  if (keys.length) masterState = env.CONSUMER_BUCKET && !(await Promise.all(keys.map((k) => env.CONSUMER_BUCKET!.head(k)))).includes(null) ? "present" : "missing";
   const ship = JSON.parse(addr?.ship_to_json ?? snap.ship_to_json) as ShipTo;
   const contact = isAdmin
     ? { email: snap.contact_email, name: ship.name, line1: ship.line1, line2: ship.line2, city: ship.city, region: ship.region, postal_code: ship.postal_code, country: ship.country }
@@ -173,6 +176,7 @@ export async function adminOrderHandler(c: AdminCtx) {
         currency: snap.currency,
         master_state: masterState,
       },
+      lines: lines.map((l) => ({ line_no: l.line_no, product: l.product_title, size_label: l.size_label, quantity: l.quantity, unit_minor: l.unit_amount_minor })),
       events: events.results ?? [],
       payment: {
         captured_minor: o.captured_minor,
@@ -191,7 +195,7 @@ export async function adminOrderHandler(c: AdminCtx) {
 }
 
 // ── POST /v1/admin/orders/:id/actions ────────────────────────────────────
-type Params = { amount_minor?: unknown; address?: unknown; mail_kind?: unknown; issue_id?: unknown; type?: unknown; without_supplier_cancel?: unknown };
+type Params = { amount_minor?: unknown; address?: unknown; mail_kind?: unknown; issue_id?: unknown; type?: unknown; without_supplier_cancel?: unknown; line_no?: unknown; line_nos?: unknown };
 type Done = { status: 200 | 404 | 409; body: Record<string, unknown> };
 
 function outcomeBody(row: AuditRow | null, requested: AuditRow): Record<string, unknown> {
@@ -260,6 +264,10 @@ export async function adminActionHandler(c: AdminCtx) {
     address = a.value;
   }
   if (action === "refund" && params.amount_minor !== undefined && (!Number.isInteger(params.amount_minor) || (params.amount_minor as number) <= 0)) return c.json({ error: "invalid_params", field: "amount_minor" }, 422, NO_STORE);
+  const badLine = (v: unknown) => !Number.isInteger(v) || (v as number) < 1;
+  if (params.line_no !== undefined && (action !== "refund" || params.amount_minor !== undefined || badLine(params.line_no))) return c.json({ error: "invalid_params", field: "line_no" }, 422, NO_STORE);
+  if (params.line_nos !== undefined && (action !== "reprint" || !Array.isArray(params.line_nos) || !params.line_nos.length || params.line_nos.some(badLine))) return c.json({ error: "invalid_params", field: "line_nos" }, 422, NO_STORE);
+  if (params.line_no !== undefined && !(await orderLines(db, id)).some((l) => l.line_no === params.line_no)) return c.json({ error: "invalid_params", field: "line_no" }, 422, NO_STORE);
   if (action === "resend_mail" && params.mail_kind !== "receipt" && params.mail_kind !== "cancelled" && !(NOTICE_KINDS as readonly unknown[]).includes(params.mail_kind)) return c.json({ error: "invalid_params", field: "mail_kind" }, 422, NO_STORE);
 
   const auditId = newAuditId();
@@ -273,11 +281,16 @@ export async function adminActionHandler(c: AdminCtx) {
   };
 
   let amount = 0;
+  let lineId: string | null = null;
   let cancelFirst = false;
   if (action === "refund") {
     if (order.status === "disputed") return c.json({ error: "dispute_open" }, 409, NO_STORE);
     const remaining = await refundableMinor(db, order);
-    amount = (params.amount_minor as number | undefined) ?? remaining;
+    // One line of the order (#89). A second request answers with the refund that stands.
+    const line = params.line_no === undefined ? null : await lineToRefund(db, id, params.line_no as number);
+    if (line?.prior) return c.json({ error: "line_already_refunded" }, 409, NO_STORE);
+    lineId = line?.lineId ?? null;
+    amount = line?.amountMinor ?? (params.amount_minor as number | undefined) ?? remaining;
     if (amount <= 0 || amount > remaining) return c.json({ error: "invalid_params", field: "amount_minor" }, 422, NO_STORE);
     // A full refund of a print that has not left yet goes through the cancel
     // (#66), so the order is never both refunded and printed. An operator can
@@ -295,6 +308,7 @@ export async function adminActionHandler(c: AdminCtx) {
         reason: "ops",
         requestedBy: `ops:${op.accountId}`.slice(0, 60),
         dedupeKey: key,
+        orderLineId: lineId,
         withStatements: (refundId) => [
           db
             .prepare(
@@ -347,7 +361,7 @@ export async function adminActionHandler(c: AdminCtx) {
         break;
       }
       case "reprint": {
-        const job = await createReprintJob(env, id, key, now);
+        const job = await createReprintJob(env, id, key, now, params.line_nos as number[] | undefined);
         r = await finish("applied", { result: "reprinted", job_seq: job.seq }, 200);
         break;
       }

@@ -32,6 +32,7 @@
 //     REPRINT_WINDOW_DAYS unset: the retention rule alerts and calls nothing.
 //     Every step is idempotent, and the ledger rows are derived from
 //     contact_erased_at, so a run cut short anywhere is finished by the next.
+import { orderLines } from "../db/orderLines";
 import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
@@ -192,7 +193,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     // Grants this account holds over orders (status link, lookup) go now,
     // with the public certificate titles the owner typed (REL-508 #86). The
     // certificates themselves stay: they verify a sold print, not a person.
-    await db.batch([db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
+    await db.batch([db.prepare("DELETE FROM carts WHERE account_id = ?").bind(accountId), db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
     return { deleted: [] };
   },
   async deferred(env, { now, reprintWindowDays, dryRun }) {
@@ -259,7 +260,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
 // Returns the orders that are still not secured (the caller defers those pieces).
 export async function secureOrderedMasters(env: Env, by: { accountId?: string; pieceId?: string }): Promise<{ secured: string[]; unsecured: string[] }> {
   const db = env.CONSUMER_DB!;
-  const where = by.pieceId ? "o.piece_id = ?" : "o.account_id = ?";
+  const where = by.pieceId ? "o.id IN (SELECT order_id FROM order_lines WHERE piece_id = ?)" : "o.account_id = ?";
   const rows = await db
     .prepare(
       `SELECT o.id AS order_id, j.id AS job_id
@@ -330,6 +331,7 @@ export const ordersExportSection: ExportSection = {
         delivered_at: o.delivered_at,
         cancelled_at: o.cancelled_at,
         snapshot,
+        lines: (await orderLines(db, o.id)).map((l) => ({ title: l.product_title, size_label: l.size_label, quantity: l.quantity, unit_amount_minor: l.unit_amount_minor, proof_id: l.proof_id })),
         events: events.results ?? [],
         refunds: refunds.results ?? [],
         tracking: ship ?? null,
