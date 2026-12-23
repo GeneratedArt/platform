@@ -16,18 +16,20 @@ Every order route answers `Cache-Control: no-store`.
 Public, with no cookie. It is the only price source. Each variant now also carries:
 
 ```json
-"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 }
+"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 },
+"sheet_mm": { "w": 300, "h": 400 }, "safe_inset_mm": 5
 ```
 
 **Safe inset.** `safe_area_mm` is the inset from the trimmed edge that must hold
 no essential mark. In master pixels the inset is
-`round(safe_area_mm * master_px.w / width_mm)`.
+`round(safe_area_mm * master_px.w / sheet_mm.w)`.
 
 For the staging giclée 30×40 cm, that is 12 px/mm × 5 mm = **60 px** on each
 edge of the 3600×4800 master, or 1.67% of the width and 1.25% of the height.
 
-Draw the overlay as a fraction of the preview: `inset_x = safe_area_mm / width_mm` and
-`inset_y = safe_area_mm / height_mm`.
+Draw the overlay as a fraction of the preview: `inset_x = safe_inset_mm / sheet_mm.w` and
+`inset_y = safe_inset_mm / sheet_mm.h`. Both fields are null until the catalogue file that sets
+the sheet size is applied (migration `0048`, then `catalog_apply.mjs`): draw no line then.
 
 Do not hard-code 5 mm. Read it per variant (`src/db/catalog.ts`).
 
@@ -234,6 +236,8 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - Readable by the session that created the request, its account, or a reader of its order with write access.
 - `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
 - Anything else gets `404 not_found`.
+
+**Deletion.** A purged photo leaves a `deletion_ledger` row (`support_photo`). Deleting an account deletes its requests and their photos and closes the linked `order_issues` row (`account_deleted`). A request whose order has an open dispute stays until the dispute closes; the daily support purge then deletes it. A guest with an unanswered request is not purged as stale.
 
 **Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
 

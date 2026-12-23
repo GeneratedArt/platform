@@ -9,6 +9,8 @@
  * - run: render → put to masters/draft/{piece}/{id}.png → read the STORED object back
  *   and verify it as a stream (verify.ts). Only a verified object becomes `ready`
  *   with its SHA-256; anything else is deleted and the row fails with a code.
+ * - dispatch: the minute cron (runMasterQueue) reaps, then runs what is queued: every Browser Run
+ *   render, and any render that went back to the queue after a failed or stuck attempt.
  * - reap: a `rendering` row older than 15 min goes back to the queue, failing after 3 attempts.
  * - copyMasterToOrdered: copies the stored bytes (never re-renders) to
  *   masters/ordered/{order_id}/ and checks the hash of what it copied.
@@ -17,7 +19,9 @@ import type { Env } from "../types";
 import { assertOrderable } from "../consumer/pieces/guard";
 import { verifyMasterStream } from "./verify";
 import { mockRenderer } from "./mock";
-import type { Crop, MasterJob, MasterRenderer } from "./types";
+import { browserRenderer } from "./browser";
+export { browserRenderer };
+import { RenderRefused, type Crop, type MasterJob, type MasterRenderer } from "./types";
 
 export const MASTER_RENDER_PER_ACCOUNT_HOUR = 6;
 export const MASTER_RENDER_MAX_CONCURRENT = 4;
@@ -61,10 +65,13 @@ export async function cropHash(c: Crop): Promise<string> {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cropJson(c))));
 }
 
-/** The production renderer is the Browser Run page; until S02 wires it, only the mock exists. */
+/**
+ * The mock (never in production), else the Browser Run page when its binding and what it needs
+ * are configured, else none: requests then answer 503 and nothing is queued.
+ */
 export function rendererFor(env: Env): MasterRenderer | null {
   if (env.MASTER_RENDER_MOCK === "1" && env.ENVIRONMENT !== "production") return mockRenderer;
-  return null;
+  return browserRenderer(env);
 }
 
 interface VariantRow { id: string; master_px_w: number; master_px_h: number; active: number }
@@ -147,43 +154,81 @@ async function finish(db: D1Database, id: string, set: Partial<MasterRow>, now: 
 }
 
 /** Run one claimed render to a verified stored master, or fail it with a code. */
-export async function runMasterRender(env: Env, row: MasterRow, renderer: MasterRenderer, now: () => number): Promise<MasterRow> {
+export async function runMasterRender(env: Env, row: MasterRow, renderer: MasterRenderer, now: () => number): Promise<MasterRow | null> {
   const db = env.CONSUMER_DB!, bucket = env.CONSUMER_BUCKET!;
   const job = jobOf(row);
   const key = masterKey(row.piece_id, row.id), pkey = masterPreviewKey(row.piece_id, row.id);
   let out;
   try {
     out = await renderer.render(job);
-  } catch {
-    const retry = row.attempts < MASTER_RENDER_MAX_ATTEMPTS;
-    await db.prepare(`UPDATE master_renders SET state = ?, error_code = 'render_error', started_at = NULL, finished_at = ? WHERE id = ? AND state = 'rendering'`)
-      .bind(retry ? "queued" : "failed", retry ? null : now(), row.id).run();
-    return (await getMasterRow(db, row.id))!;
+  } catch (e) {
+    // a refusal is final; anything else (browser gone, timeout, damaged transfer) is tried again
+    const refused = e instanceof RenderRefused;
+    const retry = !refused && row.attempts < MASTER_RENDER_MAX_ATTEMPTS;
+    await db.prepare(`UPDATE master_renders SET state = ?, error_code = ?, started_at = NULL, finished_at = ? WHERE id = ? AND state = 'rendering' AND attempts = ?`)
+      .bind(retry ? "queued" : "failed", refused ? e.code : "render_error", retry ? null : now(), row.id, row.attempts).run();
+    return getMasterRow(db, row.id);
   }
+  // A render takes seconds, and the piece can be deleted or this attempt reaped meanwhile. Its
+  // objects may only be written while the row is still this attempt's.
+  const version = out.version ?? renderer.version;
+  if (!(await stillOurs(db, row))) return getMasterRow(db, row.id);
   await bucket.put(key, out.master, { httpMetadata: { contentType: "image/png" } });
+  if (!(await stillOurs(db, row))) return dropped(env, row);
   const stored = await bucket.get(key);
   const v = stored ? await verifyMasterStream(stored.body as ReadableStream<Uint8Array>, { width: row.width_px, height: row.height_px }) : null;
   if (!v || !v.ok) {
     await bucket.delete(key);
-    await finish(db, row.id, { state: "failed", error_code: `verify_${v?.code ?? "missing"}`, renderer_version: renderer.version }, now());
-    return (await getMasterRow(db, row.id))!;
+    await finish(db, row.id, { state: "failed", error_code: `verify_${v?.code ?? "missing"}`, renderer_version: version }, now());
+    return getMasterRow(db, row.id);
   }
   await bucket.put(pkey, out.preview, { httpMetadata: { contentType: "image/png" } });
   await finish(db, row.id, {
-    state: "ready", r2_key: key, preview_key: pkey, sha256: v.sha256, bytes: v.bytes, renderer_version: renderer.version, error_code: null,
+    state: "ready", r2_key: key, preview_key: pkey, sha256: v.sha256, bytes: v.bytes, renderer_version: version, error_code: null,
   }, now());
-  return (await getMasterRow(db, row.id))!;
+  return (await stillThere(db, row.id)) ? getMasterRow(db, row.id) : dropped(env, row);
 }
 
-/** Drain the queue (the Workflow / cron entry point). Returns the rows it finished. */
+const stillThere = async (db: D1Database, id: string) => (await db.prepare("SELECT 1 AS x FROM master_renders WHERE id = ?").bind(id).first()) !== null;
+const stillOurs = async (db: D1Database, row: MasterRow) =>
+  (await db.prepare("SELECT 1 AS x FROM master_renders WHERE id = ? AND state = 'rendering' AND attempts = ?").bind(row.id, row.attempts).first()) !== null;
+/** The row went (piece deleted) while its objects were being written: remove them. A row that another attempt took over keeps its own. */
+async function dropped(env: Env, row: MasterRow): Promise<MasterRow | null> {
+  const now = await getMasterRow(env.CONSUMER_DB!, row.id);
+  if (!now) await env.CONSUMER_BUCKET!.delete([masterKey(row.piece_id, row.id), masterPreviewKey(row.piece_id, row.id)]);
+  return now;
+}
+
+/** Run queued renders, oldest first. Returns the rows it ran (a row deleted meanwhile is left out). */
 export async function processQueue(env: Env, renderer: MasterRenderer, now: () => number, limit = 10): Promise<MasterRow[]> {
   const done: MasterRow[] = [];
   for (let i = 0; i < limit; i++) {
     const row = await claimNext(env.CONSUMER_DB!, now());
     if (!row) break;
-    done.push(await runMasterRender(env, row, renderer, now));
+    const r = await runMasterRender(env, row, renderer, now);
+    if (r) done.push(r);
   }
   return done;
+}
+
+/**
+ * The minute cron: return stuck renders to the queue, then run the oldest queued one. One per tick
+ * keeps one master (tens of megabytes) per run in memory and leaves a minute between attempts.
+ * claimNext holds the global cap, so ticks that overlap are safe.
+ */
+export async function runMasterQueue(env: Env, now: () => number, renderer = rendererFor(env)): Promise<void> {
+  if (!env.CONSUMER_DB) return;
+  await reapStuck(env.CONSUMER_DB, now());
+  if (!renderer || !env.CONSUMER_BUCKET) return;
+  await processQueue(env, renderer, now, 1);
+}
+
+/** Renders queued ahead of this one, plus those running, for a queued row. */
+export async function queuedAhead(db: D1Database, m: MasterRow): Promise<number> {
+  if (m.state !== "queued") return 0;
+  const r = await db.prepare(`SELECT COUNT(*) AS n FROM master_renders WHERE state = 'rendering'
+    OR (state = 'queued' AND (created_at < ?1 OR (created_at = ?1 AND id < ?2)))`).bind(m.created_at, m.id).first<{ n: number }>();
+  return r?.n ?? 0;
 }
 
 /** Return stuck renders to the queue; fail them after MASTER_RENDER_MAX_ATTEMPTS. */

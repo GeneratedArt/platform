@@ -335,3 +335,84 @@ test("every remaining kind opens once and is not duplicated by a second run: dup
     assert.equal(new Set(mm(t).map((m) => m.dedupe_key)).size, mm(t).length);
   }
 });
+
+// ── both directions, recurrence, coverage ────────────────────────────────
+
+test("ours to theirs: a payment, a refund and an open dispute the provider does not have, or has closed", async () => {
+  const t = await submittedOrder();
+  const row = await quiet(() => W.requestRefund(t.env, { orderId: t.orderId, amountMinor: 100, reason: "ops", requestedBy: "ops:test" }));
+  const o = t.db.q("SELECT payment_intent_id pi FROM orders")[0];
+  const d = pay.dispute(o.pi);
+  await quiet(() => W.applyDisputeEvent(t.env, d));
+  pay.setDispute(d.id, "won"); // its closing event never arrived
+  t.db.raw.prepare("UPDATE disputes SET opened_at = opened_at - 8640000").run(); // 100 days old
+  pay.refunds.delete(row.provider_refund_id);
+  pay.sessions.clear();
+  await run(t);
+  assert.deepEqual(mm(t).map((m) => [m.kind, m.severity, m.order_id === t.orderId]).sort(), [["dispute_state_mismatch", "critical", true], ["missing_payment", "critical", true], ["missing_refund", "critical", true]]);
+  await quiet(() => W.applyDisputeEvent(t.env, pay.disputes.get(d.id)));
+  await run(t, { now: later() + 60 });
+  assert.equal(mm(t, "dispute_state_mismatch")[0].state, "resolved", "clears whatever its age");
+});
+
+test("a provider that fails, rather than not finding it, opens nothing and keeps the cursor", async () => {
+  const t = await submittedOrder();
+  pay.script.retrievePayment = () => { throw Object.assign(new Error("x"), { code: "unavailable" }); };
+  assert.equal((await run(t)).state, "failed");
+  assert.deepEqual([mm(t), JSON.parse(t.db.q("SELECT cursor_json c FROM ledger_runs")[0].c).phase], [[], "our_payments"]);
+});
+
+test("a second payment already refunded in full is not a mismatch; one whose refund failed is", async () => {
+  const t = await submittedOrder();
+  const p = pay.orphanCharge(1345, "EUR", t.orderId);
+  const add = (state) => t.db.raw.prepare("INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, created_at, updated_at) VALUES ('ref_s', ?, ?, 1345, 1345, 'EUR', 'duplicate_payment', ?, 'refund:ref_s', 'system', 1, 1)").run(t.orderId, p.id, state);
+  add("pending");
+  await run(t);
+  assert.deepEqual(mm(t), []);
+  t.db.raw.exec("UPDATE refunds SET state = 'failed'");
+  await run(t, { now: later() + 60 });
+  assert.equal(mm(t, "duplicate_charge").length, 1);
+});
+
+test("a mismatch that comes back pages again; one an operator settled stays settled until the facts change", async () => {
+  const t = await submittedOrder();
+  const p = pay.orphanCharge(4200);
+  const pages = () => W.mockAlerts.filter((a) => a.key === "ledger_mismatch:orphan_charge").length;
+  await run(t);
+  assert.equal(pages(), 1);
+  const settle = (reason) => t.db.raw.prepare("UPDATE ledger_mismatches SET state = 'resolved', resolved_reason = ?").run(reason);
+  settle("operator");
+  await run(t, { now: later() + 60 });
+  assert.deepEqual([mm(t)[0].state, pages()], ["resolved", 1]);
+  settle("cleared");
+  await run(t, { now: later() + 120 });
+  assert.equal(mm(t)[0].state, "open");
+  settle("operator");
+  pay.extraPayments.find((x) => x.id === p.id).amountMinor = 4300;
+  await run(t, { now: later() + 180 });
+  assert.equal(mm(t)[0].state, "open");
+  assert.deepEqual(W.mockAlerts.filter((a) => a.key === "ledger_mismatch:orphan_charge").length, pages());
+});
+
+test("windows: a manual run over a later or future window leaves no gap for the daily run", async () => {
+  const t = await submittedOrder();
+  const T = later();
+  await run(t, { now: T });
+  const W1 = T - 600;
+  await run(t, { now: T + 10 * 86400, window: { start: T + 9 * 86400, end: T + 99 * 86400 } });
+  const w = () => t.db.q("SELECT window_start s, window_end e FROM ledger_runs ORDER BY started_at DESC LIMIT 1")[0];
+  assert.equal(w().e, T + 10 * 86400 - 600, "never past the lag");
+  await run(t, { now: T + 10 * 86400 + 60 });
+  assert.equal(w().s, W1 - 72 * 3600);
+});
+
+test("volume: one tick stops after about 200 objects and the next ones finish the run", async () => {
+  const t = await submittedOrder();
+  for (let i = 0; i < 350; i++) pay.orphanCharge(100 + i);
+  let r = await run(t);
+  assert.equal(r.state, "partial");
+  assert.equal(t.db.q("SELECT payment_objects n FROM ledger_runs")[0].n, 200);
+  for (let i = 0; i < 6 && r.state === "partial"; i++) r = await quiet(() => W.runLedgerMatch(t.env, { now: later() }));
+  assert.equal(r.state, "ok");
+  assert.equal(mm(t, "orphan_charge").length, 350);
+});

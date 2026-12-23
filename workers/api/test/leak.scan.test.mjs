@@ -52,6 +52,12 @@ test("window start is found as seconds, ms, ISO date and clock time; a log ts of
   assert.ok(found("day 2009-02-13", "window_start"));
   assert.ok(found("at 23:31 local", "window_start"));
   assert.ok(!found('{"ts":"2026-12-09T23:31:02.120Z","msg":"x"}', "window_start"));
+  // minute 23, second 31 of any hour is not 23:31 either; the window's own time still is
+  assert.ok(!found('{"ts":"2026-12-23T16:23:31.402Z","msg":"x"}', "window_start"));
+  assert.ok(!found("[wrangler:info] 16:23:31 ready", "window_start"));
+  assert.ok(found("from 23:31:30 on", "window_start"));
+  assert.ok(found("2009-02-13T23:31:30.000Z", "window_start"));
+  assert.ok(found("2009-02-14 at 23:31", "window_start"));
   assert.ok(!found("id=91234567890", "window_start"));
 });
 

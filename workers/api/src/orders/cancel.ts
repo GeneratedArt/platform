@@ -19,9 +19,10 @@ import { checkRateLimit } from "../lib/rateLimit";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
-import { refreshJob } from "../suppliers/jobs";
+import { adoptLostOrder } from "./adopt";
+import { refreshJob, SubmitError } from "../suppliers/jobs";
 import { transitionStatements, type ActorKind, type OrderStatus } from "./state";
-import { requestRefund } from "./refunds";
+import { refundableMinor, requestRefund } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import { orderMailer } from "./mailer";
 import { mintStatusLink } from "./links";
@@ -57,6 +58,10 @@ export interface CancellationRow {
 interface JobRow { id: string; order_id: string; state: string; supplier_order_id: string | null }
 
 const nowS = () => Math.floor(Date.now() / 1000);
+/** The supplier gave no usable answer: the outcome is unknown, never a refusal. */
+const noAnswer = (e: unknown) => e instanceof SupplierError || (e instanceof SubmitError && e.code === "supplier_unavailable");
+/** A job that is, or can still become, an order at the supplier that has not left it. */
+export const JOB_NOT_SHIPPED: ReadonlySet<string> = new Set(["queued", "held", "submitting", "submitted", "in_production", "cancel_requested"]);
 const DONE: ReadonlySet<OrderStatus> = new Set(["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"]);
 const MAIL_MAX_ATTEMPTS = 5;
 
@@ -148,7 +153,10 @@ export async function requestCancel(
   const open = await db.prepare(`SELECT * FROM order_cancellations WHERE order_id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(orderId).first<CancellationRow>();
   if (open) return settleCancellation(env, open.id, now);
   const job = await activeJob(db, orderId);
-  const refusal = refusalFor(o, job);
+  // A free reprint of a print that was sent: cancelling it must not refund the
+  // first one. An operator decides that with a refund (#67).
+  const sent = (o.delivered_at && "delivered") || (o.shipped_at && "shipped") || null;
+  const refusal = refusalFor(o, job) ?? (sent && (requestedBy === "customer" || reasonCode === "account_deleted") ? sent : null);
   if (refusal) return { outcome: "refused", reason: refusal };
 
   const id = newId("cx");
@@ -183,9 +191,15 @@ export async function settleCancellation(env: Env, cancellationId: string, now =
     return outcomeFor(env, (await readCancellation(db, c.id))!);
   }
   if (c.state === "refused") return outcomeFor(env, c);
+  // No cancel at the supplier and no refund while the bank decides (#61); the
+  // 5-minute pass goes on once the dispute has closed.
+  if (await hasOpenDispute(db, c.order_id)) return { outcome: "cancel_pending" };
   let job = (await readJob(db, c.job_id))!;
 
   if (c.state === "requested") {
+    const lost = await adoptLostOrder(env, c.order_id, job.id, now);
+    if (lost === "unknown") return { outcome: "cancel_pending" };
+    if (lost === "live") job = (await readJob(db, c.job_id))!;
     if (!job.supplier_order_id && (job.state === "queued" || job.state === "held")) {
       // The lock: the mirror of submit's queued -> submitting.
       const lock = await db
@@ -211,7 +225,7 @@ export async function settleCancellation(env: Env, cancellationId: string, now =
     if (r.supplier_cancelled) return confirm(env, c, now);
     if (r.stage === "shipped" || r.stage === "delivered") return refuse(env, c, "shipped", now);
   } catch (e) {
-    if (!(e instanceof SupplierError)) throw e;
+    if (!noAnswer(e)) throw e;
     return { outcome: "cancel_pending" };
   }
   // Not cancelled yet: ask again (idempotent at the supplier).
@@ -243,7 +257,7 @@ async function askSupplier(env: Env, c: CancellationRow, job: JobRow, now: numbe
       const r = await refreshJob(env, job.id, "sweeper");
       if (r.supplier_cancelled) return confirm(env, c, now);
     } catch (e) {
-      if (!(e instanceof SupplierError)) throw e;
+      if (!noAnswer(e)) throw e;
     }
   }
   return { outcome: "cancel_pending" };
@@ -285,11 +299,7 @@ async function refundFor(env: Env, c: CancellationRow): Promise<void> {
   const existing = await db.prepare(`SELECT id FROM refunds WHERE dedupe_key = ?`).bind(dedupe).first<{ id: string }>();
   let refundId = existing?.id ?? null;
   if (!refundId) {
-    const owed = await db
-      .prepare(`SELECT COALESCE(SUM(amount_minor), 0) AS s FROM refunds WHERE payment_intent_id = ? AND state IN ('created', 'pending', 'succeeded')`)
-      .bind(o.payment_intent_id)
-      .first<{ s: number }>();
-    const amount = o.captured_minor - (owed?.s ?? 0);
+    const amount = await refundableMinor(db, o);
     if (amount <= 0) return;
     try {
       refundId = (await requestRefund(env, { orderId: o.id, amountMinor: amount, reason: "cancelled", requestedBy: c.requested_by === "ops" ? "ops" : c.requested_by, dedupeKey: dedupe })).id;
@@ -361,7 +371,14 @@ export async function settleOpenCancellations(env: Env, now = nowS(), limit = 20
     )
     .bind(MAIL_MAX_ATTEMPTS, limit)
     .all<{ id: string }>();
-  for (const r of rows.results ?? []) await settleCancellation(env, r.id, now);
+  for (const r of rows.results ?? []) {
+    // One bad row must not keep the rows behind it from settling.
+    try {
+      await settleCancellation(env, r.id, now);
+    } catch (e) {
+      commerceAlert("cancel_settle_failed", { cancellation_id: r.id, code: (e as { code?: string }).code ?? "error" });
+    }
+  }
   return rows.results?.length ?? 0;
 }
 
@@ -412,7 +429,7 @@ export async function cancelView(env: Env, o: OrderRow): Promise<{ actions: { ca
   const job = await activeJob(db, o.id);
   const f = job ? await db.prepare(`SELECT hold_until FROM job_fulfilment WHERE job_id = ?`).bind(job.id).first<{ hold_until: number }>() : null;
   const cx = await openCancellation(db, o.id);
-  const can = !!job && job.state === "queued" && !job.supplier_order_id && !DONE.has(o.status) && o.status !== "disputed" && !(cx && (cx.state === "requested" || cx.state === "supplier_cancel_pending"));
+  const can = !!job && job.state === "queued" && !o.shipped_at && !o.delivered_at && !job.supplier_order_id && !DONE.has(o.status) && o.status !== "disputed" && !(cx && (cx.state === "requested" || cx.state === "supplier_cancel_pending"));
   return {
     actions: { can_cancel: can, cancel_until: can ? (f?.hold_until ?? null) : null },
     cancellation: cx ? { state: cx.state, refusal_reason: cx.refusal_reason } : null,

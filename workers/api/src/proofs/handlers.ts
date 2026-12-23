@@ -43,8 +43,8 @@ export function proofState(p: ProofView): ProofState {
 
 interface VariantFacts { name: string | null; safe_inset_px: number | null }
 // The safe inset in master pixels needs the sheet width in mm (px per mm =
-// master_px_w / sheet_w_mm). S07's `variants` (#36) has no sheet size yet,
-// so without `sheet_w_mm` the inset is null: no safe line rather than a
+// master_px_w / sheet_w_mm). Migration 0048 (#36) added it; until the reviewed
+// catalogue file has set it the inset is null: no safe line rather than a
 // wrong one (a fixed DPI put it at 16% of the sheet on small variants).
 async function variantFacts(db: D1Database, id: string): Promise<VariantFacts> {
   try {
@@ -109,7 +109,7 @@ export async function createProofHandler(c: Ctx) {
       status = 201;
     }
     const renderer = rendererFor(c.env);
-    if (created && renderer) {
+    if (created && renderer?.inline) {
       const work = processQueue(c.env, renderer, nowSeconds, 1).catch(() => undefined);
       try { c.executionCtx.waitUntil(work); } catch { await work; }
     }

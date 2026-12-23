@@ -7,9 +7,10 @@
 
 import type { Context } from "hono";
 import type { Env } from "../types";
-import { checkRateLimit } from "../lib/rateLimit";
+import { alert } from "../lib/alerts";
+import { checkRateLimit, releaseRateLimit } from "../lib/rateLimit";
 import { countEvent } from "../db/ops";
-import { TOKEN_RE, tokenHash } from "./tokens";
+import { TOKEN_RE, tokenHash, tokenRevoked } from "./tokens";
 import { objectSha256, refreshJob, SubmitError } from "./jobs";
 import { commerceAlert } from "../lib/commerceLog";
 import { wakeOrderWorkflow } from "../orders/wake";
@@ -29,14 +30,18 @@ export async function supplierAssetHandler(c: Ctx) {
   const rl = await checkRateLimit(env.RATE_LIMIT, { key: `sasset:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60 });
   if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
   const row = await env.CONSUMER_DB
-    .prepare(`SELECT sj.job_id, sj.master_key, sj.master_sha256, pj.state FROM supplier_jobs sj JOIN production_jobs pj ON pj.id = sj.job_id WHERE sj.asset_token_hash = ?`)
+    .prepare(`SELECT sj.job_id, sj.master_key, sj.master_sha256, sj.token_version, pj.state FROM supplier_jobs sj JOIN production_jobs pj ON pj.id = sj.job_id WHERE sj.asset_token_hash = ?`)
     .bind(h)
-    .first<{ job_id: string; master_key: string; master_sha256: string; state: string }>();
+    .first<{ job_id: string; master_key: string; master_sha256: string; token_version: number; state: string }>();
   if (!row || TERMINAL.has(row.state) || !row.master_key.startsWith("masters/ordered/")) return c.json(NOT_FOUND, 404);
+  if (await tokenRevoked(env, "asset", row.job_id, row.token_version, token)) {
+    commerceAlert("supplier_token_revoked", { job_id: row.job_id }); // the supplier still holds the old file address
+    return c.json(NOT_FOUND, 404);
+  }
   const obj = await env.CONSUMER_BUCKET.get(row.master_key);
   if (!obj) return c.json(NOT_FOUND, 404);
   if (objectSha256(obj as never) !== row.master_sha256) {
-    commerceAlert("master_hash_mismatch", { job_id: row.job_id });
+    await alert(env, { key: `master_hash_mismatch:${row.job_id}`, severity: "page", summary: "master_hash_mismatch", fields: { job_id: row.job_id } });
     return c.json(NOT_FOUND, 404);
   }
   const ext = row.master_key.endsWith(".jpeg") || row.master_key.endsWith(".jpg") ? "jpg" : "png";
@@ -63,14 +68,16 @@ export async function supplierCallbackHandler(c: Ctx) {
   const h = await tokenHash(token);
   const rl = await checkRateLimit(env.RATE_LIMIT, { key: `scb:${h.slice(0, 16)}`, limit: 60, windowSeconds: 60 });
   if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
-  const row = await env.CONSUMER_DB.prepare(`SELECT job_id FROM supplier_jobs WHERE callback_token_hash = ?`).bind(h).first<{ job_id: string }>();
-  if (!row) return c.json(NOT_FOUND, 404);
+  const row = await env.CONSUMER_DB.prepare(`SELECT job_id, token_version FROM supplier_jobs WHERE callback_token_hash = ?`).bind(h).first<{ job_id: string; token_version: number }>();
+  if (!row || (await tokenRevoked(env, "callback", row.job_id, row.token_version, token))) return c.json(NOT_FOUND, 404);
   // At most one re-fetch per job per 30 s; polling covers the rest.
-  const throttle = await checkRateLimit(env.RATE_LIMIT, { key: `scb_job:${row.job_id}`, limit: 1, windowSeconds: 30 });
+  const once = { key: `scb_job:${row.job_id}`, limit: 1, windowSeconds: 30 };
+  const throttle = await checkRateLimit(env.RATE_LIMIT, once);
   if (!throttle.ok) return c.json({ ok: true });
   try {
     await refreshJob(env, row.job_id, "callback");
   } catch (e) {
+    await releaseRateLimit(env.RATE_LIMIT, once, throttle); // nothing was read: the supplier's retry must not be skipped
     await countEvent(env.CONSUMER_DB, "supplier_callback_error"); // #81 W5
     if (e instanceof SubmitError) return c.json({ error: "supplier_unavailable" }, 502);
     throw e;

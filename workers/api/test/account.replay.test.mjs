@@ -166,9 +166,9 @@ test("a guest kept for an order has no identity to give them away: the account e
   assert.equal(t.db.raw.prepare("SELECT deletion_state s FROM accounts WHERE id = ?").get(guest).s, "pending_orders");
 });
 
-test("a piece its owner deleted has no ledger entry: it is listed by its missing recipe, and nothing is deleted on a guess", async () => {
+test("a piece its owner deleted comes back with the restore and is deleted again; one that only lost its recipe is listed, not deleted", async () => {
   const t = await paidOrder({ env: ENV });
-  const [gone, stays] = [0, 1].map(() => {
+  const [gone, stays, lost] = [0, 1, 2].map(() => {
     const { proofId } = seedProof(t.db, t.account, { approved: false });
     return t.db.raw.prepare("SELECT piece_id p FROM proofs WHERE id = ?").get(proofId).p;
   });
@@ -177,10 +177,14 @@ test("a piece its owner deleted has no ledger entry: it is listed by its missing
   const T0 = now();
   const restore = bookmark(t.db);
   assert.equal((await quiet(() => t.call("DELETE", `/v1/pieces/${gone}`, { cookie: t.cookie }))).status, 204);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM deletion_ledger WHERE subject_kind = 'piece' AND subject_id = ?", gone), 1);
   restore();
+  assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE id = ?", gone), 1, "the restore brings it back");
+  await t.bucket.delete(t.db.raw.prepare("SELECT recipe_key k FROM piece_inputs WHERE piece_id = ?").get(lost).k);
   const r = await quiet(() => replayDeletionLedger(t.env, { after: T0, execute: true }));
-  assert.deepEqual([r.pieces_without_recipe, r.accounts_deleted, r.remaining], [[gone], 0, []]);
-  for (const id of [gone, stays]) assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE id = ?", id), 1);
+  assert.deepEqual([r.found, r.pieces_without_recipe, r.accounts_deleted, r.remaining], [{ piece: 1 }, [lost], 0, []]);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE id = ?", gone), 0, "deleted again");
+  for (const id of [stays, lost]) assert.equal(n(t, "SELECT COUNT(*) n FROM pieces WHERE id = ?", id), 1);
   assert.equal(n(t, "SELECT COUNT(*) n FROM accounts WHERE id = ? AND deletion_state = 'active'", t.account), 1);
 });
 

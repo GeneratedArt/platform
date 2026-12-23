@@ -19,6 +19,7 @@ import {
   pollSeconds,
   type WorkflowParams,
 } from "./steps";
+import { codeOnlyErrors } from "./step.errors";
 
 type Serializable = string | number | boolean | null | { [k: string]: Serializable } | Serializable[];
 export interface StepConfig {
@@ -43,7 +44,8 @@ const DB_RETRY: StepConfig = { retries: { limit: 5, delay: "10 seconds", backoff
 
 const ended = (r: object): r is { end: true; reason: string } => "end" in r;
 
-export async function runOrderWorkflow(env: Env, p: WorkflowParams, step: StepRunner): Promise<string> {
+export async function runOrderWorkflow(env: Env, p: WorkflowParams, engine: StepRunner): Promise<string> {
+  const step = codeOnlyErrors(engine);
   const finish = async (reason: string) => {
     await step.do("finish", DB_RETRY, async () => {
       await stepFinish(env, p, reason);

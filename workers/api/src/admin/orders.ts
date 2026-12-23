@@ -15,8 +15,8 @@ import { NOTICE_KINDS, type NoticeKind } from "../notify/kinds";
 import { notificationStatement, drainOutbox } from "../notify/outbox";
 import { findOrder, findSnapshot, REFUND_FAILED_OPEN_SQL, type OrderRow } from "../db/orders";
 import { auditStatement, auditByKey, newAuditId, type AuditRow } from "../db/audit";
-import { requestRefund, RefundError } from "../orders/refunds";
-import { requestCancel, sendCancelledMail } from "../orders/cancel";
+import { refundableMinor, requestRefund, RefundError } from "../orders/refunds";
+import { JOB_NOT_SHIPPED, requestCancel, sendCancelledMail } from "../orders/cancel";
 import { AttentionError, createReprintJob, resubmit } from "../orders/attention";
 import { sendReceiptMail } from "../orders/receipt";
 import { normaliseShipTo, maskPostalCode, type ShipTo } from "../quotes/address";
@@ -35,7 +35,11 @@ const QUEUE_SQL: Record<Exclude<Queue, "reconciliation">, string> = {
   issues: `EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open')`,
   refund_failed: REFUND_FAILED_OPEN_SQL,
   disputed: `(o.status = 'disputed' OR EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL))`,
-  stuck: `(o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested') AND o.updated_at < ?)`,
+  // Also a refund the provider has not received: the customer was promised
+  // money that nobody has sent. An open dispute holds refunds back on purpose.
+  stuck: `((o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested') AND o.updated_at < ?)
+           OR (EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'created' AND r.created_at < ?)
+               AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL)))`,
   all: `1 = 1`,
 };
 
@@ -66,18 +70,22 @@ export async function adminQueueHandler(c: AdminCtx) {
       .prepare(
         `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json, MAX(m.severity = 'critical') AS crit
            FROM ledger_mismatches m JOIN orders o ON o.id = m.order_id JOIN order_snapshots s ON s.order_id = o.id
-          WHERE m.state = 'open' GROUP BY o.id ORDER BY o.created_at DESC LIMIT ?`,
+          WHERE m.state = 'open' AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))
+          GROUP BY o.id ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
       )
-      .bind(limit)
+      .bind(cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, limit + 1)
       .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; crit: number }>();
     const now = nowS();
+    const list = rows.results ?? [];
+    const page = list.slice(0, limit);
+    const last = page[page.length - 1];
     return c.json(
       {
-        items: (rows.results ?? []).map((r) => {
+        items: page.map((r) => {
           const ship = JSON.parse(r.ship_to_json) as ShipTo;
           return { id: r.id, order_ref: r.public_number, status: r.status, queue, age_minutes: Math.floor((now - r.created_at) / 60), country: ship.country, recipient_masked: mask(ship.name), flags: [r.crit ? "ledger_critical" : "ledger_warn"] };
         }),
-        next_cursor: null,
+        next_cursor: list.length > limit && last ? cursorOf(last.created_at, last.id) : null,
       },
       200,
       NO_STORE,
@@ -85,7 +93,7 @@ export async function adminQueueHandler(c: AdminCtx) {
   }
   const now = nowS();
   const where = QUEUE_SQL[queue];
-  const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S] : [];
+  const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S, now - STUCK_AFTER_S] : [];
   const rows = await db
     .prepare(
       `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json,
@@ -191,7 +199,7 @@ export async function adminOrderHandler(c: AdminCtx) {
 }
 
 // ── POST /v1/admin/orders/:id/actions ────────────────────────────────────
-type Params = { amount_minor?: unknown; address?: unknown; mail_kind?: unknown; issue_id?: unknown; type?: unknown };
+type Params = { amount_minor?: unknown; address?: unknown; mail_kind?: unknown; issue_id?: unknown; type?: unknown; without_supplier_cancel?: unknown };
 type Done = { status: 200 | 404 | 409; body: Record<string, unknown> };
 
 function outcomeBody(row: AuditRow | null, requested: AuditRow): Record<string, unknown> {
@@ -272,13 +280,21 @@ export async function adminActionHandler(c: AdminCtx) {
     return { status, body: { audit_id: auditId, result: after.result ?? null, order_status: o.status, ...extra } };
   };
 
-  // Refund: the requested row commits with the refunds row.
+  let amount = 0;
+  let cancelFirst = false;
   if (action === "refund") {
     if (order.status === "disputed") return c.json({ error: "dispute_open" }, 409, NO_STORE);
-    const owed = await db.prepare(`SELECT COALESCE(SUM(amount_minor), 0) s FROM refunds WHERE order_id = ? AND state IN ('created', 'pending', 'succeeded')`).bind(id).first<{ s: number }>();
-    const remaining = order.captured_minor - (owed?.s ?? 0);
-    const amount = (params.amount_minor as number | undefined) ?? remaining;
+    const remaining = await refundableMinor(db, order);
+    amount = (params.amount_minor as number | undefined) ?? remaining;
     if (amount <= 0 || amount > remaining) return c.json({ error: "invalid_params", field: "amount_minor" }, 422, NO_STORE);
+    // A full refund of a print that has not left yet goes through the cancel
+    // (#66), so the order is never both refunded and printed. An operator can
+    // refund past a known supplier order with without_supplier_cancel.
+    const job = await db.prepare(`SELECT state, supplier_order_id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(id).first<{ state: string; supplier_order_id: string | null }>();
+    cancelFirst = amount === remaining && !!job && JOB_NOT_SHIPPED.has(job.state) && !(job.supplier_order_id && params.without_supplier_cancel === true);
+  }
+  // Refund: the requested row commits with the refunds row.
+  if (action === "refund" && !cancelFirst) {
     let refund;
     try {
       refund = await requestRefund(env, {
@@ -329,9 +345,10 @@ export async function adminActionHandler(c: AdminCtx) {
   let r: Done;
   try {
     switch (action) {
+      case "refund":
       case "cancel": {
         const x = await requestCancel(env, id, "ops", key, "ops", now);
-        if (x.outcome === "cancelled") r = await finish("applied", { result: "cancelled" }, 200);
+        if (x.outcome === "cancelled") r = await finish("applied", { result: action === "refund" ? "refund_requested" : "cancelled" }, 200);
         else if (x.outcome === "cancel_pending") r = await finish("applied", { result: "cancel_pending" }, 200);
         else if (x.outcome === "refused") r = await finish("failed", { result: "refused", error: x.reason }, 409, { error: x.reason === "dispute_open" ? "dispute_open" : "cancel_refused", detail: x.reason });
         else r = await finish("failed", { result: x.outcome, error: "invalid_state" }, 409, { error: "invalid_state" });

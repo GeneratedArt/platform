@@ -146,6 +146,7 @@ export interface PaymentClient {
   retrieveRefund(id: string): Promise<ProviderRefund>;
   listRefunds(paymentIntentId: string): Promise<ProviderRefund[]>;
   retrieveDispute(id: string): Promise<ProviderDispute>;
+  retrievePayment(id: string): Promise<ProviderPayment>;
   listPayments(w: ListWindow): Promise<ListPage<ProviderPayment>>;
   listRefundsCreated(w: ListWindow): Promise<ListPage<ListedRefund>>;
   listDisputesCreated(w: ListWindow): Promise<ListPage<ListedDispute>>;

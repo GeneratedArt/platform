@@ -12,7 +12,7 @@ import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { checkProviderRenewal } from "./connect/verification";
-import { reapStuck as reapStuckMasters } from "./masters/service";
+import { runMasterQueue } from "./masters/service";
 import { alertEvalTick } from "./jobs/alertRules";
 import { beat, pruneCounters, type HeartbeatName } from "./db/ops";
 import { startBackup } from "./backup/run";
@@ -22,7 +22,7 @@ import { RETURNED_TTL_S } from "./connect/state";
 import { drainReceiptMail } from "./orders/receipt";
 import { purgeQuotes } from "./db/quotes";
 import { getSupplierClient } from "./suppliers";
-import { refreshSupplierAvailability } from "./suppliers/availability";
+import { alertStaleAvailability, refreshSupplierAvailability } from "./suppliers/availability";
 import { runSweeper, pruneSweeperRuns } from "./orders/sweeper";
 import { settleOpenCancellations } from "./orders/cancel";
 import { sweepFailedJobs } from "./orders/failsafe";
@@ -53,7 +53,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
     // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
-    master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
+    master_reap: (env) => runMasterQueue(env, () => Math.floor(Date.now() / 1000)), // reap, then render what is queued (#53)
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
     // REL-608b (#74): no connect attempt stays started, returned or exchanging past its expiry.
@@ -86,11 +86,14 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
     consumer_retention: async (env, now) => {
       const r = await runRetention(env, now);
-      if (r && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
+      // A dry run deletes nothing, so it does not count as retention running.
+      if (r && !r.dry_run && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
       return r;
     },
     // REL-213 (#87): renewal 60 days ahead, expiry, and an open mode with no record.
     provider_renewal: (env) => checkProviderRenewal(env),
+    // REL-502a (#55): some supplier check is older than 48 h.
+    supplier_check_stale: withConsumer((env, db) => alertStaleAvailability(env, db)),
     backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
     prune_ops_counters: async (env) => {
       if (env.CONSUMER_DB) await pruneCounters(env.CONSUMER_DB, Math.floor(Date.now() / 1000));

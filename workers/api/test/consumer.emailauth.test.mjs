@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadWorker, loadModule, caller, consumerCookieFrom } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, seedSession, seedMember, captureLogs, now } from "./helpers/env.mjs";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const worker = await loadWorker();
 const { generateCode } = await loadModule("src/consumer/emailAuth.ts", "emailauth");
@@ -216,13 +217,13 @@ test("throttles: 6th start for one address is 202 with no 6th mail; 21st from on
   assert.ok(Number(over.headers.get("retry-after")) > 0);
 });
 
-test("guest session throttle: second start within 60 s → 429", async () => {
+test("guest session throttle: second start within 60 s → 429", () => insideWindow(async () => {
   const env = authEnv();
   const call = caller(worker, env);
   const a = seedSession(env.CONSUMER_DB, seedAccount(env.CONSUMER_DB));
   assert.equal((await start(call, "g1@example.com", { cookie: a.cookie })).status, 202);
   assert.equal((await start(call, "g2@example.com", { cookie: a.cookie })).status, 429);
-});
+}));
 
 test("errors: missing key 503 auth_unconfigured (nothing written or sent); flag off 503; member 409; bad input 400; Turnstile 403", async () => {
   const noKey = authEnv({ EMAIL_CODE_KEY: "" });

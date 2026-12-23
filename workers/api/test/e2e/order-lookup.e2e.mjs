@@ -49,6 +49,42 @@ if (!pw) {
     await ctx.close();
   });
 
+  for (const width of [1440, 390, 320]) {
+    test(`${width}px, keyboard only: lookup → pasted "123 456" style code → order page; the step is announced; the address bar never carries a value`, async () => {
+      const env = envFor();
+      mod.fixtures.grants.length = 0;
+      const { ctx, calls } = await routedContext(browser, { worker: mod.default, env, viewport: { width, height: 800 } });
+      const page = await ctx.newPage();
+      const urls = [];
+      page.on("framenavigated", (f) => urls.push(f.url()));
+      const id = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim());
+      const tabTo = async (want) => {
+        for (let i = 0; i < 60; i++) { if ((await id()) === want) return; await page.keyboard.press("Tab"); }
+        assert.fail(`${want} not reachable with Tab`);
+      };
+      await page.goto("/orders/lookup/");
+      await tabTo("lookup-number");
+      await page.keyboard.type("GA7K-2QX9");
+      await tabTo("lookup-email");
+      await page.keyboard.type("buyer@example.com");
+      await page.keyboard.press("Enter");
+      await page.getByLabel("6-digit code").waitFor();
+      await page.waitForFunction(() => /enter the 6-digit code/.test(document.querySelector("[data-lookup-status]")?.textContent ?? ""));
+      assert.equal(await id(), "lookup-code", "typing can start at once");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      const c = code(env);
+      const spaced = `${c.slice(0, 3)} ${c.slice(3)}`;
+      await page.keyboard.insertText(spaced); // what a paste does
+      assert.equal(await page.getByLabel("6-digit code").inputValue(), spaced, "not cut");
+      await Promise.all([page.waitForURL(`${ORIGIN}/orders/view/`), page.keyboard.press("Enter")]);
+      assert.equal(mod.fixtures.grants.length, 1);
+      assert.deepEqual([...new Set(urls)], [`${ORIGIN}/orders/lookup/`, `${ORIGIN}/orders/view/`]);
+      const lookupId = JSON.parse(calls.find((x) => x.path === "/v1/orders/lookup/verify").body).lookup_id;
+      for (const v of [c, "GA7K", "buyer", lookupId]) assert.ok(!calls.some((x) => x.path.includes(v)), "no value in an API path");
+      await ctx.close();
+    });
+  }
+
   test("non-match shows the same code step; any code is refused with the same alert; flag off shows NOT OPEN YET", async () => {
     const env = envFor();
     const { ctx } = await routedContext(browser, { worker: mod.default, env });
