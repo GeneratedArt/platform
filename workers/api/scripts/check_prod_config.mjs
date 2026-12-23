@@ -9,6 +9,7 @@
 //     production" list (docs/release/runbook.md, S02): TEST_HOOKS,
 //     FAULT_INJECT, LOG_STRICT, PAYMENT_MODE/PAYMENT_PROVIDER = "fake",
 //     SUPPLIER_MODE/SUPPLIER = "mock" (#69, #55, #59, #40)
+//   - has CHECKOUT_ENABLED = "1" without REQUIRE_SAMPLE_APPROVAL = "1" (#83)
 //   - has MAKER_ORIGIN_CHECK = "report" (#97)
 // Wired as `predeploy:prod`, so `npm run deploy:prod` cannot proceed.
 //
@@ -53,6 +54,9 @@ export function checkProductionVars(vars) {
   // Runbook "must be absent in production" (S02, docs/release/runbook.md).
   for (const k of ["TEST_HOOKS", "TEST_HOOKS_KEY", "FAULT_INJECT", "LOG_STRICT"]) {
     if (vars[k] !== undefined) errors.push(`${k} is non-production only; remove it from production`);
+  }
+  if (vars.CHECKOUT_ENABLED === "1" && vars.REQUIRE_SAMPLE_APPROVAL !== "1") {
+    errors.push("CHECKOUT_ENABLED needs REQUIRE_SAMPLE_APPROVAL = \"1\" in production: no print is sold before its sample is approved (#83)");
   }
   for (const k of ["PAYMENT_MODE", "PAYMENT_PROVIDER"]) {
     if (vars[k] === "fake") errors.push(`${k} = "fake" in production`);

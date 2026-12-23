@@ -66,8 +66,13 @@ export interface CatalogData {
   rates: RateRow[];
 }
 
-// Only active rows of an active product are ever read.
-export async function loadCatalog(db: D1Database): Promise<CatalogData> {
+/** What is for sale (catalogue, quotes): with REQUIRE_SAMPLE_APPROVAL=1, only prints whose sample the owner approved (#83). */
+export const loadSaleCatalog = (env: { CONSUMER_DB?: D1Database; REQUIRE_SAMPLE_APPROVAL?: string }) =>
+  loadCatalog(env.CONSUMER_DB!, env.REQUIRE_SAMPLE_APPROVAL === "1");
+
+// Only active rows of an active product are ever read. Orders already placed
+// read it without the sample rule: a paid print is still made.
+export async function loadCatalog(db: D1Database, approvedOnly = false): Promise<CatalogData> {
   const [p, v, r, c, s] = await db.batch([
     db.prepare(
       "SELECT id, slug, name, description, kind, tax_code FROM products WHERE active = 1 ORDER BY slug",
@@ -84,6 +89,7 @@ export async function loadCatalog(db: D1Database): Promise<CatalogData> {
     db.prepare(
       `SELECT vr.variant_id, vr.region, vr.supplier, vr.supplier_sku, vr.size_label,
               CASE WHEN vr.available = 1 AND COALESCE(sc.sku_exists, 1) = 1 AND COALESCE(sc.available, 1) = 1
+                    ${approvedOnly ? "AND (SELECT sample_approved_at FROM variants WHERE id = vr.variant_id) IS NOT NULL" : ""}
                    THEN 1 ELSE 0 END AS available
          FROM variant_regions vr
          LEFT JOIN supplier_sku_checks sc
