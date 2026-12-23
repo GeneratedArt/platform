@@ -8,7 +8,7 @@ sandbox or live call has been made.
 
 ## Merge order for the open pull requests
 
-1. #350 (test only), #343, #342 and #351, in any order.
+1. #350 (test only), #343, #342, #351 and #355, in any order.
 2. #333, then #340, which contains it.
 3. #334, then #346, which contains it.
 4. #321, then #348, then #349. Each contains the one before, and their
@@ -28,17 +28,17 @@ row per route, which the cart routes in #352 will need.
 |---|---|---|---|
 | #36 Catalogue | Catalogue API, regions, rates | #321 sheet size | Supplier's trimmed size (S2) |
 | #55 Supplier client | Mock and adapter | #343 refusals read | S1, S2 |
-| #56 Sale terms | Pages in draft, release check | #351 hash of the terms text on each order | O1, O2, C1 |
+| #56 Sale terms | Pages in draft, release check | #351 hash of the terms text on each order, #355 page tests | O1, O2, C1 |
 | #57 Quotes | Server-priced, expiring, single use | #351 source of the supplier's shipping price | S1 |
 | #58 Orders | Schema, state machine, append-only history | #351 the same evidence on the order | - |
-| #59 Checkout | Hosted page, idempotent start, #320 return states, #338 retry key | None | P1, P2 |
-| #60 Webhooks | Signature, replay, re-fetch, #338 early and out-of-order events | None | P2 |
-| #61 Refunds, disputes | Refund cap, dispute isolation, #338 lost and repeated refunds | None | P2 |
+| #59 Checkout | Hosted page, idempotent start, #320 return states, #338 retry key | #355 `checkout_started` event | P1, P2 |
+| #60 Webhooks | Signature, replay, re-fetch, #338 early and out-of-order events | #355 `payment_result` event | P2 |
+| #61 Refunds, disputes | Refund cap, dispute isolation, #338 lost and repeated refunds | #355 test only | P2 |
 | #62 Supplier order | Write-ahead, lookup before create | #343 no blind repeat, #350 test | S1 |
 | #63 Workflow | #317, with a real local Workflow in CI | None | T1 |
 | #64 Sweeper | #317 | None | T1, O4 |
 | #65 Receipts, links | Mail, link exchange | None | O5 |
-| #66 Cancellation | Cancel and refund | #333 no print after a refund | O3 |
+| #66 Cancellation | Cancel and refund | #333 no print after a refund, #355 test only | O3 |
 | #67 Exceptions | #317, operator routes | #333; address change on a paused supplier order | S1, O4 |
 | #68 Order page | Order list and timeline | #346 | O5 |
 | #79 Ledger match | Provider to ours | #342 ours to provider, #340 after a restore | P2, S1 |
