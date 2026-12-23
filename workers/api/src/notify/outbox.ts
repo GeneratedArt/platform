@@ -55,13 +55,14 @@ async function supersededBy(env: Env, r: Row): Promise<string | null> {
   if (r.kind === "order_in_production" && NOT_PRINTING.has(o.status)) return "cancelled";
   if (r.kind === "order_delivery_check") {
     if (ENDED.has(o.status)) return "cancelled";
+    const seq = Number(/:order_delivery_check:(\d+)$/.exec(r.dedupe_key)?.[1] ?? 1);
     const f = await db
-      .prepare(`SELECT delivered_basis FROM job_fulfilment WHERE order_id = ? AND delivered_basis IN ('carrier', 'supplier') LIMIT 1`)
-      .bind(r.order_id)
+      .prepare(`SELECT 1 AS x FROM job_fulfilment f JOIN production_jobs j ON j.id = f.job_id WHERE f.order_id = ? AND j.seq = ? AND f.delivered_basis IN ('carrier', 'supplier') LIMIT 1`)
+      .bind(r.order_id, seq)
       .first();
     if (f) return "delivered";
-    // "Should have arrived by now" is about the first print; a new one is on its way.
-    const again = await db.prepare(`SELECT 1 AS x FROM production_jobs WHERE order_id = ? AND seq > 1 LIMIT 1`).bind(r.order_id).first();
+    // "Should have arrived by now" is about one print; a newer one is on its way.
+    const again = await db.prepare(`SELECT 1 AS x FROM production_jobs WHERE order_id = ? AND seq > ? AND state NOT IN ('cancelled', 'failed') LIMIT 1`).bind(r.order_id, seq).first();
     if (again) return "reprinted";
   }
   if (r.kind === "order_issue_action_needed") {

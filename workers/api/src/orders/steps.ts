@@ -277,12 +277,13 @@ export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(
     await advanceOrderStatus(env, p.order_id, "shipped", actor);
     const snap = (await findSnapshot(db, p.order_id))!;
     const shipped = await db.prepare(`SELECT MIN(shipped_at) s FROM shipments WHERE job_id = ?`).bind(p.job_id).first<{ s: number | null }>();
+    const job = await db.prepare(`SELECT seq FROM production_jobs WHERE id = ?`).bind(p.job_id).first<{ seq: number }>();
     const est = (shipped?.s ?? now) + (snap.delivery_days_max ?? 10) * 86400;
     // #84: one delivery check after the latest estimate plus the delay; the
     // drain drops it if a delivered status arrives first.
     await db.batch([
       db.prepare(`UPDATE job_fulfilment SET estimated_delivery_at = COALESCE(estimated_delivery_at, ?), updated_at = ? WHERE job_id = ?`).bind(est, now, p.job_id),
-      notificationStatement(db, { orderId: p.order_id, kind: "order_delivery_check", dedupeKey: dedupeKey.delivery_check(p.order_id), now, sendAfter: est + deliveryCheckDelayS(env.DELIVERY_CHECK_DELAY_DAYS) }),
+      notificationStatement(db, { orderId: p.order_id, kind: "order_delivery_check", dedupeKey: dedupeKey.delivery_check(p.order_id, job?.seq ?? 1), now, sendAfter: est + deliveryCheckDelayS(env.DELIVERY_CHECK_DELAY_DAYS) }),
     ]);
   }
   if (r.stage === "delivered") {

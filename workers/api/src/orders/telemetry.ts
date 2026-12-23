@@ -10,9 +10,13 @@
 import type { Env } from "../types";
 import { emit } from "../analytics/emit";
 
-export async function checkoutStarted(env: Env, db: D1Database, variantId: string, currency: string): Promise<void> {
-  const v = await db.prepare(`SELECT sku FROM variants WHERE id = ?`).bind(variantId).first<{ sku: string }>();
-  if (v) emit(env, "checkout_started", { sku: v.sku.replace(/-/g, "_"), currency });
+export async function checkoutStarted(env: Env, db: D1Database, attempt: { id: string; order_id: string }, snap: { variant_id: string; currency: string }): Promise<void> {
+  try {
+    const before = await db.prepare(`SELECT 1 AS x FROM checkout_attempts WHERE order_id = ? AND id <> ? AND session_id IS NOT NULL LIMIT 1`).bind(attempt.order_id, attempt.id).first();
+    if (before) return;
+    const v = await db.prepare(`SELECT sku FROM variants WHERE id = ?`).bind(snap.variant_id).first<{ sku: string }>();
+    if (v) emit(env, "checkout_started", { sku: v.sku.replace(/-/g, "_"), currency: snap.currency });
+  } catch { /* a count: the buyer's payment page is open and must be answered */ }
 }
 
 export function paymentResult(env: Env, result: "paid" | "unfulfillable" | "expired"): void {
