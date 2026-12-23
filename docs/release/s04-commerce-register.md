@@ -27,7 +27,7 @@ row per route, which the cart routes in #352 will need.
 | Issue | On main | Open work | Waits for |
 |---|---|---|---|
 | #36 Catalogue | Catalogue API, regions, rates | #321 sheet size | Supplier's trimmed size (S2) |
-| #55 Supplier client | Mock and adapter | #343 refusals read | S1, S2 |
+| #55 Supplier client | Mock and adapter | #343 refusals read, #355 quote privacy check | S1, S2 |
 | #56 Sale terms | Pages in draft, release check | #351 hash of the terms text on each order, #355 page tests | O1, O2, C1 |
 | #57 Quotes | Server-priced, expiring, single use | #351 source of the supplier's shipping price | S1 |
 | #58 Orders | Schema, state machine, append-only history | #351 the same evidence on the order | - |
