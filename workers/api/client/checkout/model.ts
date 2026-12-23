@@ -355,7 +355,7 @@ export function destinationText(d: OrderRead["destination_masked"]): string {
 export function attentionNotice(o: OrderRead, tz?: string): Notice | null {
   const a = o.attention;
   if (!a) return null;
-  const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get a full refund.` : "";
+  const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get ${(o.items?.length ?? 1) > 1 ? "your money back for it" : "a full refund"}.` : "";
   if (a.reason === "address") {
     return o.actions?.can_fix_address
       ? { tone: "warn", heading: "Please check your delivery address.", body: `Our print partner could not use the address on this order. Correct it below and we send the order again.${by}` }

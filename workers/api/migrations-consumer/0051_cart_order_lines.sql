@@ -68,6 +68,18 @@ INSERT INTO order_lines (id, order_id, line_no, proof_id, piece_id, variant_id, 
   SELECT 'ol_' || substr(s.order_id, 5) || '_1', s.order_id, 1, s.proof_id, o.piece_id, s.variant_id, s.product_title, s.size_label, s.supplier_sku,
          1, s.item_minor, s.currency, s.proof_version, s.crop_json, s.master_id, s.master_key, s.ordered_master_key, s.master_sha256
     FROM order_snapshots s JOIN orders o ON o.id = s.order_id;
+-- A Worker from before 0051 writes no line: it still runs between this
+-- migration and the deploy, and after a rollback. Its order gets one here. The
+-- current Worker writes its lines before the snapshot.
+CREATE TRIGGER order_snapshots_line AFTER INSERT ON order_snapshots
+WHEN NOT EXISTS (SELECT 1 FROM order_lines WHERE order_id = NEW.order_id)
+BEGIN
+  INSERT INTO order_lines (id, order_id, line_no, proof_id, piece_id, variant_id, product_title, size_label, supplier_sku,
+                           quantity, unit_amount_minor, currency, proof_version, crop_json, master_id, master_key, ordered_master_key, master_sha256)
+    SELECT 'ol_' || substr(o.id, 5) || '_1', o.id, 1, NEW.proof_id, o.piece_id, NEW.variant_id, NEW.product_title, NEW.size_label, NEW.supplier_sku,
+           1, NEW.item_minor, NEW.currency, NEW.proof_version, NEW.crop_json, NEW.master_id, NEW.master_key, NEW.ordered_master_key, NEW.master_sha256
+      FROM orders o WHERE o.id = NEW.order_id;
+END;
 
 -- A refund of one line; at most one stands at a time. The cap on the whole
 -- payment (refunds_sum_guard) is unchanged.

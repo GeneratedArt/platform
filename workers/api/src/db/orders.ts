@@ -226,8 +226,9 @@ export function createOrderStatements(
     : insert(db, "orders", orderRow);
   return [
     orderInsert,
-    insert(db, "order_snapshots", { order_id: input.id, ...s, created_at: input.now }),
+    // Lines first: the snapshot's trigger adds one to an order that has none (0051).
     ...lines.map((l, i) => insert(db, "order_lines", { id: lineId(input.id, i + 1), order_id: input.id, line_no: i + 1, ...l })),
+    insert(db, "order_snapshots", { order_id: input.id, ...s, created_at: input.now }),
     insert(db, "order_addresses", { order_id: input.id, seq: 1, ship_to_json: s.ship_to_json, reason: "order_created", actor: "customer", created_at: input.now }),
     insert(db, "order_events", {
       order_id: input.id,

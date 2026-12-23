@@ -4,6 +4,7 @@
 CREATE TABLE _down_0051 (more_than_one_print INTEGER CHECK (more_than_one_print = 0));
 INSERT INTO _down_0051 SELECT COUNT(*) FROM order_lines WHERE line_no > 1 OR quantity > 1;
 DROP TABLE _down_0051;
+DROP TRIGGER order_snapshots_line;
 DROP TRIGGER production_jobs_lines;
 DROP TABLE production_job_lines;
 DROP INDEX refunds_one_per_line;

@@ -23,7 +23,7 @@ import { startOrderWorkflow, WorkflowStartError } from "./start";
 import { JOB_NOT_SHIPPED, openCancellation, requestCancel } from "./cancel";
 import { adoptLostOrder } from "./adopt";
 import { reconcileSubmitting } from "../suppliers/jobs";
-import { autoRefund } from "./failsafe";
+import { autoRefund, backToOthers, partOfOrder } from "./failsafe";
 import { refundableMinor, requestRefund, RefundError, lineRefund } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import type { ShipTo } from "../quotes/address";
@@ -328,6 +328,8 @@ export async function expireAttention(env: Env, now = nowS(), limit = 20): Promi
       if (lost === "live") job = await readJob(db, job.id);
     }
     if (job?.supplier_order_id && !["cancelled", "failed"].includes(job.state)) {
+      // Cancelling would close, and pay back, the prints the buyer already has.
+      if (await partOfOrder(db, att.order_id, job.id)) return block(att);
       const r = await requestCancel(env, att.order_id, "system", `attn:${att.id}:${att.deadline_at}`, null, now); // one try per deadline: an extended one asks again
       if (r.outcome === "refused") return block(att);
       if (r.outcome !== "cancelled") {
@@ -343,6 +345,7 @@ export async function expireAttention(env: Env, now = nowS(), limit = 20): Promi
       return;
     }
     await resolve(db, att, "auto_refunded", null, now);
+    if (att.job_id) await backToOthers(env, att.order_id, att.job_id);
     commerceLog("attention_resolved", { order_id: att.order_id, job_id: att.job_id, outcome: "auto_refunded" });
     out.auto_refunded++;
   };
