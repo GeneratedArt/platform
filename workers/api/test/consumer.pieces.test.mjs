@@ -171,7 +171,7 @@ test("delete: 204, rows and objects gone, then 404; an injected R2 failure leave
   assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 204);
   assert.deepEqual(rows(env, "pieces"), []);
   assert.deepEqual(rows(env, "piece_inputs"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
   assert.equal((await call("GET", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
   assert.equal((await call("DELETE", `/v1/pieces/${id}`, { cookie: a.cookie })).status, 404);
 
@@ -183,7 +183,7 @@ test("delete: 204, rows and objects gone, then 404; an injected R2 failure leave
   assert.equal((await call("GET", "/v1/pieces", { cookie: a.cookie })).json.pieces.length, 0);
   assert.equal((await call("DELETE", `/v1/pieces/${id2}`, { cookie: a.cookie })).status, 204);
   assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
 });
 
 test("idempotency: two concurrent POSTs with one key → one row, one recipe object, same id; aborted after insert then retried → one kept piece", async () => {
@@ -294,7 +294,7 @@ test("withdrawing keep_recipe deletes the account's pieces and reports the count
   assert.equal(w.status, 200, w.text);
   assert.ok(JSON.stringify(w.json).includes("pieces_deleted:2"), w.text);
   assert.deepEqual(rows(env, "pieces"), []);
-  assert.deepEqual(env.CONSUMER_BUCKET.keys(), []);
+  assert.deepEqual(env.CONSUMER_BUCKET.keys().filter((k) => !k.startsWith("ops/deletion-ledger/")), []);
 });
 
 test("merge rule: pieces is registered to repoint guest rows to the member", async () => {

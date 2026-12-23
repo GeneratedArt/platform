@@ -259,7 +259,12 @@ export async function buildExport(env: Env, exportId: string, now = nowSeconds()
       )
       .bind(now, expiresAt, key, sha, totalBytes, sealedPlain.files.length, row.id)
       .run();
-    if ((done.meta?.changes ?? 0) !== 1) return null;
+    if ((done.meta?.changes ?? 0) !== 1) {
+      // The account was deleted, or this build was given up, while it ran:
+      // no row points at the object, so nothing else would ever remove it.
+      await env.CONSUMER_BUCKET.delete(key);
+      return null;
+    }
     const email = await db
       .prepare("SELECT subject FROM identities WHERE account_id = ? AND type = 'email' AND verified_at IS NOT NULL ORDER BY created_at LIMIT 1")
       .bind(row.account_id)
