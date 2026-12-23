@@ -5,8 +5,10 @@
 // REL-604a #41 once it exists) and does not block sales.
 
 import { regionsToCheck, staleChecks, upsertSkuCheck } from "../db/suppliers";
+import type { Env } from "../types";
+import { alert } from "../lib/alerts";
 import { SupplierError, type SupplierClient } from "./types";
-import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { commerceLog } from "../lib/commerceLog";
 
 export const STALE_AFTER_S = 48 * 3600;
 
@@ -16,6 +18,14 @@ export interface RefreshSummary {
   unavailable: number;
   errors: { sku: string; region: string; code: string }[];
   stale: { sku: string; region: string }[];
+}
+
+/** Daily: one warning when some availability check is older than 48 h. */
+export async function alertStaleAvailability(env: Env, db: D1Database, now = Math.floor(Date.now() / 1000)): Promise<number> {
+  if (!env.SUPPLIER) return 0;
+  const n = (await staleChecks(db, env.SUPPLIER.trim(), now - STALE_AFTER_S)).length;
+  if (n) await alert(env, { key: "supplier_check_stale", severity: "warn", summary: "supplier_check_stale", fields: { count: n } });
+  return n;
 }
 
 export async function refreshSupplierAvailability(
@@ -50,6 +60,5 @@ export async function refreshSupplierAvailability(
   }
   summary.stale = (await staleChecks(db, client.name, now - STALE_AFTER_S)).map((s) => ({ sku: s.sku, region: s.region }));
   commerceLog("supplier_availability", { supplier: client.name, api_version: client.apiVersion, checked: summary.checked, missing: summary.missing, unavailable: summary.unavailable, errors: summary.errors.length, stale: summary.stale.length }, "info");
-  if (summary.stale.length) commerceAlert("supplier_check_stale", { supplier: client.name, count: summary.stale.length });
   return summary;
 }

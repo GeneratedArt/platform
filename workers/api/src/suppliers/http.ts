@@ -1,5 +1,6 @@
 // Supplier HTTP policy (REL-502a #55): 8 s timeout, one retry on a network
-// error, timeout or 5xx, none on 4xx; typed errors. Logs name, version,
+// error, timeout or 5xx, none on 4xx; typed errors. A call that creates an
+// order passes `attempts: 1`: its first try may have worked. Logs name, version,
 // operation, status, duration and error code only — never the key, a
 // postal code or a body.
 
@@ -43,13 +44,13 @@ export async function supplierFetch(
   meta: CallMeta,
   url: string,
   init: RequestInit,
-  { timeoutMs = SUPPLIER_TIMEOUT_MS }: { timeoutMs?: number } = {},
+  { timeoutMs = SUPPLIER_TIMEOUT_MS, attempts = 2 }: { timeoutMs?: number; attempts?: 1 | 2 } = {},
 ): Promise<unknown> {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((l) => { const { msg, ...rest } = l as Record<string, unknown>; logEvent(String(msg), rest); });
   const started = now();
   let lastErr: SupplierError | null = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     let res: Response;
     try {
       res = await once(deps, url, init, timeoutMs);
@@ -69,7 +70,12 @@ export async function supplierFetch(
     }
     lastErr = errorFor(res.status);
     log({ msg: "supplier_call", ...meta, attempt, status: res.status, ms: now() - started, code: lastErr.code });
-    if (res.status < 500) throw lastErr;
+    if (res.status < 500) {
+      // For the adapter to classify a refusal. It can echo the recipient:
+      // not enumerable, so no log or JSON of the error carries it.
+      Object.defineProperty(lastErr, "body", { value: await res.json().catch(() => null), enumerable: false });
+      throw lastErr;
+    }
   }
   throw lastErr ?? new SupplierError("unavailable");
 }
