@@ -16,6 +16,8 @@ const KEY = "1x00000000000000000000AA"; // Cloudflare's published "always passes
 const FORMS = ["/make/", "/account/", "/account/privacy/", "/orders/lookup/", "/support/"];
 const OTHERS = ["/pieces/", "/pieces/view/", "/checkout/", "/checkout/return/", "/admin/", "/admin/orders/", "/explore/", "/mint/"];
 const policy = (text, path) => { const h = headersFor(parseHeaders(text), path); return h["content-security-policy"] ?? h["content-security-policy-report-only"]; };
+/** How often the widget host appears as a whole source in policy text. */
+const widgetSources = (text) => text.split(/[\s;]+/).filter((source) => source === WIDGET).length;
 const html = (dir, path) => readFileSync(join(dir, path, "index.html"), "utf8");
 
 let dir, browser, site;
@@ -32,7 +34,7 @@ after(async () => { await browser?.close(); await site?.close(); rmSync(dir, { r
 test("no key: no page carries one and no policy names the widget host", () => {
   assert.equal(siteKeyOf(SITE_DIR), "");
   for (const p of FORMS) assert.ok(!html(SITE_DIR, p).includes("data-ga-turnstile-sitekey"), p);
-  assert.ok(!renderHeaders({}).includes(WIDGET));
+  assert.equal(widgetSources(renderHeaders({})), 0);
 });
 
 test("key set: only the pages with a form may load the widget; script and frame, nothing else", () => {
@@ -42,10 +44,10 @@ test("key set: only the pages with a form may load the widget; script and frame,
     const d = policy(text, p).split("; ");
     assert.ok(d.includes(`script-src 'self' ${WIDGET}`), p);
     assert.ok(d.includes(`frame-src ${WIDGET}`), p);
-    assert.equal(d.filter((x) => x.includes(WIDGET)).length, 2, p);
+    assert.equal(widgetSources(d.join("; ")), 2, p);
     assert.ok(d.includes("default-src 'none'") && d.includes("frame-ancestors 'none'"), p);
   }
-  for (const p of OTHERS) assert.ok(!policy(text, p).includes(WIDGET), p);
+  for (const p of OTHERS) assert.equal(widgetSources(policy(text, p)), 0, p);
   assert.ok(!html(join(dir, "site"), "/explore/").includes("data-ga-turnstile-sitekey"), "maker pages do not carry the key");
 });
 
