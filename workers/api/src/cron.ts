@@ -80,7 +80,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     },
     // REL-502a (#55): supplier SKU and availability check.
     supplier_availability: withConsumer(async (env, db) => (env.SUPPLIER ? refreshSupplierAvailability(db, getSupplierClient(env)) : "skipped")),
-    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 7 days.
+    // REL-402 (#57): expire lapsed quotes, drop unredeemed addresses after 24 h.
     quote_purge: withConsumer((_env, db) => purgeQuotes(db, Math.floor(Date.now() / 1000))),
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
     // REL-507 (#85): support photo retention.
