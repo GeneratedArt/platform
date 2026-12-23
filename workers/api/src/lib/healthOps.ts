@@ -26,12 +26,9 @@ export function healthOpsHandler(clock: () => number = () => Math.floor(Date.now
   return async (c: Context<{ Bindings: Env }>) => {
     c.header("Cache-Control", "no-store");
     const ip = truncateIp(c.req.header("cf-connecting-ip")) ?? "unknown";
-    try {
-      const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `hops:${ip}`, limit: HEALTH_OPS_PER_MINUTE, windowSeconds: 60 });
-      if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
-    } catch {
-      // KV outage: answer anyway; the body is one boolean.
-    }
+    // KV outage: answer anyway; the body is one boolean.
+    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `hops:${ip}`, limit: HEALTH_OPS_PER_MINUTE, windowSeconds: 60, onStoreError: "allow" });
+    if (!rl.ok) return c.json({ error: "rate_limited" }, 429);
     const ok = await opsHealthy(c.env, clock());
     return c.json({ ok }, ok ? 200 : 503);
   };

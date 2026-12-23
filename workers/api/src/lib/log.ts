@@ -52,6 +52,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   // Disconnect (REL-207 #73): never the request body or its access_token.
   connect_disconnect: [...BASE, "attempt_id", "provider", "reason", "provider_revoked", "deleted", "failed", "replay"],
   // Consumer jobs and lifecycle (REL-309 #77, REL-310 #94): codes and counts only.
+  rate_limit_store: [...BASE, "name", "error_code"], // the limiter could not use KV
   export_failed: [...BASE, "error_code"],
   deletion_incomplete: [...BASE, "alert", "participants"],
   retention: [...BASE, "dry_run", "counts", "errors"],

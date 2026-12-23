@@ -18,7 +18,7 @@ async function etagOf(body: string): Promise<string> {
 
 export async function catalogHandler(c: Context<{ Bindings: Env }>) {
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
-  const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `catalog:${ip}`, ...RATE });
+  const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `catalog:${ip}`, ...RATE, onStoreError: "allow" });
   if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429);
 
   const rawCountry = c.req.query("country");
