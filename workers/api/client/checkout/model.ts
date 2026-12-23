@@ -209,7 +209,7 @@ export function checkoutFailure(status: number, code: string, extra: { order_id?
 }
 
 // ── order read (GET /v1/orders/:id) ──────────────────────────────────────
-export type DisplayState = "paid" | "pending" | "declined" | "expired" | "abandoned" | null;
+export type DisplayState = "paid" | "pending" | "declined" | "expired" | "abandoned" | "checking" | null;
 export interface TimelineEntry { key: string; state: "done" | "current" | "upcoming" | "problem"; at: number | null; label: string; detail?: string | null }
 export interface OrderRead {
   id: string; public_number: string; status: string; display_state: DisplayState;
@@ -259,6 +259,7 @@ export function returnView(o: OrderRead): ReturnView {
   switch (o.display_state) {
     case "paid": return { tone: "ok", heading: "Payment received. Your print is ordered.", body: "A receipt is on its way to your email. Production starts 30 to 60 minutes after payment; until then you can cancel from the order page.", actions: ["receipt", "track"], poll: false };
     case "pending": return { tone: "info", heading: "We are confirming with the bank. You do not need to pay again.", body: "This page checks again on its own. It can take a few minutes.", actions: ["check"], poll: true };
+    case "checking": return { tone: "info", heading: "We are checking your payment.", body: "Your order is saved. Wait for the result before you pay again. This page checks again on its own.", actions: ["check"], poll: true };
     case "declined": return { tone: "error", heading: "The payment did not go through.", body: "Nothing was charged. Try again with the same or another card; there is only ever one open payment page for this order.", actions: o.can_resume ? ["retry"] : ["track"], poll: false };
     case "expired": return { tone: "warn", heading: "The payment page timed out.", body: "Nothing was charged. Your order is saved; a new payment page opens for the same order.", actions: o.can_resume ? ["newpage"] : ["track"], poll: false };
     case "abandoned": return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged. Resume when you are ready; the same payment page opens again while it is valid.", actions: o.can_resume ? ["resume"] : ["track"], poll: false };

@@ -13,7 +13,7 @@
 
 import { NOTICE_KINDS, type NoticeKind } from "../notify/kinds";
 import { notificationStatement, drainOutbox } from "../notify/outbox";
-import { findOrder, findSnapshot, type OrderRow } from "../db/orders";
+import { findOrder, findSnapshot, REFUND_FAILED_OPEN_SQL, type OrderRow } from "../db/orders";
 import { auditStatement, auditByKey, newAuditId, type AuditRow } from "../db/audit";
 import { requestRefund, RefundError } from "../orders/refunds";
 import { requestCancel, sendCancelledMail } from "../orders/cancel";
@@ -33,7 +33,7 @@ const STUCK_AFTER_S = 2 * 3600;
 const QUEUE_SQL: Record<Exclude<Queue, "reconciliation">, string> = {
   needs_attention: `(o.status = 'needs_attention' OR EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL))`,
   issues: `EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open')`,
-  refund_failed: `(o.status = 'refund_failed' OR EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'failed'))`,
+  refund_failed: REFUND_FAILED_OPEN_SQL,
   disputed: `(o.status = 'disputed' OR EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL))`,
   stuck: `(o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested') AND o.updated_at < ?)`,
   all: `1 = 1`,
@@ -92,7 +92,7 @@ export async function adminQueueHandler(c: AdminCtx) {
               (SELECT MIN(d.due_by) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL) AS due_by,
               EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL) AS f_att,
               EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open') AS f_issue,
-              EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'failed') AS f_rfail
+              ${REFUND_FAILED_OPEN_SQL} AS f_rfail
          FROM orders o JOIN order_snapshots s ON s.order_id = o.id
         WHERE o.status <> 'awaiting_payment' AND ${where}
           AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))

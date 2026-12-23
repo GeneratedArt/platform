@@ -7,6 +7,7 @@
 import type { Env } from "../types";
 import { faultPoint } from "../lib/faults";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { replayMoneyEvents } from "./moneyEvents";
 import { startOrderWorkflow, WorkflowStartError } from "./start";
 import { sendReceiptMail } from "./receipt";
 
@@ -33,5 +34,12 @@ export async function startReceipt(env: Env, orderId: string): Promise<void> {
 }
 
 export async function afterClaim(env: Env, db: D1Database, orderId: string): Promise<void> {
+  // A dispute or refund that arrived before this claim applies now, before
+  // anything is sent to print.
+  try {
+    await replayMoneyEvents(env, { now: Math.floor(Date.now() / 1000), limit: 10, all: true });
+  } catch {
+    commerceLog("money_event_replay_failed", { order_id: orderId, code: "storage" }, "error"); // the sweeper tries again
+  }
   await Promise.all([startFulfilment(env, db, orderId), startReceipt(env, orderId)]);
 }

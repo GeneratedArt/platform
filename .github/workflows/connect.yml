@@ -105,7 +105,7 @@ jobs:
         run: |
           npm ci
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium
       - name: Build the page bundle, then the site
         run: |
           (cd workers/api && npm run build:connections && npm run build:make)
@@ -166,7 +166,7 @@ jobs:
         run: |
           npm ci
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" webkit
       - name: Build the page bundle, then the site
         run: |
           (cd workers/api && npm run build:connections && npm run build:make)
@@ -213,7 +213,7 @@ jobs:
         run: |
           npm ci
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" webkit
       - name: Build the page bundle, then the site
         run: |
           (cd workers/api && npm run build:connections)
