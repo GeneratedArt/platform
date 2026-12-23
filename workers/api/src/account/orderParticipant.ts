@@ -38,7 +38,7 @@ import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { requestCancel } from "../orders/cancel";
-import { eraseContactStatements, unlinkErasedOrders } from "../orders/contact";
+import { eraseContactStatements, UNLINKED_ACCOUNT, unlinkErasedOrders } from "../orders/contact";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
@@ -49,12 +49,17 @@ import type { LedgerSubject } from "./deletion";
 
 const KEPT = ["snapshot", "ordered_master", "delivery_contact", "email"];
 const DAY = 86400;
+/** A job that may still print (a reprint of a delivered order, say) needs the
+ *  address and the print file, whatever the order's own dates say. */
+const NO_ACTIVE_JOB = `NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.state NOT IN ('delivered', 'cancelled', 'failed'))`;
+const orderedPrefix = (orderId: string) => `masters/ordered/${orderId}/`;
 /** Orders erased per deferred run; the rest wait for the next day. */
 export const DEFERRED_BATCH = 200;
 
 interface OrderLite {
   id: string;
   public_number: string;
+  piece_id: string | null;
   status: OrderStatus;
   version: number;
   paid_at: number | null;
@@ -67,7 +72,7 @@ interface OrderLite {
 async function ordersOf(env: Env, accountId: string): Promise<OrderLite[]> {
   const r = await env
     .CONSUMER_DB!.prepare(
-      `SELECT o.id, o.public_number, o.status, o.version, o.paid_at, o.cancelled_at, o.delivered_at, o.updated_at,
+      `SELECT o.id, o.public_number, o.piece_id, o.status, o.version, o.paid_at, o.cancelled_at, o.delivered_at, o.updated_at,
               (SELECT j.state FROM production_jobs j WHERE j.order_id = o.id ORDER BY j.seq DESC LIMIT 1) AS job_state
          FROM orders o WHERE o.account_id = ? ORDER BY o.created_at`,
     )
@@ -140,6 +145,13 @@ async function closeUnpaid(env: Env, orderId: string, now: number): Promise<bool
   return true;
 }
 
+/** After closeUnpaid said the session can no longer be paid. */
+async function cancelUnpaid(db: D1Database, orderId: string, reason: "account_deleted" | "piece_deleted", now: number): Promise<void> {
+  const o = await db.prepare("SELECT version FROM orders WHERE id = ? AND status = 'awaiting_payment'").bind(orderId).first<{ version: number }>();
+  if (!o) return;
+  await db.batch(transitionStatements(db, { orderId, from: "awaiting_payment", to: "cancelled", version: o.version, actor: { kind: "customer" }, detail: { reason }, now }));
+}
+
 export const ordersDeletionParticipant: DeletionParticipant = {
   name: "orders",
   slot: "orders",
@@ -161,17 +173,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
         cur = fresh;
       }
       if (cur.status === "awaiting_payment" && closed) {
-        await db.batch(
-          transitionStatements(db, {
-            orderId: o.id,
-            from: "awaiting_payment",
-            to: "cancelled",
-            version: cur.version,
-            actor: { kind: "customer" },
-            detail: { reason: "account_deleted" },
-            now,
-          }),
-        );
+        await cancelUnpaid(db, o.id, "account_deleted", now);
       } else if (cancellable(cur)) {
         // Paid but not yet in production (also an unpaid order whose session
         // completed and was claimed above): S07's REL-406 (#66) requestCancel
@@ -206,13 +208,38 @@ export const ordersDeletionParticipant: DeletionParticipant = {
             WHERE a.deletion_state = 'pending_orders' AND o.contact_erased_at IS NULL AND o.status IN (${terminal})
               AND (o.paid_at IS NULL OR COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2)
               AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
+              AND ${NO_ACTIVE_JOB}
             ORDER BY o.updated_at, o.id LIMIT ?3`,
         )
         .bind(reprintWindowDays * DAY, now, DEFERRED_BATCH)
         .all<{ id: string }>()
     ).results ?? [];
-    if (dryRun) return { deleted: due.map((o) => ({ kind: "order_contact" as const, id: o.id })), released: [] };
-    for (const o of due) await db.batch(eraseContactStatements(db, o.id, now));
+    const masters = await dueOrderedMasters(env, now, reprintWindowDays);
+    if (dryRun)
+      return {
+        deleted: [...due.map((o) => ({ kind: "order_contact" as const, id: o.id })), ...masters.map((id) => ({ kind: "r2_object" as const, id: orderedPrefix(id) }))],
+        released: [],
+      };
+    // One order that cannot be erased must not hold back the others.
+    const failed = (order_id: string, reason: string) => logEvent("deletion_deferred_failed", { alert: true, order_id, reason }, "error");
+    for (const o of due) {
+      try {
+        await db.batch(eraseContactStatements(db, o.id, now));
+      } catch {
+        failed(o.id, "contact");
+      }
+    }
+    await eraseIssueText(env);
+    const mastersGone: LedgerSubject[] = [];
+    for (const id of masters) {
+      try {
+        // Refused while a REL-605 (#80) bucket lock still covers the object: tried again tomorrow.
+        await deleteOrderedMaster(env, id);
+        mastersGone.push({ kind: "r2_object", id: orderedPrefix(id) });
+      } catch {
+        failed(id, "ordered_master");
+      }
+    }
     // Ledger rows come from the erasure itself, so an erasure whose ledger
     // write was lost is recorded by the next run (the ledger is UNIQUE).
     const deleted: LedgerSubject[] = (
@@ -235,7 +262,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
       const r = await unlinkErasedOrders(env, id);
       if (r.remaining === 0) released.push(id);
     }
-    return { deleted, released };
+    return { deleted: [...deleted, ...mastersGone], released };
   },
   async keepsAccount(env, accountId) {
     const r = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE account_id = ? LIMIT 1").bind(accountId).first();
@@ -246,6 +273,83 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     return r !== null;
   },
 };
+
+/** What a buyer typed about a problem on the order page goes with the delivery
+ *  contact. The row stays: the ops audit log points at it. */
+export async function eraseIssueText(env: Env): Promise<void> {
+  await env
+    .CONSUMER_DB!.prepare(
+      `UPDATE order_issues SET description = '[erased]'
+        WHERE source = 'customer' AND description <> '[erased]'
+          AND order_id IN (SELECT id FROM orders WHERE contact_erased_at IS NOT NULL)`,
+    )
+    .run();
+}
+
+// ------------------------------------------- ordered masters, after the window
+
+/** Paid orders whose print file has no more use: terminal, past the reprint
+ *  window, and the person deleted the account or the piece. The ledger says
+ *  which are done. */
+async function dueOrderedMasters(env: Env, now: number, reprintWindowDays: number): Promise<string[]> {
+  const terminal = TERMINAL_FOR_RETENTION.map((s) => `'${s}'`).join(", ");
+  const r = await env
+    .CONSUMER_DB!.prepare(
+      `SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id
+        WHERE o.paid_at IS NOT NULL AND o.status IN (${terminal})
+          AND (a.deletion_state = 'pending_orders' OR a.id = '${UNLINKED_ACCOUNT}'
+               OR (o.piece_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pieces p WHERE p.id = o.piece_id)))
+          AND COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2
+          AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
+          AND ${NO_ACTIVE_JOB}
+          AND NOT EXISTS (SELECT 1 FROM deletion_ledger l WHERE l.subject_kind = 'r2_object' AND l.subject_id = 'masters/ordered/' || o.id || '/')
+        ORDER BY o.updated_at, o.id LIMIT ?3`,
+    )
+    .bind(reprintWindowDays * DAY, now, DEFERRED_BATCH)
+    .all<{ id: string }>();
+  return (r.results ?? []).map((o) => o.id);
+}
+
+async function deleteOrderedMaster(env: Env, orderId: string): Promise<void> {
+  const bucket = env.CONSUMER_BUCKET;
+  if (!bucket) throw new Error("bucket_unbound");
+  const page = await bucket.list({ prefix: orderedPrefix(orderId) }); // one file per order
+  if (page.objects.length) await bucket.delete(page.objects.map((o) => o.key));
+}
+
+// ---------------------------------------------- one piece, before it goes
+
+/** An unpaid order for a piece that is about to be deleted: its checkout is
+ *  expired at the provider and read back, then the order is cancelled. When
+ *  the buyer paid meanwhile the payment is claimed and the piece must stay
+ *  for now. Throws when the provider cannot be asked or the state is not
+ *  known yet: the caller keeps the piece. */
+export async function closePieceCheckouts(env: Env, pieceId: string, now = Math.floor(Date.now() / 1000)): Promise<"clear" | "payment_in_progress"> {
+  const db = env.CONSUMER_DB!;
+  const open = (await db.prepare("SELECT id FROM orders WHERE piece_id = ? AND status = 'awaiting_payment'").bind(pieceId).all<{ id: string }>()).results ?? [];
+  let paid = false;
+  for (const { id } of open) {
+    if (!(await closeUnpaid(env, id, now))) paid = true;
+    else await cancelUnpaid(db, id, "piece_deleted", now);
+  }
+  return paid ? "payment_in_progress" : "clear";
+}
+
+/** What paid orders keep of a piece, or null when they keep nothing.
+ *  `kept_until` is null while an order is not finished or no window is set. */
+export async function keptForPiece(env: Env, accountId: string, pieceId: string): Promise<{ kept: string[]; kept_until: string | null } | null> {
+  const orders = (await ordersOf(env, accountId)).filter((o) => o.piece_id === pieceId && o.paid_at !== null);
+  if (!orders.length) return null;
+  const until = orders.map((o) => orderEffect(env, o).kept_until);
+  return { kept: ["snapshot", "ordered_master"], kept_until: until.includes(null) ? null : (until as string[]).sort().at(-1)! };
+}
+
+/** What deleting a piece does to its orders, for the piece page (REL-306 #52). */
+export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: string): Promise<{ unpaid_checkout: boolean; kept: string[] | null; kept_until: string | null }> {
+  const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE piece_id = ? AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
+  const k = await keptForPiece(env, accountId, pieceId);
+  return { unpaid_checkout: unpaid !== null, kept: k?.kept ?? null, kept_until: k?.kept_until ?? null };
+}
 
 // ------------------------------------------------------ master safety
 

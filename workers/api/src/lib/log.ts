@@ -62,6 +62,7 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   // REL-309 (#77): a paid order before production is cancelled through
   // REL-406 requestCancel; outcome and refusal codes only.
   deletion_order_cancel: [...BASE, "order_id", "outcome"],
+  deletion_deferred_failed: [...BASE, "alert", "order_id", "reason"],
   deletion_order_cancel_pending: [...BASE, "alert", "order_id", "reason"],
 };
 

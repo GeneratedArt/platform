@@ -48,7 +48,8 @@ Events that were delivered **after the restore point and before the restore** ar
    - It never cancels or refunds an order. The payment provider has already done that, and the restore lost the refund's key, so a second run could refund twice. Orders of deleted accounts that are not finished are printed in `orders_to_review`: compare each with the provider and the supplier first.
    - It refuses production until the owner decides who may run a production restore (#80).
    - It reads the ledger copy in the consumer bucket, which a D1 restore does not touch. An account has its entry from the moment its deletion starts.
-   - A single piece that its owner deleted has no entry. It comes back without its recipe object, and is printed in `pieces_without_recipe`. An operator decides, because a lost object looks the same.
+   - A single piece has its entry before anything of it is removed, whoever deleted it. It is deleted again.
+   - `pieces_without_recipe` lists pieces whose recipe object is missing and that have no entry: deleted before pieces had entries, or a lost object. An operator decides.
 5. Settle every order in `orders_to_review`. Then deploy with both switches removed, and resume the instances whose orders should go on. That runs the sweeper (REL-407a #64), then the ledger match (REL-407b #79) if it is deployed. A restore rewinds D1 but not Workflow instances, the payment provider or the supplier. The sweeper must act from `production_jobs` rows and a supplier lookup by reference, never from the existence of a Workflow instance.
 6. Check: one supplier order per job, one successful payment per order, and ordered masters present with their snapshot sha256.
 7. To undo the restore:

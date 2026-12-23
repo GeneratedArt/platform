@@ -6,6 +6,8 @@
  *
  * Rules:
  *   resume_deletions   requests left 'requested' or 'failed' → finish them
+ *   stuck_pieces       pieces left 'deleting' by an interrupted delete → finish
+ *   withdrawn_pieces   pieces that could not go when keep_recipe was withdrawn
  *   deferred_orders    participants' deferred phase (needs REPRINT_WINDOW_DAYS;
  *                      unset → alert, nothing deleted)
  *   stale_guests       guests idle > 30 days, no order / open checkout
@@ -21,6 +23,8 @@
 import { logEvent } from "../lib/log";
 import type { Env } from "../types";
 import { randomId, nowSeconds } from "../consumer/session";
+import { deletePiece } from "../consumer/pieces/delete";
+import { removePieces } from "../account/pieceRemoval";
 import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
 
 export const GUEST_IDLE_S = 30 * 86400;
@@ -55,16 +59,59 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     }
   }
 
+  // One row that fails must not keep the rows after it waiting: every row is
+  // tried, and the rule reports the failure once at the end.
+  async function each<T>(rows: T[], fn: (row: T) => Promise<unknown>): Promise<number> {
+    let failed = 0;
+    for (const r of rows) {
+      try {
+        await fn(r);
+      } catch {
+        failed += 1;
+      }
+    }
+    if (failed) throw new Error("rows_failed");
+    return rows.length;
+  }
+
   await rule("resume_deletions", async () => {
     const rows = (await db.prepare("SELECT id, account_ref, state, step FROM deletion_requests WHERE state IN ('requested','failed')").all<any>()).results ?? [];
     scanned += rows.length;
     if (dryRun) return rows.length;
-    let n = 0;
-    for (const r of rows) {
-      await runImmediatePhase(env, r);
-      n += 1;
-    }
-    return n;
+    return each(rows, (r) => runImmediatePhase(env, r));
+  });
+
+  await rule("stuck_pieces", async () => {
+    // The owner asked for these to go and can no longer see them, so nobody
+    // else would repeat the DELETE. An hour leaves a running request alone.
+    const rows = (await db.prepare("SELECT id FROM pieces WHERE status = 'deleting' AND updated_at < ? LIMIT 200").bind(now - 3600).all<{ id: string }>()).results ?? [];
+    scanned += rows.length;
+    if (dryRun) return rows.length;
+    return each(rows, async ({ id }) => {
+      if (!env.CONSUMER_BUCKET) throw new Error("bucket_unbound");
+      await deletePiece(env, id);
+    });
+  });
+
+  await rule("withdrawn_pieces", async () => {
+    // keep_recipe was withdrawn, but a payment, an order or an error kept a
+    // piece at the time. The account's latest event counts, over all its
+    // principals (a merged guest brings its own), as latestEventForAccount does.
+    const rows =
+      (
+        await db
+          .prepare(
+            `SELECT p.id FROM pieces p
+              WHERE 'withdrawn' = (SELECT e.event_type FROM consent_events e JOIN consent_principals c ON c.id = e.principal_id
+                                    WHERE c.account_id = p.account_id AND e.purpose = 'keep_recipe'
+                                    ORDER BY e.created_at DESC, e.rowid DESC LIMIT 1)
+              LIMIT 200`,
+          )
+          .all<{ id: string }>()
+      ).results ?? [];
+    scanned += rows.length;
+    if (dryRun) return rows.length;
+    return (await removePieces(env, rows.map((r) => r.id))).deleted;
   });
 
   await rule("deferred_orders", async () => {
@@ -109,15 +156,15 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
       ).results ?? [];
     scanned += rows.length;
     let n = 0;
-    for (const { id } of rows) {
+    await each(rows, async ({ id }) => {
       let blocked = false;
       for (const p of DELETION_PARTICIPANTS) if (p.blocksGuestPurge && (await p.blocksGuestPurge(env, id))) blocked = true;
-      if (blocked) continue;
+      if (blocked) return;
       n += 1;
-      if (dryRun) continue;
+      if (dryRun) return;
       const { row } = await openRequest(env, id, null);
       await runImmediatePhase(env, row, { mail: false });
-    }
+    });
     return n;
   });
 
