@@ -210,6 +210,7 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     assert.deepEqual(moving, [], "no CSS animation runs at the capture step");
     notes.push(`still frame: ${first.colours} colours, unchanged for 1.5 s, no animation frame requested`);
     await use("[data-capture]");
+    await page.locator(".gk-cap img").waitFor({ timeout: 60000 }); // drawn in short tasks (#96); Keep needs it
 
     // Keep: consent, then the piece page
     await page.locator("[data-keep-consent-purpose]").first().waitFor({ timeout: 15000 });
