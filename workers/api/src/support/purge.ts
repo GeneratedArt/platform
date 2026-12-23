@@ -4,10 +4,15 @@
 //     photos_delete_after passes (SUPPORT_PHOTO_RETENTION_DAYS after the
 //     resolution; unset keeps them until the owner sets a value, which then
 //     also counts for requests resolved before).
-// Each deletion removes the R2 object first, then marks the row.
+//   - requests of a deleted account that an open dispute kept go once it
+//     has closed (deletion.ts).
+// Each deletion removes the R2 object first, then marks the row, and leaves
+// a deletion_ledger row (#77), so a restore can delete the photo again (#80).
 import type { Env } from "../types";
+import { recordLedger } from "../account/deletion";
 import { policyConfig } from "./policy";
 import { commerceLog } from "../lib/commerceLog";
+import { eraseReleasedRequests } from "./deletion";
 
 export async function purgeSupportPhotos(env: Env, now = Math.floor(Date.now() / 1000), limit = 200): Promise<{ unattached: number; retained: number }> {
   const db = env.CONSUMER_DB!;
@@ -26,10 +31,12 @@ export async function purgeSupportPhotos(env: Env, now = Math.floor(Date.now() /
   for (const [rows, k] of [[stale.results ?? [], "unattached"], [expired.results ?? [], "retained"]] as const) {
     for (const p of rows) {
       await env.CONSUMER_BUCKET!.delete(p.r2_key);
+      await recordLedger(env, null, [{ kind: "support_photo", id: p.id }], now);
       await db.prepare(`UPDATE support_photos SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL`).bind(now, p.id).run();
       out[k]++;
     }
   }
+  await recordLedger(env, null, await eraseReleasedRequests(env, now, limit), now);
   if (out.unattached + out.retained) commerceLog("support_photo", { state: "purged", count: out.unattached + out.retained }, "info");
   return out;
 }
