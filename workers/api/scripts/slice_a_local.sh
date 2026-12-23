@@ -63,10 +63,13 @@ OPS="$(rnd 24)"
   echo "MAIL_TRANSPORT=mock"
   echo "MAIL_HMAC_KEY=$(rnd 32)"
   echo "MAIL_ALLOWED_RECIPIENT_DOMAINS=example.com,example.test"
+  # A short hold for e2e/slice-a/workflow-engine.test.mjs, which waits it out.
+  if [[ -n "${SLICE_A_HOLD_MINUTES:-}" ]]; then echo "ORDER_HOLD_MINUTES=$SLICE_A_HOLD_MINUTES"; fi
 } >> .dev.vars
 printf '%s' "$KEY" > "$STATE/hooks.key"
 printf '%s' "$OPS" > "$STATE/ops.key"
 chmod 600 "$STATE/hooks.key" "$STATE/ops.key"
+if [[ -n "${SLICE_A_HOLD_MINUTES:-}" ]]; then printf '%s' "$SLICE_A_HOLD_MINUTES" > "$STATE/hold.minutes"; fi
 
 # 2. Local D1: migrations, the staging catalogue, the seed.
 npx wrangler d1 migrations apply DB --local --persist-to "$PERSIST" >/dev/null

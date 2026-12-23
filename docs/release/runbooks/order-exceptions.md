@@ -64,6 +64,10 @@ Every 5 minutes, `expireAttention` handles each open row past its deadline:
 - **No supplier order:** the job is closed, `autoRefund(attention_timeout)` runs, and the row is resolved as `auto_refunded`.
 - **Open dispute:** no refund is made (#61).
 
+## Supplier cost alert
+
+`supplier_cost_drift` (warn) fires just before a job is submitted, when a live supplier quote differs from the cost stored with the order by more than `SUPPLIER_COST_ALERT_BP`, up or down. The default is 1000 (10 %), a proposal for the owner to set (#26). `expect` and `got` are items plus shipping in minor units; `code` is the currency. The print is submitted anyway. If more than one order alerts, compare the supplier's price list with the catalogue. When the supplier cannot be asked, the log line `order_step` with step `cost_check` says `unavailable` and no alert is sent.
+
 ## Rollback
 
 Unset `OPS_ACTION_TOKEN`: the operator routes then answer 503. Before reverting the code, resolve the open rows. Without it, held jobs wait, the #64 alerts fire, and no deadline refund happens. The down migration drops `order_actions`, which is the only record of operator refunds and reprints. Run it only in staging.
