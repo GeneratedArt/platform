@@ -1,9 +1,11 @@
 // requireOrderAccess (REL-405 #65). Read access to one order comes from:
-//   1. the order-access cookie `__Host-ga_o`, bound to exactly that order;
-//   2. a consumer session (`__Host-ga_c`) whose account owns the order; or
+//   1. a consumer session (`__Host-ga_c`) whose account owns the order;
+//   2. the order-access cookie `__Host-ga_o`, bound to exactly that order; or
 //   3. a consumer session whose account holds an unexpired order grant.
 // The order-access cookie is never a consumer session: every
 // state-changing consumer route uses requireConsumer and refuses it.
+// The owner comes first: opening the link in one's own mail must not take
+// away the cancel, address and artwork that the owner has when signed in.
 // An unknown order and another person's order give the same 404.
 
 import type { MiddlewareHandler } from "hono";
@@ -27,6 +29,7 @@ export async function resolveOrderAccess(env: Env, cookies: { order?: string; co
   const db = env.CONSUMER_DB!;
   const now = Math.floor(Date.now() / 1000);
   let presented = false;
+  let link: OrderAccess | null = null;
 
   const oc = cookies.order;
   if (oc) {
@@ -36,7 +39,7 @@ export async function resolveOrderAccess(env: Env, cookies: { order?: string; co
         .prepare(`SELECT order_id FROM order_access_sessions WHERE id_hash = ? AND revoked_at IS NULL AND expires_at > ?`)
         .bind(await sha256Hex(oc), now)
         .first<{ order_id: string }>();
-      if (s && s.order_id === orderId) return { orderId, via: "link", accountId: null };
+      if (s && s.order_id === orderId) link = { orderId, via: "link", accountId: null };
     }
   }
 
@@ -48,7 +51,7 @@ export async function resolveOrderAccess(env: Env, cookies: { order?: string; co
       if (row && row.revoked_at === null && row.expires_at > now) {
         const o = await db.prepare(`SELECT account_id FROM orders WHERE id = ?`).bind(orderId).first<{ account_id: string }>();
         if (o && o.account_id === row.account_id) return { orderId, via: "owner", accountId: row.account_id };
-        if (o) {
+        if (o && !link) {
           const g = await db
             .prepare(`SELECT 1 AS ok FROM order_grants WHERE account_id = ? AND order_id = ? AND revoked_at IS NULL AND expires_at > ?`)
             .bind(row.account_id, orderId, now)
@@ -58,7 +61,7 @@ export async function resolveOrderAccess(env: Env, cookies: { order?: string; co
       }
     }
   }
-  return presented ? null : "no_credentials";
+  return link ?? (presented ? null : "no_credentials");
 }
 
 // `noCredentials`: "404" keeps GET /v1/orders/:id's single 404 (#59);

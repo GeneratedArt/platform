@@ -282,7 +282,9 @@ test("asset route rate limit 60/min per token; 503 without a bucket", async () =
   assert.equal((await t.call("GET", path, { origin: null })).status, 503);
 });
 
-test("callback: body ignored, re-fetch runs, 30 s throttle, 404 unknown, 413 too large, 502 when the re-fetch fails", async () => {
+test("callback: body ignored, re-fetch runs, 30 s throttle, 404 unknown, 413 too large, 502 when the re-fetch fails", async (ctx) => {
+  const now = Date.now();
+  ctx.mock.method(Date, "now", () => now); // two calls either side of a 30 s boundary are both let through
   const t = await paidOrder();
   const { supplier_order_id: so } = await W.submitJob(t.env, t.jobId);
   const path = new URL(sup.orders.get(so).payload.callback_url).pathname;

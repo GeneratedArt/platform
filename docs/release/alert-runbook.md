@@ -90,7 +90,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 
 <a id="heartbeat_stale"></a>
 ### S6 `heartbeat_stale` (critical)
-**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The `sweeper` and `alert_eval` heartbeats also drive `/health/ops`. A job that is switched off after it has run (`SWEEP_ENABLED`, `LEDGER_MATCH_ENABLED`, `RETENTION_ENABLED`) goes stale and pages: mute the rule if that is intended.
+**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The `sweeper` and `alert_eval` heartbeats also drive `/health/ops`. A job that is switched off after it has run (`SWEEP_ENABLED`, `LEDGER_MATCH_ENABLED`, `RETENTION_ENABLED`) goes stale and pages: mute the rule if that is intended. The same goes for `RETENTION_DRY_RUN=1`: a dry run deletes nothing, so it does not renew the `retention` heartbeat.
 **First action:** look for `cron_task_failed` alerts and the `cron` log lines of that job.
 
 <a id="refund_failed"></a>
@@ -112,6 +112,11 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 ### B1 `backup_missing` (critical) · registered by #80
 **Fires when** `BACKUP_ENABLED=1` and the `backup` heartbeat is missing or older than 26 hours, meaning no nightly export was stored.
 **First action:** look up today's `backup-YYYY-MM-DD` Workflow instance (`npx wrangler workflows instances describe generatedart-consumer-backup-<env> backup-YYYY-MM-DD`) and read the failing step. A `backup_unconfigured:<names>` error lists the vars or secrets that are missing. Time Travel still covers the last 30 days. See `docs/release/restore-runbook.md`.
+
+<a id="retention_missing"></a>
+### T1 `retention_missing` (critical)
+**Fires when** `RETENTION_ENABLED=1`, `RETENTION_DRY_RUN` is not `1`, and the `retention` heartbeat is missing or older than 26 hours: expired personal data is not being deleted. The heartbeat is written only when every retention rule succeeded. Right after switching retention on it fires until the first run at 04:00 UTC: mute it until then.
+**First action:** read the last row of `retention_runs`. `detail_json` has one count per rule, and `-1` marks a rule that failed; the `retention_rule_failed` log line names it too. A run without `finished_at` stopped part-way. Every rule can run again safely, and the next daily run retries it.
 
 ## Other alerts
 

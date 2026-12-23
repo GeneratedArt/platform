@@ -46,6 +46,7 @@ export async function mockPreviewPng(job: MasterJob): Promise<Uint8Array> {
 
 export const mockRenderer: MasterRenderer = {
   version: "mock-1",
+  inline: true,
   async render(job: MasterJob): Promise<RenderedMaster> {
     return { master: await mockMasterPng(job), preview: await mockPreviewPng(job) };
   },

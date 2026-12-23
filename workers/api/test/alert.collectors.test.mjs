@@ -148,7 +148,7 @@ test("R2 ages pending refunds from creation; W3 sums sweeper repairs over its wi
   assert.equal(await firing(s, "sweeper_repaired_paid_claim"), true);
 });
 
-test("one evaluation over seeded rows fires each table rule; only B1 stays unavailable; bodies carry no identifier", async () => {
+test("one evaluation over seeded rows fires each table rule; only B1 and T1 stay unavailable; bodies carry no identifier", async () => {
   const s = setup();
   const lim = (id) => byId[id].test.limitSeconds(s.T);
   const ids = [];
@@ -169,7 +169,7 @@ test("one evaluation over seeded rows fires each table rule; only B1 stays unava
   const { result, lines } = await captureLogs(() => R.evaluateAlerts(s.env, NOW));
   const tableRules = R.RULES.filter((x) => "table" in x.source).map((x) => x.id).sort();
   assert.deepEqual(result.fired.filter((id) => tableRules.includes(id)).sort(), tableRules);
-  assert.deepEqual(result.unavailable.sort(), ["backup_missing"]);
+  assert.deepEqual(result.unavailable.sort(), ["backup_missing", "retention_missing"]);
   assert.deepEqual(result.failed, []);
   const sent = R.mockAlerts.slice(start);
   const text = JSON.stringify(sent) + sent.map((a) => R.alertText(a, s.env)).join("\n") + lines.join("\n");

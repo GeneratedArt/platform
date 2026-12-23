@@ -24,6 +24,7 @@ import { openAttention } from "./attention";
 import { isAllowed, orderEventStatements, transitionStatements, type OrderStatus } from "./state";
 import { commerceAlert } from "../lib/commerceLog";
 import { emit } from "../analytics/emit";
+import { certificateStatement, certificatesEnabled } from "../certificates/issue";
 
 const alert = commerceAlert;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -120,6 +121,10 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
         const resume = order.resume_status as OrderStatus | null;
         const to: OrderStatus = resume && RESUMABLE.has(resume) ? resume : "needs_attention";
         stmts.push(...transitionStatements(db, { orderId: order.id, from: "disputed", to, version: order.version, actor, detail: { dispute_id: d.id, outcome: d.status }, now, set: { dispute_outcome: "won" } }));
+        // #86: shipped or delivered while the dispute was open.
+        if ((to === "shipped" || to === "delivered") && certificatesEnabled(env)) {
+          stmts.push(certificateStatement(db, order.id, now, { sql: `EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ? AND status = ?)`, binds: [order.id, order.version + 1, to] }));
+        }
         result = "closed_won";
       }
     } else if (d.status === "lost") {

@@ -177,6 +177,8 @@ export interface Env {
   // Ignored when ENVIRONMENT is "production"; without a renderer, master
   // requests get 503 renderer_unconfigured.
   MASTER_RENDER_MOCK?: string;
+  /** Browser Run binding (#53). With SITE_ORIGIN and the piece key it is the print-master renderer. */
+  BROWSER?: Fetcher;
   // REL-308 (#54): "1" opens proof creation and approval; anything else is
   // 503 proofs_closed (rollback switch). Reads keep working.
   PROOFS_ENABLED?: string;

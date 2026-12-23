@@ -221,6 +221,8 @@ async function orderPage(root: HTMLElement) {
     let o: OrderRead;
     try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}`)).order; } catch (e) { return fail(e); }
     h.textContent = `Order ${o.public_number}`;
+    // The owner who opened a mailed link reads as the owner: the band's "you see this through a link" is not true for them.
+    if (o.destination?.name != null) $("ga-ord-band")!.hidden = true;
     $("ga-ord-pill")!.textContent = statusWords(o.status).replace(/\.$/, "");
     $("ga-ord-number")!.textContent = o.public_number;
     $("ga-ord-checked")!.textContent = `Checked ${dateWithZone(nowS(), tz)}`;

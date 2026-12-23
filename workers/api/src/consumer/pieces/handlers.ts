@@ -19,7 +19,7 @@ import type { AuthVariables } from "../../auth/middleware";
 import { checkRateLimit } from "../../lib/rateLimit";
 import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
-import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
+import { encryptRecipe, decryptRecipe, pieceKeys as keys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { keptForPiece, orderEffectOfPiece } from "../../account/orderParticipant";
 import { removePiece, removePieces } from "../../account/pieceRemoval";
@@ -53,7 +53,6 @@ const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256", b));
 
-function keys(env: Env) { return { 1: env.PIECE_KEY_V1, 2: env.PIECE_KEY_V2 }; }
 function storageReady(env: Env): boolean {
   if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return false;
   try { return atob(keys(env)[writeVersion(env)] ?? "").length === 32; } catch { return false; }

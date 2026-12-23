@@ -13,7 +13,7 @@ import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { nowSeconds } from "../consumer/session";
 import { PieceNotFound, SampleNotOrderable } from "../consumer/pieces/guard";
-import { MasterError, ownedMaster, processQueue, rendererFor, requestMaster, type MasterRow } from "./service";
+import { MasterError, ownedMaster, processQueue, queuedAhead, rendererFor, requestMaster, type MasterRow } from "./service";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -46,9 +46,8 @@ export async function requestMasterHandler(c: Ctx) {
   try {
     const { master, created } = await requestMaster(c.env, consumer.accountId, id, body, nowSeconds());
     const renderer = rendererFor(c.env);
-    if (created && renderer) {
-      // Mock path only: render in the background of this request. The Browser Run
-      // Workflow (S02 bindings) replaces this with its own trigger.
+    if (created && renderer?.inline) {
+      // The mock renders in the background of this request; Browser Run renders in the minute cron.
       const work = processQueue(c.env, renderer, nowSeconds, 1).catch(() => undefined);
       try { c.executionCtx.waitUntil(work); } catch { await work; }
     }
@@ -68,7 +67,7 @@ export async function getMasterHandler(c: Ctx) {
   if (!ID.test(id) || !ID.test(mid)) return notFound(c);
   const m = await ownedMaster(c.env.CONSUMER_DB!, mid, id, consumer.accountId);
   if (!m) return notFound(c);
-  return c.json({ master: publicMaster(m) });
+  return c.json({ master: { ...publicMaster(m), ...(m.state === "queued" ? { queued_ahead: await queuedAhead(c.env.CONSUMER_DB!, m) } : {}) } });
 }
 
 export async function getMasterPreviewHandler(c: Ctx) {
