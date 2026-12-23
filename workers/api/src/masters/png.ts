@@ -47,6 +47,6 @@ export function concat(parts: Uint8Array[]): Uint8Array {
  */
 export async function deflate(rows: Iterable<Uint8Array>): Promise<Uint8Array> {
   const raw = concat([...rows].map((r) => r.slice()));
-  const out = new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate")));
+  const out = new Response(new Blob([raw as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream("deflate")));
   return new Uint8Array(await out.arrayBuffer());
 }

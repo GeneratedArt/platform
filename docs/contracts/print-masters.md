@@ -22,7 +22,7 @@ A master is `ready` only after the **stored** object was read back and passed
 | Route | Result |
 |---|---|
 | `POST /v1/pieces/:id/masters` `{variant_id, crop?}` | 202 queued (200 when the same master exists); 422 `sample_not_orderable`; 400 `invalid_variant` / `invalid_crop`; 409 `render_in_progress`; 429 `rate_limited`; 503 `renderer_unconfigured` / `catalogue_unavailable` |
-| `GET /v1/pieces/:id/masters/:mid` | `state`, size; `sha256`, `bytes` and `preview_url` when ready; `error_code` when failed |
+| `GET /v1/pieces/:id/masters/:mid` | `state`, size; `sha256`, `bytes` and `preview_url` when ready; `error_code` when failed; `queued_ahead` when queued |
 | `GET /v1/pieces/:id/masters/:mid/preview` | ≤ 1200 px PNG of a ready master |
 
 `crop` is `{x, y, scale}` in thousandths of the artwork: integers, `1000 ≤ scale ≤ 4000`,
@@ -45,13 +45,34 @@ and one mismatch fixture per verifier code: `wrong_size`, `wrong_depth`,
 `truncated`, `not_png`, `no_ihdr`. `test/fixtures/masters/variants.sql` is the
 cut-down catalogue stand-in.
 
-## Not yet wired
+## The renderer
 
-- The production renderer is the Browser Run page from REL-005 (#29). It needs S02
-  bindings, so only the mock (`MASTER_RENDER_MOCK=1`, refused when
-  `ENVIRONMENT=production`) exists. Without a renderer, requests return 503.
-- The engine's crop view and a render token for the Browser Run page follow with that wiring.
-- The reaper runs on the minute cron: stuck after 15 min → requeue, failed after 3 attempts.
+`src/masters/browser.ts` opens `/engine/ref/` in Browser Run and draws the piece there with engine
+1.0.0. It exists only when `BROWSER`, `SITE_ORIGIN`, `CONSUMER_BUCKET` and `PIECE_KEY_V1` are all
+set; otherwise requests return 503. **No environment binds `BROWSER` yet.**
+
+- The recipe goes in and the file comes out over the browser connection. Neither is in a URL, and
+  the page sends nothing. So there is no `/v1/render/input` route, render token or upload route;
+  `render_token_hash` and `token_used_at` stay unused. This replaces the token design in #53.
+- The file is read back in 6 MiB parts (one message may hold 32 MiB) and checked against the
+  SHA-256 the page computed. Then the stored object is verified as above.
+- The crop view: at `{x, y, scale}` the artwork is `scale/1000` sheets wide and the sheet's corner
+  is `x/1000`, `y/1000` sheets into it, as the proof page draws it.
+- The minute cron runs one queued render per tick, so a render can wait up to a minute, and a
+  failed attempt is retried a minute later. Three attempts, then `failed`. Four at once at most.
+- Failed at once, without a browser: `aspect_unsupported` (the engine draws 3:4 only),
+  `recipe_missing`, `engine_unsupported`.
+- A piece deleted during its render leaves no master object.
+- `GET …/masters/:mid` adds `queued_ahead` while a render is queued.
+
+Local Chromium, 3600 × 4800: flow 9 s, pigment 9 s, geo 7 s, type 17 s, diffuse 39 s, light 60 s;
+files 0.3 to 14.5 MB. Browser Run's own times are not measured (REL-005 #29).
+
+To turn it on in staging, after #29's run and D10: add `[env.staging.browser]` with
+`binding = "BROWSER"`, set `SITE_ORIGIN`, and leave `MASTER_RENDER_MOCK` unset.
+
+Tests: `test/masters.renderer.test.mjs` (fake browser) and
+`test/browser/masters.render.test.mjs` (real browser; `MASTER_FULL=1` adds full size).
 
 # Proofs contract (REL-308 #54)
 

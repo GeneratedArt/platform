@@ -12,7 +12,7 @@ import { runRetention } from "./jobs/retention";
 import { runExportJobs } from "./account/export";
 import { alert } from "./lib/alerts";
 import { checkProviderRenewal } from "./connect/verification";
-import { reapStuck as reapStuckMasters } from "./masters/service";
+import { runMasterQueue } from "./masters/service";
 import { alertEvalTick } from "./jobs/alertRules";
 import { beat, pruneCounters, type HeartbeatName } from "./db/ops";
 import { startBackup } from "./backup/run";
@@ -53,7 +53,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     training_dispatch: dispatchQueuedTrainingJobs,
     training_poll: pollTrainingJobs,
     // REL-307 (#53): requeue or fail print-master renders stuck in `rendering`.
-    master_reap: async (env) => { if (env.CONSUMER_DB) await reapStuckMasters(env.CONSUMER_DB, Math.floor(Date.now() / 1000)); },
+    master_reap: (env) => runMasterQueue(env, () => Math.floor(Date.now() / 1000)), // reap, then render what is queued (#53)
     // REL-310 (#94): queued exports, stalled builds, expiry purge.
     consumer_exports: runExportJobs,
     // REL-608b (#74): no connect attempt stays started, returned or exchanging past its expiry.
