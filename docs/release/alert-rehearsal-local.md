@@ -1,6 +1,6 @@
 # Alert rehearsal, local (REL-604b #81)
 
-Run 2026-12-23 at commit `78f00f11` with `node workers/api/scripts/alert_rehearsal_local.mjs`: `wrangler dev`, the real rules and cron, the mock alert sink (`ALERT_MOCK=1`), and synthetic signals in local D1. This is **not** the staging drill (gate G7). G7 needs the staging channel, the on-call rota and an operator; see `docs/release/alert-runbook.md`.
+Run 2026-12-23 at commit `12f52f50` with `node workers/api/scripts/alert_rehearsal_local.mjs`: `wrangler dev`, the real rules and cron, the mock alert sink (`ALERT_MOCK=1`), and synthetic signals in local D1. This is **not** the staging drill (gate G7). G7 needs the staging channel, the on-call rota and an operator; see `docs/release/alert-runbook.md`.
 
 | Step | Result |
 |---|---|
@@ -12,13 +12,13 @@ Run 2026-12-23 at commit `78f00f11` with `node workers/api/scripts/alert_rehears
 | pass 1: heartbeat_stale fires and is sent to the mock sink | pass |
 | pass 1: backup_missing fires and is sent to the mock sink | pass |
 | pass 1: sweeper_repaired_paid_claim fires and is sent to the mock sink | pass |
-| pass 1: the 1 rule(s) without a store report unavailable | pass |
-| pass 1: workflow_errored has no state | pass |
+| pass 1: every rule has a source, none reports unavailable | pass |
 | pass 1: paid_unfulfillable is evaluated and clear | pass |
 | pass 1: paid_without_job is evaluated and clear | pass |
 | pass 1: job_stuck_submitting is evaluated and clear | pass |
 | pass 1: production_overdue is evaluated and clear | pass |
 | pass 1: needs_attention_stale is evaluated and clear | pass |
+| pass 1: workflow_errored is evaluated and clear | pass |
 | pass 1: refund_failed is evaluated and clear | pass |
 | pass 1: refund_pending_long is evaluated and clear | pass |
 | pass 1: dispute_opened is evaluated and clear | pass |
