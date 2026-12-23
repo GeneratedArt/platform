@@ -284,7 +284,11 @@ for (const name of BROWSERS) {
     const private_ = [SENT, s.orderId, s.jobId, ...Object.values(o)].filter((v) => typeof v === "string" && v.length > 5);
     assert.ok(private_.length >= 7, "the order has each of them");
     const clean = async (p, where) => {
-      const shown = await p.evaluate(() => document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, "") + [...document.querySelectorAll("input")].map((i) => i.value).join(" ") + location.href + document.title);
+      const shown = await p.evaluate(() => {
+        const html = document.documentElement.cloneNode(true);
+        for (const e of html.querySelectorAll("script")) e.remove();
+        return html.outerHTML + [...document.querySelectorAll("input")].map((i) => i.value).join(" ") + location.href + document.title;
+      });
       assert.deepEqual(private_.filter((v) => shown.includes(v)), [], where);
     };
     for (const [w, viewport] of Object.entries(SIZES)) {
