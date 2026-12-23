@@ -40,3 +40,8 @@ export async function checkRateLimit(
     resetAt: (Math.floor(now / opts.windowSeconds) + 1) * opts.windowSeconds,
   };
 }
+
+/** Forgets a window that `checkRateLimit` opened, when the work it admitted failed. */
+export async function releaseRateLimit(kv: KVNamespace, opts: RateLimitOptions, taken: RateLimitResult): Promise<void> {
+  await kv.delete(`rl:${opts.key}:${taken.resetAt / opts.windowSeconds - 1}`);
+}

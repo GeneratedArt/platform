@@ -25,6 +25,7 @@ export * from ${src("suppliers/mock")};
 export * from ${src("suppliers/prodigi")};
 export * from ${src("suppliers/http")};
 export * from ${src("suppliers/availability")};
+export { mockAlerts } from ${src("lib/alerts")};
 `,
 );
 await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node20", outfile: join(tmp, "s.mjs"), logLevel: "silent" });
@@ -146,6 +147,31 @@ test("adapter: 5xx then 200 makes two calls; 4xx makes one and raises a typed er
   assert.equal(s.calls.length, 2);
 });
 
+const PAYLOAD = { reference: "job_1", sku: "S", copies: 1, sizing: "fillPrintArea", asset_url: "https://a.example/x", callback_url: "https://a.example/y", shipping_method: "Standard", recipient: { name: "SENTINEL-NAME", line1: "1 Example Street", line2: "", city: "Example City", region: "", postal_code: "10115", country: "DE" } };
+
+test("adapter: a create is sent once, whatever fails; the next one starts with a lookup", async () => {
+  for (const answer of [{ status: 503 }, new TypeError("network")]) {
+    const s = stub([answer, { status: 200, body: {} }]);
+    await assert.rejects(client(s.f).createOrder(PAYLOAD, { idempotencyKey: "job_1" }), (e) => e.code === "unavailable");
+    assert.equal(s.calls.length, 1);
+  }
+});
+
+test("adapter: a refused create names what was wrong, from the supplier's answer, and the error never carries it on", async () => {
+  const cases = { address: { "recipient.address.postalOrZipCode": ["SENTINEL-NAME is not valid"] }, asset: { "items[0].assets[0].url": ["not reachable"] }, sku: { "items[0].sku": ["unknown"] }, other: { callbackUrl: ["invalid"] } };
+  for (const [cls, data] of Object.entries(cases)) {
+    const s = stub([{ status: 400, body: { statusText: "ValidationFailed", data } }]);
+    const { lines } = await captureLogs(() =>
+      assert.rejects(client(s.f).createOrder(PAYLOAD, { idempotencyKey: "job_1" }), (e) => {
+        assert.deepEqual([e.code, e.message], ["rejected", cls]);
+        assert.ok(!JSON.stringify(e).includes("SENTINEL"));
+        return true;
+      }),
+    );
+    assert.ok(!lines.join("").includes("SENTINEL"));
+  }
+});
+
 test("adapter: a hung request aborts at 8 s (and is retried once)", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const s = stub(["hang", "hang"]);
@@ -220,12 +246,15 @@ test("a failed check keeps the last row and a 48 h old row is reported stale", a
   const m = new S.MockSupplier();
   await captureLogs(() => S.refreshSupplierAvailability(db, m, 1_000_000));
   m.script.getProduct = () => { throw new S.SupplierError("unavailable"); };
-  const { result, lines } = await captureLogs(() => S.refreshSupplierAvailability(db, m, 1_000_000 + 49 * 3600));
+  const { result } = await captureLogs(() => S.refreshSupplierAvailability(db, m, 1_000_000 + 49 * 3600));
   assert.deepEqual(result.errors.map((e) => e.code), ["unavailable", "unavailable", "unavailable"]);
   assert.equal(result.stale.length, 3);
   assert.equal(db.count("supplier_sku_checks"), 3);
   assert.deepEqual(db.q("SELECT DISTINCT checked_at, sku_exists FROM supplier_sku_checks"), [{ checked_at: 1_000_000, sku_exists: 1 }]);
-  assert.ok(lines.some((l) => l.includes('"event":"alert_supplier_check_stale"')));
+  const env = { SUPPLIER: "mock", ALERT_MOCK: "1", RATE_LIMIT: makeEnv().RATE_LIMIT };
+  assert.equal(await S.alertStaleAvailability(env, db, 1_000_000 + 3600), 0);
+  await S.alertStaleAvailability(env, db, 1_000_000 + 49 * 3600);
+  assert.deepEqual(S.mockAlerts.map((a) => [a.summary, a.severity, a.fields.count]), [["supplier_check_stale", "warn", 3]]);
 });
 
 // ── version record ────────────────────────────────────────────────────────

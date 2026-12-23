@@ -20,6 +20,7 @@ import { getSupplierClient } from "./index";
 import { SupplierError, type SupplierClient, type SupplierOrder, type SupplierStage } from "./types";
 import { buildOrderPayload } from "./payload";
 import { jobTokens } from "./tokens";
+import { alert as opsAlert } from "../lib/alerts";
 import { faultPoint } from "../lib/faults";
 import { findSnapshot, newId, type ProductionJobRow } from "../db/orders";
 import type { ShipTo } from "../quotes/address";
@@ -201,7 +202,7 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
         .prepare(
           `INSERT INTO supplier_jobs (job_id, supplier, api_version, reference, master_key, master_sha256, asset_token_hash, callback_token_hash, submit_attempts, submitting_at, created_at, updated_at)
            SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM production_jobs WHERE id = ? AND state = 'submitting')
-           ON CONFLICT (job_id) DO UPDATE SET submit_attempts = submit_attempts + 1, submitting_at = excluded.submitting_at, updated_at = excluded.updated_at`,
+           ON CONFLICT (job_id) DO UPDATE SET asset_token_hash = excluded.asset_token_hash, callback_token_hash = excluded.callback_token_hash, submit_attempts = submit_attempts + 1, submitting_at = excluded.submitting_at, updated_at = excluded.updated_at`,
         )
         .bind(jobId, supplier.name, supplier.apiVersion, jobId, masterKey, masterSha, tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
       ...extra,
@@ -235,7 +236,7 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     faultPoint(env, "supplier_lookup_error");
     const found = await supplier.findOrdersByReference(jobId);
     if (found.length > 1) {
-      alert("supplier_duplicate_order", { job_id: jobId, count: found.length });
+      await opsAlert(env, { key: `supplier_duplicate_order:${jobId}`, severity: "page", summary: "supplier_duplicate_order", fields: { order_id: job.order_id, job_id: jobId } });
       return { state: "failed", failure_class: "other", failure_code: "supplier_duplicate_order" };
     }
     if (found.length === 1) {
