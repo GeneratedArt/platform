@@ -176,7 +176,8 @@ if (!ready) {
       assert.match(text, /problem with the delivery address/);
       assert.match(text, /rejected address/);
       assert.ok(text.includes(new Date(deadline * 1000).toISOString().slice(0, 16).replace("T", " ")), "the deadline is written out");
-      assert.match(text, /cancelled and refunded in full/);
+      assert.match(text, /the order is cancelled and refunded, unless/);
+      assert.match(text, /only those prints are refunded/);
       // The customer's text is shown as they typed it and is never markup.
       assert.ok(text.includes(HOSTILE), "the customer's words are on the page");
       assert.equal(await page.evaluate(() => window.__pwned), undefined);
@@ -189,6 +190,51 @@ if (!ready) {
       await ctx.close();
     });
   }
+
+  test("order page: past the deadline with the supplier silent, the page does not say that the supplier refused", async () => {
+    const t = await setup();
+    t.db.raw.prepare("UPDATE production_jobs SET state = 'submitting' WHERE id = ?").run(t.jobId);
+    await quiet(() => W.openAttention(t.env, t.orderId, t.jobId, "other", "rejected_other"));
+    t.db.raw.exec("UPDATE order_attention SET deadline_at = opened_at - 10");
+    const silent = new W.MockSupplier();
+    for (const k of Object.getOwnPropertyNames(W.MockSupplier.prototype)) if (/find|list|get/i.test(k)) silent[k] = async () => { throw new Error("down"); };
+    W.resetMockSupplier(silent);
+    assert.equal((await quiet(() => W.expireAttention(t.env))).blocked, 1);
+    assert.equal(t.db.q("SELECT COUNT(*) AS n FROM order_cancellations")[0].n, 0, "nobody asked the supplier to cancel");
+    const { page, ctx } = await open(t, ADMIN);
+    await page.goto(`/admin/orders/view/#${t.orderId}`);
+    await h1(page, `Order ${t.number}`);
+    const text = await main(page);
+    assert.match(text, /could not be cancelled safely, so no refund was made/);
+    assert.doesNotMatch(text, /supplier refused/);
+    await ctx.close();
+  });
+
+  test("lists: Show more pressed twice loads the next page once, in the orders, support and reconciliation lists", async () => {
+    const t = await setup();
+    const sr = t.db.raw.prepare("INSERT INTO support_requests (id, ref, category, description, contact_email, policy_flag, state, idempotency_key, created_at) VALUES (?, ?, 'other', 'q', 'asker@example.test', 'not_applicable', 'received', ?, ?)");
+    for (let i = 0; i < 120; i++) sr.run(`sr_${i}`, `SR-${String(i).padStart(10, "0")}`, `k${i}`, 1000 + i);
+    const lm = t.db.raw.prepare("INSERT INTO ledger_mismatches (id, dedupe_key, run_id, kind, severity, provider, provider_ref, actual_json, first_seen_at, last_seen_at, state) VALUES (?, ?, 'lr_t', 'orphan_charge', 'critical', 'payment', ?, '{\"amount_minor\":4200}', ?, 1, 'open')");
+    for (let i = 0; i < 120; i++) lm.run(`lm_${String(i).padStart(24, "0")}`, `d${i}`, `pi_${i}`, 1000 + i);
+    for (let i = 0; i < 119; i++) await driveTo(t.db, (await seedOrder(t.db, t.account)).orderId, "paid");
+    const { page, ctx } = await open(t, SUPPORT);
+    for (const path of ["/admin/orders/#queue=all", "/admin/support/", "/admin/orders/#queue=reconciliation"]) {
+      await page.goto("about:blank");
+      await page.goto(path);
+      const more = page.getByRole("button", { name: "Show more" });
+      await more.waitFor();
+      const keys = () => page.locator("main tbody tr").allInnerTexts();
+      while (await more.isVisible()) {
+        const before = (await keys()).length;
+        await more.evaluate((b) => (b.click(), b.click()));
+        await page.waitForFunction((k) => document.querySelectorAll("main tbody tr").length > k, before);
+        await page.waitForLoadState("networkidle");
+      }
+      const rows = await keys();
+      assert.deepEqual([rows.length, new Set(rows).size], [120, 120], path);
+    }
+    await ctx.close();
+  });
 
   test("order page: a cart order lists each print; a photo that is gone says so", async () => {
     const t = await setup();
@@ -342,6 +388,7 @@ if (!ready) {
     assert.equal(await rowOf(page, "Partial refund for a scuff").first().getByRole("link", { name: `Order ${t.number}` }).getAttribute("href"), `/admin/orders/view/#${t.orderId}`);
     assert.ok((await rowOf(page, "<b>twice</b>").innerText()).includes(SUPPORT));
     const text = await main(page);
+    assert.match(await rowOf(page, "operations browser test").filter({ hasText: SUPPORT }).innerText(), /Role of support@example\.test\s+rol_[0-9a-f]{24}/, "whose role changed");
     assert.ok(!/request_fp|request fp|[{}]|_minor|ord_[0-9a-f]/.test(text), "no raw data or internal id");
     await fits(page, "audit");
 
@@ -353,6 +400,19 @@ if (!ready) {
     await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 1);
     assert.match(await main(page), /Customer called/);
     await fits(page, "audit-filtered");
+    // Copied from a document: the dash and the space are not the typed ones.
+    for (const pasted of [t.number.replace("-", "\u2013"), t.number.replace("-", "\u2011"), `\u202f${t.number}`]) {
+      await page.getByLabel("Order number, id or reference").fill("GA-0000000000");
+      await page.keyboard.press("Enter");
+      await page.getByText("No entries for this filter.").waitFor();
+      await page.getByLabel("Order number, id or reference").fill(pasted);
+      await page.keyboard.press("Enter");
+      await rowOf(page, "Customer called").waitFor();
+    }
+    await page.getByLabel("Order number, id or reference").fill("\u0141\u00f3d\u017a");
+    await page.keyboard.press("Enter");
+    await page.getByText("No entries for this filter.").waitFor();
+    assert.equal(await page.locator("main [role=alert]").count(), 0);
     for (const u of urls) assert.ok(!u.toUpperCase().includes(t.number), u);
     await ctx.close();
 
@@ -383,6 +443,18 @@ if (!ready) {
     assert.match(row, /card is expired or cancelled/i);
     assert.match(row, /another way/);
     await fits(page, "money-refund-failed");
+    // A second payment: Refund on the order would pay back the first one and cancel the print.
+    const { orderId: twice } = await seedOrder(t.db, t.account);
+    await driveTo(t.db, twice, "paid");
+    t.db.raw.prepare("INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, failure_code, idempotency_key, requested_by, created_at, updated_at) VALUES ('rf_dup', ?, 'pi_second', 1345, 1345, 'EUR', 'duplicate_payment', 'failed', 'insufficient_funds', 'refund:rf_dup', 'system', 5, 5)").run(twice);
+    await page.reload();
+    await rowOf(page, t.numberOf(twice)).waitFor();
+    row = await rowOf(page, t.numberOf(twice)).innerText();
+    assert.match(row, /second payment/);
+    assert.match(row, /Refund it at the payment provider/);
+    assert.match(row, /Do not use Refund on the order/);
+    assert.doesNotMatch(row, /from the order/);
+    await fits(page, "money-refund-second-payment");
     await page.getByRole("link", { name: "Disputes" }).click();
     await rowOf(page, t.numberOf(orderId)).waitFor();
     row = await rowOf(page, t.numberOf(orderId)).innerText();

@@ -64,6 +64,17 @@ export function notFound(): void {
   page.querySelector<HTMLElement>("h1")!.focus();
 }
 
+/** "Show more": a press while a page is loading is ignored, or that page would be listed twice. */
+export function onMore(more: HTMLElement, load: () => Promise<void>): void {
+  let busy = false;
+  more.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    await load();
+    busy = false;
+  });
+}
+
 export function problem(...text: (string | Node)[]): HTMLElement {
   return h("p", { role: "alert", class: "ga-notice ga-notice--warn", tabindex: "-1" }, ...text);
 }

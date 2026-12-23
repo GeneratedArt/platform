@@ -3,7 +3,7 @@
 // reprint is made on the order; here the request only moves on.
 import { api, h, announce } from "../consumer/api";
 import { consumerFetch } from "../lib/consumerApi";
-import { actionRow, field, kv, nav, notFound, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./ui";
+import { actionRow, field, kv, nav, notFound, onMore, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./ui";
 
 interface Item {
   ref: string;
@@ -95,7 +95,7 @@ export async function renderSupport(m: Me): Promise<void> {
     );
     announce(status, `${rows.length} ${state} request${rows.length === 1 ? "" : "s"}.`);
   };
-  more.addEventListener("click", () => void load());
+  onMore(more, load);
   page!.querySelector<HTMLElement>("h1")!.focus();
   await load();
 }

@@ -13,6 +13,7 @@ interface AuditItem {
   action: string;
   target_kind: string;
   target_id: string;
+  target_email: string | null;
   order_id: string | null;
   order_ref: string | null;
   currency: string | null;
@@ -30,7 +31,7 @@ const ACTIONS = [
 function target(a: AuditItem): Node | string {
   if (a.order_id && a.order_ref) return orderLink(a.order_id, `${sentence(a.target_kind)} ${a.order_ref}`);
   if (a.target_kind === "support_request") return h("a", { href: `/admin/support/#${a.target_id}` }, `Support request ${a.target_id}`);
-  return sentence(a.target_kind);
+  return h("div", {}, h("div", {}, a.target_email ? `Role of ${a.target_email}` : sentence(a.target_kind)), h("div", { class: "ga-meta" }, a.target_id));
 }
 
 export async function renderAudit(m: Me): Promise<void> {
@@ -48,7 +49,7 @@ export async function renderAudit(m: Me): Promise<void> {
     if (reset) {
       rows = [];
       cursor = null;
-      asked = { action: action.value, target: typed.value.trim() };
+      asked = { action: action.value, target: typed.value.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim() };
     }
     const mine = ++turn;
     const qs = new URLSearchParams({ limit: "100" });
@@ -57,7 +58,8 @@ export async function renderAudit(m: Me): Promise<void> {
     let r: { items: AuditItem[]; next_cursor: string | null };
     try {
       // What was typed goes in a header: an order number stays out of every address.
-      r = await consumerJson(`/v1/admin/audit?${qs}`, asked.target ? { headers: { "X-Order-Ref": asked.target } } : {});
+      // No number, id or reference has a character outside ASCII, and a header cannot carry one.
+      r = /[^ -~]/.test(asked.target) ? { items: [], next_cursor: null } : await consumerJson(`/v1/admin/audit?${qs}`, asked.target ? { headers: { "X-Order-Ref": asked.target } } : {});
     } catch (e) {
       if (mine !== turn) return;
       const code = e instanceof ApiError ? e.status : 0;

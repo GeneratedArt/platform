@@ -20,7 +20,7 @@ import { api, h, announce } from "./consumer/api";
 import { renderAudit } from "./admin/audit";
 import { listMismatches, MONEY_TABLES, type QueueItem } from "./admin/money";
 import { photos, renderSupport } from "./admin/support";
-import { actionRow, age, field, kv, money, nav, notFound, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./admin/ui";
+import { actionRow, age, field, kv, money, nav, notFound, onMore, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./admin/ui";
 
 interface OrderView {
   id: string;
@@ -153,7 +153,7 @@ async function renderQueue(m: Me): Promise<void> {
   };
   if (queue === "reconciliation") await listMismatches(list, more);
   else {
-    more.addEventListener("click", () => void load());
+    onMore(more, load);
     await load();
   }
   page!.querySelector<HTMLElement>("h1")!.focus();
@@ -185,7 +185,7 @@ function attention(o: OrderView): HTMLElement[] {
       ["Opened", when(a.opened_at)],
       ["Act before", when(a.deadline_at)],
     ]),
-    h("p", { class: "ga-note" }, a.blocked_at ? "The supplier refused to cancel after the deadline, so nothing was refunded. A person has to decide." : "Without a decision by then, the order is cancelled and refunded in full, unless the supplier refuses the cancel or a dispute is open."),
+    h("p", { class: "ga-note" }, a.blocked_at ? "The deadline passed and the order could not be cancelled safely, so no refund was made. Check it at the supplier, then decide." : "Without a decision by then, the order is cancelled and refunded, unless the supplier may still print it or a dispute is open. If only some prints are being made again, only those prints are refunded."),
   ];
 }
 

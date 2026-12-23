@@ -2,7 +2,7 @@
 // daily match (#79). Each row says how much, why, and what to do next. The
 // steps follow docs/release/runbooks/reconciliation.md and ops-workbench.md.
 import { api, h, announce } from "../consumer/api";
-import { amount, facts, notFound, orderLink, problem, prose, scrollTable, sentence, status, table, when, words, type Facts } from "./ui";
+import { amount, facts, notFound, onMore, orderLink, problem, prose, scrollTable, sentence, status, table, when, words, type Facts } from "./ui";
 
 export interface QueueItem {
   id: string;
@@ -14,12 +14,14 @@ export interface QueueItem {
   recipient_masked: string;
   flags: string[];
   dispute_due_by?: number;
-  refunds_failed?: { amount_minor: number; currency: string; failure_code: string | null; failed_at: number }[];
+  refunds_failed?: { amount_minor: number; currency: string; failure_code: string | null; failed_at: number; second_payment: boolean }[];
   disputes?: { amount_minor: number; currency: string; reason_code: string | null; status: string; due_by: number | null }[];
 }
 type Row = (Node | string)[];
 
 const REFUND_AGAIN = "Refund once more from the order. If that fails too, pay the customer another way and add a note to the order.";
+// Refund on the order only ever pays back the order's own payment.
+const REFUND_SECOND = "Refund it at the payment provider. Do not use Refund on the order: that pays back the first payment and can cancel the print.";
 const REFUND_CAUSES: Record<string, [why: string, next?: string]> = {
   expired_or_canceled_card: ["The card is expired or cancelled."],
   lost_or_stolen_card: ["The card was reported lost or stolen."],
@@ -51,7 +53,7 @@ export const MONEY_TABLES: Record<string, { head: string[]; rows: (it: QueueItem
       return it.refunds_failed.map((r) => {
         const code = r.failure_code ?? "failed";
         const [why, next] = REFUND_CAUSES[code] ?? [code === "failed" || code === "unknown" ? "The payment provider gave no cause." : `${sentence(code)}.`];
-        return [link(), amount(r.amount_minor, r.currency), prose(why), when(r.failed_at), prose(next ?? REFUND_AGAIN)];
+        return [link(), amount(r.amount_minor, r.currency), prose(r.second_payment ? `This is a second payment for the order. ${why}` : why), when(r.failed_at), prose(r.second_payment ? REFUND_SECOND : (next ?? REFUND_AGAIN))];
       });
     },
   },
@@ -153,6 +155,6 @@ export async function listMismatches(list: HTMLElement, more: HTMLElement): Prom
     );
     announce(status, `${rows.length} open mismatch${rows.length === 1 ? "" : "es"}.`);
   };
-  more.addEventListener("click", () => void load());
+  onMore(more, load);
   await load();
 }

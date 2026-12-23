@@ -5,10 +5,10 @@ The workbench is the API under `/v1/admin/*` and five pages that call it:
 | Page | What it shows |
 |---|---|
 | `/admin/` | Who is signed in and with which role |
-| `/admin/orders/` | The queues: needs attention, issues, refund failed, disputes, stuck, reconciliation, all. Masked recipient, country, age, flags. Refund failed and disputes show the amount, the cause, the date and the next step instead. Reconciliation lists every open mismatch of the daily match, with or without an order, and when a check last succeeded (`reconciliation.md`) |
+| `/admin/orders/` | The queues: needs attention, issues, refund failed, disputes, stuck, reconciliation, all. Masked recipient, country, age, flags. Refund failed and disputes show the amount, the cause, the date and the next step instead. A failed refund of a second payment for the order says so: refund that one at the payment provider, because Refund on the order pays back the order's own payment. Reconciliation lists every open mismatch of the daily match, with or without an order, and when a check last succeeded (`reconciliation.md`) |
 | `/admin/orders/view/#<order id>` | One order: status, product, why it needs a person and by when, issues with what the customer wrote, support requests with their photos, every print of a cart order, the action list, payment and refunds, production jobs, contact (masked for support) and events |
 | `/admin/support/` | The support requests: open, resolved, closed, oldest first, with or without an order. `#<reference>` opens one, with its text, photos, contact email (masked for support) and the steps in review, resolve and close (`support.md`) |
-| `/admin/audit/` | The audit log, admin only: who acted (sign-in email), the action, the order number, what changed and the reason. Filters: action, and an order number, order id or support reference |
+| `/admin/audit/` | The audit log, admin only: who acted (sign-in email), the action, the order number (or whose role it is), what changed and the reason. Filters: action, and an order number, order id or support reference |
 
 Page rules:
 - The server decides every permission. An action the role may not take stays on the page, disabled, with "Needs the admin role." beside it.
@@ -63,7 +63,7 @@ The permission table lives in `src/admin/permissions.ts`.
 - **Money and supplier actions** write a `requested` row first. A refund writes this row in the same D1 batch as its `refunds` row. The outcome (`applied` or `failed`) is a second row.
 - **If a refund answers `502 provider_error`,** only the `requested` row exists and the refund row stays `created`. The sweeper (#64) retries it with the same provider key.
 - `before` and `after` hold statuses, amounts, ids and field names only. The reason is the operator's own text.
-- `GET /v1/admin/audit` adds, when it is read, the operator's verified sign-in email (`null` once the account has none) and the order's number and currency. The email is never stored in `audit_log`, and the route stays admin-only.
+- `GET /v1/admin/audit` adds, when it is read, the operator's verified sign-in email (`null` once the account has none), the same for the account a role entry is about (`target_email`), and the order's number and currency. An email is never stored in `audit_log`, and the route stays admin-only.
 
 ## Rollback of the tables
 
