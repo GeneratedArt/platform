@@ -1,4 +1,5 @@
-# Security headers for the consumer surface (REL-607a, #39).
+# Security headers for every route: the consumer surface (REL-607a, #39)
+# and the rest of the site (REL-607b, #98).
 # scripts/cf-build.sh renders this file to _site/_headers after the Jekyll
 # build, replacing __API_ORIGIN__ (default https://api.generatedart.com;
 # staging passes its own). Jekyll would skip an underscore file, so the
@@ -14,6 +15,32 @@
 # Rollout: CSP_MODE=report-only (scripts/cf-build.sh) ships the same policy
 # as Content-Security-Policy-Report-Only for the first production deploy;
 # staging and CI always enforce.
+#
+# The rest of the site (`/*` and the classes below it) has its own switch:
+# SITE_CSP_MODE=report-only (default) | enforce. The owner sets the length of
+# the report period, then sets it to enforce.
+#
+# Cloudflare applies every matching rule and joins a repeated header with a
+# comma. The renderer therefore starts each narrower rule with `! Name` for
+# the headers it sets, which drops the value inherited from `/*`.
+
+/*
+  __SITE_CSP_HEADER__: __SITE_CSP__
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), geolocation=(), payment=()
+
+/mint/*
+  __SITE_CSP_HEADER__: __MINT_CSP__
+
+/t/*
+  __SITE_CSP_HEADER__: __TOKEN_CSP__
+
+/embed/view/*
+  __SITE_CSP_HEADER__: __EMBED_CSP__
+
+/studio/preview/*
+  __SITE_CSP_HEADER__: __PREVIEW_CSP__
 
 /admin/
   __CSP_HEADER__: __CONSUMER_CSP__

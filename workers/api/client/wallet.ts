@@ -8,15 +8,7 @@
  * wallet-connect + send-tx + wait-receipt shape already used by
  * client/mint.ts.
  */
-import {
-  createPublicClient,
-  createWalletClient,
-  custom,
-  http,
-  getAddress,
-  type EIP1193Provider,
-  type Hex,
-} from "viem";
+import { getAddress, type EIP1193Provider, type Hex } from "viem";
 import { installClientErrorReporter } from "./lib/clientErrors";
 
 declare global {
@@ -108,6 +100,24 @@ export function purchaseFailure(message: string): string {
   if (message.includes("already_claimed")) return "This transaction has already been claimed by another account.";
   if (message.includes("wrong_recipient")) return "This transaction was not sent to the GeneratedArt treasury.";
   return `Purchase failed: ${message}`;
+}
+
+const RECEIPT_POLL_MS = 3_000;
+const RECEIPT_TIMEOUT_MS = 180_000;
+/**
+ * Waits for the receipt through the buyer's own wallet, which is already on the payment's chain.
+ * The page needs no RPC address of its own: a client without one threw here, after the ETH had
+ * been sent, so the purchase was never confirmed (#98).
+ */
+async function waitForReceipt(hash: Hex): Promise<"success" | "reverted" | "pending"> {
+  const until = Date.now() + RECEIPT_TIMEOUT_MS;
+  while (Date.now() < until) {
+    // A wallet may refuse or drop one read; the next poll asks again.
+    const receipt = (await window.ethereum!.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null)) as { status?: string } | null;
+    if (receipt) return receipt.status === "0x1" ? "success" : "reverted";
+    await new Promise((r) => setTimeout(r, RECEIPT_POLL_MS));
+  }
+  return "pending";
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -303,9 +313,12 @@ class WalletPage {
       this.feedback(`Transaction sent: ${txHash.slice(0, 10)}…`);
 
       button.textContent = "Confirming on-chain…";
-      const publicClient = createPublicClient({ transport: http() });
-      const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-      if (receipt.status !== "success") {
+      const status = await waitForReceipt(txHash);
+      if (status === "pending") {
+        this.feedback(`Transaction ${txHash} is not confirmed yet, so no tokens are credited yet. Keep this transaction number and contact us if the balance does not change. Do not pay again.`);
+        return;
+      }
+      if (status === "reverted") {
         this.feedback("Transaction reverted on-chain.");
         return;
       }

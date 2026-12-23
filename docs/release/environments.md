@@ -16,6 +16,15 @@ Status on 2026-12-09: **declared in config, not yet created in the account.** Th
 
 Staging is built with `_config.staging.yml`. Every page carries `<meta name="robots" content="noindex, nofollow">` and every path is served with `X-Robots-Tag: noindex, nofollow`. Every build writes `/build.txt` with `commit=<sha>`.
 
+Security headers come from `_headers.tmpl`, rendered at build time. Two build variables choose between enforcing a Content Security Policy and only reporting violations:
+
+| Build variable | Pages | Production default | Staging |
+|---|---|---|---|
+| `CSP_MODE` | consumer pages and the workbench | `enforce` | `enforce` |
+| `SITE_CSP_MODE` | every other page | `report-only`, until the owner ends the report period (#98) | `enforce` |
+
+A staging build puts the API host from `_config.staging.yml` in the policy. If `GA_RPC_URL` in `workers/api/wrangler.toml` moves to another host, set `RPC_ORIGIN` to it for the site build, or `/mint/` cannot read the chain.
+
 ## API bindings (`workers/api/wrangler.toml`)
 
 Bindings and vars are **not** inherited between wrangler environments. Each environment declares all of them.

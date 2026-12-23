@@ -305,8 +305,7 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
       const fallback = osmLink(g.lat, g.lon);
       mapHtml = `
         <a class="ga-gallery-map" href="${escapeHtml(fallback)}" target="_blank" rel="noopener">
-          <img src="${escapeHtml(url)}" alt="Map of ${escapeHtml(g.location || "venue")}"
-               onerror="this.parentElement.innerHTML='View on OpenStreetMap ↗';this.parentElement.classList.add('ga-gallery-map-fallback');" />
+          <img src="${escapeHtml(url)}" alt="Map of ${escapeHtml(g.location || "venue")}" />
         </a>`;
     }
     physicalBlock = `
@@ -342,6 +341,12 @@ async function mountDetail(cfg: BaseConfig): Promise<void> {
       ${projectsBlock}
     </section>
   `;
+  // A listener, not an onerror attribute: the site's CSP blocks inline handlers (#98).
+  const map = cfg.rootEl.querySelector<HTMLAnchorElement>(".ga-gallery-map");
+  map?.querySelector("img")?.addEventListener("error", () => {
+    map.textContent = "View on OpenStreetMap ↗";
+    map.classList.add("ga-gallery-map-fallback");
+  });
   if (g.body_md) {
     const body = cfg.rootEl.querySelector<HTMLDivElement>(".ga-gallery-body")!;
     body.innerHTML = renderMarkdown(g.body_md);

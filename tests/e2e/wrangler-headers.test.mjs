@@ -12,7 +12,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createServer } from "node:net";
-import { ROOT, SITE_DIR, parseHeaders } from "./lib/harness.mjs";
+import { ROOT, SITE_DIR, headersFor, parseHeaders } from "./lib/harness.mjs";
 
 const WRANGLER = join(ROOT, "workers/api/node_modules/.bin/wrangler");
 const skip = !existsSync(WRANGLER) ? "wrangler is not installed (npm ci in workers/api)" : !existsSync(join(SITE_DIR, "_headers")) ? "_site/_headers missing: run scripts/cf-build.sh" : false;
@@ -46,11 +46,8 @@ function builtPages(dir = SITE_DIR, out = []) {
   return out.map((p) => p.replace(/^\/\/$/, "/"));
 }
 const rules = skip ? [] : parseHeaders(readFileSync(join(SITE_DIR, "_headers"), "utf8"));
-function expected(path) {
-  const h = {};
-  for (const r of rules) if (r.re.test(path)) for (const [k, v] of r.headers) h[k.toLowerCase()] = v;
-  return h;
-}
+const expected = (path) => headersFor(rules, path);
+const CSP_NAMES = ["content-security-policy", "content-security-policy-report-only"];
 const get = (p, init) => fetch(base + p, { redirect: "manual", ...init });
 
 test("every built page is served with exactly the headers _site/_headers gives its path", { skip }, async () => {
@@ -70,8 +67,11 @@ test("every built page is served with exactly the headers _site/_headers gives i
     assert.equal(r.status, 200, p);
     const want = expected(p);
     for (const [k, v] of Object.entries(want)) assert.equal(r.headers.get(k), v, `${p} ${k}`);
-    if (!("content-security-policy" in want)) assert.equal(r.headers.get("content-security-policy"), null, `${p} has no CSP rule and gets none`);
-    else withCsp++;
+    // One policy per page: a value inherited from `/*` would come joined to it, or under the other name.
+    assert.deepEqual(CSP_NAMES.filter((n) => r.headers.has(n)), CSP_NAMES.filter((n) => n in want), `${p} policy headers`);
+    assert.equal(CSP_NAMES.filter((n) => n in want).length, 1, `${p} has one policy`);
+    assert.doesNotMatch(r.headers.get(CSP_NAMES.find((n) => n in want)), /, default-src/, `${p} policy is not joined with another`);
+    if ("content-security-policy" in want) withCsp++;
     await r.arrayBuffer();
   }
   // /make/, /make/how/ and /orders/ at least; /account/, /pieces/ and

@@ -25,7 +25,8 @@ const TYPES = {
 
 /**
  * Parse a Cloudflare-style `_headers` file: blocks of a path pattern (with
- * `*` splats) followed by indented `Name: value` lines.
+ * `*` splats) followed by indented `Name: value` lines. `! Name` drops a
+ * header set by an earlier rule; it is kept as [name, null].
  */
 export function parseHeaders(text) {
   const rules = [];
@@ -33,16 +34,28 @@ export function parseHeaders(text) {
   for (const line of text.split("\n")) {
     if (!line.trim() || line.trim().startsWith("#")) continue;
     if (!/^\s/.test(line)) { cur = { pattern: line.trim(), headers: [] }; rules.push(cur); continue; }
+    if (cur && line.trim().startsWith("! ")) { cur.headers.push([line.trim().slice(2).trim(), null]); continue; }
     const i = line.indexOf(":");
     if (cur && i > 0) cur.headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
   }
   return rules.map((r) => ({ ...r, re: new RegExp("^" + r.pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$") }));
 }
 
-/** Static server with the same pretty-URL and 404 fallback rules as the Worker's assets, applying `_headers` when present. */
-export function serveSite(dir = SITE_DIR) {
+/** The headers `rules` give a path: every matching rule in order; a header set twice is joined, as Cloudflare does. */
+export function headersFor(rules, path) {
+  const h = {};
+  for (const r of rules) if (r.re.test(path)) for (const [k, v] of r.headers) {
+    const name = k.toLowerCase();
+    if (v === null) delete h[name];
+    else h[name] = name in h ? `${h[name]}, ${v}` : v;
+  }
+  return h;
+}
+
+/** Static server with the same pretty-URL and 404 fallback rules as the Worker's assets, applying `_headers` when present, or `headers` (the text of another `_headers`). */
+export function serveSite(dir = SITE_DIR, { headers: headersText } = {}) {
   if (!existsSync(join(dir, "index.html"))) throw new Error(`${dir} has no index.html; run jekyll build first`);
-  const rules = existsSync(join(dir, "_headers")) ? parseHeaders(readFileSync(join(dir, "_headers"), "utf8")) : [];
+  const rules = headersText !== undefined ? parseHeaders(headersText) : existsSync(join(dir, "_headers")) ? parseHeaders(readFileSync(join(dir, "_headers"), "utf8")) : [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     let p = decodeURIComponent(url.pathname);
@@ -52,8 +65,7 @@ export function serveSite(dir = SITE_DIR) {
     else if (!existsSync(file) && existsSync(file + ".html")) file += ".html";
     let status = 200;
     if (!existsSync(file)) { file = join(dir, "404.html"); status = 404; }
-    const headers = { "content-type": TYPES[extname(file)] || "application/octet-stream" };
-    for (const r of rules) if (r.re.test(p)) for (const [k, v] of r.headers) headers[k.toLowerCase()] = v;
+    const headers = { "content-type": TYPES[extname(file)] || "application/octet-stream", ...headersFor(rules, p) };
     res.writeHead(status, headers);
     createReadStream(file).pipe(res);
   });
