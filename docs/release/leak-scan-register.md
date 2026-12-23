@@ -100,7 +100,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `GET /v1/og/projects/:id{[0-9]+}` | 6 |
 | `GET /v1/og/projects/:id{[0-9]+}/data` | 6 |
 | `GET /v1/orders` | 6 |
-| `GET /v1/orders/:id` | 2a, 2c, 3, 5, 6 |
+| `GET /v1/orders/:id` | 2a, 2c, 2e, 3, 5, 6 |
 | `GET /v1/orders/:id/certificate` | 6 |
 | `GET /v1/orders/:id/issues` | 6 |
 | `GET /v1/orders/:id/receipt` | 6 |
@@ -188,10 +188,10 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `POST /v1/models/:slug{[a-z0-9-]+}/render` | 3a, 6 |
 | `POST /v1/models/:slug{[a-z0-9-]+}/versions` | 3a, 6 |
 | `POST /v1/notifications/read` | 3a, 6 |
-| `POST /v1/orders` | 2a, 3, 6 |
+| `POST /v1/orders` | 2a, 2e, 3, 6 |
 | `POST /v1/orders/:id/address` | 2b, 3, 5, 6 |
 | `POST /v1/orders/:id/cancel` | 2a, 2b, 2c, 3, 6 |
-| `POST /v1/orders/:id/checkout` | 2a, 3, 6 |
+| `POST /v1/orders/:id/checkout` | 2a, 2e, 3, 6 |
 | `POST /v1/orders/:id/issues` | 2c, 2d, 2e, 3, 6 |
 | `POST /v1/orders/link/exchange` | 3, 6 |
 | `POST /v1/orders/lookup` | 2c, 3, 6, 9 |
