@@ -143,6 +143,10 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 /* A 64-character hash or an id must wrap inside a 320px screen, not widen the page. */
 .ga-kv > * { min-width: 0; overflow-wrap: anywhere; }
 .ga-kv > :nth-child(odd) { color: var(--ga-mute); }
+/* A consent receipt holds sentences: size the labels first, or the values take the whole row and the labels are 0px wide. */
+.ga-receipt .ga-kv { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+.ga-receipt .ga-kv dd { margin: 0; }
+@media (max-width: 480px) { .ga-receipt .ga-kv { grid-template-columns: minmax(0, 1fr); } .ga-receipt .ga-kv dt:not(:first-child) { margin-top: 8px; } }
 .ga-notice { border: 1px solid var(--ga-ink); border-left-width: 3px; padding: 14px 18px; max-width: 80ch; }
 .ga-notice > .ga-label { display: block; margin-bottom: 6px; color: inherit; }
 .ga-notice p { margin: 0; font-size: 14px; text-wrap: pretty; }

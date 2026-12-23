@@ -39,6 +39,8 @@ export function effectSentence(effects: string[]): string {
   const words = effects.map((e) => {
     const m = /^pieces_deleted:(\d+)$/.exec(e);
     if (m) return `${m[1]} kept ${m[1] === "1" ? "piece was" : "pieces were"} deleted`;
+    const d = /^pieces_deferred:(\d+)$/.exec(e);
+    if (d) return `${d[1]} ${d[1] === "1" ? "piece has an order we are still preparing and is" : "pieces have orders we are still preparing and are"} deleted once that is done`;
     return EFFECT_WORDS[e] ?? null;
   }).filter((x): x is string => !!x);
   return words.length ? words.join("; ") + "." : "Nothing else changed.";

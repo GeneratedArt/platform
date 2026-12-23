@@ -11,6 +11,14 @@ baseurl: ""
 # _includes/ga/api-base.html uses it on every non-localhost host; staging
 # overrides it in its own config file (REL-002, #23).
 api_base: "https://api.generatedart.com"
+
+# Cloudflare Turnstile site key (public by design) for guest sessions, email
+# codes, order lookup and support. Empty: those forms say they are not
+# available and no page may load the widget. Setting it also lets the pages
+# that use it load challenges.cloudflare.com (scripts/render-headers.mjs), so
+# set it together with the Worker's TURNSTILE_SECRET_KEY. Use a different key
+# per environment.
+turnstile_site_key: ""
 permalink: "/:title"
 
 # Brand contact + theme-color (per Task #1 brief)

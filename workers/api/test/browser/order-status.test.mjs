@@ -163,6 +163,40 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: return page: Check now or a second tab while the bank confirms never says "not paid"; a provider that cannot be reached says checking, then recovers`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const PENDING = "We are confirming with the bank. You do not need to pay again.";
+    const actions = (p) => p.$$eval("#ga-ret-actions > *", (els) => els.map((e) => e.textContent));
+    let s = await unpaidOrder();
+    pay.complete(s.sid(), { paymentStatus: "unpaid" });
+    const a = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`);
+    await a.page.waitForSelector('[data-view="result"]');
+    for (let i = 0; i < 2; i++) {
+      await Promise.all([a.page.waitForResponse((r) => r.url().includes("refresh=1")), a.page.click("text=Check now")]);
+      await a.page.waitForTimeout(100); // the answer is drawn
+      assert.equal(await a.page.textContent("#ga-ret-heading"), PENDING);
+      assert.deepEqual(await actions(a.page), ["Check now"]);
+    }
+    const b = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`);
+    await b.page.waitForSelector('[data-view="result"]');
+    assert.equal(await b.page.textContent("#ga-ret-heading"), PENDING);
+    await a.ctx.close(); await b.ctx.close();
+
+    s = await unpaidOrder();
+    pay.complete(s.sid(), { paymentStatus: "unpaid" });
+    pay.script.retrieveSession = () => { throw new W.PaymentError("unavailable", "down"); };
+    const c = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await c.page.waitForSelector('[data-view="result"]');
+    assert.equal(await c.page.textContent("#ga-ret-heading"), "We are checking your payment.");
+    assert.deepEqual(await actions(c.page), ["Check now"]);
+    assert.equal(await active(c.page), "ga-ret-notice");
+    assert.equal(await noSideScroll(c.page), true);
+    if (AXE) assert.deepEqual(await axe(c.page), [], "axe while checking");
+    delete pay.script.retrieveSession;
+    await c.page.waitForFunction((h) => document.getElementById("ga-ret-heading").textContent === h, PENDING, { timeout: 15000 });
+    await c.ctx.close();
+  });
+
   test(`${name}: a forged or unknown order id shows nothing of any order`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await unpaidOrder();

@@ -36,6 +36,7 @@ on:
       - "tests/e2e/lib/**"
       - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
+      - ".github/scripts/playwright-install.sh"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
@@ -65,6 +66,7 @@ on:
       - "tests/e2e/lib/**"
       - "tests/e2e/slice-a/**"
       - ".github/workflows/worker-api.yml"
+      - ".github/scripts/playwright-install.sh"
       - "docs/release/**"
       - "docs/design/release-journey/ISSUES.md"
       - "scripts/check_*.mjs"
@@ -223,6 +225,8 @@ jobs:
       # REL-605 #80: export -> manifest -> import into a fresh DB -> counts.
       - name: Backup rehearsal (local D1, synthetic rows)
         run: bash scripts/backup_rehearsal_local.sh
+      - name: deletion replay after a restore, local (#80)
+        run: bash scripts/deletion_replay_local.sh
 
       # REL-101 (#32): on main since S06; a missing script is a failure.
       - name: Consumer constraint checks (REL-101)
@@ -291,7 +295,8 @@ jobs:
     # account, delete, export, passkey, /make/ draft, order lookup) run on the
     # built pages against the Worker in-process, synthetic data only. Every
     # suite skips when _site or Playwright is missing, so this job fails on any
-    # skip. The suites launch Chromium only (WebKit is their owners' call).
+    # skip. The suites launch Chromium; the account acceptance spec (REL-109 #47)
+    # runs a second time in WebKit.
     name: consumer e2e (account, passkey, draft, lookup) · chromium
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -315,13 +320,11 @@ jobs:
       - run: npm ci
         working-directory: workers/api
       # The Playwright the repo pins (tests/package-lock.json), as Slice A uses.
-      - name: Install Playwright (tests/ lockfile, Chromium)
+      - name: Install Playwright (tests/ lockfile, Chromium and WebKit)
         working-directory: tests
         run: |
           npm ci
-          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
-          ok=0; for i in 1 2 3; do npx playwright install --with-deps chromium && { ok=1; break; }; sleep $((i*20)); done
-          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium install failed 3 times; the e2e suites would only skip"; exit 1; }
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
       - name: Consumer e2e suites (no skips)
         working-directory: workers/api
         env:
@@ -329,9 +332,19 @@ jobs:
         run: |
           set -o pipefail
           npm run test:e2e:account | tee "$RUNNER_TEMP/e2e.tap"
-          # No skip, no failure, and at least the 27 tests the suites hold today
+          # No skip, no failure, and at least 39 tests
           # (a suite that registers nothing would otherwise pass as "1 test").
-          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/e2e.tap" --min-pass 27
+          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/e2e.tap" --min-pass 39
+      - name: Account acceptance (WebKit; routed, cookie attached by the harness)
+        working-directory: workers/api
+        timeout-minutes: 5
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/node_modules
+          GA_BROWSER: webkit
+        run: |
+          set -o pipefail
+          node --test --test-timeout=60000 test/e2e/account-acceptance.e2e.mjs | tee "$RUNNER_TEMP/account-webkit.tap"
+          node ../../scripts/tap_guard.mjs "$RUNNER_TEMP/account-webkit.tap" --min-pass 12
 
   slice-a-commerce:
     name: slice A commerce + buyer UI (local Worker, fakes) · chromium + webkit
@@ -364,14 +377,12 @@ jobs:
         run: |
           (cd workers/api && npm ci)
           (cd tests && npm ci)
-          # The loop's status is the last sleep's: fail here, by name, when every attempt failed.
-          ok=0; for i in 1 2 3; do (cd tests && npx playwright install --with-deps chromium webkit) && { ok=1; break; }; sleep $((i*20)); done
-          [ "$ok" = 1 ] || { echo "::error::Playwright Chromium/WebKit install failed 3 times; the buyer projects would only skip"; exit 1; }
+          (cd tests && bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit)
 
-      # 7 accounts for the API journey, 6 for the browser projects.
+      # 11 accounts for the API journey, 6 for the browser projects, 1 for the keyboard journey.
       - name: Boot local stack (synthetic seed)
         working-directory: workers/api
-        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 17
+        run: bash scripts/slice_a_local.sh "$RUNNER_TEMP/slice-a" 18
 
       - name: Commerce journey (API) and buyer journey (#197 UI, 6 projects, Keep by API stand-in)
         working-directory: tests
@@ -406,6 +417,38 @@ jobs:
             --project chromium-1440 --project chromium-390 --project chromium-320 \
             --project webkit-1440 --project webkit-390 --project webkit-320
 
+      # The same purchase with the keyboard only, under reduced motion (#69):
+      # every control reached with Tab, focus on each step's heading, a still
+      # frame at capture.
+      - name: Buyer journey by keyboard, reduced motion (Chromium 1440)
+        if: success() || failure()
+        working-directory: tests
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 e2e/slice-a/keyboard.test.mjs | tee "$RUNNER_TEMP/slice-a-4.tap"
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-4.tap" --min-pass 1 --project chromium-1440-keyboard
+
+      # The journeys above drive the order steps with the inline driver on an
+      # injected clock. This one leaves them to OrderWorkflow on the Workflows
+      # engine of wrangler dev, on the wall clock with a 30 s hold (#63, #64, #67):
+      # its own stack, because the hold is read at start.
+      - name: Order fulfilment on the Workflows engine (30 s hold, no inline driver)
+        if: success() || failure()
+        env:
+          SLICE_A_STATE: ${{ runner.temp }}/slice-a-engine
+          SLICE_A_HOLD_MINUTES: "0.5"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -o pipefail
+          pkill -f 'wrangler.* dev --port 8787' || true
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1 || break; sleep 1; done
+          (cd workers/api && FORCE=1 bash scripts/slice_a_local.sh "$SLICE_A_STATE" 4)
+          cd tests
+          node --test e2e/slice-a/workflow-engine.test.mjs | tee "$RUNNER_TEMP/slice-a-3.tap"
+          node ../scripts/tap_guard.mjs "$RUNNER_TEMP/slice-a-3.tap"
+
       - name: Evidence summary
         if: always()
         run: |
@@ -423,7 +466,7 @@ jobs:
 
       - name: Worker log tail on failure
         if: failure()
-        run: tail -80 "$RUNNER_TEMP/slice-a/wrangler-dev.log" || true
+        run: tail -n 80 "$RUNNER_TEMP"/slice-a*/wrangler-dev.log || true
 
       # Only what the specs write under tests/e2e/artifacts/slice-a/:
       # evidence.jsonl, commerce-leak-report.json (counts and problems) and

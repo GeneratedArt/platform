@@ -16,18 +16,20 @@ Every order route answers `Cache-Control: no-store`.
 Public, with no cookie. It is the only price source. Each variant now also carries:
 
 ```json
-"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 }
+"print": { "master_px": { "w": 3600, "h": 4800 }, "safe_area_mm": 5 },
+"sheet_mm": { "w": 300, "h": 400 }, "safe_inset_mm": 5
 ```
 
 **Safe inset.** `safe_area_mm` is the inset from the trimmed edge that must hold
 no essential mark. In master pixels the inset is
-`round(safe_area_mm * master_px.w / width_mm)`.
+`round(safe_area_mm * master_px.w / sheet_mm.w)`.
 
 For the staging giclée 30×40 cm, that is 12 px/mm × 5 mm = **60 px** on each
 edge of the 3600×4800 master, or 1.67% of the width and 1.25% of the height.
 
-Draw the overlay as a fraction of the preview: `inset_x = safe_area_mm / width_mm` and
-`inset_y = safe_area_mm / height_mm`.
+Draw the overlay as a fraction of the preview: `inset_x = safe_inset_mm / sheet_mm.w` and
+`inset_y = safe_inset_mm / sheet_mm.h`. Both fields are null until the catalogue file that sets
+the sheet size is applied (migration `0048`, then `catalog_apply.mjs`): draw no line then.
 
 Do not hard-code 5 mm. Read it per variant (`src/db/catalog.ts`).
 
@@ -58,7 +60,7 @@ Errors:
 |---|---|
 | 400 | `invalid_body`, `unknown_field`, `invalid_proof_id`, `idempotency_key_required` / `invalid_idempotency_key` |
 | 422 | `invalid_address` (with `fields`), `unshippable_country` |
-| 409 | `idempotency_conflict`, `proof_not_approved`, `sample_not_printable` |
+| 409 | `idempotency_conflict`, `proof_not_approved`, `sample_not_printable`, `variant_unavailable` (not sold, or not in that region), `no_shipping_rate` (never an estimate) |
 | 404 | `proof_not_found`, `quote_not_found` |
 | 429 | `rate_limited` |
 | 503 | `checkout_closed` (with `reason`: `proofs_unavailable` or `terms_unpublished`) |
@@ -74,6 +76,8 @@ Errors:
 | 409 | `quote_already_used`, `quote_expired`, `master_unavailable`, `open_order_exists` (with `order_id`), `paid_order_exists` (with `order_id`; resend with `confirm_duplicate: true`) |
 | 502 | `payment_provider_unavailable` |
 | 503 | `checkout_closed` |
+
+An order that is still unpaid 24 hours later (`ORDER_PAYABLE_HOURS`), with every session read back as expired, is closed as `cancelled` by the sweeper and no longer answers `open_order_exists`.
 
 **`POST /v1/orders/:id/checkout`** resumes payment. It returns `{ checkout }`, or `409 not_payable` or `409 already_paid`.
 
@@ -102,8 +106,11 @@ order {
 ```
 
 - **`status`** is the server state machine: `docs/release/order-state-machine.md`.
-- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | null`.
-  On the return page, poll with `?refresh=1`; the server rate-limits it to once every 5 s.
+- **`display_state`** applies only before payment: `paid | pending | declined | expired | abandoned | checking | null`.
+  On the return page, poll with `?refresh=1`; the server reads the provider at most once every 5 s per order.
+  In between, it repeats the answer of the last read (at most 10 s old). `checking` means that a refresh was
+  asked for and no recent answer exists, for example because the provider could not be reached: never offer
+  to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.
@@ -229,6 +236,8 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - Readable by the session that created the request, its account, or a reader of its order with write access.
 - `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
 - Anything else gets `404 not_found`.
+
+**Deletion.** A purged photo leaves a `deletion_ledger` row (`support_photo`). Deleting an account deletes its requests and their photos and closes the linked `order_issues` row (`account_deleted`). A request whose order has an open dispute stays until the dispute closes; the daily support purge then deletes it. A guest with an unanswered request is not purged as stale.
 
 **Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
 

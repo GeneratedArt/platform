@@ -293,6 +293,74 @@ function pinClock(startMs) {
   return { advance: (ms) => (t += ms) };
 }
 
+test("a refresh that did not read the provider repeats the last answer, or says checking: never a guessed abandoned", async () => {
+  const t = setup();
+  const { proofId } = seedOrderableProof(t.db, t.account);
+  const id = (await order(t, (await quote(t, proofId)).id)).json.order.id;
+  const sid = t.db.q("SELECT session_id FROM checkout_attempts WHERE order_id = ?", id)[0].session_id;
+  const clock = pinClock((Math.floor(Date.now() / 5000) + 1) * 5000 + 1000);
+  const get = async (q = "?refresh=1") => (await t.call("GET", `/v1/orders/${id}${q}`, { cookie: t.cookie, origin: null })).json.order.display_state;
+  const down = () => { pay.script.retrieveSession = () => { throw new W.PaymentError("unavailable", "down"); }; };
+  try {
+    for (const [set, state] of [
+      [() => pay.decline(sid), "declined"],
+      [() => { pay.sessions.get(sid).lastPaymentError = null; pay.complete(sid, { paymentStatus: "unpaid" }); }, "pending"],
+    ]) {
+      set();
+      assert.equal(await get(), state, "read");
+      clock.advance(1000);
+      const reads = pay.count("retrieveSession");
+      assert.equal(await get(), state, "a reload inside the limit");
+      assert.equal(pay.count("retrieveSession"), reads, "no second read");
+      clock.advance(5000);
+    }
+    // The provider is down: the last answer holds for 10 s, then it is unknown.
+    down();
+    assert.equal(await get(), "pending");
+    clock.advance(10000);
+    assert.equal(await get(), "checking");
+    clock.advance(1000);
+    assert.equal(await get(), "checking", "limited, and still nothing known");
+    // It comes back.
+    delete pay.script.retrieveSession;
+    clock.advance(5000);
+    assert.equal(await get(), "pending");
+    // A new attempt never inherits the answer of the one before it.
+    t.db.raw.prepare("UPDATE checkout_attempts SET id = 'att_other' WHERE order_id = ?").run(id);
+    clock.advance(10); // the same 5 s window: no read
+    assert.equal(await get(), "checking");
+    // Only a state name and a time are kept.
+    const kept = [];
+    for (const { name } of (await t.env.RATE_LIMIT.list({ prefix: "order_read:" })).keys) kept.push(JSON.parse(await t.env.RATE_LIMIT.get(name)));
+    assert.ok(kept.length > 0);
+    for (const v of kept) assert.deepEqual(Object.keys(v).sort(), ["at", "state"]);
+  } finally {
+    mock.restoreAll();
+  }
+});
+
+test("a broken cache never breaks the order read: the answer is checking inside the limit", async () => {
+  const t = setup();
+  const { proofId } = seedOrderableProof(t.db, t.account);
+  const id = (await order(t, (await quote(t, proofId)).id)).json.order.id;
+  const sid = t.db.q("SELECT session_id FROM checkout_attempts WHERE order_id = ?", id)[0].session_id;
+  pay.decline(sid);
+  const kv = t.env.RATE_LIMIT;
+  const broken = (k) => String(k).startsWith("order_read:");
+  t.env.RATE_LIMIT = new Proxy(kv, { get: (o, p) => (p === "get" || p === "put") ? (k, ...a) => (broken(k) ? Promise.reject(new Error("kv down")) : o[p](k, ...a)) : (typeof o[p] === "function" ? o[p].bind(o) : o[p]) });
+  const clock = pinClock((Math.floor(Date.now() / 5000) + 1) * 5000 + 1000);
+  try {
+    const get = async () => (await t.call("GET", `/v1/orders/${id}?refresh=1`, { cookie: t.cookie, origin: null }));
+    assert.equal((await get()).json.order.display_state, "declined");
+    clock.advance(1000);
+    const r = await get();
+    assert.equal(r.status, 200);
+    assert.equal(r.json.order.display_state, "checking");
+  } finally {
+    mock.restoreAll();
+  }
+});
+
 test("refresh is limited to one provider read per 5 s per order", async () => {
   const t = setup();
   const { proofId } = seedOrderableProof(t.db, t.account);

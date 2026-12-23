@@ -6,7 +6,8 @@
  * requests left in 'requested' or 'failed'):
  *   1 mark the account 'requested', revoke every session
  *   2 order participants (cancel/refund before production, keep after)
- *   3 piece participants (recipes, previews, draft masters, proofs)
+ *   3 piece participants (recipes, previews, draft masters, proofs) and
+ *     support questions
  *   4 server draft, data exports (rows and objects, REL-310)
  *   5 confirmation mail, while the address still exists
  *   6 identities, pending email codes; consent principals are unlinked
@@ -23,7 +24,7 @@ import { sendMail } from "../mail";
 import { purgeAccountExports } from "./export";
 
 export const TAILS = { backups_days: 30, logs_days: 7 } as const;
-export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "sign_in_identities", "sessions"] as const;
+export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "support_requests", "sign_in_identities", "sessions"] as const;
 export const KEPT_ALWAYS = ["consent_events (random id)", "order_and_tax_records (no artwork inputs)"] as const;
 
 export type SubjectKind = "account" | "identity" | "piece" | "draft" | "order_contact" | "r2_object" | "support_photo";
@@ -65,15 +66,22 @@ export async function recordLedger(env: Env, requestId: string | null, subjects:
         .bind(randomId(12), requestId, s.kind, s.id, now),
     ),
   );
+  await putLedgerObjects(env, subjects, now);
+}
+
+export const LEDGER_PREFIX = "ops/deletion-ledger/";
+/** Marks a request opened by replay.ts: no mail. A client key cannot hold a colon. */
+export const REPLAY_KEY_PREFIX = "replay:";
+
+/** The copy a D1 restore does not rewind; replay.ts reads it back (#80). */
+async function putLedgerObjects(env: Env, subjects: LedgerSubject[], now: number): Promise<void> {
   const bucket = env.CONSUMER_BUCKET;
-  if (bucket) {
-    const d = new Date(now * 1000);
-    const day = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`;
-    for (const s of subjects) {
-      await bucket.put(`ops/deletion-ledger/${day}/${s.kind}-${s.id}.json`, JSON.stringify({ subject_kind: s.kind, subject_id: s.id, deleted_at: now }), {
-        httpMetadata: { contentType: "application/json" },
-      });
-    }
+  if (!bucket) return;
+  const day = new Date(now * 1000).toISOString().slice(0, 10).replaceAll("-", "/");
+  for (const s of subjects) {
+    await bucket.put(`${LEDGER_PREFIX}${day}/${s.kind}-${s.id}.json`, JSON.stringify({ subject_kind: s.kind, subject_id: s.id, deleted_at: now }), {
+      httpMetadata: { contentType: "application/json" },
+    });
   }
 }
 
@@ -108,6 +116,9 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
         db.prepare("UPDATE accounts SET deletion_state = 'requested', updated_at = ? WHERE id = ?").bind(now, accountId),
         db.prepare("UPDATE sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL").bind(now, accountId),
       ]);
+      // Now, not only at step 7: an account kept for its orders, or a request
+      // cut short, must also be deleted again after a restore (#80).
+      await putLedgerObjects(env, [{ kind: "account", id: accountId }], now);
       await setStep((step = 1));
       faultAfter(1);
     }
@@ -139,7 +150,9 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
         .prepare("SELECT subject FROM identities WHERE account_id = ? AND type = 'email' AND verified_at IS NOT NULL ORDER BY created_at LIMIT 1")
         .bind(accountId)
         .first<{ subject: string }>();
-      if (email && opts.mail !== false) {
+      // Persisted, so a replay finished later by the daily job stays silent too.
+      const origin = await db.prepare("SELECT idempotency_key AS k FROM deletion_requests WHERE id = ?").bind(req.id).first<{ k: string | null }>();
+      if (email && opts.mail !== false && !origin?.k?.startsWith(REPLAY_KEY_PREFIX)) {
         let inProduction = 0;
         for (const p of DELETION_PARTICIPANTS) if (p.slot === "orders" && p.preview) inProduction += (await p.preview(env, accountId)).filter((o) => o.effect === "finish_then_delete").length;
         // Idempotency key: a resumed run never sends twice.
@@ -196,15 +209,19 @@ export async function openRequest(env: Env, accountId: string, idempotencyKey: s
     .first<RequestRow>();
   if (existing) return { row: existing, created: false };
   const id = randomId(16);
+  // The client picks the key, so it is stored under its account: the same key
+  // from another account must neither block this request nor answer with
+  // the other account's reference.
+  const key = idempotencyKey === null ? null : `${accountId}:${idempotencyKey}`;
   const res = await db
     .prepare("INSERT OR IGNORE INTO deletion_requests (id, account_ref, requested_at, state, step, idempotency_key) VALUES (?, ?, ?, 'requested', 0, ?)")
-    .bind(id, accountId, nowSeconds(), idempotencyKey)
+    .bind(id, accountId, nowSeconds(), key)
     .run();
   if ((res.meta?.changes ?? 0) === 0) {
     // Lost a race (same account) or reused idempotency key.
     const row = await db
       .prepare("SELECT id, account_ref, state, step FROM deletion_requests WHERE account_ref = ? AND state != 'completed' OR idempotency_key = ?")
-      .bind(accountId, idempotencyKey)
+      .bind(accountId, key)
       .first<RequestRow>();
     return { row: row!, created: false };
   }

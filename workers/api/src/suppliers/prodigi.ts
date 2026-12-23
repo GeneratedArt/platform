@@ -119,7 +119,8 @@ export function mapOrder(o: Json): SupplierOrder {
 }
 
 function failureClass(body: Json): "address" | "asset" | "sku" | "other" {
-  const text = JSON.stringify(body ?? {}).toLowerCase();
+  // The callback URL is ours, not the print file's.
+  const text = JSON.stringify(body ?? {}).toLowerCase().replaceAll("callbackurl", "");
   if (text.includes("recipient") || text.includes("address")) return "address";
   if (text.includes("asset") || text.includes("url")) return "asset";
   if (text.includes("sku")) return "sku";
@@ -191,13 +192,15 @@ export function createProdigiClient(cfg: { base: string; key: string; version: s
           method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify(body),
-        })) as Json;
+          // Never sent twice from here: after a lost answer the caller looks
+          // the order up by reference before it creates again (#62).
+        }, { attempts: 1 })) as Json;
         if (String(res?.outcome ?? "").toLowerCase().includes("alreadyexists")) throw new SupplierError("already_exists");
         return mapOrder(res?.order);
       } catch (e) {
         if (e instanceof SupplierError && e.status === 409) throw new SupplierError("already_exists", "already_exists", 409);
         if (e instanceof SupplierError && e.status !== null && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403 && e.status !== 404 && e.status !== 429) {
-          throw new SupplierError("rejected", failureClass((e as { body?: Json }).body ?? {}), e.status);
+          throw new SupplierError("rejected", failureClass((e.body ?? {}) as Json), e.status);
         }
         throw e;
       }

@@ -6,9 +6,11 @@ import { test, mock } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { D1Shim, applyMigrations, consumerMigrationsDir, apiDir } from "./helpers/d1.mjs";
-import { loadWorker, caller } from "./helpers/app.mjs";
+import { loadWorker, loadModule, caller } from "./helpers/app.mjs";
 import { makeEnv } from "./helpers/env.mjs";
 import { validateCatalog, checkCompleteness, buildSql, diffCatalog } from "../scripts/catalog_apply.mjs";
+import { ledgerDb, applyPending } from "./helpers/migrationLedger.mjs";
+import { catalogSqlBefore0048 } from "./fixtures/commerce/builders.mjs";
 
 const SEED = JSON.parse(readFileSync(join(apiDir, "catalog", "catalog.staging.json"), "utf8"));
 delete SEED._comment;
@@ -236,4 +238,44 @@ test("catalog_apply: diff names added, changed and switched-off rows", () => {
   assert.ok(lines.includes("- shippable_countries GB (active -> 0)"));
   assert.ok(lines.includes("+ shipping_rates rate_at"));
   assert.deepEqual(diffCatalog(SEED, SEED), []);
+});
+
+test("sheet size (#36): the catalogue carries sheet_mm and safe_inset_mm; the proof page's own function places the line; unset stays null", async () => {
+  const db = seeded();
+  const call = caller(worker, makeEnv({ CONSUMER_DB: db }));
+  const variant = async () => (await call("GET", "/v1/catalog?country=DE", { origin: null })).json.products[0].variants[0];
+  const v = await variant();
+  assert.deepEqual([v.sheet_mm, v.safe_inset_mm], [{ w: 300, h: 400 }, 5]);
+  const { catalogInsetPct } = await loadModule("client/proof/model.ts", "proof-model");
+  const inset = catalogInsetPct(v);
+  assert.ok(Math.abs(inset.x - 5 / 3) < 1e-9 && Math.abs(inset.y - 1.25) < 1e-9, JSON.stringify(inset));
+  // Migrated, but the reviewed file is not applied yet: null, no guess.
+  db.raw.exec("UPDATE variants SET sheet_w_mm = NULL, sheet_h_mm = NULL");
+  const w = await variant();
+  assert.deepEqual([w.sheet_mm, w.safe_inset_mm, catalogInsetPct(w)], [null, null, null]);
+  assert.throws(() => db.raw.exec("UPDATE variants SET sheet_w_mm = 0"), /CHECK/);
+});
+
+test("catalog_apply (#36): a variant without a sheet size, with another shape than its master, or with no room inside the inset is refused", () => {
+  const errs = (patch) => validateCatalog({ ...SEED, variants: [{ ...SEED.variants[0], ...patch }] }).join("\n");
+  assert.equal(errs({}), "");
+  const { sheet_w_mm, ...rest } = SEED.variants[0];
+  assert.match(validateCatalog({ ...SEED, variants: [rest] }).join("\n"), /missing sheet_w_mm/);
+  assert.match(errs({ sheet_w_mm: null }), /positive integers/);
+  assert.match(errs({ sheet_h_mm: 400.5 }), /positive integers/);
+  assert.match(errs({ sheet_w_mm: 400, sheet_h_mm: 300 }), /different proportions/);
+  assert.match(errs({ safe_area_mm: 150 }), /no room/);
+});
+
+test("0048 on existing rows: every variant kept, both columns empty; down restores the schema", () => {
+  const db = ledgerDb({ upTo: "0047_zzz" });
+  db.raw.exec(catalogSqlBefore0048(1_800_000_000));
+  const ddl = () => db.q("SELECT sql FROM sqlite_master WHERE name = 'variants'")[0].sql;
+  const rows = db.q("SELECT * FROM variants");
+  const before = ddl();
+  assert.deepEqual(applyPending(db, { upTo: "0048_zzz" }), ["0048_variant_sheet_size.sql"]);
+  assert.deepEqual(db.q("SELECT * FROM variants"), rows.map((r) => ({ ...r, sheet_w_mm: null, sheet_h_mm: null })));
+  db.raw.exec(readFileSync(join(consumerMigrationsDir, "down", "0048_variant_sheet_size.down.sql"), "utf8"));
+  assert.equal(ddl(), before);
+  assert.deepEqual(db.q("SELECT * FROM variants"), rows);
 });

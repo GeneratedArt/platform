@@ -84,6 +84,12 @@ if (!pw) {
       assert.equal(credentials[0].isResidentCredential, true);
       assert.equal(env.CONSUMER_DB.count("passkey_credentials"), 1);
       assert.equal(verifies, 0, "no passkey sign-in before sign-out");
+      // A kept synthetic piece: the same account, not a new one, comes back.
+      const db = env.CONSUMER_DB.raw;
+      const PIECE = "0b7c3f2e-6a1d-4c8e-9f00-1234567890ab";
+      const owner = db.prepare("SELECT account_id a FROM passkey_credentials").get().a;
+      db.prepare("INSERT INTO pieces (id, account_id, status, is_sample, style_id, engine_version, schema_version, idempotency_key, created_at, kept_at, updated_at) VALUES (?, ?, 'kept', 0, 'flow', '1.0.0', 1, 'k', 1, 1, 1)").run(PIECE, owner);
+      db.prepare("INSERT INTO piece_inputs (piece_id, source_class, signal_kind, duration_band, coverage_band, point_count, kept_number, number_version, salt_version, recipe_key, ciphertext_sha256, key_version, created_at) VALUES (?, 'import', 'heart_rate', '1–2 h', 'most', 48, 'synthetic', 1, 1, 'synthetic', 'synthetic', 1, 1)").run(PIECE);
 
       // Baseline before signing out: every session row that exists now. The
       // autofill sign-in can finish as soon as the form appears, so a count
@@ -111,6 +117,9 @@ if (!pw) {
       assert.ok(used && used >= signedOutAt, "the new session came from the passkey, used after sign-out");
       assert.equal(env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox WHERE to_address = 'visitor@example.com'")[0].n, 1, "no second email code: not an email sign-in");
       assert.equal(await page.locator("[data-passkey-prompt]").count(), 0, "no prompt after a passkey sign-in");
+      const listed = await page.evaluate(async (api) => (await (await fetch(`${api}/v1/pieces`, { credentials: "include" })).json()).pieces.map((p) => p.id), "https://api.generatedart.com");
+      assert.deepEqual(listed, [PIECE], "the same kept piece");
+      assert.equal(await page.locator('[aria-labelledby="acct-pieces"] li a').count(), 1, "and /account/ lists it");
       assert.deepEqual(stray.filter((h) => !LAYOUT_HOSTS.has(h)), []);
       await ctx.close();
     });

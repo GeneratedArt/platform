@@ -113,6 +113,16 @@ export interface ProductionJobRow {
 }
 
 export type RefundReason = "unfulfillable" | "duplicate_payment" | "cancelled" | "supplier_failure" | "attention_timeout" | "ops";
+/**
+ * SQL over `orders o`: money is still owed after a refund failed. A failed row
+ * is final, so what settles it is a later refund of the same payment, or an
+ * operator marking the order refunded, which speaks for the order's own payment
+ * and not for a second one. The workbench queue and alert R1 share this.
+ */
+export const REFUND_FAILED_OPEN_SQL = `(o.status = 'refund_failed' OR EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'failed'
+  AND NOT (o.status = 'refunded' AND r.payment_intent_id IS o.payment_intent_id)
+  AND NOT EXISTS (SELECT 1 FROM refunds x WHERE x.payment_intent_id = r.payment_intent_id AND x.id <> r.id AND x.created_at >= r.created_at AND x.state IN ('created', 'pending', 'succeeded'))))`;
+
 export type RefundState = "created" | "pending" | "succeeded" | "failed" | "cancelled";
 export interface RefundRow {
   id: string;
@@ -134,6 +144,14 @@ export interface RefundRow {
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 export const newId = (prefix: string) => `${prefix}_${hex(16)}`;
+
+// A job's id comes from its order and sequence, not from chance. The id is the
+// supplier's reference and idempotency key, so a job that is made again after
+// a database restore finds the order it already has there (#80).
+export async function jobIdFor(orderId: string, seq: number): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`job:${orderId}:${seq}`));
+  return `job_${[...new Uint8Array(d).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
 
 // Non-sequential order number shown to the customer: GA- plus 10 Crockford
 // base32 characters (50 bits), no I, L, O or U.

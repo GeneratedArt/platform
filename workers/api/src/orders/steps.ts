@@ -13,7 +13,12 @@ import { transitionStatements } from "./state";
 import { submitJob, refreshJob, SubmitError, objectSha256 } from "../suppliers/jobs";
 import type { SendMail } from "./notify";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
+import { alert as opsAlert } from "../lib/alerts";
+import { getSupplierClient } from "../suppliers";
+import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
+import { importUnrecordedRefunds, refundableMinor, settleOrder } from "./refunds";
+import { clearWorkflowErrored } from "./workflow.errors";
 import { onJobFailed } from "./failsafe";
 import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
 
@@ -46,6 +51,12 @@ export function graceSeconds(env: Env): number {
   return (Number.isFinite(n) && n >= 0 ? n : 3) * 86400;
 }
 
+// Proposed default 1000 (10 %); the owner sets SUPPLIER_COST_ALERT_BP (#26).
+export function costAlertBp(env: Env): number {
+  const n = Number(env.SUPPLIER_COST_ALERT_BP || NaN);
+  return Number.isFinite(n) && n >= 0 ? n : 1000;
+}
+
 async function job(db: D1Database, id: string) {
   return db.prepare(`SELECT * FROM production_jobs WHERE id = ?`).bind(id).first<ProductionJobRow>();
 }
@@ -76,8 +87,39 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
   const j = await job(db, p.job_id);
   if (!o || !j) return end("not_found");
   if (j.state === "cancel_requested" || j.state === "cancelled") return end("job_cancelled");
+  // #60: the buyer typed another address on the payment page than the one we
+  // quoted. Ask which is right; a resubmitted job has the answer.
+  if (o.status === "in_hold" && j.state === "queued" && (await addressInDoubt(db, o.id, j.id))) {
+    const now = Math.floor(Date.now() / 1000);
+    const r = await db.prepare(`UPDATE production_jobs SET state = 'held', last_error_code = 'address_mismatch', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(now, j.id).run();
+    if ((r.meta.changes ?? 0) === 0) return end("job_cancelled"); // a cancel won
+    await openAttention(env, o.id, j.id, "address", "address_mismatch");
+    return end("address_mismatch");
+  }
   if (["disputed", "cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed"].includes(o.status)) return end(`order_${o.status}`);
+  // Refunded in full by any route, the provider's dashboard included, while
+  // the order still waited: never print it.
+  // The provider is asked too: after a restore (#80) our rows can be behind.
+  if (j.state === "queued" && o.payment_intent_id) await importUnrecordedRefunds(env, o.payment_intent_id);
+  if (j.state === "queued" && o.captured_minor > 0 && (await refundableMinor(db, o)) <= 0) {
+    await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(Math.floor(Date.now() / 1000), j.id).run();
+    await advanceOrderStatus(env, o.id, "needs_attention", { kind: "workflow", ref: j.id }, { code: "refunded_in_hold" });
+    await settleOrder(env, o.id, { kind: "workflow", ref: j.id }); // on to refund_pending or refunded
+    alert("job_cancelled_refunded", { order_id: o.id, job_id: j.id });
+    return end("refunded");
+  }
   return { ok: true };
+}
+
+async function addressInDoubt(db: D1Database, orderId: string, jobId: string): Promise<boolean> {
+  return !!(await db
+    .prepare(
+      `SELECT 1 AS x FROM order_events e WHERE e.order_id = ? AND e.kind = 'note' AND json_extract(e.detail_json, '$.code') = 'address_mismatch'
+          AND NOT EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = e.order_id AND a.detail_code = 'address_mismatch' AND a.resolved_at IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM production_jobs j WHERE j.id = ? AND j.seq = 1) LIMIT 1`,
+    )
+    .bind(orderId, jobId)
+    .first());
 }
 
 async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
@@ -118,6 +160,42 @@ export async function stepMasterCopy(env: Env, p: WorkflowParams): Promise<{ key
   return { key: dest };
 }
 
+// 5. cost-check: a live supplier quote against the cost stored with the
+//    order. Warns when it moved, up or down, by more than
+//    SUPPLIER_COST_ALERT_BP. Never blocks: every failure is an outcome.
+export type CostOutcome = "ok" | "drift" | "no_snapshot" | "unavailable" | "skipped";
+export async function stepCostCheck(env: Env, p: WorkflowParams): Promise<{ cost: CostOutcome }> {
+  const done = (cost: CostOutcome, code: string | null = null) => {
+    log("cost_check", { order_id: p.order_id, job_id: p.job_id, outcome: cost, code });
+    return { cost };
+  };
+  try {
+    const db = env.CONSUMER_DB!;
+    const j = await job(db, p.job_id);
+    if (j?.state !== "queued") return done("skipped"); // resumed after the create began
+    const snap = await findSnapshot(db, p.order_id);
+    const was = JSON.parse(snap?.supplier_cost_json ?? "null") as { method: string; items_minor: number; shipping_minor: number; currency: string } | null;
+    const before = was ? was.items_minor + was.shipping_minor : 0;
+    if (!snap || !was || !(before > 0)) return done("no_snapshot");
+    const addr = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`).bind(p.order_id, j.address_seq).first<{ ship_to_json: string }>();
+    const to = JSON.parse(addr!.ship_to_json) as { country: string; postal_code: string; region?: string };
+    const quotes = await getSupplierClient(env).quote({
+      sku: snap.supplier_sku,
+      copies: 1,
+      destination: { country: to.country, postal_code: to.postal_code, ...(to.region ? { region: to.region } : {}) },
+      currency: was.currency,
+    });
+    const live = quotes.find((q) => q.method === was.method && q.currency === was.currency);
+    if (!live) return done("unavailable", "no_quote");
+    const after = live.items_minor + live.shipping_minor;
+    if ((Math.abs(after - before) * 10_000) / before <= costAlertBp(env)) return done("ok");
+    await opsAlert(env, { key: `supplier_cost_drift:${p.job_id}`, severity: "warn", summary: "supplier_cost_drift", fields: { order_id: p.order_id, job_id: p.job_id, expect: before, got: after, code: was.currency } });
+    return done("drift");
+  } catch (e) {
+    return done("unavailable", e instanceof SupplierError ? e.code : "error");
+  }
+}
+
 // 6. submit: job queued -> submitting in the same batch as the order's
 //    in_hold -> submitting; then submitting -> in_production, or
 //    needs_attention on a supplier refusal.
@@ -148,7 +226,11 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
     if (cx) await settleCancellation(env, cx);
     return { state: "submitted" };
   }
-  if (r.state === "cancelled") return end("job_cancelled");
+  if (r.state === "cancelled") {
+    const cx = await openCancellationId(env, p.order_id);
+    if (cx) await settleCancellation(env, cx);
+    return end("job_cancelled");
+  }
   await advanceOrderStatus(env, p.order_id, "needs_attention", { kind: "supplier", ref: p.job_id }, { failure_class: r.failure_class ?? "other" });
   const cls = r.failure_class ?? "other";
   const reason: AttentionReason = cls === "address" || cls === "asset" ? cls : "other";
@@ -160,6 +242,7 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
 export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(Date.now() / 1000), source: "poll" | "callback" | "sweeper" = "poll"): Promise<{ stage: string; delivered: boolean } | StepEnd> {
   const db = env.CONSUMER_DB!;
   const r = await refreshJob(env, p.job_id, source);
+  if (source === "poll") await clearWorkflowErrored(env, p); // a restarted run got this far (#81 S5)
   const actor = { kind: "supplier" as const, ref: p.job_id };
   if (r.supplier_cancelled) {
     // Our cancellation confirmed (refund after the observed cancel), or a
@@ -236,6 +319,6 @@ export async function stepNotifyShipped(env: Env, p: WorkflowParams, sendMail: S
 
 export async function stepFinish(env: Env, p: WorkflowParams, reason: string): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
-  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET ended_at = COALESCE(ended_at, ?), end_reason = COALESCE(end_reason, ?), updated_at = ? WHERE job_id = ?`).bind(now, reason, now, p.job_id).run();
+  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET ended_at = COALESCE(ended_at, ?), end_reason = CASE WHEN ended_at IS NULL THEN ? ELSE end_reason END, updated_at = ? WHERE job_id = ?`).bind(now, reason, now, p.job_id).run();
   log("finish", { order_id: p.order_id, job_id: p.job_id, outcome: reason });
 }

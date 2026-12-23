@@ -71,7 +71,7 @@
   },
   "x-rules": [
     "A cell that is UNVERIFIED, and every top-level `unknown`, carries blocked_reason (or <cell>_blocked_reason) and next_owner.",
-    "Ledger rows cover every file in workers/api/migrations.",
+    "Ledger rows cover every file in workers/api/migrations at the time of the observation.",
     "Enforced by workers/api/test/production_state.schema.test.mjs."
   ]
 }

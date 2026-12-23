@@ -4,7 +4,7 @@ Owner: Session 02 (release infrastructure). Issue: REL-002 [#23](https://github.
 
 This is the contract feature sessions build against. Change it by commenting on #23 first.
 
-Status on 2026-12-09: **declared in config, not yet created in the account.** The staging ids in `workers/api/wrangler.toml` are `staging-pending-*` placeholders until OPS runs the commands below. Until then, use local `wrangler dev` with the mocks (see "Local").
+Status on 2026-12-23: **declared in config, not created in the account** (read back from the account lists; see `production-state.md` F8). The staging ids in `workers/api/wrangler.toml` are `staging-pending-*` placeholders until OPS runs the commands below. Until then, use local `wrangler dev` with the mocks (see "Local").
 
 ## Hosts
 
@@ -132,6 +132,7 @@ npx wrangler kv namespace create SESSIONS --env staging
 npx wrangler kv namespace create RATE_LIMIT --env staging
 npx wrangler r2 bucket create generatedart-assets-staging
 npx wrangler r2 bucket create generatedart-consumer-staging --jurisdiction eu
+npx wrangler r2 bucket create generatedart-consumer-backups-staging --jurisdiction eu
 # paste the ids over the staging-pending-* placeholders, then:
 npx wrangler secret put JWT_SECRET --env staging
 npm run migrate:staging && npm run migrate:consumer:staging
@@ -143,7 +144,7 @@ Read back, names and jurisdiction only, and record the result below:
 
 ```bash
 npx wrangler d1 info generatedart-consumer-staging
-npx wrangler r2 bucket list --jurisdiction eu
+npx wrangler r2 bucket list --jurisdiction eu   # EU buckets do not appear in the plain list
 ```
 
 | Date (UTC) | Resource | Jurisdiction read back | By |

@@ -100,6 +100,7 @@ import { isConsumerRoute } from "./consumer/routes";
 import { runScheduled } from "./cron";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
+import { listAuditHandler, setCuratorHandler } from "./internal/audit";
 import {
   statsHandler,
   throwHandler,
@@ -142,7 +143,10 @@ import { registerOrderDirectory, registerOrderGrantIssuer } from "./orders/seams
 import { orderDirectory, orderGrantIssuer } from "./orders/lookupAdapters";
 import { registerDeletionParticipant } from "./account/deletion";
 import { registerExportSection } from "./account/export";
-import { ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { closePieceCheckouts, ordersDeletionParticipant, ordersExportSection } from "./account/orderParticipant";
+import { registerOrderHold } from "./connect/disconnect";
+import { registerMergeRule } from "./consumer/merge";
+import { supportDeletionParticipant } from "./support/deletion";
 import { registerOrderMailer } from "./orders/mailer";
 import { orderMailAdapter } from "./mail/orderMail";
 import { emailStartHandler, emailVerifyHandler, consumerLogoutHandler } from "./consumer/emailAuth";
@@ -194,12 +198,17 @@ registerOrderDirectory(orderDirectory);
 registerOrderGrantIssuer(orderGrantIssuer);
 // REL-309 (#77) / REL-310 (#94): orders in account deletion and export.
 registerDeletionParticipant(ordersDeletionParticipant);
+registerDeletionParticipant(supportDeletionParticipant); // #85
 registerExportSection(ordersExportSection);
 // S07 order mail (receipt, shipped) through the REL-110 (#33) adapter.
 registerOrderMailer(orderMailAdapter);
 
 // REL-309 (#77) / REL-310 (#94): pieces in account deletion and export.
 registerDeletionParticipant(piecesDeletionParticipant);
+// A guest's support requests follow it into the member account.
+registerMergeRule({ table: "support_requests", column: "account_id", mode: "repoint" });
+// REL-207 (#73) disconnect with "delete": a piece whose payment went through meanwhile waits.
+registerOrderHold(async (env, pieceId) => (await closePieceCheckouts(env, pieceId)) === "payment_in_progress");
 registerExportSection(piecesExportSection);
 registerExportSection(proofsExportSection);
 
@@ -444,6 +453,7 @@ v1.post(
 v1.post(
   "/projects/:id{[0-9]+}/frozen/:fid{[0-9]+}/retry-pin",
   requireAuth,
+  routeRateLimit("retry_pin"),
   retryPinFrozen,
 );
 
@@ -542,6 +552,8 @@ v1.get("/training/:id{[0-9]+}", requireAuth, getTrainingJobHandler);
 // to verify the request_id round-trips end to end.
 v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
+v1.get("/internal/audit", requireAuth, requireAdmin, listAuditHandler);
+v1.post("/internal/users/:id{[0-9]+}/curator", requireAuth, requireAdmin, setCuratorHandler);
 v1.post("/internal/client-error", clientErrorHandler);
 v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.

@@ -177,6 +177,21 @@ for (const name of BROWSERS) {
     assert.equal(attempts, 2);
     await ctx.close();
   });
+  test(`${name}: delete with a paid order: the panel says the order goes on and what is kept, before anything is confirmed; a payment made meanwhile is said, not hidden`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const { page, ctx, calls } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => {
+      if (m === "DELETE") return { status: 409, json: { error: "payment_in_progress" } };
+      return p.endsWith("/preview") ? { bytes: png } : { json: { piece: { ...detail(1), on_delete: { unpaid_checkout: false, kept: ["snapshot", "ordered_master"], kept_until: null } } } };
+    });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    await page.focus("#ga-piece-delete"); await page.keyboard.press("Enter");
+    assert.match(await page.textContent("#ga-delete-consequences li"), /has a paid order\. Deleting the piece does not cancel or refund it/);
+    assert.ok(!calls.some((c) => c.startsWith("DELETE")));
+    await page.focus("#ga-delete-confirm"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /has just been paid, so it was not deleted/.test(document.getElementById("ga-alert")?.textContent ?? ""));
+    await ctx.close();
+  });
 }
 
 // #52 acceptance rows not covered above: the empty state, every width, reduced motion.

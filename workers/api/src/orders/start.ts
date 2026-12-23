@@ -16,6 +16,7 @@ export class WorkflowStartError extends Error {
 export interface WorkflowInstanceHandle {
   status(): Promise<{ status: string }>;
   restart(): Promise<void>;
+  sendEvent(event: { type: string; payload: { job_id: string } }): Promise<void>;
 }
 export interface WorkflowBinding {
   create(opts: { id: string; params: { order_id: string; job_id: string } }): Promise<unknown>;
@@ -53,6 +54,34 @@ export async function startOrderWorkflow(env: Env, jobId: string): Promise<"star
     if (/already exists|duplicate/i.test((e as Error).message)) return "exists";
     throw e;
   }
-  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET workflow_started_at = COALESCE(workflow_started_at, ?) WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), jobId).run();
+  await markStarted(env, jobId);
   return "started";
+}
+
+// Instance states in which the platform still runs, or will run, the steps.
+const ALIVE = new Set(["queued", "running", "waiting", "waitingForPause", "paused"]);
+
+/**
+ * A job that is still queued although its instance exists. The instance may be
+ * alive; or it has finished, in a history this database no longer has (#80):
+ * then the job gets a fresh one, whose submit looks the order up at the
+ * supplier before it creates anything.
+ */
+export async function restartIfFinished(env: Env, jobId: string, now: number): Promise<"alive" | "restarted" | "unknown"> {
+  const binding = env.ORDER_WORKFLOW as WorkflowBinding | undefined;
+  const rec = await recordFulfilment(env, jobId);
+  if (!rec || !binding?.get) return "unknown";
+  const { status } = await (await binding.get(rec.instance_id)).status();
+  if (ALIVE.has(status)) {
+    await markStarted(env, jobId);
+    return "alive";
+  }
+  if (status !== "complete") return "unknown"; // errored or terminated: the sweeper restarts it in place
+  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET workflow_instance_id = ?, workflow_started_at = NULL, ended_at = NULL, end_reason = NULL, updated_at = ? WHERE job_id = ? AND workflow_instance_id = ?`).bind(`${jobId}-s${now}`, now, jobId, rec.instance_id).run();
+  await startOrderWorkflow(env, jobId);
+  return "restarted";
+}
+
+async function markStarted(env: Env, jobId: string): Promise<void> {
+  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET workflow_started_at = COALESCE(workflow_started_at, ?) WHERE job_id = ?`).bind(Math.floor(Date.now() / 1000), jobId).run();
 }
