@@ -6,10 +6,7 @@
  * `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store` when the
  * request carried the consumer cookie. Maker routes are untouched.
  *
- * Session 06 keeps a list for the access-log IP rule in
- * `src/consumer/routes.ts` (REL-101/102 PRs). Once both are on main the two
- * lists should become one: that file can re-export from here (or the other
- * way round) — coordinate on #40.
+ * `src/consumer/routes.ts` extends this list for the log rules (#40).
  */
 import type { MiddlewareHandler } from "hono";
 

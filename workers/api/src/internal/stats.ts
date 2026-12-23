@@ -7,11 +7,12 @@ import { getCookie } from "hono/cookie";
 import type { Env, JwtPayload } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { readStats } from "../lib/metrics";
-import { logError } from "../lib/log";
-import { captureException } from "../lib/sentry";
+import { errorFrames, logError, logEvent } from "../lib/log";
+import { captureException, namedError } from "../lib/sentry";
 import { SESSION_COOKIE } from "../lib/cookies";
 import { resolveLiveSession } from "../auth/jwt";
 import { scrubUrls } from "../lib/scrub";
+import { isMakerPage, pageId, safeErrorName, safeFrames } from "../lib/clientReport";
 
 // Opportunistic session resolution: returns the JWT payload if a
 // valid, non-revoked session cookie is present, else null. Used by
@@ -117,48 +118,50 @@ export async function clientErrorHandler(
     return c.json({ error: "bad_json", request_id: requestId }, 400);
   }
   const b = (body ?? {}) as Record<string, unknown>;
-  // REL-607a: no query string, fragment or id-like path segment from the
-  // browser reaches the log line or the error tracker, even if the client
-  // skipped its own scrub.
-  const message = typeof b.message === "string" ? scrubUrls(b.message.slice(0, 500)) : "(no message)";
-  const stack = typeof b.stack === "string" ? scrubUrls(b.stack.slice(0, 4000)) : null;
-  const page = typeof b.page === "string" ? scrubUrls(b.page.slice(0, 200)) : null;
-  const ua = c.req.header("user-agent")?.slice(0, 200) ?? null;
-  // /v1/internal/client-error is intentionally public so error
-  // reporting still works for logged-out crashes. When a valid
-  // session cookie *is* present, attach user_id to the report so
-  // we can correlate browser exceptions to a uid in Sentry.
-  const session = await tryResolveSession(c);
-
-  console.error(
-    JSON.stringify({
-      ts: new Date().toISOString(),
-      level: "error",
-      msg: "client_error",
-      request_id: requestId,
-      page,
-      message,
-      stack,
-      ua,
-      user_id: session?.uid ?? null,
-    }),
-  );
+  // Two shapes (REL-510a #40). A maker page keeps its scrubbed message and
+  // stack. Any other page is a consumer page, whose error text can quote
+  // health data: only the error name, frames and a page id are kept, in the
+  // log and in the error tracker, whatever the browser sent.
+  const maker = isMakerPage(b.page);
+  let fields: Record<string, unknown>;
+  let err: Error;
+  let page: string;
+  let userId: number | null = null;
+  if (maker) {
+    // REL-607a: no query string, fragment or id-like path segment, even if
+    // the client skipped its own scrub.
+    const message = typeof b.message === "string" ? scrubUrls(b.message.slice(0, 500)) : "(no message)";
+    const stack = typeof b.stack === "string" ? scrubUrls(b.stack.slice(0, 4000)) : null;
+    page = b.page as string;
+    // This route is public so reporting still works for logged-out crashes.
+    // When a valid session cookie *is* present, attach user_id so we can
+    // correlate browser exceptions to a uid in Sentry.
+    userId = (await tryResolveSession(c))?.uid ?? null;
+    fields = { page, message, stack, ua: c.req.header("user-agent")?.slice(0, 200) ?? null, user_id: userId };
+    err = new Error(message);
+    if (stack) err.stack = stack;
+  } else {
+    page = pageId(b.page);
+    const name = safeErrorName(b.name);
+    const frames = safeFrames(Array.isArray(b.frames) ? b.frames : errorFrames(typeof b.stack === "string" ? b.stack.slice(0, 4000) : null));
+    fields = { name, frames, page };
+    err = namedError(name, frames);
+  }
+  logEvent("client_error", { request_id: requestId, ...fields }, "error");
 
   // Forward to a *separate* Sentry project via SENTRY_DSN_PUBLIC so
   // browser-side noise has its own quota / sampling and doesn't
   // crowd out worker exceptions on SENTRY_DSN. ctx.waitUntil keeps
   // the runtime alive until the envelope POST completes.
   if (c.env.SENTRY_DSN_PUBLIC) {
-    const err = new Error(message);
-    if (stack) err.stack = stack;
     const p = captureException(
       { ...c.env, SENTRY_DSN: c.env.SENTRY_DSN_PUBLIC } as Env,
       err,
       {
         request_id: requestId,
         route: "client",
-        tags: { source: "client", page: page ?? "" },
-        user_id: session?.uid ?? null,
+        tags: { source: "client", page },
+        user_id: userId,
       },
     ).catch(() => null);
     try {
@@ -219,15 +222,12 @@ export async function cspReportHandler(
     if (r) items.push({ directive: r["effective-directive"] ?? r["violated-directive"], blocked: r["blocked-uri"], doc: r["document-uri"] });
   }
   for (const it of items) {
-    console.warn(JSON.stringify({
-      ts: new Date().toISOString(),
-      level: "warn",
-      msg: "csp_violation",
+    logEvent("csp_violation", {
       request_id: c.get("requestId"),
       violated_directive: typeof it.directive === "string" ? it.directive.slice(0, 64) : null,
       blocked_origin: blockedOrigin(it.blocked),
       document_path: documentPath(it.doc),
-    }));
+    }, "warn");
   }
   return c.body(null, 204);
 }

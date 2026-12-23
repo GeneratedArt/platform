@@ -95,7 +95,8 @@ import {
 } from "./render/handlers";
 import { accessMiddleware } from "./middleware/access";
 import { logError, routeTemplate } from "./lib/log";
-import { captureException } from "./lib/sentry";
+import { captureException, withoutText } from "./lib/sentry";
+import { isConsumerRoute } from "./consumer/routes";
 import { runScheduled } from "./cron";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
@@ -554,16 +555,19 @@ app.notFound((c) =>
 app.onError((err, c) => {
   const requestId = c.get("requestId");
   const route = routeTemplate(c.req.routePath);
-  logError(requestId, "unhandled_exception", err, { route });
+  // Consumer routes: name and frames only, in the log and in the tracker;
+  // the message can quote what the request carried (REL-510a #40).
+  const consumer = isConsumerRoute(c.req.path);
+  logError(requestId, "unhandled_exception", err, { route }, { text: !consumer });
   // Tie the Sentry beacon to the request lifecycle via waitUntil so
   // the runtime keeps the worker alive until the POST completes —
   // a plain `void` would let CF cancel the in-flight fetch as soon
   // as the 500 response is sent.
-  const sentryPromise = captureException(c.env, err, {
+  const sentryPromise = captureException(c.env, consumer ? withoutText(err) : err, {
     request_id: requestId,
     route,
     status: 500,
-    user_id: c.get("user")?.uid ?? null,
+    user_id: consumer ? null : (c.get("user")?.uid ?? null),
   });
   try {
     c.executionCtx.waitUntil(sentryPromise);

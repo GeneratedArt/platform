@@ -24,6 +24,7 @@
 // when SENTRY_DSN is unset (local dev) or the network call fails.
 
 import type { Env } from "../types";
+import { errorCode, errorFrames } from "./log";
 
 interface DsnParts {
   protocol: string;
@@ -57,6 +58,17 @@ export interface CaptureContext {
   // Free-form tags the caller wants surfaced (kept short — Sentry
   // truncates tag values at 200 chars).
   tags?: Record<string, string | number>;
+}
+
+/** An error with its name or code and its frames, without the message text (#40). */
+export function namedError(name: string, frames: string[]): Error {
+  const e = new Error(name);
+  e.name = name;
+  e.stack = frames.map((f) => `    at ${f}`).join("\n");
+  return e;
+}
+export function withoutText(err: unknown): Error {
+  return namedError(errorCode(err) ?? "Error", err instanceof Error ? errorFrames(err.stack) : []);
 }
 
 /**

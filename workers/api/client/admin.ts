@@ -509,6 +509,16 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       idempotency_key: key,
       ...(Object.keys(params).length ? { params } : {}),
     });
+    if (r.status === 200) {
+      // Refresh behind the open dialog, where nothing else can take focus:
+      // a refresh after closing would pull focus back from the next control.
+      done = true;
+      await renderOrder(m, action);
+      dialog.close();
+      (page!.querySelector<HTMLElement>(`[data-action="${action}"]`) ?? page!.querySelector<HTMLElement>("h1"))?.focus();
+      announce(status, `${spec.label}: ${words(r.data.result ?? "requested")}. Order status ${words(r.data.order_status ?? o.status)}.`);
+      return;
+    }
     busy = false;
     submit.removeAttribute("aria-disabled");
     if (r.status === 404) {
@@ -517,13 +527,14 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       return notFound();
     }
     if (r.status === 422 && r.data.fields?.length) return showFieldErrors(r.data.fields);
-    if (r.status !== 200) return showError(ERRORS[r.data.error ?? ""] ?? "The action did not go through. Try again.");
-    done = true;
-    dialog.close();
-    announce(status, `${spec.label}: ${words(r.data.result ?? "requested")}. Order status ${words(r.data.order_status ?? o.status)}.`);
-    await renderOrder(m, action);
+    showError(ERRORS[r.data.error ?? ""] ?? "The action did not go through. Try again.");
   });
-  cancel.addEventListener("click", () => dialog.close());
+  cancel.addEventListener("click", () => {
+    if (!done) dialog.close();
+  });
+  dialog.addEventListener("cancel", (e) => {
+    if (done) e.preventDefault(); // applied; it closes itself after the refresh
+  });
   dialog.addEventListener("close", () => {
     dialog.remove();
     if (!done) opener.focus();
