@@ -24,7 +24,6 @@ export class PieceCryptoError extends Error {
 }
 
 export interface PieceKeys { [version: number]: string | undefined }
-export const pieceKeys = (env: { PIECE_KEY_V1?: string; PIECE_KEY_V2?: string }): PieceKeys => ({ 1: env.PIECE_KEY_V1, 2: env.PIECE_KEY_V2 });
 
 function b64decode(s: string): Uint8Array {
   const bin = atob(s);
