@@ -54,6 +54,7 @@ test("support refund: 403 role_forbidden, one denied audit row, no refund row, n
 
 test("admin refund twice in parallel: one refunds row, one provider call, same audit_id; requested + applied rows", async () => {
   const t = await setup();
+  t.db.raw.prepare("UPDATE production_jobs SET state = 'delivered' WHERE id = ?").run(t.jobId); // the print arrived
   const k = key();
   const body = { action: "refund", reason: "print arrived damaged, full refund", idempotency_key: k };
   const [a, b] = await Promise.all([t.act(t.A(), body), t.act(t.A(), body)]);
@@ -69,6 +70,34 @@ test("admin refund twice in parallel: one refunds row, one provider call, same a
   const again = await t.act(t.A(), body);
   assert.equal(again.json.audit_id, a.json.audit_id);
   assert.equal(again.json.result, "refund_requested");
+});
+
+test("full refund before the print has left: the print is cancelled first, never both refunded and printed (#66)", async () => {
+  const t = await setup();
+  const r = await t.act(t.A(), { action: "refund", reason: "customer changed their mind", idempotency_key: key() });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual([r.json.result, r.json.order_status], ["refund_requested", "refund_pending"]);
+  assert.equal(t.db.q("SELECT state FROM production_jobs WHERE id = ?", t.jobId)[0].state, "cancelled");
+  assert.equal(refunds(t).length, 1);
+  assert.deepEqual(audit(t).map((x) => x.outcome), ["requested", "applied"]);
+  const h = t.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].h;
+  await quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, h + 1));
+  assert.equal(sup.count("createOrder"), 0);
+
+  // The supplier has it and keeps it: no refund, unless the operator says so.
+  const u = await setup();
+  const hu = u.db.q("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?", u.jobId)[0].h;
+  await quiet(() => W.tick(u.env, { order_id: u.orderId, job_id: u.jobId }, hu + 1));
+  sup.script.cancelOrder = () => ({ accepted: false, reason: "in_production" });
+  const no = await u.act(u.A(), { action: "refund", reason: "customer changed their mind", idempotency_key: key() });
+  assert.deepEqual([no.status, no.json.error, no.json.detail], [409, "cancel_refused", "in_production"]);
+  assert.equal(refunds(u).length, 0);
+  const part = await u.act(u.A(), { action: "refund", reason: "partial refund for the delay", idempotency_key: key(), params: { amount_minor: 100 } });
+  assert.equal(part.status, 200, part.text);
+  assert.equal(u.db.q("SELECT state FROM production_jobs WHERE id = ?", u.jobId)[0].state, "submitted", "a partial refund leaves the print alone");
+  const yes = await u.act(u.A(), { action: "refund", reason: "goodwill, the print may go out", idempotency_key: key(), params: { without_supplier_cancel: true } });
+  assert.equal(yes.status, 200, yes.text);
+  assert.equal(refunds(u).reduce((n, x) => n + x.amount_minor, 0), u.db.q("SELECT captured_minor c FROM orders WHERE id = ?", u.orderId)[0].c);
 });
 
 test("refund batch fails once: neither the refund row nor the audit row exists; the retry writes both", async () => {

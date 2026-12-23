@@ -117,6 +117,56 @@ export interface SubmitHooks {
 
 export const SUBMIT_LEASE_S = 120;
 
+/** Takes a `submitting` job back when a cancellation waits for it. */
+async function cancelledWhileSubmitting(db: D1Database, jobId: string, now: number): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `UPDATE production_jobs SET state = 'cancel_requested', updated_at = ? WHERE id = ? AND state = 'submitting' AND supplier_order_id IS NULL
+         AND EXISTS (SELECT 1 FROM order_cancellations c WHERE c.job_id = production_jobs.id AND c.state = 'requested')`,
+    )
+    .bind(now, jobId)
+    .run();
+  return (r.meta.changes ?? 0) === 1;
+}
+
+/**
+ * A job left in `submitting` with nobody working on it: ask the supplier what
+ * became of the create. `live`: one order, now stored on the job. `none`: no
+ * order, and the job is cancelled so none can follow. `unknown`: no answer,
+ * several orders, or a submit still at work.
+ */
+export async function reconcileSubmitting(env: Env, jobId: string, now = nowS(), client?: SupplierClient): Promise<"live" | "none" | "unknown"> {
+  const db = env.CONSUMER_DB!;
+  // The submit lease: no create may start while this looks.
+  const lease = await db
+    .prepare(`UPDATE supplier_jobs SET submitting_at = ?, updated_at = ? WHERE job_id = ? AND supplier_order_id IS NULL AND (submitting_at IS NULL OR submitting_at <= ?)`)
+    .bind(now, now, jobId, now - SUBMIT_LEASE_S)
+    .run();
+  if ((lease.meta.changes ?? 0) === 0) return "unknown";
+  let found: SupplierOrder[];
+  try {
+    found = await (client ?? getSupplierClient(env)).findOrdersByReference(jobId);
+  } catch (e) {
+    if (!(e instanceof SupplierError)) throw e;
+    return "unknown";
+  }
+  if (found.length > 1) return "unknown";
+  if (found.length === 1) {
+    await persistSubmitted(db, jobId, found[0].id, now);
+    return "live";
+  }
+  const r = await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'submitting' AND supplier_order_id IS NULL`).bind(now, jobId).run();
+  return (r.meta.changes ?? 0) === 1 ? "none" : "unknown";
+}
+
+async function persistSubmitted(db: D1Database, jobId: string, supplierOrderId: string, t: number): Promise<void> {
+  await db.batch([
+    db.prepare(`UPDATE production_jobs SET state = 'submitted', supplier_order_id = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(supplierOrderId, t, jobId),
+    db.prepare(`UPDATE supplier_jobs SET supplier_order_id = ?, submitted_at = COALESCE(submitted_at, ?), stage = CASE WHEN stage_rank < 10 THEN 'accepted' ELSE stage END, stage_rank = MAX(stage_rank, 10), updated_at = ? WHERE job_id = ?`).bind(supplierOrderId, t, t, jobId),
+    db.prepare(`INSERT OR IGNORE INTO supplier_events (job_id, stage, shipment_id, source, observed_at, applied) VALUES (?, 'accepted', '', 'submit', ?, 1)`).bind(jobId, t),
+  ]);
+}
+
 export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}, client?: SupplierClient): Promise<SubmitResult> {
   const db = env.CONSUMER_DB!;
   let job = await readJob(db, jobId);
@@ -190,6 +240,10 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     }
     if (found.length === 1) {
       order = found[0];
+    } else if (await cancelledWhileSubmitting(db, jobId, clock())) {
+      // Resumed after a lost create and nothing is at the supplier: a waiting
+      // cancellation (#66) wins, instead of ordering a print to cancel it.
+      return { state: "cancelled" };
     } else {
       const addr = await db
         .prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? AND seq = ?`)
@@ -227,12 +281,7 @@ export async function submitJob(env: Env, jobId: string, hooks: SubmitHooks = {}
     throw e;
   }
 
-  const t = clock();
-  await db.batch([
-    db.prepare(`UPDATE production_jobs SET state = 'submitted', supplier_order_id = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(order.id, t, jobId),
-    db.prepare(`UPDATE supplier_jobs SET supplier_order_id = ?, submitted_at = COALESCE(submitted_at, ?), stage = CASE WHEN stage_rank < 10 THEN 'accepted' ELSE stage END, stage_rank = MAX(stage_rank, 10), updated_at = ? WHERE job_id = ?`).bind(order.id, t, t, jobId),
-    db.prepare(`INSERT OR IGNORE INTO supplier_events (job_id, stage, shipment_id, source, observed_at, applied) VALUES (?, 'accepted', '', 'submit', ?, 1)`).bind(jobId, t),
-  ]);
+  await persistSubmitted(db, jobId, order.id, clock());
   log("supplier_job_submitted", { job_id: jobId, state: "submitted" });
   return { state: "submitted", supplier_order_id: order.id };
 }
