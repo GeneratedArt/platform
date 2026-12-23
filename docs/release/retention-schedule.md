@@ -6,7 +6,7 @@ One row per class of data: how long it stays, what ends it, and which code does 
 
 | Data | Stays until | What ends it | Test |
 |---|---|---|---|
-| Kept piece: recipe, preview, draft print files, proofs | the person deletes the piece or account, or withdraws `keep_recipe` | at once (`account/pieceRemoval.ts`, `account/pieceParticipant.ts`); left over: rules `stuck_pieces`, `withdrawn_pieces` | `account.pieces`, `account.scope` |
+| Kept piece: recipe, preview and its small copy, draft print files, proofs | the person deletes the piece or account, or withdraws `keep_recipe` | at once (`account/pieceRemoval.ts`, `account/pieceParticipant.ts`); left over: rules `stuck_pieces`, `withdrawn_pieces` | `account.pieces`, `account.scope`, `pieces.small` |
 | Server draft | its expiry, or Keep, or deletion | rule `drafts` | `account.deletion` |
 | Email, passkey and wallet as sign-ins | deletion or unlink | step 6 | `account.deletion` |
 | Sessions | expired or revoked for 1 day; unusable at once | rule `expired_sessions` | `account.deletion` |

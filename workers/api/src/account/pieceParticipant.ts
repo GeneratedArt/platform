@@ -10,7 +10,7 @@
 import type { Env } from "../types";
 import { deletePiece } from "../consumer/pieces/delete";
 import { decryptRecipe } from "../consumer/pieces/crypto";
-import { draftMasterPrefix, pieceIdsOf, previewKey, recipeKey } from "../db/consumer/pieces";
+import { draftMasterPrefix, pieceIdsOf, previewKey, recipeKey, smallPreviewKey } from "../db/consumer/pieces";
 import type { DeletionParticipant, LedgerSubject } from "./deletion";
 import type { ExportSection } from "./export";
 
@@ -29,6 +29,7 @@ export const piecesDeletionParticipant: DeletionParticipant = {
         { kind: "piece", id },
         { kind: "r2_object", id: recipeKey(id) },
         { kind: "r2_object", id: previewKey(id) },
+        { kind: "r2_object", id: smallPreviewKey(id) },
         { kind: "r2_object", id: draftMasterPrefix(id) },
       );
     }
