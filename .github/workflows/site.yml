@@ -113,7 +113,7 @@ jobs:
         working-directory: tests
         run: |
           npm ci
-          npx playwright install --with-deps chromium webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
 
       # The matrix completeness test bundles src/orders/state.ts with esbuild
       # once REL-400 (#58) is on the tree.
