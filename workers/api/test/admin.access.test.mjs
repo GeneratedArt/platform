@@ -11,6 +11,7 @@ import { caller } from "./helpers/app.mjs";
 import { commerceDb, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
 import { ACCESS_ENV, asOperator, installAccessFetch } from "./helpers/access.mjs";
 import { grantRoleSql } from "../scripts/grant_role.mjs";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const W = await loadCommerceWorker();
 const restore = installAccessFetch();
@@ -195,3 +196,43 @@ test("roles: admin grants support; support is refused (403 + denied row); revoke
   const x = await quiet(() => t.call("POST", "/v1/admin/roles", { headers: A, origin: "https://evil.example", body: { email: "helper@example.test", role: "support", op: "grant", reason: "cross-site attempt", idempotency_key: key() } }));
   assert.equal(x.status, 403);
 });
+
+const accessLine = (lines, route) => lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((l) => l?.msg === "access" && l.route === route);
+
+test("access lines name the operator by account id, also when the role is refused; never for anyone else", async () => {
+  const t = setup();
+  const support = seedMember(t.db, "support@example.test");
+  bootstrap(t.db, "support@example.test", "support");
+  seedMember(t.db, "member@example.test");
+  const line = async (path, route, headers) => {
+    const { result, lines } = await captureLogs(() => t.call("GET", path, { headers, origin: null }));
+    assert.ok(!lines.join("\n").includes("example.test"), "no email in the log");
+    return [result.status, accessLine(lines, route)];
+  };
+  const S = asOperator("support@example.test");
+  const id = t.db.q("SELECT account_id FROM roles")[0].account_id;
+  let [status, l] = await line("/v1/admin/me", "/v1/admin/me", S);
+  assert.deepEqual([status, l.operator_id, l.user_id], [200, id, null]);
+  [status, l] = await line("/v1/admin/audit", "/v1/admin/audit", S);
+  assert.deepEqual([status, l.operator_id], [403, id]);
+  for (const h of [{}, asOperator("member@example.test")]) {
+    [status, l] = await line("/v1/admin/me", "/v1/admin/me", h);
+    assert.deepEqual([status, "operator_id" in l], [404, false]);
+  }
+  assert.ok(support);
+});
+
+test("an operator is limited per minute over all workbench routes; another operator is not affected", () => insideWindow(async () => {
+  const t = setup();
+  for (const [e, r] of [["admin@example.test", "admin"], ["support@example.test", "support"]]) {
+    seedMember(t.db, e);
+    bootstrap(t.db, e, r);
+  }
+  const get = (email, path) => quiet(() => t.call("GET", path, { headers: asOperator(email), origin: null }));
+  const paths = ["/v1/admin/me", "/v1/admin/orders", "/v1/admin/audit"];
+  for (let i = 0; i < 120; i++) assert.equal((await get("admin@example.test", paths[i % 3])).status, 200, `call ${i + 1}`);
+  const over = await get("admin@example.test", "/v1/admin/orders");
+  assert.deepEqual([over.status, over.json.error, over.headers.get("cache-control")], [429, "rate_limited", "no-store"]);
+  assert.ok(Number(over.headers.get("retry-after")) > 0);
+  assert.equal((await get("support@example.test", "/v1/admin/me")).status, 200);
+}));
