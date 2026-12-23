@@ -19,7 +19,7 @@ Sentinel classes are defined in `workers/api/test/leak/scan.mjs` (`SENTINEL_CLAS
 | 3 | Consumer D1 dump; nightly export | #23, #80 | `wrangler d1 export --local`; backup manifest | captured (dump); export pending (#80 part 2) | `identities.subject` (email), order contact (email, name, address); kept number in its one column |
 | 3a | Maker D1 dump and KV key listing | #40 | `scripts/leak_capture.sh` (`maker.sql`, `kv_keys.txt`) | captured | none of the consumer sentinels |
 | 4 | R2 listing (keys, custom metadata, content-disposition) and image metadata of previews, proofs, masters | #23, #53, #54 | R2 listing; `test/leak/imageMeta.mjs` (PNG text/zTXt/iTXt/eXIf, JPEG APPn/COM); recipe objects checked as ciphertext | keys captured; image metadata scanner ready, images pending | none; images carry an ICC profile only |
-| 5 | Workflow instance params and step outputs | #53, #62 | Workflow test harness | pending | none (ids and R2 keys only) |
+| 5 | Workflow instance params, step outputs and stored step errors | #53, #62 | `test/leak.workflow.test.mjs`: the real run body on a recorder that keeps what the engine would, with a sentinel buyer and supplier errors that quote the address | captured in unit tests; the engine's own store on staging pending (G5) | none (ids and R2 keys only) |
 | 6 | Worker console output and access lines | #40 | `wrangler dev` stdout through `workerLines` | captured | none; consumer access lines carry a truncated IP |
 | 7 | Client error-sink payloads | #40, #132 | as 2f | captured | none |
 | 8 | Browser: address bar history, referrer at payment and carrier hops, download names, titles, alt text, storage after Keep | #69 | Playwright page state | pending (#69 part 2) | none; kept number on the owner's piece page only |
@@ -83,6 +83,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `GET /v1/galleries` | 6 |
 | `GET /v1/galleries/:slug{[a-z0-9-]+}` | 6 |
 | `GET /v1/internal/_throw` | 6 |
+| `GET /v1/internal/audit` | 6 |
 | `GET /v1/internal/mail-mock` | 6 |
 | `GET /v1/internal/orders/attention` | 6, 9d |
 | `GET /v1/internal/stats` | 6 |
@@ -182,6 +183,7 @@ Every `/v1/` route of the Worker with the surfaces above it can write to, beside
 | `POST /v1/internal/test/payment/complete` | 2a, 2c, 3, 5, 6 |
 | `POST /v1/internal/test/supplier/script` | 2b, 3, 6 |
 | `POST /v1/internal/test/tick` | 2a, 2b, 2c, 2d, 3, 4, 5, 6 |
+| `POST /v1/internal/users/:id{[0-9]+}/curator` | 3a, 6 |
 | `POST /v1/models` | 3a, 6 |
 | `POST /v1/models/:slug{[a-z0-9-]+}/render` | 3a, 6 |
 | `POST /v1/models/:slug{[a-z0-9-]+}/versions` | 3a, 6 |
