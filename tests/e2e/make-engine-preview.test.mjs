@@ -100,9 +100,10 @@ for (const engine of ["chromium", "webkit"]) {
       await page.waitForSelector(cap(1));
       assert.match(await page.textContent(".gk-cap"), /captured at 0:01/);
       const colours = await page.$eval(cap(1), async (img) => {
-        await img.decode();
-        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-        const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+        // from the PNG's own bytes, as in diff() above
+        const png = await createImageBitmap(new Blob([Uint8Array.from(atob(img.src.split(",")[1]), (ch) => ch.charCodeAt(0))], { type: "image/png" }));
+        const c = document.createElement("canvas"); c.width = png.width; c.height = png.height;
+        const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(png, 0, 0);
         return new Set(new Uint32Array(x.getImageData(0, 0, c.width, c.height).data.buffer)).size;
       });
       assert.ok(colours > 50, `${colours} colours`);
