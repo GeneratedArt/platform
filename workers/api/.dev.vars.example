@@ -96,10 +96,10 @@ TRAINING_MOCK="1"
 AI_MOCK="1"
 
 # --- Task #20: observability (all optional; unset = the surface no-ops) ----
-# ADMIN_HANDLES gates /v1/internal/*; empty means those routes 403 with
-# `admin_unconfigured`. Set it to your own handle to use /v1/internal/stats
-# locally.
-ADMIN_HANDLES=""
+# ADMIN_USER_IDS (comma-separated users.id) gates /v1/internal/*. Empty means
+# those routes 403 with `admin_unconfigured`. They also need a Cloudflare Access
+# assertion (CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD).
+ADMIN_USER_IDS=""
 SENTRY_DSN=""
 SENTRY_DSN_PUBLIC=""
 SLACK_WEBHOOK_URL=""

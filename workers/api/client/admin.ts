@@ -181,7 +181,8 @@ function renderHome(m: Me): void {
 
 // ── /admin/orders/ ───────────────────────────────────────────────────────
 async function renderQueue(m: Me): Promise<void> {
-  const current = new URLSearchParams(location.hash.slice(1)).get("queue") ?? "needs_attention";
+  // A tab sets the hash; an alert links with ?queue= (src/jobs/alertRules.ts).
+  const current = new URLSearchParams(location.hash.slice(1)).get("queue") ?? new URLSearchParams(location.search).get("queue") ?? "needs_attention";
   const queue = QUEUES.some(([q]) => q === current) ? current : "needs_attention";
   const list = h("div", { "data-queue-list": true });
   const more = h("button", { type: "button", class: "ga-btn", hidden: true }, "Show more");
