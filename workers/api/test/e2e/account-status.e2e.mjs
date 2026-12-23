@@ -121,6 +121,16 @@ if (!pw) {
       await assertSeen(page, STATUS, "This device is cleared.");
       assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-account-status")), true);
 
+      // Going back with the keyboard: no control hides under the line.
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const hidden = await page.evaluate((sel) => {
+          const f = document.activeElement.getBoundingClientRect(), l = document.querySelector(sel).getBoundingClientRect();
+          return document.activeElement.closest("main") && f.bottom > l.top && f.top < l.bottom ? document.activeElement.textContent : null;
+        }, STATUS);
+        assert.equal(hidden, null, "the focused control is clear of the line");
+      }
+
       await page.getByRole("button", { name: "View the receipt" }).click();
       assert.equal(await page.textContent(STATUS), "", "the old result does not stay under a new action");
 
