@@ -19,7 +19,7 @@ import type { AuthVariables } from "../../auth/middleware";
 import { checkRateLimit } from "../../lib/rateLimit";
 import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
-import { encryptRecipe, decryptRecipe, pieceKeys, PieceCryptoError } from "./crypto";
+import { encryptRecipe, decryptRecipe, pieceKeys as keys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { deletePiece, deleteAllPiecesForAccount } from "./delete";
 import { secureOrderedMasters } from "../../account/orderParticipant";
@@ -191,7 +191,7 @@ export async function getPieceHandler(c: Ctx) {
   const obj = await c.env.CONSUMER_BUCKET.get(p.recipe_key);
   if (!obj) return err(c, 503, "storage_unavailable");
   let plain;
-  try { plain = await decryptRecipe(pieceKeys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
+  try { plain = await decryptRecipe(keys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
   catch (e) { if (e instanceof PieceCryptoError) return err(c, 503, "storage_unavailable"); throw e; }
   return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 } } });
 }
