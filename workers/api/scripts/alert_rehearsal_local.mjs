@@ -14,8 +14,7 @@
 // fire and clear cases are in test/alert.collectors*.test.mjs.
 // Pass 1 fires them; pass 2 (state aged 61 min, W1 muted in KV) reminds W2,
 // W5, S6, B1, W3 and mutes W1; pass 3 (signals cleared) resolves all six.
-// /health/ops is 503 before and 200 after. A rule without a store (S5) must
-// report `unavailable`.
+// /health/ops is 503 before and 200 after. No rule may report `unavailable`.
 //
 // The evaluator runs on every fifth wall-clock minute (EVAL_EVERY_MINUTES), so
 // a run takes up to ~15 minutes.
@@ -42,8 +41,7 @@ mkdirSync(STATE, { recursive: true });
 
 const LIVE = ["webhook_signature_failures", "webhook_handler_errors", "supplier_callback_errors", "heartbeat_stale", "backup_missing", "sweeper_repaired_paid_claim"];
 // Table rules with no synthetic order planted: evaluated, and clear.
-const CLEAR = ["paid_unfulfillable", "paid_without_job", "job_stuck_submitting", "production_overdue", "needs_attention_stale", "refund_failed", "refund_pending_long", "dispute_opened"];
-const PENDING = ["workflow_errored"];
+const CLEAR = ["paid_unfulfillable", "paid_without_job", "job_stuck_submitting", "production_overdue", "needs_attention_stale", "workflow_errored", "refund_failed", "refund_pending_long", "dispute_opened"];
 
 const wr = (args) => execFileSync(W, args, { cwd: API, env: { ...process.env, CI: "1" }, stdio: ["ignore", "pipe", "pipe"] }).toString();
 const sql = (command) => wr(["d1", "execute", "CONSUMER_DB", "--local", "--persist-to", PERSIST, "--json", "--command", command]);
@@ -135,8 +133,7 @@ try {
   const p1 = await evalPass("pass 1 (fire)");
   check("pass 1: the evaluator ran", p1.summary?.ok === true, JSON.stringify(p1.summary && { fired: p1.summary.fired, unavailable: p1.summary.unavailable }));
   for (const r of LIVE) check(`pass 1: ${r} fires and is sent to the mock sink`, p1.state[r]?.state === "firing" && sent(p1, r));
-  check(`pass 1: the ${PENDING.length} rule(s) without a store report unavailable`, p1.summary?.unavailable === PENDING.length, `unavailable ${p1.summary?.unavailable}`);
-  for (const r of PENDING) check(`pass 1: ${r} has no state`, !p1.state[r]);
+  check("pass 1: every rule has a source, none reports unavailable", p1.summary?.unavailable === 0, `unavailable ${p1.summary?.unavailable}`);
 
   for (const r of CLEAR) check(`pass 1: ${r} is evaluated and clear`, p1.state[r]?.state !== "firing" && !sent(p1, r));
 

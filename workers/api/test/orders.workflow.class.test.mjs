@@ -114,3 +114,43 @@ test("wrangler: entry exports the class; binding in local and staging, not produ
   assert.match(toml, /\[\[env\.staging\.workflows\]\][\s\S]*?class_name = "OrderWorkflow"/);
   assert.match(toml, /^\[\[workflows\]\][\s\S]*?binding\s+= "ORDER_WORKFLOW"/m);
 });
+
+// ── a failed run (#81 S5) ───────────────────────────────────────────────────
+const mark = (t) => t.db.q("SELECT ended_at, end_reason FROM job_fulfilment WHERE job_id = ?", t.jobId)[0];
+const recorded = (t, step) => captureLogs(() => W.recordErrors(t.env, P(t), step, () => W.runOrderWorkflow(t.env, P(t), step)));
+
+test("a run that fails is recorded and still fails; a restart that reads the supplier clears the mark, and its own end is kept", async () => {
+  const t = await paidOrder();
+  const broken = fakeStep();
+  const run = broken.do;
+  broken.do = (name, a, b) => (name === "submit" ? Promise.reject(new Error("supplier unreachable")) : run(name, a, b));
+  await assert.rejects(recorded(t, broken), /supplier unreachable/);
+  assert.deepEqual({ ...mark(t) }, { ended_at: null, end_reason: "workflow_errored" });
+
+  let atFirstPoll = null;
+  const restart = fakeStep({ onSleep: (n) => {
+    if (n !== "poll-0") return;
+    atFirstPoll = mark(t).end_reason;
+    sup.advance(job(t).supplier_order_id, "delivered");
+  } });
+  assert.equal((await recorded(t, restart)).result, "delivered");
+  assert.equal(atFirstPoll, null, "cleared once the run reads the supplier");
+  assert.equal(mark(t).end_reason, "delivered");
+  assert.notEqual(mark(t).ended_at, null);
+});
+
+test("a restart that ends before the supplier replaces the mark with its own reason; a failed record keeps the first error", async () => {
+  const t = await paidOrder();
+  t.db.raw.prepare("UPDATE job_fulfilment SET end_reason = 'workflow_errored' WHERE job_id = ?").run(t.jobId);
+  const step = fakeStep({ onSleep: (n) => { if (n === "hold") t.db.raw.prepare("UPDATE production_jobs SET state = 'held' WHERE id = ?").run(t.jobId); } });
+  assert.equal((await recorded(t, step)).result, "job_held");
+  assert.equal(mark(t).end_reason, "job_held");
+
+  const down = fakeStep();
+  down.do = async (name) => { throw new Error(name === "record-error" ? "database down" : "first error"); };
+  await assert.rejects(recorded(await paidOrder(), down), /first error/);
+});
+
+test("the Workflow class records its failures", () => {
+  assert.match(readFileSync(new URL("../src/orders/workflow.ts", import.meta.url), "utf8"), /recordErrors\(this\.env, event\.payload, steps, \(\) => runOrderWorkflow\(/);
+});

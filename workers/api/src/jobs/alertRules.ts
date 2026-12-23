@@ -4,8 +4,8 @@
 // (counts and ages, never rows), judges it with a pure function, and steps
 // the rule's alert_state: clear → firing sends one alert; still firing after
 // the rule's reminder interval sends one reminder; firing → clear sends one
-// `resolved`. Table rules are read by alertCollectors.ts; a rule whose store
-// does not exist yet (S5) or whose table is absent reports `unavailable` and
+// `resolved`. Table rules are read by alertCollectors.ts; a rule whose
+// store or table does not exist yet reports `unavailable` and
 // keeps its state; it never guesses.
 //
 // Silencing: list the rule in ALERT_RULES_DISABLED (no evaluation), or put
@@ -81,7 +81,7 @@ export const RULES: Rule[] = [
   { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("stuck"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { table: "jobs_submitting" } },
   { id: "production_overdue", code: "S3", severity: "warn", queue: Q("all"), test: { kind: "age", limitSeconds: (t) => t.productionSlaDays * 86400 }, source: { table: "jobs_in_production" } },
   { id: "needs_attention_stale", code: "S4", severity: "warn", queue: Q("needs_attention"), test: { kind: "age", limitSeconds: () => 24 * 3600 }, source: { table: "attention_open" } },
-  { id: "workflow_errored", code: "S5", severity: "page", queue: Q("stuck"), test: { kind: "count", threshold: 1 }, source: { pending: "#62" } },
+  { id: "workflow_errored", code: "S5", severity: "page", queue: Q("all"), test: { kind: "count", threshold: 1 }, source: { table: "workflows_errored" } },
   { id: "heartbeat_stale", code: "S6", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { heartbeats: true } },
   { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { table: "refunds_failed" } },
   { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("all"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { table: "refunds_pending" } },

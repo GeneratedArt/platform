@@ -68,9 +68,9 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 **First action:** assign it in the queue.
 
 <a id="workflow_errored"></a>
-### S5 `workflow_errored` (critical) · source pending #62
-**Fires when** there is an errored workflow instance for an order that is not in a terminal state.
-**First action:** read the instance's error code and decide between a retry and a manual decision.
+### S5 `workflow_errored` (critical) · source `job_fulfilment`
+**Fires when** the last Workflow run of a job failed and its order is not delivered, cancelled or refunded. The run records its own failure (`end_reason = 'workflow_errored'`, `ended_at` empty). The mark goes when a restarted run reads the supplier, when a run ends, or when the job is resubmitted. An instance that was terminated by hand, or stopped by the platform, leaves no mark.
+**First action:** find the `workflow_errored` log line (order id, job id, error code) and read the failing step with `npx wrangler workflows instances describe <workflow name> <instance id>`; the instance id is `job_fulfilment.workflow_instance_id`. Every step can run again safely, so restart the instance once the cause is gone. The sweeper restarts only a job that is still `queued`. No queue lists exactly these orders, so the link opens all orders.
 
 <a id="heartbeat_stale"></a>
 ### S6 `heartbeat_stale` (critical)

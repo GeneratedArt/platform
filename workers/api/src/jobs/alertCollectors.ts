@@ -13,19 +13,20 @@
 //   S2 job_stuck_submitting         production_jobs in submitting, aged from updated_at
 //   S3 production_overdue           production_jobs in submitted or in_production, aged from updated_at
 //   S4 needs_attention_stale        open order_attention rows, aged from opened_at
+//   S5 workflow_errored             jobs whose last Workflow run failed (orders/workflow.errors.ts), for an
+//                                   order that is not delivered, cancelled or refunded
 //   R1 refund_failed                orders in status refund_failed (the refund-failed queue; a failed
 //                                   refund row stays failed after an operator retries or records it)
 //   R2 refund_pending_long          refunds in state created or pending, aged from created_at
 //   R3 dispute_opened               open disputes, with hours until the earliest due_by
-//
-// S5 workflow_errored keeps `pending`: nothing on main stores an errored
-// Workflow instance yet.
 import type { Env } from "../types";
 import type { Sample } from "./alertRules";
+import { TERMINAL_FOR_RETENTION } from "../orders/state";
+import { WORKFLOW_ERRORED } from "../orders/workflow.errors";
 
 export type TableSource =
   | "sweeper_repaired" | "paid_unfulfillable" | "paid_without_job" | "jobs_submitting" | "jobs_in_production"
-  | "attention_open" | "refunds_failed" | "refunds_pending" | "disputes_open";
+  | "attention_open" | "workflows_errored" | "refunds_failed" | "refunds_pending" | "disputes_open";
 
 export const SWEEPER_REPAIR_WINDOW_S = 30 * 60;
 
@@ -58,6 +59,12 @@ const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
   jobs_submitting: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state = 'submitting'", now) }),
   jobs_in_production: async (db, now) => ({ ages: await ages(db, "SELECT ? - updated_at AS age FROM production_jobs WHERE state IN ('submitted', 'in_production')", now) }),
   attention_open: async (db, now) => ({ ages: await ages(db, "SELECT ? - opened_at AS age FROM order_attention WHERE resolved_at IS NULL", now) }),
+  workflows_errored: async (db) => ({
+    count: await count(db,
+      `SELECT COUNT(*) AS n FROM job_fulfilment f JOIN orders o ON o.id = f.order_id
+        WHERE f.end_reason = ? AND f.ended_at IS NULL AND o.status NOT IN (${TERMINAL_FOR_RETENTION.map(() => "?").join(", ")})`,
+      WORKFLOW_ERRORED, ...TERMINAL_FOR_RETENTION),
+  }),
   refunds_failed: async (db) => ({ count: await count(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'refund_failed'") }),
   refunds_pending: async (db, now) => ({ ages: await ages(db, "SELECT ? - created_at AS age FROM refunds WHERE state IN ('created', 'pending')", now) }),
   disputes_open: async (db, now) => {

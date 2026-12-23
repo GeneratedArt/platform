@@ -46,6 +46,14 @@ function refund(s, orderId, state, createdAt) {
   ).run(id, orderId, rid("pi"), state, `refund:${id}`, createdAt, createdAt);
 }
 
+function workflowFailed(s, orderId, endedAt = null) {
+  job(s, orderId, "submitted", NOW - 60);
+  const { id } = s.db.q("SELECT id FROM production_jobs WHERE order_id = ?", orderId)[0];
+  s.db.raw.prepare(
+    `INSERT INTO job_fulfilment (job_id, order_id, hold_until, workflow_instance_id, workflow_started_at, ended_at, end_reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'workflow_errored', ?)`,
+  ).run(id, orderId, NOW - 600, id, NOW - 600, endedAt, NOW);
+}
+
 const sample = (s, id) => R.collectorFor(byId[id])(s.env, NOW);
 const firing = async (s, id) => R.judge(byId[id], await sample(s, id), s.T).firing;
 
@@ -137,7 +145,7 @@ test("R2 ages pending refunds from creation; W3 sums sweeper repairs over its wi
   assert.equal(await firing(s, "sweeper_repaired_paid_claim"), true);
 });
 
-test("one evaluation over seeded rows fires each table rule; only S5 and B1 stay unavailable; bodies carry no identifier", async () => {
+test("one evaluation over seeded rows fires each table rule; only B1 stays unavailable; bodies carry no identifier", async () => {
   const s = setup();
   const lim = (id) => byId[id].test.limitSeconds(s.T);
   const ids = [];
@@ -147,6 +155,7 @@ test("one evaluation over seeded rows fires each table rule; only S5 and B1 stay
   job(s, await keep("paid"), "submitting", NOW - lim("job_stuck_submitting") - 60);
   job(s, await keep("paid"), "in_production", NOW - lim("production_overdue") - 60);
   s.db.raw.prepare(`INSERT INTO order_attention (id, order_id, reason, opened_at, deadline_at) VALUES (?, ?, 'other', ?, ?)`).run(rid("at"), await keep("paid"), NOW - lim("needs_attention_stale") - 60, NOW);
+  workflowFailed(s, await keep("in_production"));
   const r = await keep("refund_failed");
   refund(s, r, "failed", NOW - 10);
   refund(s, r, "pending", NOW - lim("refund_pending_long") - 60);
@@ -157,7 +166,7 @@ test("one evaluation over seeded rows fires each table rule; only S5 and B1 stay
   const { result, lines } = await captureLogs(() => R.evaluateAlerts(s.env, NOW));
   const tableRules = R.RULES.filter((x) => "table" in x.source).map((x) => x.id).sort();
   assert.deepEqual(result.fired.filter((id) => tableRules.includes(id)).sort(), tableRules);
-  assert.deepEqual(result.unavailable.sort(), ["backup_missing", "workflow_errored"]);
+  assert.deepEqual(result.unavailable.sort(), ["backup_missing"]);
   assert.deepEqual(result.failed, []);
   const sent = R.mockAlerts.slice(start);
   const text = JSON.stringify(sent) + sent.map((a) => R.alertText(a, s.env)).join("\n") + lines.join("\n");
@@ -173,6 +182,15 @@ test("S1: a job resubmitted days after the payment is aged from the resubmission
   assert.equal(await firing(s, "paid_without_job"), false);
   s.db.raw.prepare("UPDATE production_jobs SET updated_at = ? WHERE order_id = ?").run(NOW - lim - 1, o);
   assert.equal(await firing(s, "paid_without_job"), true, "still queued after the hold and 15 minutes");
+});
+
+test("S5: a failed run counts for an open order, not for a finished one", async () => {
+  const s = setup();
+  for (const st of ["delivered", "cancelled", "refunded"]) workflowFailed(s, await order(s, st));
+  assert.equal(await firing(s, "workflow_errored"), false);
+  workflowFailed(s, await order(s, "in_production"));
+  assert.equal(await firing(s, "workflow_errored"), true);
+  assert.equal((await sample(s, "workflow_errored")).count, 1);
 });
 
 test("every order rule links to a queue the workbench and its API have", async () => {
