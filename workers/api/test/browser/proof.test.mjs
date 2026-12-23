@@ -169,6 +169,11 @@ for (const name of BROWSERS) {
     const rows = s.env.CONSUMER_DB.raw.prepare("SELECT * FROM proofs ORDER BY version").all();
     assert.deepEqual(rows.map((r) => [r.version, r.approved_at === null]), [[1, false], [2, true]]);
     assert.deepEqual(rows[0], row1, "proof 1 unchanged");
+    // the tick was about Proof 1: a new proof asks again
+    await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
+    assert.equal(await page.isChecked("#ga-proof-ack"), false);
+    assert.equal(await page.getAttribute("#ga-proof-approve", "aria-disabled"), "true");
+    assert.match(await page.textContent("#ga-proof-approve-reason"), /I have checked the crop and edges/);
     // reload restores the working placement and the last proof from sessionStorage
     await page.reload();
     await page.waitForSelector('[data-proof-view~="ready"]:not([hidden]) #ga-proof-art img', { timeout: 15000 });

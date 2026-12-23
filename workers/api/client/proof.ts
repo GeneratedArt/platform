@@ -38,6 +38,8 @@ let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let polls = 0;
 /** The proof whose image is on screen. Approve waits for it (#54): what is approved is what gets printed. */
 let shownProofId: string | null = null;
+/** The proof the “I have checked” tick is about. A new proof starts unticked. */
+let tickProofId: string | null = null;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string) {
   const e = document.createElement(tag);
@@ -215,6 +217,7 @@ function syncApprove() {
 
 async function drawProof(view: "ready" | "approved") {
   const p = proof!;
+  if (tickProofId !== p.id) { tickProofId = p.id; $<HTMLInputElement>("ga-proof-ack")!.checked = false; }
   $("ga-proof-title")!.textContent = `Proof ${p.version}`;
   const facts = $("ga-proof-facts")!;
   facts.textContent = "";
