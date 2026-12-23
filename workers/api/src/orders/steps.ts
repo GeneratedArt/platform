@@ -18,6 +18,7 @@ import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { settleCancellation } from "./cancel";
 import { importUnrecordedRefunds, refundableMinor, settleOrder } from "./refunds";
+import { clearWorkflowErrored } from "./workflow.errors";
 import { onJobFailed } from "./failsafe";
 import { openAttention, clearSupplierHold, type AttentionReason } from "./attention";
 
@@ -241,6 +242,7 @@ export async function stepSubmit(env: Env, p: WorkflowParams, now?: number): Pro
 export async function stepRefresh(env: Env, p: WorkflowParams, now = Math.floor(Date.now() / 1000), source: "poll" | "callback" | "sweeper" = "poll"): Promise<{ stage: string; delivered: boolean } | StepEnd> {
   const db = env.CONSUMER_DB!;
   const r = await refreshJob(env, p.job_id, source);
+  if (source === "poll") await clearWorkflowErrored(env, p); // a restarted run got this far (#81 S5)
   const actor = { kind: "supplier" as const, ref: p.job_id };
   if (r.supplier_cancelled) {
     // Our cancellation confirmed (refund after the observed cancel), or a
@@ -317,6 +319,6 @@ export async function stepNotifyShipped(env: Env, p: WorkflowParams, sendMail: S
 
 export async function stepFinish(env: Env, p: WorkflowParams, reason: string): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
-  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET ended_at = COALESCE(ended_at, ?), end_reason = COALESCE(end_reason, ?), updated_at = ? WHERE job_id = ?`).bind(now, reason, now, p.job_id).run();
+  await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET ended_at = COALESCE(ended_at, ?), end_reason = CASE WHEN ended_at IS NULL THEN ? ELSE end_reason END, updated_at = ? WHERE job_id = ?`).bind(now, reason, now, p.job_id).run();
   log("finish", { order_id: p.order_id, job_id: p.job_id, outcome: reason });
 }

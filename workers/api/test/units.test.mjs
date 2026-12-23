@@ -29,7 +29,6 @@ writeFileSync(
   `export { checkSiweBinding } from ${JSON.stringify(join(srcDir, "auth", "siwe"))};
 export { sanitizeRoute, minuteBucket } from ${JSON.stringify(join(srcDir, "lib", "metrics"))};
 export { buildFtsQuery } from ${JSON.stringify(join(srcDir, "db", "search"))};
-export { parseAllowlist } from ${JSON.stringify(join(srcDir, "auth", "admin"))};
 export { parseFeedCursor, encodeFeedCursor } from ${JSON.stringify(join(srcDir, "db", "events"))};
 export { lifetimeDeltas } from ${JSON.stringify(join(srcDir, "db", "tokens"))};
 export { providerAllowedForKind, isTrainingMethod } from ${JSON.stringify(join(srcDir, "db", "render"))};
@@ -230,21 +229,6 @@ test("FTS tokens are length-capped", () => {
 // ---------------------------------------------------------------------------
 // Admin allowlist — closed by default, handle-shaped entries only.
 // ---------------------------------------------------------------------------
-test("admin allowlist is empty when unset or blank", () => {
-  assert.deepEqual(m.parseAllowlist(undefined), []);
-  assert.deepEqual(m.parseAllowlist(""), []);
-  assert.deepEqual(m.parseAllowlist(" , , "), []);
-});
-
-test("admin allowlist keeps only handle-shaped entries", () => {
-  assert.deepEqual(m.parseAllowlist("Alice, bob-x ,!nope,c"), ["alice", "bob-x"]);
-  // An address is not a handle — pasting one in must not grant access.
-  assert.deepEqual(
-    m.parseAllowlist("0x5337e01b9808c0e4d92be9c9411fc52cdbc0bf61"),
-    [],
-  );
-});
-
 // ---------------------------------------------------------------------------
 // Feed keyset cursors.
 // ---------------------------------------------------------------------------

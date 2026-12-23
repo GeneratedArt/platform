@@ -25,20 +25,39 @@ Events that were delivered **after the restore point and before the restore** ar
    ```bash
    npx wrangler d1 time-travel info CONSUMER_DB --env <env> --timestamp <ISO> --json
    ```
-2. Restore. **Record the undo bookmark the command returns**: it is the only way back.
+2. Stop the jobs that act on orders. The sweeper runs every 5 minutes, and on restored rows it could send a refunded order to print. Deploy with `SWEEP_ENABLED=0` and `ORDER_WORKFLOW_ENABLED=0`, and pause the instances already waiting in their hold:
+   ```bash
+   npx wrangler workflows instances list <order workflow> --env <env> --status running
+   ```
+   ```bash
+   npx wrangler workflows instances pause <order workflow> <instance id> --env <env>
+   ```
+   - Pause them, do not terminate them: the sweeper restarts a terminated instance.
+3. Restore. **Record the undo bookmark the command returns**: it is the only way back.
    ```bash
    npx wrangler d1 time-travel restore CONSUMER_DB --env <env> --timestamp <ISO> --json
    ```
-3. Replay the deletion ledger for entries after the restore point (`scripts/replay_deletion_ledger.mjs`, REL-309 #77). Without this step, deleted accounts come back.
-4. Run the sweeper (REL-407a #64), then the ledger match (REL-407b #79) if it is deployed. A restore rewinds D1 but not Workflow instances, the payment provider or the supplier. The sweeper must act from `production_jobs` rows and a supplier lookup by reference, never from the existence of a Workflow instance.
-5. Check: one supplier order per job, one successful payment per order, and ordered masters present with their snapshot sha256.
-6. To undo the restore:
+4. Replay the deletion ledger for entries after the restore point. Without this step, deleted accounts come back. The first command changes nothing and lists what is back; the second deletes it again:
+   ```bash
+   node scripts/replay_deletion_ledger.mjs --env staging --after <ISO restore point>
+   ```
+   ```bash
+   node scripts/replay_deletion_ledger.mjs --env staging --after <ISO restore point> --execute
+   ```
+   - It must end with `replay: OK`, and a second run must find nothing.
+   - It never cancels or refunds an order. The payment provider has already done that, and the restore lost the refund's key, so a second run could refund twice. Orders of deleted accounts that are not finished are printed in `orders_to_review`: compare each with the provider and the supplier first.
+   - It refuses production until the owner decides who may run a production restore (#80).
+   - It reads the ledger copy in the consumer bucket, which a D1 restore does not touch. An account has its entry from the moment its deletion starts.
+   - A single piece that its owner deleted has no entry. It comes back without its recipe object, and is printed in `pieces_without_recipe`. An operator decides, because a lost object looks the same.
+5. Settle every order in `orders_to_review`. Then deploy with both switches removed, and resume the instances whose orders should go on. That runs the sweeper (REL-407a #64), then the ledger match (REL-407b #79) if it is deployed. A restore rewinds D1 but not Workflow instances, the payment provider or the supplier. The sweeper must act from `production_jobs` rows and a supplier lookup by reference, never from the existence of a Workflow instance.
+6. Check: one supplier order per job, one successful payment per order, and ordered masters present with their snapshot sha256.
+7. To undo the restore:
    ```bash
    npx wrangler d1 time-travel restore CONSUMER_DB --env <env> --bookmark <undo bookmark>
    ```
 
 ## Restore point in the middle of an order: what to expect
-A restore rewinds `CONSUMER_DB` only. The payment provider, the supplier and Workflow instances keep everything that happened after the restore point. For each place an order can be at the restore point, the table lists the expected result after step 4 (the sweeper, `src/orders/sweeper.ts`) and the test that shows it. Every row is a local test with fakes. None of them has been run against a restored staging database (gate G6).
+A restore rewinds `CONSUMER_DB` only. The payment provider, the supplier and Workflow instances keep everything that happened after the restore point. For each place an order can be at the restore point, the table lists the expected result after step 5 (the sweeper, `src/orders/sweeper.ts`) and the test that shows it. Every row is a local test with fakes. None of them has been run against a restored staging database (gate G6).
 
 | At the restore point | After the restore point (not in D1) | Expected after the sweeper | Evidence (`workers/api/test/`) |
 |---|---|---|---|
@@ -93,7 +112,7 @@ A missing variable fails the instance with `backup_unconfigured:<names>`. Once `
    ```bash
    node scripts/backup_manifest.mjs verify --export export.sql --manifest manifest.json --db d1:<name>:<env>
    ```
-   It must print `verify: OK`.
+   It must print `verify: OK`. It also checks that the export holds every table its applied migrations create, because a manifest built from an incomplete export agrees with itself.
 5. Point the binding at the new database in a reviewed `wrangler.toml` change, then do steps 3–5 of the Time Travel procedure.
 
 ## Drill (gate G6)
@@ -108,6 +127,11 @@ DRILL_OPERATOR="<name>" bash scripts/restore_drill.sh --env staging --t1 <ISO> -
 The `--execute` run writes `docs/release/restore-drill-YYYY-MM-DD.md`. Gate G6 needs a record with no PENDING step, run on the release candidate. The script refuses every `--env` except staging.
 
 ## Rehearse locally (no account needed)
+The deletion replay, on a local D1 and bucket in the state a restore leaves:
+```bash
+npm run replay:rehearse
+```
+The export and import:
 ```bash
 npm run backup:rehearse
 ```
