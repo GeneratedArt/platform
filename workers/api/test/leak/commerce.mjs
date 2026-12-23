@@ -139,7 +139,10 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   }
   for (const [i, c] of supplierCalls.filter((x) => x.op === "quote").entries()) {
     const keys = Object.keys(c.input ?? {});
-    if (!sameSet(keys, SUPPLIER_QUOTE_KEYS)) problems.push({ surface: "supplier", at: i, problem: "quote_keys", extra: keys.filter((k) => !SUPPLIER_QUOTE_KEYS.includes(k)) });
+    for (const m of c.input?.more_items ?? []) {
+      if (!sameSet(Object.keys(m ?? {}), ["sku", "copies"])) problems.push({ surface: "supplier", at: i, problem: "quote_item_keys" });
+    }
+    if (!sameSet(keys.filter((k) => k !== "more_items"), SUPPLIER_QUOTE_KEYS)) problems.push({ surface: "supplier", at: i, problem: "quote_keys", extra: keys.filter((k) => !SUPPLIER_QUOTE_KEYS.includes(k)) });
     const extra = Object.keys(c.input?.destination ?? {}).filter((k) => !SUPPLIER_QUOTE_DESTINATION_KEYS.includes(k));
     if (extra.length) problems.push({ surface: "supplier", at: i, problem: "quote_destination_keys", extra });
   }
