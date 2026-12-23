@@ -8,7 +8,7 @@
 // and the compressed script and style bytes the page loaded against the consumer budget.
 //
 // API answers, the /pieces/ previews included, come from the mock at once: the network slowdown
-// covers the page's own files only, so how long real previews take to download is not measured.
+// covers the page's own files only. library-previews.test.mjs times the previews on a slow link.
 //
 // This is a Lighthouse-like lab measurement in Chromium through CDP, not Lighthouse itself:
 // timings come from the page's own PerformanceObserver entries. Total blocking time is the sum
@@ -130,7 +130,8 @@ const LIBRARY = {
   routes: {
     "GET /v1/pieces": { status: 200, json: { pieces: PIECES.map((id, i) => ({ id, is_sample: false, orderable: true, style_id: i % 2 ? "geo" : "flow", engine_version: "1.0.0", kept_at: 1_900_000_000 - i, preview_url: `/v1/pieces/${id}/preview` })), next_cursor: null } },
   },
-  ready: () => document.querySelectorAll("#ga-pieces-grid img").length === 12,
+  // all twelve cells, and a picture in every one on screen (the rest load as they come near)
+  ready: () => { const t = [...document.querySelectorAll("#ga-pieces-grid .ga-piece-thumb")]; return t.length === 12 && t.every((x) => x.getBoundingClientRect().top > innerHeight || x.querySelector("img")); },
 };
 async function syntheticPreview() {
   const page = await browser.newPage();

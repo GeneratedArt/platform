@@ -259,6 +259,9 @@ for (const name of BROWSERS) {
     const ids = styles.map((_, i) => `${i}b7c3f2e-6a1d-4c8e-9f00-1234567890ab`);
     const list = { pieces: styles.map((style_id, i) => ({ id: ids[i], is_sample: i === 5, orderable: i !== 5, style_id, engine_version: "1.0.0", kept_at: 1, preview_url: `/v1/pieces/${ids[i]}/preview` })), next_cursor: null };
     ({ page, ctx } = await open(l.browser, "/pieces/", (m, p) => p.endsWith("/preview") ? (p.includes(ids[2]) ? "abort" : { bytes: png }) : { json: list }, { viewport: { width: 320, height: 640 }, hasTouch: true }));
+    // previews load as they come near the screen (#96): go down the list
+    await page.waitForSelector("#ga-pieces-grid li:nth-child(6)");
+    for (const li of await page.locator("#ga-pieces-grid li").all()) await li.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelectorAll("#ga-pieces-grid li img").length === 5 && document.querySelectorAll("#ga-pieces-grid .ga-piece-missing").length === 1);
     assert.equal(await page.$eval("#ga-pieces-grid li:nth-child(3) .ga-piece-missing", (e) => e.textContent), "Preview unavailable");
     const fit = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => { const c = x.querySelector(".ga-piece-caption"); const r = c.getBoundingClientRect(), cell = x.getBoundingClientRect(); return { text: c.textContent, inside: r.left >= cell.left - 0.5 && r.right <= cell.right + 0.5 && c.scrollWidth <= c.clientWidth + 1 }; }));
