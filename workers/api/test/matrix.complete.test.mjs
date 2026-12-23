@@ -61,3 +61,11 @@ test("the matrix covers every transition of REL-400's state machine", { todo: ex
   const states = new Set(rows.flatMap((r) => (r.from === "*" ? [...disputable, r.to] : [r.from, r.to])));
   assert.deepEqual(S.ORDER_STATUSES.filter((s) => !states.has(s)), [], "states without a row");
 });
+
+// A row may stay `planned:` in CI only while no code path writes its
+// transition. Give a new trigger a test and name it in the row, then take the
+// entry off this list.
+const UNWRITTEN = ["needs_attention > shipped", "refund_failed > refunded"];
+test("every order transition with a code path names the CI spec that drives it", () => {
+  assert.deepEqual(rows.filter((r) => r.ciSpec.startsWith("planned:")).map((r) => `${r.from} > ${r.to}`).sort(), UNWRITTEN);
+});

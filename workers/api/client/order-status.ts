@@ -123,7 +123,7 @@ async function returnPage(root: HTMLElement) {
     if (v.poll && polls < 24) {
       pollNote.textContent = "Checking again in a few seconds.";
       pollTimer = setTimeout(() => { polls++; void load(false); }, 6000); // the server reads the provider at most once per 5 s per order
-    } else pollNote.textContent = v.poll ? "Still waiting for the bank. Use “Check now”, or come back later: the order page will show it." : "";
+    } else pollNote.textContent = v.poll ? (o.display_state === "checking" ? "We still cannot read the payment." : "Still waiting for the bank.") + " Use “Check now”, or come back later: the order page will show it." : "";
   }
 
   function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {

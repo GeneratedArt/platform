@@ -87,6 +87,15 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
   const j = await job(db, p.job_id);
   if (!o || !j) return end("not_found");
   if (j.state === "cancel_requested" || j.state === "cancelled") return end("job_cancelled");
+  // #60: the buyer typed another address on the payment page than the one we
+  // quoted. Ask which is right; a resubmitted job has the answer.
+  if (o.status === "in_hold" && j.state === "queued" && (await addressInDoubt(db, o.id, j.id))) {
+    const now = Math.floor(Date.now() / 1000);
+    const r = await db.prepare(`UPDATE production_jobs SET state = 'held', last_error_code = 'address_mismatch', updated_at = ? WHERE id = ? AND state = 'queued'`).bind(now, j.id).run();
+    if ((r.meta.changes ?? 0) === 0) return end("job_cancelled"); // a cancel won
+    await openAttention(env, o.id, j.id, "address", "address_mismatch");
+    return end("address_mismatch");
+  }
   if (["disputed", "cancel_requested", "cancelled", "refund_pending", "refunded", "refund_failed"].includes(o.status)) return end(`order_${o.status}`);
   // Refunded in full by any route, the provider's dashboard included, while
   // the order still waited: never print it.
@@ -98,6 +107,17 @@ export async function stepRecheck(env: Env, p: WorkflowParams): Promise<{ ok: tr
     return end("refunded");
   }
   return { ok: true };
+}
+
+async function addressInDoubt(db: D1Database, orderId: string, jobId: string): Promise<boolean> {
+  return !!(await db
+    .prepare(
+      `SELECT 1 AS x FROM order_events e WHERE e.order_id = ? AND e.kind = 'note' AND json_extract(e.detail_json, '$.code') = 'address_mismatch'
+          AND NOT EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = e.order_id AND a.detail_code = 'address_mismatch' AND a.resolved_at IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM production_jobs j WHERE j.id = ? AND j.seq = 1) LIMIT 1`,
+    )
+    .bind(orderId, jobId)
+    .first());
 }
 
 async function sha256Hex(bytes: ArrayBuffer): Promise<string> {

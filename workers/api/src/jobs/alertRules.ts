@@ -18,6 +18,7 @@ export { mockAlerts, alertText } from "../lib/alerts";
 import { logEvent, errorCode } from "../lib/log";
 import { alertStates, beat, counterSince, heartbeats, putAlertState, type AlertStateRow, type CounterKind } from "../db/ops";
 import { tableCollector, type TableSource } from "./alertCollectors";
+import { holdSeconds } from "../orders/steps";
 
 export type Severity = "page" | "warn"; // page = critical in the issue text
 
@@ -47,6 +48,8 @@ export interface Rule {
   id: string;
   code: string;
   severity: Severity;
+  /** Reminder interval while firing; default by severity. */
+  remindSeconds?: number;
   /** Admin queue the alert links to. */
   queue: string;
   /** Count rules fire at count >= threshold; age rules at any age > limit. */
@@ -64,6 +67,8 @@ export const HEARTBEAT_LIMITS: Record<string, number> = {
 };
 
 export const REMIND_SECONDS: Record<Severity, number> = { page: 15 * 60, warn: 60 * 60 };
+/** For a condition that stays open for days while someone works on it. */
+const DAILY = 24 * 3600;
 export const EVAL_EVERY_MINUTES = 5;
 
 // A queue the workbench has (QUEUES in client/admin.ts). `all` where none
@@ -75,7 +80,7 @@ export const RULES: Rule[] = [
   { id: "webhook_signature_failures", code: "W1", severity: "warn", queue: OPS, test: { kind: "count", threshold: 3 }, source: { counter: "webhook_sig_fail", windowSeconds: 600 } },
   { id: "webhook_handler_errors", code: "W2", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { counter: "webhook_handler_error", windowSeconds: 600 } },
   { id: "sweeper_repaired_paid_claim", code: "W3", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { table: "sweeper_repaired" } },
-  { id: "paid_unfulfillable", code: "W4", severity: "page", queue: Q("all"), test: { kind: "count", threshold: 1 }, source: { table: "paid_unfulfillable" } },
+  { id: "paid_unfulfillable", code: "W4", severity: "page", remindSeconds: DAILY, queue: Q("all"), test: { kind: "count", threshold: 1 }, source: { table: "paid_unfulfillable" } },
   { id: "supplier_callback_errors", code: "W5", severity: "warn", queue: OPS, test: { kind: "count", threshold: 3 }, source: { counter: "supplier_callback_error", windowSeconds: 1800 } },
   { id: "paid_without_job", code: "S1", severity: "page", queue: Q("stuck"), test: { kind: "age", limitSeconds: (t) => (t.holdMinutes + 15) * 60 }, source: { table: "paid_without_job" } },
   { id: "job_stuck_submitting", code: "S2", severity: "page", queue: Q("stuck"), test: { kind: "age", limitSeconds: () => 10 * 60 }, source: { table: "jobs_submitting" } },
@@ -85,7 +90,7 @@ export const RULES: Rule[] = [
   { id: "heartbeat_stale", code: "S6", severity: "page", queue: OPS, test: { kind: "count", threshold: 1 }, source: { heartbeats: true } },
   { id: "refund_failed", code: "R1", severity: "page", queue: Q("refund_failed"), test: { kind: "count", threshold: 1 }, source: { table: "refunds_failed" } },
   { id: "refund_pending_long", code: "R2", severity: "warn", queue: Q("all"), test: { kind: "age", limitSeconds: (t) => t.refundPendingHours * 3600 }, source: { table: "refunds_pending" } },
-  { id: "dispute_opened", code: "R3", severity: "page", queue: Q("disputed"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
+  { id: "dispute_opened", code: "R3", severity: "page", remindSeconds: DAILY, queue: Q("disputed"), test: { kind: "count", threshold: 1 }, source: { table: "disputes_open" } },
   // Platform rules registered by other issues.
   { id: "backup_missing", code: "B1", severity: "page", queue: OPS, test: { kind: "age", limitSeconds: () => 26 * 3600 }, source: { heartbeat: "backup", enabledBy: "BACKUP_ENABLED" } },
 ];
@@ -93,7 +98,7 @@ export const RULES: Rule[] = [
 export function thresholds(env: Env): Thresholds {
   const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
   return {
-    holdMinutes: num(env.PAYMENT_HOLD_MINUTES, 30),
+    holdMinutes: holdSeconds(env) / 60,
     productionSlaDays: num(env.PRODUCTION_SLA_DAYS, 10),
     refundPendingHours: num(env.REFUND_PENDING_HOURS, 48),
   };
@@ -122,7 +127,7 @@ export function step(rule: Rule, prev: AlertStateRow | undefined, j: Judgement, 
     return { next: { ...base, state: "firing", first_seen_at: now, last_fired_at: now, last_count: j.count }, action: "fire" };
   }
   if (j.firing) {
-    const due = now - (base.last_fired_at ?? 0) >= REMIND_SECONDS[rule.severity];
+    const due = now - (base.last_fired_at ?? 0) >= (rule.remindSeconds ?? REMIND_SECONDS[rule.severity]);
     return { next: { ...base, last_count: j.count, last_fired_at: due ? now : base.last_fired_at }, action: due ? "remind" : null };
   }
   if (base.state === "firing") {
