@@ -98,7 +98,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4
-          npx playwright install --with-deps chromium webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
       - name: Built bundles match the source
         run: |
           npm run build:pieces
@@ -147,7 +147,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          for i in 1 2 3; do npx playwright install --with-deps chromium webkit && break; sleep $((i*20)); done
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium webkit
       - name: Keep → piece → proof; lost answer (Retry, and reload restores the capture); second capture; sign-in return keeps the draft; offline Retry; consent withdrawn (no skips)
         working-directory: workers/api
         env:

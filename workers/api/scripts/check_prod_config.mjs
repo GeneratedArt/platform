@@ -12,6 +12,7 @@
 //     FAULT_INJECT, LOG_STRICT, PAYMENT_MODE/PAYMENT_PROVIDER = "fake",
 //     SUPPLIER_MODE/SUPPLIER = "mock" (#69, #55, #59, #40)
 //   - has CHECKOUT_ENABLED = "1" without REQUIRE_SAMPLE_APPROVAL = "1" (#83)
+//   - has MAKER_ORIGIN_CHECK = "report" (#97)
 // Wired as `predeploy:prod`, so `npm run deploy:prod` cannot proceed.
 //
 // Usage: node scripts/check_prod_config.mjs [path/to/wrangler.toml]
@@ -66,6 +67,7 @@ export function checkProductionVars(vars, { commerceErrors = () => checkCommerce
   for (const k of ["SUPPLIER_MODE", "SUPPLIER"]) {
     if (vars[k] === "mock") errors.push(`${k} = "mock" in production`);
   }
+  if (vars.MAKER_ORIGIN_CHECK === "report") errors.push("MAKER_ORIGIN_CHECK = \"report\" lets cross-site maker requests through in production");
   if (vars.MAIL_ALLOWED_RECIPIENT_DOMAINS !== undefined) {
     errors.push("MAIL_ALLOWED_RECIPIENT_DOMAINS is a non-production guard; remove it from production");
   }

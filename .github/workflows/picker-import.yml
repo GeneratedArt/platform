@@ -48,7 +48,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
-          npx playwright install --with-deps chromium
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" chromium
       - name: Built workers match the source
         run: |
           npm run build:import-worker
@@ -92,7 +92,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps webkit
+          bash "$GITHUB_WORKSPACE/.github/scripts/playwright-install.sh" webkit
       - name: Apple import at phone width (WebKit)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

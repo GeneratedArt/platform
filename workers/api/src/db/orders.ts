@@ -115,6 +115,16 @@ export interface ProductionJobRow {
 }
 
 export type RefundReason = "unfulfillable" | "duplicate_payment" | "cancelled" | "supplier_failure" | "attention_timeout" | "ops";
+/**
+ * SQL over `orders o`: money is still owed after a refund failed. A failed row
+ * is final, so what settles it is a later refund of the same payment, or an
+ * operator marking the order refunded, which speaks for the order's own payment
+ * and not for a second one. The workbench queue and alert R1 share this.
+ */
+export const REFUND_FAILED_OPEN_SQL = `(o.status = 'refund_failed' OR EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'failed'
+  AND NOT (o.status = 'refunded' AND r.payment_intent_id IS o.payment_intent_id)
+  AND NOT EXISTS (SELECT 1 FROM refunds x WHERE x.payment_intent_id = r.payment_intent_id AND x.id <> r.id AND x.created_at >= r.created_at AND x.state IN ('created', 'pending', 'succeeded'))))`;
+
 export type RefundState = "created" | "pending" | "succeeded" | "failed" | "cancelled";
 export interface RefundRow {
   id: string;

@@ -87,3 +87,23 @@ test("relative links in the runbook and README resolve", () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test("the runbook's code fences close, and nothing follows a closing fence on its line", () => {
+  let open = false;
+  for (const line of read(RUNBOOK).split("\n")) {
+    if (!/^\s*```/.test(line)) continue;
+    if (open) assert.match(line, /^\s*```\s*$/, line.trim());
+    open = !open;
+  }
+  assert.equal(open, false);
+});
+
+test("the runbook lists every secret the API reads", () => {
+  const types = read("workers/api/src/types.ts");
+  const names = [...types.matchAll(/^\s+([A-Z][A-Z0-9_]*)\??:\s*string/gm)].map((m) => m[1])
+    .filter((n) => /(_SECRET|_SECRET_PREV|_SECRET_PREVIOUS|_KEY|_KEY_V\d|_PAT|_JWT|_TOKEN|_SALT|_WEBHOOK_URL|_DSN|_DSN_PUBLIC)$|_API_TOKEN_/.test(n))
+    .filter((n) => !["TURNSTILE_SITE_KEY", "TEST_HOOKS_KEY"].includes(n)); // public by design; never set in production
+  assert.ok(names.length > 20, "the pattern still finds the secrets");
+  const book = read(RUNBOOK);
+  assert.deepEqual(names.filter((n) => !book.includes("`" + n + "`")), []);
+});
