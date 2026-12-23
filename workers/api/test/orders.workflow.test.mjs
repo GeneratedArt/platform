@@ -217,3 +217,71 @@ test("lease clock seam (#62/#69): after a create timeout, tick's clock ages the 
   assert.equal(job(t).state, "submitted");
   assert.equal(creates(), 1);
 });
+
+const analytics = () => {
+  const events = [];
+  return { events, env: { ANALYTICS: { writeDataPoint: (d) => events.push(d.indexes[0]) } } };
+};
+const fulfilmentEvents = (a) => a.events.filter((e) => e === "order_shipped" || e === "order_delivered");
+
+test("supplier reports out of order (shipped, in production, shipped): the status never goes back, one mail, one order_shipped event", async () => {
+  const a = analytics();
+  const t = await paidOrder({ env: a.env });
+  const at = ful(t).hold_until + 1;
+  const mail = mailer();
+  await W.tick(t.env, P(t), at, { sendMail: mail });
+  const id = job(t).supplier_order_id;
+  const seen = [];
+  for (const stage of ["shipped", "in_production", "shipped"]) {
+    sup.advance(id, stage, stage === "shipped" ? { id: "shp_1" } : undefined);
+    await W.tick(t.env, P(t), at + 60 * (seen.length + 1), { sendMail: mail });
+    seen.push(order(t).status);
+  }
+  assert.deepEqual(seen, ["shipped", "shipped", "shipped"]);
+  assert.equal(job(t).state, "shipped");
+  assert.equal(mail.sent.length, 1);
+  assert.deepEqual(fulfilmentEvents(a), ["order_shipped"]);
+  sup.advance(id, "delivered");
+  await W.tick(t.env, P(t), at + 600, { sendMail: mail });
+  assert.deepEqual(fulfilmentEvents(a), ["order_shipped", "order_delivered"]);
+});
+
+test("order_shipped is counted once when a shipped order has a problem and comes back, or ships during a dispute", async () => {
+  const a = analytics();
+  const t = await paidOrder({ env: a.env });
+  await W.tick(t.env, P(t), ful(t).hold_until + 1);
+  const s = { kind: "supplier" };
+  assert.equal(await W.advanceOrderStatus(t.env, t.orderId, "shipped", s), "moved");
+  assert.equal(await W.advanceOrderStatus(t.env, t.orderId, "needs_attention", s), "moved");
+  assert.equal(await W.advanceOrderStatus(t.env, t.orderId, "shipped", s), "moved");
+  assert.deepEqual(fulfilmentEvents(a), ["order_shipped"]);
+
+  const b = analytics();
+  const u = await paidOrder({ env: b.env });
+  await W.tick(u.env, P(u), ful(u).hold_until + 1);
+  await W.advanceOrderStatus(u.env, u.orderId, "disputed", { kind: "payment_webhook" });
+  assert.equal(await W.advanceOrderStatus(u.env, u.orderId, "shipped", s), "resume_advanced");
+  assert.equal(await W.advanceOrderStatus(u.env, u.orderId, "shipped", s), "noop");
+  assert.deepEqual(fulfilmentEvents(b), ["order_shipped"]);
+});
+
+test("a job set to cancel_requested during the hold ends at the recheck: no supplier create, nothing under masters/ordered/", async () => {
+  const t = await paidOrder({ masterAt: "draft" });
+  await W.tick(t.env, P(t), Math.floor(Date.now() / 1000));
+  t.db.raw.prepare("UPDATE production_jobs SET state = 'cancel_requested' WHERE id = ?").run(t.jobId);
+  assert.deepEqual(await W.steps.stepRecheck(t.env, P(t)), { end: true, reason: "job_cancelled" });
+  assert.deepEqual(await W.tick(t.env, P(t), ful(t).hold_until + 1), { ended: "job_cancelled" });
+  assert.equal(creates(), 0);
+  assert.equal(await t.bucket.head(t.snap.ordered_master_key), null);
+});
+
+test("a replaced master leaves an order event with its code, an open master_unavailable problem and one alert", async () => {
+  const t = await paidOrder({ masterInBucket: false, env: { ALERT_MOCK: "1" } });
+  await t.bucket.put(t.snap.master_key, new TextEncoder().encode("different bytes"), { httpMetadata: { contentType: "image/png" } });
+  W.mockAlerts.length = 0;
+  await captureLogs(() => W.tick(t.env, P(t), ful(t).hold_until + 1));
+  const ev = t.db.q("SELECT detail_json FROM order_events WHERE order_id = ? AND to_status = 'needs_attention'", t.orderId);
+  assert.deepEqual(ev.map((e) => JSON.parse(e.detail_json)), [{ code: "master_hash_mismatch", failure_class: "asset" }]);
+  assert.deepEqual(t.db.q("SELECT reason, detail_code FROM order_attention WHERE order_id = ?", t.orderId).map((r) => ({ ...r })), [{ reason: "master_unavailable", detail_code: "master_hash_mismatch" }]);
+  assert.deepEqual(W.mockAlerts.map((x) => [x.summary, x.fields.check]), [["order_needs_attention", "master_unavailable"]]);
+});

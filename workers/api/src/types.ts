@@ -316,6 +316,7 @@ export interface Env {
   // workers-types bump in REL-002 #23; typed loosely until then).
   // ORDER_HOLD_MINUTES: D16 hold, default 45. SUPPLIER_POLL_HOURS default 6.
   // DELIVERY_GRACE_DAYS default 3. ORDER_WORKFLOW_ENABLED "0" stops starts.
+  // SUPPLIER_COST_ALERT_BP: cost change, in basis points, that warns; default 1000.
   ORDER_WORKFLOW?: unknown;
   ORDER_WORKFLOW_ENABLED?: string;
   ORDER_HOLD_MINUTES?: string;
