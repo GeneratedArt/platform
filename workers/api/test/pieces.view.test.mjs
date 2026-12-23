@@ -71,12 +71,17 @@ test("description comes from the style only; links carry the piece id, never the
   }
 });
 
-test("delete text: D12 tails by default; D13 text when an order is live", () => {
+test("delete text: the D12 tails, and what happens to an order of the piece", () => {
   const base = M.deleteConsequences();
   assert.equal(base.length, 3);
   assert.match(base.join(" "), /30 days/);
   assert.match(base.join(" "), /7 days/);
   assert.match(base.join(" "), /cannot be undone/);
-  assert.match(M.deleteConsequences("before_production")[0], /cancelled and refunded/);
-  assert.match(M.deleteConsequences("in_production")[0], /reprint window/);
+  assert.deepEqual(M.deleteConsequences({ unpaid_checkout: false, kept: null, kept_until: null }), base);
+  const paid = M.deleteConsequences({ unpaid_checkout: false, kept: ["snapshot", "ordered_master"], kept_until: null });
+  assert.match(paid[0], /does not cancel or refund it.*print file until the order is finished/);
+  assert.match(M.deleteConsequences({ unpaid_checkout: false, kept: ["ordered_master"], kept_until: "2027-03-01T00:00:00.000Z" })[0], /print file until 2027-03-01\.$/);
+  const open = M.deleteConsequences({ unpaid_checkout: true, kept: null, kept_until: null });
+  assert.match(open[0], /checkout .* is closed\. You are not charged/);
+  assert.deepEqual(open.slice(1), base);
 });

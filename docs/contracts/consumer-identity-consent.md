@@ -166,8 +166,8 @@ registerDeletionParticipant({
 - **Idempotency key.** Stored as `{account}:{key}`, so the same key from two accounts never meets.
 - **Step order:**
   1. Mark the account `requested` and revoke its sessions.
-  2. Orders.
-  3. Pieces, then support questions.
+  2. Orders, then support requests.
+  3. Pieces.
   4. Server draft.
   5. Confirmation mail (`account_deleted`).
   6. Identities and pending codes. Consent principals are unlinked, and their events stay.
@@ -186,12 +186,11 @@ registerDeletionParticipant({
   - Purge `order_lookups` older than 24 hours.
   - Purge drafts past expiry.
 
-**Support participant (registered, `src/account/supportParticipant.ts`).** Over the REL-507 (#85) tables; the intake and its photo purge are not changed.
+**Support (#85).** Requests and photos are deleted by S04's participant (`src/support/deletion.ts`, rules in `docs/release/commerce-contract.md`). S02 adds three things:
 
-- A question without an order is deleted at step 3: sent from the account, or giving its verified email as contact.
-- A report on an order loses `account_id` and `session_hash` at once. Its text, the text of `order_issues` on the same order and its photos go in the first deferred run after that order's contact is erased. The rows stay, because the audit log points at them.
-- Guest rows move to the member on sign-in (merge rule).
-- It has no retention period of its own. `SUPPORT_PHOTO_RETENTION_DAYS` still applies to people who keep their account.
+- What a buyer typed about a problem on the order page (`order_issues.description`) is replaced in the deferred run that erases that order's contact.
+- A guest's requests move to the member account on sign-in (merge rule).
+- A replay after a restore runs the support participant again, and deletes the photos the ledger names.
 
 **Orders participant (registered, `src/account/orderParticipant.ts`).** S06 reads S07's order tables and changes status only through `transitionStatements`.
 

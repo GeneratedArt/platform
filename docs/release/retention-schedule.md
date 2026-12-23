@@ -17,8 +17,9 @@ One row per class of data: how long it stays, what ends it, and which code does 
 | Order delivery contact and email, after account deletion | order finished + `REPRINT_WINDOW_DAYS` (owner, unset); an order never paid: next run | rule `deferred_orders` | `account.deferred` |
 | Ordered print file, after account or piece deletion | the same date; never while a reprint is running; never before a bucket lock ends (`ORDERED_MASTER_LOCK_DAYS`, owner, unset) | rule `deferred_orders` | `account.deferred`, `account.scope` |
 | Ordered print file and delivery contact of a customer who deletes nothing | **not decided** (owner, counsel #27) | nothing | none |
-| Support question without an order | account deletion; otherwise **not decided** | step 3 | `account.scope` |
-| Support report on an order: text and photos | with the order's delivery contact; photos also `SUPPORT_PHOTO_RETENTION_DAYS` after the resolution (owner, unset) | rule `deferred_orders`; `support/purge.ts` | `account.scope`, `support.intake` |
+| Support request and its photos | account deletion, or the end of an open dispute on the order; photos also `SUPPORT_PHOTO_RETENTION_DAYS` after the resolution (owner, unset); otherwise **not decided** | `support/deletion.ts`, `support/purge.ts` | `support.intake`, `account.scope` |
+| Problem reported on the order page: its text | with the order's delivery contact | rule `deferred_orders` | `account.scope` |
+| Question sent while signed out | **not decided** (S04, owner) | nothing | none |
 | Support photo never attached to a request | 24 hours | `support/purge.ts` | `support.intake` |
 | Order record: snapshot without contact, events, refunds, tax fields | statutory period (**counsel #27**) | nothing | `account.deferred` |
 | Consent events | proof of consent; period **counsel #27** | nothing; unlinked from the account at step 6 | `account.deletion` |

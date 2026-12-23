@@ -10,7 +10,7 @@ import { ApiError, consumerFetch, consumerJson, errorView, type ErrorView } from
 import { announce, focusHeading } from "./lib/a11y";
 import { matchPreview, supportsEngine } from "./art/preview-match";
 import {
-  DELETE_DEFERRED, DELETE_PAID, deleteConsequences, describe, NO_DATES_SENTENCE, proofHref, provenanceRows, viewHref, type PieceDetail, type PieceSummary,
+  DELETE_DEFERRED, DELETE_PAID, deleteConsequences, describe, NO_DATES_SENTENCE, proofHref, provenanceRows, viewHref, type OnDelete, type PieceDetail, type PieceSummary,
 } from "./pieces/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -151,11 +151,11 @@ async function pieceView(root: HTMLElement) {
     art.textContent = "The preview could not be loaded.";
   }
 
-  wireDelete(id);
+  wireDelete(id, p.on_delete);
   focusHeading($("ga-piece-heading"));
 }
 
-function wireDelete(id: string) {
+function wireDelete(id: string, onDelete?: OnDelete) {
   const open = $<HTMLButtonElement>("ga-piece-delete")!;
   const panel = $("ga-delete-panel")!;
   const heading = $("ga-delete-heading")!;
@@ -164,7 +164,7 @@ function wireDelete(id: string) {
   const confirm = $<HTMLButtonElement>("ga-delete-confirm")!;
   const status = $("ga-delete-status")!;
   list.textContent = "";
-  for (const line of deleteConsequences("none")) list.append(el("li", {}, line));
+  for (const line of deleteConsequences(onDelete)) list.append(el("li", {}, line));
   open.onclick = () => { panel.hidden = false; open.setAttribute("aria-expanded", "true"); focusHeading(heading); };
   cancel.onclick = () => { panel.hidden = true; open.setAttribute("aria-expanded", "false"); open.focus(); };
   confirm.onclick = async () => {

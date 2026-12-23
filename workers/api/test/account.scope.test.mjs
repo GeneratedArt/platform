@@ -75,60 +75,24 @@ async function openCheckout() {
 }
 
 // ------------------------------------------------------------ support
+// The participant is S04's (src/support/deletion.ts, support.intake tests).
 
-test("support: a question without an order goes with the account, also one that only gave its email; other people's stay", async () => {
+test("a problem typed on the order page: its text goes when that order's contact is erased; the row and other people's text stay", async () => {
   const t = await paidOrder({ env: ENV });
-  const email = one(t, "SELECT subject s FROM identities WHERE account_id = ? AND type = 'email'", t.account).s;
-  for (const [contact, cookie] of [["elsewhere@example.test", t.cookie], [email, null], ["other@example.test", null]]) {
-    const r = await report(t, { category: "other", contact_email: contact }, cookie);
-    assert.equal(r.status, 201, r.text);
-  }
-  assert.equal((await del(t)).status, 202);
-  assert.deepEqual(t.db.raw.prepare("SELECT contact_email e FROM support_requests").all().map((r) => r.e), ["other@example.test"]);
-});
-
-test("support: a report on an order keeps its text while the order can need it, loses the account at once, and is erased with the contact", async () => {
-  const t = await paidOrder({ env: ENV });
-  const other = seedMember(t.db, "other@example.test");
-  const theirs = await seedOrder(t.db, other);
-  await driveTo(t.db, theirs.orderId, "delivered");
-  const r = await report(t, { category: "damaged", order_ref: t.orderId });
-  assert.equal(r.status, 201, r.text);
-  const reqId = one(t, "SELECT id FROM support_requests").id;
-  t.db.raw.prepare("INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at) VALUES ('iss_x', ?, 'customer', 'damage', ?, 'open', 'x', 1)").run(t.orderId, TEXT);
-  t.db.raw.prepare("INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at) VALUES ('iss_y', ?, 'customer', 'damage', 'theirs', 'open', 'y', 1)").run(theirs.orderId);
-  const mine = photo(t, { orderId: t.orderId, requestId: reqId });
-  const kept = photo(t, { orderId: theirs.orderId });
-
-  assert.equal((await del(t)).status, 202);
-  assert.deepEqual({ ...one(t, "SELECT account_id a, session_hash s, description d FROM support_requests") }, { a: null, s: null, d: TEXT });
-  assert.ok(await t.bucket.head(`support/${mine}.jpg`), "ops can still see the damage while the order is open to a reprint");
-
-  t.db.raw.prepare("UPDATE refunds SET state = 'succeeded' WHERE order_id = ?").run(t.orderId);
-  const v = one(t, "SELECT status, version FROM orders WHERE id = ?", t.orderId);
-  if (v.status !== "refunded") {
-    t.db.raw.prepare("UPDATE orders SET status = 'refunded', version = version + 1, refunded_minor = captured_minor, updated_at = ? WHERE id = ?").run(now(), t.orderId);
-  }
-  const at = now() + 61 * DAY;
-  const remove = t.bucket.delete.bind(t.bucket);
-  let refusals = 2; // the print file and the photo
-  t.bucket.delete = async (k) => { if (refusals-- > 0) throw new Error("injected"); return remove(k); };
-  await quiet(() => retention(t, at));
-  assert.ok(await t.bucket.head(`support/${mine}.jpg`), "precondition: the first run could not delete the photo");
-  const { lines } = await captureLogs(() => retention(t, at + DAY));
-  assert.deepEqual({ ...one(t, "SELECT description d, category c, ref IS NOT NULL r FROM support_requests") }, { d: "[erased]", c: "damaged", r: 1 });
-  assert.equal(one(t, "SELECT description d FROM order_issues WHERE id = 'iss_x'").d, "[erased]");
-  assert.equal(await t.bucket.head(`support/${mine}.jpg`), null);
-  assert.notEqual(one(t, "SELECT deleted_at d FROM support_photos WHERE id = ?", mine).d, null);
-  assert.equal(n(t, "SELECT COUNT(*) n FROM deletion_ledger WHERE subject_kind = 'support_photo' AND subject_id = ?", mine), 1);
-  // Nobody else's.
-  assert.equal(one(t, "SELECT description d FROM order_issues WHERE id = 'iss_y'").d, "theirs");
-  assert.ok(await t.bucket.head(`support/${kept}.jpg`));
+  const [mine, theirs] = [await seedOrder(t.db, t.account), await seedOrder(t.db, seedMember(t.db, "other@example.test"))];
+  for (const o of [mine, theirs]) await driveTo(t.db, o.orderId, "delivered");
+  const issue = (id, order, text, source = "customer") => t.db.raw.prepare("INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at) VALUES (?, ?, ?, 'damage', ?, 'closed', ?, 1)").run(id, order, source, text, id);
+  issue("iss_mine", mine.orderId, TEXT);
+  issue("iss_ops", mine.orderId, "ops note", "ops");
+  issue("iss_theirs", theirs.orderId, "theirs");
+  const text = (id) => one(t, "SELECT description d FROM order_issues WHERE id = ?", id).d;
+  await del(t);
+  assert.equal(text("iss_mine"), TEXT, "kept while the order can still need a reprint");
+  await quiet(() => retention(t, now() + 59 * DAY));
+  assert.equal(text("iss_mine"), TEXT);
+  const { lines } = await captureLogs(() => retention(t, now() + 61 * DAY));
+  assert.deepEqual(["iss_mine", "iss_ops", "iss_theirs"].map(text), ["[erased]", "ops note", "theirs"]);
   assert.ok(!lines.join("\n").includes("SENTINEL-TEXT"));
-  assert.ok(![...t.bucket.objects.keys()].filter((k) => k.startsWith("ops/")).some((k) => new TextDecoder().decode(t.bucket.objects.get(k).bytes).includes("SENTINEL-TEXT")));
-  const before = JSON.stringify(t.db.raw.prepare("SELECT * FROM support_requests").all());
-  await quiet(() => retention(t, at + 2 * DAY));
-  assert.equal(JSON.stringify(t.db.raw.prepare("SELECT * FROM support_requests").all()), before, "a replay changes nothing");
 });
 
 test("support: a guest's question follows the guest into the member account it signs in to", async () => {
@@ -145,18 +109,26 @@ test("support: a guest's question follows the guest into the member account it s
   assert.equal(one(t, "SELECT account_id a FROM support_requests").a, t.account);
 });
 
-test("support after a restore: a deleted photo and a deleted question that come back are removed again", async () => {
+test("support after a restore: an account's request, its photo and a photo purged on its own come back and are removed again", async () => {
   const t = await paidOrder({ env: ENV });
   const T0 = now();
-  const gone = photo(t, { orderId: t.orderId });
-  await D.recordLedger(t.env, null, [{ kind: "support_photo", id: gone }, { kind: "account", id: t.account }, { kind: "r2_object", id: `masters/ordered/${t.orderId}/` }], T0);
-  await report(t, { category: "other", contact_email: "x@example.test" });
+  const other = seedMember(t.db, "other@example.test");
+  const o = seedSession(t.db, other);
+  assert.equal((await report(t, { category: "damaged", order_ref: t.orderId })).status, 201);
+  assert.equal((await report(t, { category: "other", contact_email: "other@example.test" }, o.cookie)).status, 201);
+  const req = one(t, "SELECT id FROM support_requests WHERE account_id = ?", t.account).id;
+  const attached = photo(t, { orderId: t.orderId, requestId: req });
+  const purged = photo(t, { orderId: t.orderId });
+  await D.recordLedger(t.env, null, [{ kind: "support_photo", id: purged }, { kind: "account", id: t.account }, { kind: "r2_object", id: `masters/ordered/${t.orderId}/` }], T0);
   t.db.raw.exec("DELETE FROM deletion_ledger"); // the restore rewound it
   const r = await quiet(() => replayDeletionLedger(t.env, { after: T0, execute: true }));
   assert.deepEqual(r.remaining, []);
   assert.equal(r.found.support_photo, 1);
-  assert.notEqual(one(t, "SELECT deleted_at d FROM support_photos WHERE id = ?", gone).d, null);
-  assert.equal(n(t, "SELECT COUNT(*) n FROM support_requests WHERE order_id IS NULL"), 0);
+  assert.notEqual(one(t, "SELECT deleted_at d FROM support_photos WHERE id = ?", purged).d, null);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM support_photos WHERE id = ?", attached), 0);
+  assert.equal(await t.bucket.head(`support/${attached}.jpg`), null);
+  assert.deepEqual(t.db.raw.prepare("SELECT account_id a FROM support_requests").all().map((x) => x.a), [other]);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM refunds"), 0, "a replay moves no money");
   assert.equal(n(t, "SELECT COUNT(*) n FROM deletion_ledger WHERE subject_id LIKE 'masters/ordered/%'"), 1, "the entry is back, so the daily job does not repeat it");
 });
 
@@ -164,6 +136,7 @@ test("support after a restore: a deleted photo and a deleted question that come 
 
 test("piece with an open checkout: the session is expired before the row goes; a payment that still arrives is refunded once and prints nothing", async () => {
   const t = await openCheckout();
+  assert.deepEqual(await O.orderEffectOfPiece(t.env, t.account, t.proof.pieceId), { unpaid_checkout: true, kept: null, kept_until: null });
   pay.calls.length = 0;
   let rowAtExpire;
   const expire = pay.expireSession.bind(pay);
@@ -196,6 +169,8 @@ test("piece whose checkout was just paid: 409 payment_in_progress, claimed, noth
   assert.deepEqual([r.status, r.json.error], [409, "payment_in_progress"]);
   assert.equal(one(t, "SELECT status s FROM pieces WHERE id = ?", t.proof.pieceId).s, "kept");
   assert.equal(one(t, "SELECT status s FROM orders WHERE id = ?", t.orderId).s, "paid");
+  assert.deepEqual(await O.orderEffectOfPiece(t.env, t.account, t.proof.pieceId), { unpaid_checkout: false, kept: ["snapshot", "ordered_master"], kept_until: null }, "what the page now says before the second try");
+  assert.equal((await O.orderEffectOfPiece(t.env, "acc_someone_else", t.proof.pieceId)).kept, null);
   const again = await quiet(() => t.call("DELETE", `/v1/pieces/${t.proof.pieceId}`, { cookie: t.cookie }));
   assert.equal(again.status, 200, again.text);
   assert.ok(await t.bucket.head(one(t, "SELECT ordered_master_key k FROM order_snapshots WHERE order_id = ?", t.orderId).k));

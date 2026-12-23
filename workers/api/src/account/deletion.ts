@@ -24,7 +24,7 @@ import { sendMail } from "../mail";
 import { purgeAccountExports } from "./export";
 
 export const TAILS = { backups_days: 30, logs_days: 7 } as const;
-export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "support_questions", "sign_in_identities", "sessions"] as const;
+export const DELETED_NOW = ["recipes", "previews", "draft_masters", "drafts", "support_requests", "sign_in_identities", "sessions"] as const;
 export const KEPT_ALWAYS = ["consent_events (random id)", "order_and_tax_records (no artwork inputs)"] as const;
 
 export type SubjectKind = "account" | "identity" | "piece" | "draft" | "order_contact" | "r2_object" | "support_photo";

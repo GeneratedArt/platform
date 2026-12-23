@@ -21,7 +21,7 @@ import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
-import { keptForPiece } from "../../account/orderParticipant";
+import { keptForPiece, orderEffectOfPiece } from "../../account/orderParticipant";
 import { removePiece, removePieces } from "../../account/pieceRemoval";
 import { PaymentError } from "../../payments/types";
 import { registerMergeRule } from "../merge";
@@ -198,7 +198,7 @@ export async function getPieceHandler(c: Ctx) {
   let plain;
   try { plain = await decryptRecipe(keys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
   catch (e) { if (e instanceof PieceCryptoError) return err(c, 503, "storage_unavailable"); throw e; }
-  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 } } });
+  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 }, on_delete: await orderEffectOfPiece(c.env, consumer.accountId, id) } });
 }
 
 export async function getPiecePreviewHandler(c: Ctx) {

@@ -4,6 +4,7 @@
 // a leak check. Synthetic data, mock supplier, fake payments, R2 shim.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test, beforeEach, after } from "node:test";
 import { captureLogs, seedMember, seedSession } from "./helpers/env.mjs";
 import { paidOrder, loadCommerceWorker } from "./fixtures/commerce/builders.mjs";
@@ -334,6 +335,8 @@ test("retention: an unattached upload is purged after 24 h; photos of a resolved
   r = await quiet(() => W.purgeSupportPhotos(t.env, now + 86400 + 60));
   assert.deepEqual(r, { unattached: 1, retained: 0 });
   assert.ok(t.db.q("SELECT deleted_at FROM support_photos WHERE id = ?", loose)[0].deleted_at);
+  const ledger = () => t.db.q("SELECT subject_id s FROM deletion_ledger WHERE subject_kind = 'support_photo' ORDER BY deleted_at").map((r) => r.s);
+  assert.deepEqual(ledger(), [loose], "the purge leaves a ledger row");
   assert.equal(objects(t).length, 1);
   t.db.raw.prepare("UPDATE support_requests SET state = 'resolved', resolution = 'none', resolved_at = ?, photos_delete_after = ? WHERE ref = ?").run(now, now + 30 * 86400, ref);
   r = await quiet(() => W.purgeSupportPhotos(t.env, now + 29 * 86400));
@@ -341,6 +344,49 @@ test("retention: an unattached upload is purged after 24 h; photos of a resolved
   r = await quiet(() => W.purgeSupportPhotos(t.env, now + 30 * 86400 + 1));
   assert.equal(r.retained, 1);
   assert.equal(objects(t).length, 0);
+  assert.deepEqual(ledger(), [loose, kept]);
+  assert.ok([...t.bucket.objects.keys()].some((k) => k.startsWith("ops/deletion-ledger/") && k.endsWith(`/support_photo-${kept}.json`)), "and its copy outside the database");
+});
+
+test("account deletion: the account's requests and photos go with it, another reader's stay; the ops issue closes", async () => {
+  const t = await setup();
+  const accountId = t.db.q("SELECT account_id a FROM orders WHERE id = ?", t.orderId)[0].a;
+  const pid = (await quiet(() => t.upload(jpegWithMetadata()))).json.photo_id;
+  const ref = (await quiet(() => t.request({ category: "damaged", order_ref: t.orderId, description: DESC, photo_ids: [pid], idempotency_key: key() }))).json.request_ref;
+  const other = (await quiet(() => t.request({ category: "other", contact_email: "someone@example.test", description: "a question", turnstile_token: "mock-pass", idempotency_key: key() }))).json.request_ref;
+  t.db.raw.prepare("UPDATE support_requests SET account_id = NULL WHERE ref = ?").run(other);
+  const P = W.supportDeletionParticipant, now = Math.floor(Date.now() / 1000);
+  assert.equal(await P.blocksGuestPurge(t.env, accountId), true, "a guest with an open request is not purged");
+
+  const r = await quiet(() => P.immediate(t.env, { accountId, requestId: "dr1", now }));
+  assert.deepEqual(r.deleted, [{ kind: "support_photo", id: pid }]);
+  assert.deepEqual(t.db.q("SELECT ref FROM support_requests").map((x) => x.ref), [other]);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM support_photos")[0].n, 0);
+  assert.equal(objects(t).length, 0);
+  assert.deepEqual({ ...t.db.q("SELECT state, closed_reason FROM order_issues WHERE description LIKE '%' || ?", ref)[0] }, { state: "closed", closed_reason: "account_deleted" });
+  assert.equal(await P.blocksGuestPurge(t.env, accountId), false);
+  assert.deepEqual((await quiet(() => P.immediate(t.env, { accountId, requestId: "dr1", now }))).deleted, [], "a rerun finds nothing");
+});
+
+test("account deletion with an open dispute: the request stays until the dispute closes, then the daily purge removes it", async () => {
+  const t = await setup();
+  const accountId = t.db.q("SELECT account_id a FROM orders WHERE id = ?", t.orderId)[0].a;
+  const pid = (await quiet(() => t.upload(jpegWithMetadata()))).json.photo_id;
+  await quiet(() => t.request({ category: "damaged", order_ref: t.orderId, description: DESC, photo_ids: [pid], idempotency_key: key() }));
+  const now = Math.floor(Date.now() / 1000);
+  t.db.raw.prepare("INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, status, opened_at, updated_at) VALUES ('dp_1', ?, 'pi_x', 100, 'chf', 'needs_response', ?, ?)").run(t.orderId, now, now);
+  const left = () => [t.db.q("SELECT COUNT(*) n FROM support_requests")[0].n, objects(t).length];
+  // A live account is never touched by the daily purge.
+  await quiet(() => W.purgeSupportPhotos(t.env, now));
+  assert.deepEqual(left(), [1, 1]);
+  t.db.raw.prepare("INSERT INTO deletion_requests (id, account_ref, requested_at, state, step) VALUES ('dr1', ?, ?, 'deferred', 7)").run(accountId, now);
+  assert.deepEqual((await quiet(() => W.supportDeletionParticipant.immediate(t.env, { accountId, requestId: "dr1", now }))).deleted, []);
+  await quiet(() => W.purgeSupportPhotos(t.env, now));
+  assert.deepEqual(left(), [1, 1], "the dispute is open");
+  t.db.raw.prepare("UPDATE disputes SET outcome = 'won', closed_at = ? WHERE id = 'dp_1'").run(now);
+  await quiet(() => W.purgeSupportPhotos(t.env, now));
+  assert.deepEqual(left(), [0, 0]);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM deletion_ledger WHERE subject_kind = 'support_photo' AND subject_id = ?", pid)[0].n, 1);
 });
 
 test("disabled: every support route is 404", async () => {
@@ -360,4 +406,10 @@ test("support_received template: closed params, no description, escaped, registr
   assert.match(r.text, /within 2 working days/);
   assert.throws(() => d.validate({ request_ref: "SR-ABCDEFGH12", reply_within_days: null, support_url: "https://generatedart.com/support/", description: "x" }));
   assert.throws(() => d.validate({ request_ref: "<b>", reply_within_days: null, support_url: "https://generatedart.com/support/" }));
+});
+
+test("the footer of every page and /contact/ point to /support/", () => {
+  const read = (p) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
+  assert.match(read("_data/ga_nav.yml").split("\nfooter:")[1], /label: Support, url: \/support\/ /);
+  assert.match(read("contact/index.html"), /href="\/support\/"/);
 });

@@ -228,6 +228,7 @@ export const ordersDeletionParticipant: DeletionParticipant = {
         failed(o.id, "contact");
       }
     }
+    await eraseIssueText(env);
     const mastersGone: LedgerSubject[] = [];
     for (const id of masters) {
       try {
@@ -271,6 +272,18 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     return r !== null;
   },
 };
+
+/** What a buyer typed about a problem on the order page goes with the delivery
+ *  contact. The row stays: the ops audit log points at it. */
+export async function eraseIssueText(env: Env): Promise<void> {
+  await env
+    .CONSUMER_DB!.prepare(
+      `UPDATE order_issues SET description = '[erased]'
+        WHERE source = 'customer' AND description <> '[erased]'
+          AND order_id IN (SELECT id FROM orders WHERE contact_erased_at IS NOT NULL)`,
+    )
+    .run();
+}
 
 // ------------------------------------------- ordered masters, after the window
 
@@ -328,6 +341,13 @@ export async function keptForPiece(env: Env, accountId: string, pieceId: string)
   if (!orders.length) return null;
   const until = orders.map((o) => orderEffect(env, o).kept_until);
   return { kept: ["snapshot", "ordered_master"], kept_until: until.includes(null) ? null : (until as string[]).sort().at(-1)! };
+}
+
+/** What deleting a piece does to its orders, for the piece page (REL-306 #52). */
+export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: string): Promise<{ unpaid_checkout: boolean; kept: string[] | null; kept_until: string | null }> {
+  const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE piece_id = ? AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
+  const k = await keptForPiece(env, accountId, pieceId);
+  return { unpaid_checkout: unpaid !== null, kept: k?.kept ?? null, kept_until: k?.kept_until ?? null };
 }
 
 // ------------------------------------------------------ master safety

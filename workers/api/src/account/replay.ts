@@ -23,9 +23,9 @@ import { eraseOrderContact } from "../orders/contact";
 import { TERMINAL_FOR_RETENTION } from "../orders/state";
 import { clearTitlesStatement } from "../certificates/issue";
 import { LEDGER_PREFIX, REPLAY_KEY_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
-import { ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
+import { eraseIssueText, ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
 import { piecesDeletionParticipant } from "./pieceParticipant";
-import { deleteSupportPhoto, eraseSupportOfErasedOrders, supportDeletionParticipant } from "./supportParticipant";
+import { supportDeletionParticipant } from "../support/deletion";
 
 const KINDS: readonly SubjectKind[] = ["account", "identity", "piece", "draft", "order_contact", "r2_object", "support_photo"];
 /** An ordered master that went after the reprint window. The bucket is not
@@ -129,7 +129,6 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
   const bucket = env.CONSUMER_BUCKET;
   registerDeletionParticipant(ordersDeletionParticipant); // keepsAccount
   registerDeletionParticipant(piecesDeletionParticipant);
-  registerDeletionParticipant(supportDeletionParticipant);
   const now = opts.now ?? nowSeconds();
   const entries = await readLedger(bucket, opts.after);
   const back: LedgerEntry[] = [];
@@ -183,6 +182,8 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     // Also from the orders step, and it moves no money: the pieces step below
     // deletes the draft masters, which a paid order may still need.
     await secureOrderedMasters(env, { accountId: id });
+    // Also from the orders step (its slot): support requests and photos (#85).
+    await supportDeletionParticipant.immediate(env, { accountId: id, requestId: row.id, now });
     const state = await runImmediatePhase(env, row); // steps 3 to 7
     if (state === "completed") res.accounts_deleted++;
     else {
@@ -194,14 +195,17 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     if (e.kind === "piece") await deletePiece(env, e.id);
     else if (e.kind === "draft") await db.prepare("DELETE FROM drafts WHERE draft_id = ?").bind(e.id).run();
     else if (e.kind === "order_contact") await eraseOrderContact(env, e.id, now);
-    else if (e.kind === "support_photo") await deleteSupportPhoto(env, e.id, now);
+    else if (e.kind === "support_photo") {
+      const p = await db.prepare("SELECT r2_key FROM support_photos WHERE id = ?").bind(e.id).first<{ r2_key: string }>();
+      if (p) await bucket.delete(p.r2_key);
+      await db.prepare("UPDATE support_photos SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL").bind(now, e.id).run();
+    }
     else if (e.kind === "r2_object" && !e.id.startsWith("export:")) {
       const keys = await objectsOf(bucket, e.id);
       for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
     }
   }
-  // The text of support requests on the orders erased just above.
-  await eraseSupportOfErasedOrders(env, now);
+  await eraseIssueText(env); // of the orders erased just above
   for (const e of entries) if (!(e.kind === "account" && kept.has(e.id)) && (await present(env, e))) res.remaining.push(`${e.kind}:${e.id}`);
   return res;
 }
