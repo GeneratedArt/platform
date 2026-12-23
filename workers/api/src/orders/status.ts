@@ -8,9 +8,24 @@ import { findOrder } from "../db/orders";
 import { notificationStatement } from "../notify/outbox";
 import { dedupeKey } from "../notify/kinds";
 import { certificateStatement, certificatesEnabled } from "../certificates/issue";
+import { emit } from "../analytics/emit";
 import { FULFILMENT_RANK, isAllowed, transitionStatements, type ActorKind, type OrderStatus } from "./state";
 
 const FROZEN: ReadonlySet<OrderStatus> = new Set(["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"]);
+
+// `order_shipped` and `order_delivered` (#41), once per order. An order can
+// enter a status again after a problem or a dispute; order_events keeps every
+// entry, so only the first one is counted. While disputed, no such row exists
+// yet: `expected` is then 0.
+async function emitFirst(env: Env, orderId: string, to: OrderStatus, expected: 0 | 1): Promise<void> {
+  if (to !== "shipped" && to !== "delivered") return;
+  try {
+    const r = await env.CONSUMER_DB!.prepare(`SELECT COUNT(*) AS n FROM order_events WHERE order_id = ? AND to_status = ?`).bind(orderId, to).first<{ n: number }>();
+    if (r?.n === expected) emit(env, `order_${to}`);
+  } catch {
+    // The status has moved already: a missed count must not undo or repeat it.
+  }
+}
 
 export type AdvanceResult = "moved" | "noop" | "resume_advanced";
 
@@ -36,7 +51,9 @@ export async function advanceOrderStatus(
       .prepare(`UPDATE orders SET resume_status = ?, updated_at = ? WHERE id = ? AND status = 'disputed' AND version = ?`)
       .bind(to, now, orderId, o.version)
       .run();
-    return (r.meta.changes ?? 0) === 1 ? "resume_advanced" : "noop";
+    if ((r.meta.changes ?? 0) !== 1) return "noop";
+    await emitFirst(env, orderId, to, 0);
+    return "resume_advanced";
   }
   const from = FULFILMENT_RANK[o.status];
   const target = FULFILMENT_RANK[to];
@@ -63,7 +80,9 @@ export async function advanceOrderStatus(
       notices.push(notificationStatement(db, { orderId, kind: "order_delivered", dedupeKey: dedupeKey.delivered(orderId), now }, applied));
     }
     const [u] = await db.batch([...transitionStatements(db, { orderId, from: o.status, to, version: o.version, actor, detail, now }), ...notices]);
-    return (u.meta.changes ?? 0) === 1 ? "moved" : "noop";
+    if ((u.meta.changes ?? 0) !== 1) return "noop";
+    await emitFirst(env, orderId, to, 1);
+    return "moved";
   } catch (e) {
     if (/UNIQUE|illegal_transition/i.test((e as Error).message)) return "noop";
     throw e;

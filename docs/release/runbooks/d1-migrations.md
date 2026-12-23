@@ -37,9 +37,26 @@ npx wrangler d1 time-travel restore <database> --bookmark <bookmark from migrati
 
 A restore overwrites the database in place and cancels in-flight queries. Every write made after the bookmark is lost. Wrangler prints an undo bookmark; record it in the log. Re-run the parity check straight away. After a restore in an environment with orders, re-run the sweeper (#64).
 
-## Production ledger reconciliation (one time, owner-approved)
+## Production maker database: replace it, do not reconcile it (owner decision)
 
-This must happen before the first deploy of new Worker code. Each step's output is attached to #23.
+Observed read-only on 2026-12-23 (`docs/release/observations/2026-12-23.json`): the production database `generatedart` was built from other migrations. Its ledger holds `0001_init`, `0002_site_fields` and `0003_applications`, and `users.id` is text where this repository uses integers. The deployed API is just as old. So the ledger reconciliation below does not apply: the tool reports `needs_review` and writes nothing usable.
+
+Recommended, because the database holds fewer than ten rows:
+
+1. Record a bookmark: `npx wrangler d1 time-travel info generatedart --env production`.
+2. Create an empty database: `npx wrangler d1 create generatedart-maker`. Put its name and id in `[[env.production.d1_databases]]` through a pull request.
+3. Decide on `0004_seed_demo_users.sql`, which writes demo rows. To leave them out, insert its ledger row before the apply.
+4. Run `MIGRATE_APPROVED_BY=<owner> npm run migrate:prod -- --yes`, then the parity check above.
+5. Deploy the API and run the smoke. The new API and the new database go live together; the old API cannot use the new schema.
+6. Keep the old database untouched as the rollback target. If its few rows matter, the owner re-enters them; do not write a converter for them.
+
+Rollback: redeploy the previous Worker version, which still points at the old database.
+
+The alternative is to convert the old tables in place. That means rewriting every id and foreign key, for a handful of rows. It is not recommended.
+
+## Ledger reconciliation (a database built from this repository's migrations)
+
+Use this only if a ledger is behind but the schema is this repository's. It must happen before the first deploy of new Worker code. Each step's output is attached to #23.
 
 1. **State.** Re-run the read-only probe with a read-only token (#22):
    ```bash

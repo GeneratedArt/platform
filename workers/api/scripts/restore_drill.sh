@@ -14,7 +14,7 @@
 # the deletion ledger after T1; 5 run the sweeper (then the ledger match);
 # 6 one supplier order per job and one payment per order; 7 ordered masters
 # present with the snapshot sha256; 8 repeat 3-7 for T2; 9 record RPO/RTO.
-# Steps 2 and 4-7 need REL-400..407a and REL-309; until those land they are
+# Steps 2 and 5-7 need REL-400..407a; until those land they are
 # printed as PENDING with their issue and the drill record says so.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -76,7 +76,10 @@ for T in "$T1" ${T2:+"$T2"}; do
     echo "+ $W d1 time-travel restore CONSUMER_DB --env staging --timestamp $T --json"
   fi
   step "4. replay the deletion ledger for entries after $T"
-  if [[ -f scripts/replay_deletion_ledger.mjs ]]; then run node scripts/replay_deletion_ledger.mjs --env staging --after "$T"; else pending "replay_deletion_ledger.mjs needs the REL-309 deletion module and ledger (#77)"; fi
+  # Exit 1 of the first call means rows are back, which is what the drill has to
+  # show; of the second, that something is still there or an order needs a look.
+  run node scripts/replay_deletion_ledger.mjs --env staging --after "$T" || [[ $? -eq 1 ]]
+  if ! run node scripts/replay_deletion_ledger.mjs --env staging --after "$T" --execute; then pending "the replay left something to look at (see its output)"; fi
   step "5. run the sweeper, then the ledger match"
   pending "sweeper (#64) via POST /v1/internal/test/tick (#69); ledger match (#79)"
   step "6. one supplier order per job, one successful payment per order"

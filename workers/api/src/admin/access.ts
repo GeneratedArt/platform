@@ -104,7 +104,7 @@ export async function verifyAccessToken(env: Env, token: string, nowMs = Date.no
   return claims.email.trim().toLowerCase();
 }
 
-function tokenFrom(c: Context): string | null {
+export function accessTokenFrom(c: Context): string | null {
   const h = c.req.header("cf-access-jwt-assertion");
   if (h) return h.trim();
   const m = /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(c.req.header("cookie") ?? "");
@@ -116,7 +116,7 @@ function tokenFrom(c: Context): string | null {
 export async function resolveOperator(c: Context<{ Bindings: Env; Variables: any }>): Promise<Operator | null> {
   const env = c.env;
   if (env.ADMIN_WORKBENCH_ENABLED !== "1" || !env.CONSUMER_DB) return null;
-  const token = tokenFrom(c);
+  const token = accessTokenFrom(c);
   if (!token || token.length > 8192) return null;
   const email = await verifyAccessToken(env, token);
   if (!email) return null;

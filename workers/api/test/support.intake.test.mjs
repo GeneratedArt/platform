@@ -74,7 +74,7 @@ async function setup() {
   t.upload = async (bytes, { cookie = t.cookie, order = t.orderId, contentType = "image/jpeg", length } = {}) => {
     const headers = new Headers({ Origin: "https://generatedart.com", "Content-Type": contentType, "X-Order-Ref": order });
     if (cookie) headers.set("Cookie", cookie);
-    if (length !== undefined) headers.set("Content-Length", String(length));
+    headers.set("Content-Length", String(length ?? bytes.length)); // a browser always sends one
     const res = await W.default.fetch(new Request("https://api.generatedart.com/v1/support/uploads", { method: "POST", headers, body: bytes, duplex: "half" }), t.env, t.call.ctx);
     await t.call.ctx.flush();
     const text = await res.text();
@@ -438,4 +438,19 @@ test("the footer of every page and /contact/ point to /support/", () => {
   const read = (p) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
   assert.match(read("_data/ga_nav.yml").split("\nfooter:")[1], /label: Support, url: \/support\/ /);
   assert.match(read("contact/index.html"), /href="\/support\/"/);
+});
+
+test("photo upload through the request guards: over 1 MB, with a maker signed in too; a form type or a foreign origin is refused, and no other route takes an image", async () => {
+  const t = await setup();
+  const jpeg = jpegWithMetadata();
+  const pad = Buffer.alloc(65000, 1);
+  const com = Buffer.concat([Buffer.from([0xff, 0xfe, (pad.length + 2) >> 8, (pad.length + 2) & 255]), pad]);
+  const big = Buffer.concat([jpeg.subarray(0, 2), ...Array(20).fill(com), jpeg.subarray(2)]);
+  assert.ok(big.length > 1024 * 1024);
+  assert.equal((await quiet(() => t.upload(big))).status, 201);
+  assert.equal((await quiet(() => t.upload(jpeg, { cookie: `${t.cookie}; ga_session=maker-synthetic` }))).status, 201);
+  for (const contentType of ["text/plain", "multipart/form-data; boundary=x", "application/x-www-form-urlencoded"]) assert.equal((await quiet(() => t.upload(jpeg, { contentType }))).status, 415, contentType);
+  const post = (path, headers) => quiet(() => W.default.fetch(new Request(`https://api.generatedart.com${path}`, { method: "POST", headers: { Cookie: t.cookie, "Content-Type": "image/jpeg", "Content-Length": String(jpeg.length), Origin: "https://generatedart.com", ...headers }, body: jpeg }), t.env, t.call.ctx));
+  assert.equal((await post("/v1/support/uploads", { Origin: "https://evil.example.test", "X-Order-Ref": t.orderId })).status, 403);
+  assert.equal((await post("/v1/support/requests", {})).status, 415);
 });
