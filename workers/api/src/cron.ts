@@ -14,7 +14,7 @@ import { alert } from "./lib/alerts";
 import { checkProviderRenewal } from "./connect/verification";
 import { reapStuck as reapStuckMasters } from "./masters/service";
 import { alertEvalTick } from "./jobs/alertRules";
-import { pruneCounters } from "./db/ops";
+import { beat, pruneCounters, type HeartbeatName } from "./db/ops";
 import { startBackup } from "./backup/run";
 import { errorCode, logEvent } from "./lib/log";
 import { expireOpenAttempts } from "./db/connect";
@@ -38,6 +38,15 @@ const withConsumer = (f: (env: Env, db: D1Database) => Promise<unknown>): Job =>
 
 export type Job = (env: Env) => Promise<unknown>;
 
+// Heartbeats for S6 and /health/ops (#81): written on the real clock when the
+// job really ran, so a job that is switched off or skipped goes stale.
+const alive = (db: D1Database, name: HeartbeatName) => beat(db, name, Math.floor(Date.now() / 1000));
+const ledgerMatch = (start: boolean): Job => withConsumer(async (env, db) => {
+  const r = await runLedgerMatch(env, start ? { start } : {});
+  if (typeof r === "object" && r.state === "ok") await alive(db, "ledger_match");
+  return r;
+});
+
 export const JOBS: Record<string, Record<string, Job>> = {
   "* * * * *": {
     uptime_probe: runUptimeProbe,
@@ -58,12 +67,16 @@ export const JOBS: Record<string, Record<string, Job>> = {
   // REL-407a (#64): the reconciliation sweeper. A check that throws is
   // recorded in sweeper_runs and pages `sweeper_failed`; the others still run.
   "*/5 * * * *": {
-    sweeper: withConsumer((env) => runSweeper(env)),
+    sweeper: withConsumer(async (env, db) => {
+      const r = await runSweeper(env);
+      if (r !== "skipped") await alive(db, "sweeper"); // a failed check raises its own alert
+      return r;
+    }),
     cancel_settle: withConsumer((env) => settleOpenCancellations(env)), // #66
     failed_jobs: withConsumer((env) => sweepFailedJobs(env)), // #66
     attention_expiry: withConsumer((env) => expireAttention(env)), // #67
     // REL-407b (#79): resume a partial ledger run; page once a day when stale.
-    ledger_resume: withConsumer((env) => runLedgerMatch(env)),
+    ledger_resume: ledgerMatch(false),
     ledger_stale: withConsumer((env) => checkLedgerStale(env)),
   },
   "0 4 * * *": {
@@ -71,7 +84,11 @@ export const JOBS: Record<string, Record<string, Job>> = {
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
-    consumer_retention: runRetention,
+    consumer_retention: async (env) => {
+      const r = await runRetention(env);
+      if (r && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
+      return r;
+    },
     // REL-213 (#87): renewal 60 days ahead, expiry, and an open mode with no record.
     provider_renewal: (env) => checkProviderRenewal(env),
     backup_start: (env) => startBackup(env), // REL-605 #80: no-op unless BACKUP_ENABLED=1
@@ -85,7 +102,7 @@ export const JOBS: Record<string, Record<string, Job>> = {
     sweeper_prune: withConsumer((_env, db) => pruneSweeperRuns(db)),
     // REL-507 (#85): support photo retention.
     support_purge: withConsumer((env) => purgeSupportPhotos(env)),
-    ledger_match: withConsumer((env) => runLedgerMatch(env, { start: true })), // #79
+    ledger_match: ledgerMatch(true), // #79
   },
 };
 

@@ -8,6 +8,22 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 `node workers/api/scripts/alert_rehearsal_local.mjs <state-dir> --record docs/release/alert-rehearsal-local.md` runs the drill below against `wrangler dev` with the mock sink and synthetic signals in local D1. It covers fire, remind, mute and resolve for every rule with a live source, `unavailable` for the rest, and `/health/ops` 503 → 200. It takes up to 15 minutes, because the evaluator runs on every fifth minute. The last record is `docs/release/alert-rehearsal-local.md`. It is not gate G7.
 
+## Staging drill (gate G7)
+
+`workers/api/scripts/alert_drill.mjs` runs against staging only and refuses every other remote environment. OPS or REL runs it; it has not run yet. It needs staging's real database ids (#23) and a staging alert channel (`docs/release/alerts.md`).
+
+1. Dry run, which prints the SQL and touches nothing: `node scripts/alert_drill.mjs --env staging` (from `workers/api`).
+2. With the operator watching the staging channel: `DRILL_OPERATOR="<name>" DRILL_ON_CALL="<name>" node scripts/alert_drill.mjs --env staging --execute`.
+3. It writes `docs/release/alert-drill-YYYY-MM-DD.md`. Fill in the last column: did each message, and its `resolved`, reach the channel once? The script reads `alert_state` and cannot see the channel.
+
+It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no address, email or piece, waits up to 6 minutes for each to fire, then cleans up and waits up to 16 minutes for each to resolve. It stops before planting anything if one of these rules is already firing. If a run is interrupted, use the `--cleanup` command it printed at the start. Three limits:
+
+- W2 is a count written to the database. Nothing outside the Worker can break the handler on demand; `test/alert.signals.test.mjs` proves that a real failure is counted.
+- S6 uses an old `ledger_match` heartbeat. The sweeper's own is renewed every five minutes.
+- W3, W4, W5, S3, S4, R2 and B1 are not in the drill. The local rehearsal covers their evaluation.
+
+`node scripts/alert_drill.mjs --env local --persist-to <state-dir>/wrangler-state --execute` runs the same steps against the stack from `scripts/slice_a_local.sh <state-dir>`.
+
 ## Silencing and rollback
 
 | What | How | Effect |
@@ -18,7 +34,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 ## Outside prober
 
-`GET /health/ops` returns `200 {"ok":true}` when the `sweeper` and `alert_eval` heartbeats are both newer than 15 minutes, otherwise `503 {"ok":false}`. It is rate limited to 30 requests a minute per IP and never cached. The uptime probe inside the Worker cannot see its own Worker stop, so OPS points an **outside** prober at this endpoint. Which prober is an OPS decision. The endpoint returns 503 until the sweeper from #60 reports.
+`GET /health/ops` returns `200 {"ok":true}` when the `sweeper` and `alert_eval` heartbeats are both newer than 15 minutes, otherwise `503 {"ok":false}`. It is rate limited to 30 requests a minute per IP and never cached. The uptime probe inside the Worker cannot see its own Worker stop, so OPS points an **outside** prober at this endpoint. Which prober is an OPS decision. The sweeper beats after every run, so the endpoint returns 503 on a new deployment until the first five-minute tick, and stays 503 while `SWEEP_ENABLED=0`.
 
 ## Rules
 
@@ -29,7 +45,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 <a id="webhook_handler_errors"></a>
 ### W2 `webhook_handler_errors` (critical)
-**Fires when** the payment webhook route returns any 5xx in 10 minutes (counter `webhook_handler_error`).
+**Fires when** the payment webhook route returns any 5xx in 10 minutes (counter `webhook_handler_error`). A missing signing secret (503) counts only while `CHECKOUT_ENABLED=1`. If the database itself is down the count cannot be written either: look for `alert_eval` log lines with `count_failed`.
 **First action:** `npx wrangler tail --env <env>` and filter on the webhook route; read the `error_code` in the access lines. The provider retries, so fix forward or roll back (runbook: Roll back).
 
 <a id="sweeper_repaired_paid_claim"></a>
@@ -74,7 +90,7 @@ Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the
 
 <a id="heartbeat_stale"></a>
 ### S6 `heartbeat_stale` (critical)
-**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The same heartbeats drive `/health/ops`.
+**Fires when** a producer that has reported at least once is older than its limit: `sweeper` and `alert_eval` 15 minutes; `ledger_match`, `backup` and `retention` 26 hours. The `sweeper` and `alert_eval` heartbeats also drive `/health/ops`. A job that is switched off after it has run (`SWEEP_ENABLED`, `LEDGER_MATCH_ENABLED`, `RETENTION_ENABLED`) goes stale and pages: mute the rule if that is intended.
 **First action:** look for `cron_task_failed` alerts and the `cron` log lines of that job.
 
 <a id="refund_failed"></a>
