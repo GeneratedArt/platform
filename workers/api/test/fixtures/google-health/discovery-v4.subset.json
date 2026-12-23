@@ -1,8 +1,8 @@
 {
   "note": "Subset of Google's Health API v4 discovery document, for fixture validation only. Regenerate with scripts/pin_google_discovery.mjs.",
   "source": "https://health.googleapis.com/$discovery/rest?version=v4",
-  "revision": "20261207",
-  "retrieved_on": "2026-12-09",
+  "revision": "20261217",
+  "retrieved_on": "2026-12-23",
   "rootUrl": "https://health.googleapis.com/",
   "scopes": [
     "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",

@@ -41,7 +41,8 @@ export const LOG_FIELDS: Record<string, readonly string[]> = {
   commerce: [...BASE, "event", "order_id", "refund_id", "dispute_id", "job_id", "quote_id", "attempt_id", "event_id", "type",
     "code", "state", "outcome", "reason", "step", "source", "stage", "due_by", "failure_class", "count", "country",
     "supplier", "api_version", "checked", "missing", "unavailable", "errors", "stale", "attempt", "status", "ms", "op",
-    "kind", "lease_s", "basis", "until", "attempt_no", "session_ref"],
+    "kind", "lease_s", "basis", "until", "attempt_no", "session_ref",
+    "variant_id", "total_minor", "currency", "supplier_quote_status"],
   supplier_call: [...BASE, "supplier", "apiVersion", "op", "attempt", "status", "ms", "code"],
   maker_origin_check_report: [...BASE, "error_code", "method", "route"], // REL-606 #97
   // Consumer mail (REL-110 #33): never the address, subject or body.

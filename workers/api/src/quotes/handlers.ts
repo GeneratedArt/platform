@@ -7,11 +7,12 @@
 // unknown field and refused. One open quote per proof: a new quote supersedes
 // the previous one. Checkout (REL-403 #59) redeems a quote once.
 
+import { saleTermsHash } from "../orders/terms";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { checkRateLimit } from "../lib/rateLimit";
-import { loadCatalog } from "../db/catalog";
+import { loadSaleCatalog } from "../db/catalog";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { loadProofForQuote } from "./proofs";
@@ -71,7 +72,7 @@ export function publicQuote(q: QuoteRow, now: number) {
   };
 }
 
-async function askSupplier(env: Env, sku: string, ship: ShipTo, currency: string): Promise<{ outcome: SupplierOutcome; code?: string }> {
+async function askSupplier(env: Env, sku: string, ship: ShipTo, currency: string): Promise<{ outcome: SupplierOutcome; code?: string; source?: { supplier: string; api_version: string } }> {
   try {
     const client = getSupplierClient(env);
     const quotes = await client.quote({
@@ -80,7 +81,7 @@ async function askSupplier(env: Env, sku: string, ship: ShipTo, currency: string
       destination: { country: ship.country, postal_code: ship.postal_code, ...(ship.region ? { region: ship.region } : {}) },
       currency,
     });
-    return { outcome: quotes.length ? { status: "ok", quotes } : { status: "cannot_ship" } };
+    return { outcome: quotes.length ? { status: "ok", quotes } : { status: "cannot_ship" }, source: { supplier: client.name, api_version: client.apiVersion } };
   } catch (e) {
     if (e instanceof SupplierError) {
       if (e.code === "not_found") return { outcome: { status: "sku_unavailable" }, code: e.code };
@@ -100,7 +101,8 @@ export async function createQuoteHandler(c: Ctx) {
 
   if (env.CHECKOUT_ENABLED !== "1") return c.json({ error: "checkout_closed" }, 503);
   const terms = (env.TERMS_VERSION ?? "").trim();
-  if (!terms) return c.json({ error: "checkout_closed", reason: "terms_unpublished" }, 503);
+  // A version nobody registered has no text the buyer could have read.
+  if (!saleTermsHash(env)) return c.json({ error: "checkout_closed", reason: "terms_unpublished" }, 503);
 
   let body: Record<string, unknown>;
   try {
@@ -118,7 +120,7 @@ export async function createQuoteHandler(c: Ctx) {
   if (idemHeader !== undefined && !IDEM_RE.test(idemHeader)) return c.json({ error: "invalid_idempotency_key" }, 400);
   const idemKey = idemHeader ? `quote:${consumer.accountId}:${idemHeader}` : null;
 
-  const catalog = await loadCatalog(db);
+  const catalog = await loadSaleCatalog(env);
   const rules = new Map(catalog.countries.map((r) => [r.country, r]));
   const addr = normaliseShipTo(body.ship_to, (cc) => rules.get(cc) ?? null);
   if (!addr.ok) {
@@ -162,7 +164,7 @@ export async function createQuoteHandler(c: Ctx) {
       ? asked.outcome.quotes
           .filter((q) => q.currency === p.currency)
           .sort((a, b) => a.shipping_minor - b.shipping_minor)
-          .map((q) => ({ method: q.method, items_minor: q.items_minor, shipping_minor: q.shipping_minor, currency: q.currency }))[0] ?? null
+          .map((q) => ({ ...asked.source, quoted_at: now, method: q.method, items_minor: q.items_minor, shipping_minor: q.shipping_minor, currency: q.currency }))[0] ?? null
       : null;
 
   const row: Omit<QuoteRow, "redeemed_at" | "redeemed_order_id"> = {
@@ -203,6 +205,7 @@ export async function createQuoteHandler(c: Ctx) {
     }
     throw e;
   }
+  commerceLog("quote_created", { quote_id: row.id, country: row.country, variant_id: row.variant_id, total_minor: row.total_minor, currency: row.currency, supplier_quote_status: row.supplier_quote_status }, "info");
   return c.json({ quote: publicQuote({ ...row, redeemed_at: null, redeemed_order_id: null }, now) }, 201, { "Cache-Control": "no-store" });
 }
 

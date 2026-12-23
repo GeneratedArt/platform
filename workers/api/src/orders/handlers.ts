@@ -8,6 +8,7 @@
 // Never logged: the session URL, the email, any address field, the secret
 // key, provider bodies. Logged: order id, attempt number, error code.
 
+import { saleTermsHash } from "./terms";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
@@ -91,7 +92,7 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
     cancelUrl: `${env.SITE_ORIGIN}/checkout/return/?o=${order.id}`,
   });
   const fresh = (await findOrder(db, order.id))!;
-  await db.batch([
+  const [opened] = await db.batch([
     db
       .prepare(`UPDATE checkout_attempts SET status = 'open', session_id = ?, expires_at = ? WHERE id = ? AND status = 'creating'`)
       .bind(session.id, session.expiresAt, attempt.id),
@@ -104,6 +105,7 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
       now,
     }),
   ]);
+  if (attempt.attempt_no === 1 && opened.meta.changes === 1) await checkoutStarted(env, db, snap.variant_id, snap.currency);
   return session;
 }
 
@@ -224,7 +226,7 @@ export async function createOrderHandler(c: Ctx) {
     ship_to_json: quote.ship_to_json ?? "{}",
     contact_email: email,
     terms_version: quote.terms_version,
-    terms_text_sha256: null,
+    terms_text_sha256: saleTermsHash(env),
     print_consent_event_id: o.print_consent_event_id,
     supplier_cost_json: quote.supplier_cost_json,
   };
@@ -466,7 +468,10 @@ export async function getOrderHandler(c: Ctx) {
     else if (session?.lastPaymentError) display = "declined";
     else if (asked && !session) display = (await lastRead(env, attempt.id, now)) ?? "checking";
     else display = "abandoned";
-    if (session && display !== "paid") await rememberRead(env, attempt.id, display as ReadState, now);
+    if (session && display !== "paid") {
+      await rememberRead(env, attempt.id, display as ReadState, now);
+      if (display === "pending" || display === "declined" || display === "abandoned") await readResult(env, attempt.id, display);
+    }
   }
   const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
   if (display === "expired" && !payable) display = null;
@@ -549,6 +554,7 @@ import { loadTimeline } from "./timeline";
 import { describeArtwork } from "../../client/lib/describe";
 import { issueSummary } from "./issues";
 import { requireConsumer } from "../consumer/middleware";
+import { checkoutStarted, readResult } from "./telemetry";
 import { commerceLog } from "../lib/commerceLog";
 export const consumerOr404: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {
   const res = await requireConsumer(c, next);

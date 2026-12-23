@@ -9,13 +9,17 @@
 //      TURNSTILE_SITE_KEY  set: the pages that show the Turnstile widget may load
 //                    it. The command takes it from the built account page, so the
 //                    one setting is `turnstile_site_key` in _config.yml.
+//      CONNECT_GOOGLE_CSP  1: /make/ may read https://health.googleapis.com, which the
+//                    page calls directly (REL-204, #71). Unset or 0: it may not. Set it
+//                    where CONNECT_GOOGLE_HEALTH_MODE lets someone connect.
 //      SITE_NOINDEX  1 adds X-Robots-Tag: noindex, nofollow to every route (staging)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
-const consumerCsp = (api, turnstile = false) => [
+const GOOGLE_HEALTH = "https://health.googleapis.com";
+const consumerCsp = (api, turnstile = false, google = false) => [
   "default-src 'none'",
   `script-src 'self'${turnstile ? ` ${TURNSTILE}` : ""}`,
   ...(turnstile ? [`frame-src ${TURNSTILE}`] : []),
@@ -23,7 +27,7 @@ const consumerCsp = (api, turnstile = false) => [
   "style-src-attr 'unsafe-inline'",
   `img-src 'self' data: blob: ${api}`,
   "font-src 'self'",
-  `connect-src 'self' ${api}`,
+  `connect-src 'self' ${api}${google ? ` ${GOOGLE_HEALTH}` : ""}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'none'",
@@ -64,6 +68,11 @@ const headerFor = (name, mode) => {
   return mode === "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
 };
 
+const flag = (name, v = "") => {
+  if (!["", "0", "1"].includes(v)) throw new Error(`${name} must be 1 or 0`);
+  return v === "1";
+};
+
 /** The text of `_headers` for the given environment. */
 export function renderHeaders(env = {}) {
   const api = origin("API_ORIGIN", env.API_ORIGIN || "https://api.generatedart.com");
@@ -75,6 +84,7 @@ export function renderHeaders(env = {}) {
     __SITE_CSP_HEADER__: headerFor("SITE_CSP_MODE", env.SITE_CSP_MODE || "report-only"),
     __CONSUMER_CSP__: consumerCsp(api),
     __CONSUMER_FORM_CSP__: consumerCsp(api, !!env.TURNSTILE_SITE_KEY),
+    __MAKE_CSP__: consumerCsp(api, !!env.TURNSTILE_SITE_KEY, flag("CONNECT_GOOGLE_CSP", env.CONNECT_GOOGLE_CSP)),
     __SITE_CSP__: siteCsp(api),
     __MINT_CSP__: siteCsp(api, { connect: rpc, frame: DWEB }),
     __TOKEN_CSP__: siteCsp(api, { frame: DWEB }),

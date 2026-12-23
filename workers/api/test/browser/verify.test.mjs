@@ -277,6 +277,45 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: #86 at 1440, 390 and 320: not issued fits and says so; the page as shown carries nothing about the buyer, the order or the piece in any state`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await shipped();
+    const o = s.db.raw.prepare("SELECT o.public_number, o.piece_id, o.account_id, s.contact_email, s.master_sha256, s.ordered_master_key FROM orders o JOIN order_snapshots s ON s.order_id = o.id WHERE o.id = ?").get(s.orderId);
+    const private_ = [SENT, s.orderId, s.jobId, ...Object.values(o)].filter((v) => typeof v === "string" && v.length > 5);
+    assert.ok(private_.length >= 7, "the order has each of them");
+    const clean = async (p, where) => {
+      const shown = await p.evaluate(() => {
+        const html = document.documentElement.cloneNode(true);
+        for (const e of html.querySelectorAll("script")) e.remove();
+        return html.outerHTML + [...document.querySelectorAll("input")].map((i) => i.value).join(" ") + location.href + document.title;
+      });
+      assert.deepEqual(private_.filter((v) => shown.includes(v)), [], where);
+    };
+    for (const [w, viewport] of Object.entries(SIZES)) {
+      const { page: p, ctx } = await open(l.browser, s, "/verify/", { owner: false, viewport });
+      await p.waitForFunction(() => !document.querySelector("#ga-vf-check[aria-disabled]"));
+      await typeAndCheck(p, s.cert.id);
+      await state(p, "found");
+      await clean(p, `valid at ${w}`);
+      await ctx.close();
+      const off = await shipped({ CERTIFICATES_ENABLED: "0" });
+      const n = await open(l.browser, off, "/verify/", { owner: false, viewport });
+      await state(n.page, "notissued");
+      assert.equal(await n.page.textContent("#ga-vf-h"), "Certificates are not issued yet.");
+      assert.ok(await noSideScroll(n.page), `not issued at ${w}`);
+      await clean(n.page, `not issued at ${w}`);
+      if (AXE) assert.deepEqual(await axe(n.page), [], `axe: not issued at ${w}`);
+      await n.ctx.close();
+    }
+    s.db.raw.prepare("UPDATE certificates SET status = 'revoked', revoked_at = 1, revoked_reason = 'full_refund' WHERE id = ?").run(s.cert.id);
+    const { page: p, ctx } = await open(l.browser, s, "/verify/", { owner: false, viewport: SIZES[390] });
+    await p.waitForFunction(() => !document.querySelector("#ga-vf-check[aria-disabled]"));
+    await typeAndCheck(p, s.cert.id);
+    await state(p, "revoked");
+    await clean(p, "revoked");
+    await ctx.close();
+  });
+
   test(`${name}: too many checks: the button is held with its reason; offline and a server error say nothing about the number`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await shipped();

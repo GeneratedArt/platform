@@ -35,6 +35,8 @@ export type PieceWithInputs = PieceRow & Omit<PieceInputRow, "piece_id" | "creat
 
 export const recipeKey = (id: string) => `recipes/${id}.bin`;
 export const previewKey = (id: string) => `previews/${id}.png`;
+/** The library's small copy of the preview (consumer/pieces/thumb.ts). */
+export const smallPreviewKey = (id: string) => `previews/${id}.small.jpg`;
 export const draftMasterPrefix = (id: string) => `masters/draft/${id}/`;
 
 const JOIN = `SELECT p.*, i.source_class, i.signal_kind, i.duration_band, i.coverage_band, i.point_count,
@@ -64,6 +66,10 @@ export function ownedAnyStatus(db: D1Database, id: string, accountId: string) {
 /** Owner's piece, `kept` only: every other status reads as not found. */
 export function ownedKept(db: D1Database, id: string, accountId: string) {
   return db.prepare(`${JOIN} WHERE p.id = ? AND p.account_id = ? AND p.status = 'kept'`).bind(id, accountId).first<PieceWithInputs>();
+}
+
+export async function isKept(db: D1Database, id: string): Promise<boolean> {
+  return !!(await db.prepare("SELECT 1 AS ok FROM pieces WHERE id = ? AND status = 'kept'").bind(id).first());
 }
 
 export async function listKept(db: D1Database, accountId: string, cursor: { created_at: number; id: string } | null, limit: number) {

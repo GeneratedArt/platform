@@ -13,9 +13,9 @@ export interface EventSpec {
   browser: boolean;
 }
 
-// checkout_started takes catalogue values. REL-401 (#56) owns the catalogue;
-// until emit() is given it, these are the only values accepted.
-export const CATALOGUE_SKUS: readonly string[] = ["print_a3", "print_a2", "print_50x70"];
+// checkout_started takes catalogue values. A SKU in workers/api/catalog/*.json
+// must be here too, with `_` for `-`: test/checkout.events.test.mjs compares them.
+export const CATALOGUE_SKUS: readonly string[] = ["GA_PRINT_GICLEE_30X40"];
 export const CATALOGUE_CURRENCIES: readonly string[] = ["EUR", "GBP", "USD"];
 
 export const EVENTS: Readonly<Record<string, EventSpec>> = {

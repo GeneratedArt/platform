@@ -2,11 +2,13 @@
 // payment client, the mock supplier and synthetic pieces.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test, beforeEach, mock } from "node:test";
 import { caller } from "./helpers/app.mjs";
 import { makeEnv, seedAccount, seedSession, seedMember, captureLogs } from "./helpers/env.mjs";
 import { commerceDb, seedOrderableProof, giveConsent, loadCommerceWorker, ADDRESSES } from "./fixtures/commerce/builders.mjs";
 
+const POLICIES = JSON.parse(readFileSync(new URL("../../../_data/policies.json", import.meta.url), "utf8"));
 const W = await loadCommerceWorker();
 let pay;
 beforeEach(() => {
@@ -59,6 +61,7 @@ test("create: one order, snapshot from the quote, attempt 1 open with key checko
   assert.equal(att[0].idempotency_key, `checkout:${o.id}:1`);
   assert.equal(t.db.q("SELECT state FROM quotes WHERE id = ?", q.id)[0].state, "redeemed");
   const snap = t.db.q("SELECT * FROM order_snapshots WHERE order_id = ?", o.id)[0];
+  assert.equal(snap.terms_text_sha256, POLICIES.versions.find((v) => v.kind === "sale_terms" && v.version === snap.terms_version).text_sha256);
   assert.equal(snap.total_minor, 1345);
   assert.equal(snap.contact_email, t.email);
   assert.ok(snap.print_consent_event_id);
