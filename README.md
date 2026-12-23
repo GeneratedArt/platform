@@ -166,7 +166,7 @@ no custom domain and is due to be switched off (#22 F1, #100).
 
 | Surface         | Where             | How                                                                |
 |-----------------|-------------------|--------------------------------------------------------------------|
-| Static site     | Workers (assets)  | Workers Builds on push to `main`; by hand `npx wrangler deploy --env ""` |
+| Static site     | Workers (assets)  | Workers Builds on push to `main`; by hand, see `docs/release/runbook.md` |
 | API Worker      | Cloudflare Workers| `wrangler deploy --env production` (run from `workers/api/`)       |
 | Contracts       | Base L2           | `forge script script/Deploy.s.sol --rpc-url base --broadcast`      |
 
