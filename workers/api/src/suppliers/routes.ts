@@ -8,6 +8,7 @@
 import type { Context } from "hono";
 import type { Env } from "../types";
 import { checkRateLimit } from "../lib/rateLimit";
+import { countEvent } from "../db/ops";
 import { TOKEN_RE, tokenHash } from "./tokens";
 import { objectSha256, refreshJob, SubmitError } from "./jobs";
 import { commerceAlert } from "../lib/commerceLog";
@@ -69,6 +70,7 @@ export async function supplierCallbackHandler(c: Ctx) {
   try {
     await refreshJob(env, row.job_id, "callback");
   } catch (e) {
+    await countEvent(env.CONSUMER_DB, "supplier_callback_error"); // #81 W5
     if (e instanceof SubmitError) return c.json({ error: "supplier_unavailable" }, 502);
     throw e;
   }
