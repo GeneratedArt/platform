@@ -1,14 +1,14 @@
 // Backup manifest, import verification and storage rules (REL-605 #80).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { spawnSync } from "node:child_process";
 import { exportCounts, buildManifest, checkExportAgainstManifest, compareImport, backupKeys, newestBackupAgeHours } from "../scripts/lib/backup.mjs";
-import { verify } from "../scripts/backup_manifest.mjs";
+import { verify, missingTables } from "../scripts/backup_manifest.mjs";
 import { intendedRules, compareRules } from "../scripts/check_storage_rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +56,20 @@ test("verify: importing the export into a fresh database matches the manifest; a
   const bad = await verify({ exportFile: join(dir, "export.sql"), manifestFile: join(dir, "manifest.json"), db: `sqlite:${join(dir, "restored.sqlite")}` });
   assert.deepEqual(bad.problems, ["sessions: 0 rows after import, manifest 1"]);
   assert.deepEqual(compareImport({ a: 1 }, { a: 1, extra: 0 }), ["extra: present after import, not in manifest"]);
+});
+
+test("verify: an export that lost a table fails, although its manifest agrees with it", async () => {
+  const dir = join(here, "..", "migrations-consumer");
+  const db = new DatabaseSync(":memory:");
+  const applied = readdirSync(dir).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
+  for (const f of applied) db.exec(readFileSync(join(dir, f), "utf8"));
+  const dump = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all();
+  const ledger = applied.map((f, i) => `INSERT INTO "d1_migrations" ("id","name") VALUES(${i + 1},'${f}');`);
+  const text = (rows) => [...rows.map((t) => `${t.sql};`), ...ledger].join("\n");
+  assert.deepEqual(await missingTables(text(dump), dir), []);
+  assert.deepEqual(await missingTables(text(dump.filter((t) => t.name !== "orders" && t.name !== "sessions")), dir), ["orders: missing from the export", "sessions: missing from the export"]);
+  assert.equal((await missingTables("CREATE TABLE a (x);", dir)).length, 1, "no applied migration listed: not silently fine");
+  assert.match((await missingTables("INSERT INTO d1_migrations VALUES(1,'9999_later.sql');", dir))[0], /9999_later\.sql/);
 });
 
 test("backup keys and the age used by the backup_missing alert", () => {
@@ -122,7 +136,8 @@ test("restore drill dry run prints the restore and its undo path and executes no
   const r = spawnSync("bash", [drill, "--env", "staging", "--t1", "2026-12-09T02:00:00Z"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /\+ npx wrangler d1 time-travel restore CONSUMER_DB --env staging --timestamp 2026-12-09T02:00:00Z --json/);
-  assert.match(r.stdout, /PENDING: replay_deletion_ledger/);
+  // The replay (step 4): first a dry run that shows the rows are back, then the real one.
+  assert.match(r.stdout, /\+ node scripts\/replay_deletion_ledger\.mjs --env staging --after 2026-12-09T02:00:00Z\n\+ node scripts\/replay_deletion_ledger\.mjs --env staging --after 2026-12-09T02:00:00Z --execute\n/);
   assert.match(r.stdout, /dry run: nothing executed/);
 });
 

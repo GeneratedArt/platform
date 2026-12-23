@@ -223,6 +223,8 @@ jobs:
       # REL-605 #80: export -> manifest -> import into a fresh DB -> counts.
       - name: Backup rehearsal (local D1, synthetic rows)
         run: bash scripts/backup_rehearsal_local.sh
+      - name: deletion replay after a restore, local (#80)
+        run: bash scripts/deletion_replay_local.sh
 
       # REL-101 (#32): on main since S06; a missing script is a failure.
       - name: Consumer constraint checks (REL-101)
