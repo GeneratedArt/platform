@@ -33,7 +33,7 @@ export async function heartbeats(db: D1Database): Promise<Record<string, number>
 
 // Bad webhook signatures cost a caller nothing, so a minute's bucket stops
 // growing (and stops writing) here; every threshold is far below it.
-export const COUNTER_BUCKET_MAX = 1000;
+export const COUNTER_BUCKET_MAX = 50;
 
 /** For the webhook and callback handlers (#60, #62, #84): one event, now. */
 export async function bumpCounter(db: D1Database, kind: CounterKind, now: number, by = 1): Promise<void> {

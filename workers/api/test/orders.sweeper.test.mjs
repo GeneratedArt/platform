@@ -79,6 +79,7 @@ test("an open session is left alone; one the provider reports expired closes its
   pay.lapse(t.sid);
   const r = await sweep(t);
   assert.equal(r.unclaimed.repaired, 1);
+  assert.equal(t.db.q("SELECT SUM(unclaimed_repaired) n FROM sweeper_runs")[0].n, 0, "an abandoned checkout is not a missed webhook (alert W3)");
   assert.equal(t.db.q("SELECT status FROM checkout_attempts WHERE order_id = ?", t.orderId)[0].status, "expired");
   assert.equal(order(t).status, "awaiting_payment");
 });

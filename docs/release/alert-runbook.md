@@ -1,6 +1,6 @@
 # Ops alert runbook (REL-604b, #81)
 
-Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the rules below from the consumer database (`src/jobs/alertRules.ts`). A rule that starts firing sends **one** alert. While it keeps firing, it sends one reminder every 15 minutes (critical rules) or every 60 minutes (warn rules). When it clears, it sends **one** `resolved` message. Each alert carries the environment, rule, code, severity, count, the age of the oldest item and a link to the queue. It never carries an email, name, address, order number, piece id, free text or amount.
+Every five minutes the API Worker (`* * * * *` cron, fifth minute) evaluates the rules below from the consumer database (`src/jobs/alertRules.ts`). A rule that starts firing sends **one** alert. While it keeps firing, it sends one reminder every 15 minutes (critical rules) or every 60 minutes (warn rules). W4 and R3 can stay open for days while someone works on them, so they remind daily. When it clears, it sends **one** `resolved` message. Each alert carries the environment, rule, code, severity, count, the age of the oldest item and a link to the queue. It never carries an email, name, address, order number, piece id, free text or amount.
 
 **Status of this document:** the thresholds are the defaults proposed in #81, and OPS confirms them. The production channel, the on-call rota and the response times are OPS decisions that are not yet made. The staging drill (gate G7) has not run. Rules whose source is marked *pending* report `unavailable` until the named issue adds their table; they cannot fire yet.
 
@@ -50,7 +50,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 
 <a id="sweeper_repaired_paid_claim"></a>
 ### W3 `sweeper_repaired_paid_claim` (critical) · source `sweeper_runs`
-**Fires when** a sweeper run in the last 30 minutes repaired a paid session with no claim (`unclaimed_repaired`). Webhook delivery is failing.
+**Fires when** a sweeper run in the last 30 minutes found a paid session the webhook never claimed (`unclaimed_repaired`). An abandoned checkout does not count. Webhook delivery is failing.
 **First action:** check the provider's webhook delivery log for this endpoint, then W1 and W2.
 
 <a id="paid_unfulfillable"></a>
@@ -65,7 +65,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 
 <a id="paid_without_job"></a>
 ### S1 `paid_without_job` (critical) · source `orders`, `production_jobs`
-**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`PAYMENT_HOLD_MINUTES`, default 30) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. The time counts from the payment or, for a job that was resubmitted, from the resubmission. A `held` job is S4's.
+**Fires when** an order is paid (or in its hold) and its job is still `queued` after the payment hold (`ORDER_HOLD_MINUTES`, default 45) plus 15 minutes. The claim creates the job with the payment, so a job that has not left `queued` is a job that has not started. The time counts from the payment or, for a job that was resubmitted, from the resubmission. A `held` job is S4's.
 **First action:** check the order's workflow instance. If it is blocked, see S5.
 
 <a id="job_stuck_submitting"></a>
@@ -95,7 +95,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 
 <a id="refund_failed"></a>
 ### R1 `refund_failed` (critical) · source `orders`
-**Fires when** any order is in `refund_failed`. The count is the refund-failed queue count. A failed refund row stays `failed` after the operator retries or records the refund, so the order's status is what clears it.
+**Fires when** any order is in `refund_failed`, or has a failed refund that no later refund of the same payment covers. The count is the refund-failed queue count. A failed row stays `failed`; a new refund of that payment clears the alert.
 **First action:** open the queue and read the provider's failure reason. Retry, or refund by another route.
 
 <a id="refund_pending_long"></a>
