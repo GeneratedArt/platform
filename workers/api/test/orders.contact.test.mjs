@@ -9,8 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { captureLogs, seedMember } from "./helpers/env.mjs";
 import { consumerMigrationsDir } from "./helpers/d1.mjs";
-import { paidOrder, loadCommerceWorker, seedOrder, driveTo, seedOrderableProof, CATALOG } from "./fixtures/commerce/builders.mjs";
-import { buildSql } from "../scripts/catalog_apply.mjs";
+import { paidOrder, loadCommerceWorker, seedOrder, driveTo, seedOrderableProof, catalogSqlBefore0048 } from "./fixtures/commerce/builders.mjs";
 import { ledgerDb, applyPending, ledgerNames } from "./helpers/migrationLedger.mjs";
 
 const W = await loadCommerceWorker();
@@ -51,7 +50,7 @@ const sansContact = (row) => Object.fromEntries(Object.entries(row).filter(([k])
 // pieces, master and proof rows (REL-305/307/308 tables) and orders.
 async function preMigrated() {
   const db = ledgerDb({ upTo: "0046_zzz" });
-  db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
+  db.raw.exec(catalogSqlBefore0048(1_800_000_000));
   const acct = seedMember(db, "rebuild@example.test");
   seedOrderableProof(db, acct);
   const ids = [];
@@ -66,9 +65,9 @@ test("0047 on existing rows: data kept, foreign keys clean, old guards hold, the
   const triggersBefore = db.q("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").map((r) => r.name);
   const piecesBefore = db.q("SELECT * FROM pieces ORDER BY id");
   assert.ok(piecesBefore.length > 0 && db.q("SELECT COUNT(*) n FROM proofs")[0].n > 0, "populated with real piece and proof rows");
-  assert.deepEqual(applyPending(db), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
+  assert.deepEqual(applyPending(db, { upTo: "0047_zzz" }), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
   assert.equal(ledgerNames(db).at(-1), "0047_order_contact_erasure.sql");
-  assert.deepEqual(applyPending(db), [], "a second apply finds nothing pending");
+  assert.deepEqual(applyPending(db, { upTo: "0047_zzz" }), [], "a second apply finds nothing pending");
   assert.deepEqual(db.q("SELECT * FROM pieces ORDER BY id"), piecesBefore);
   const after = db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => (assert.equal(contact_erased_at, null), assert.equal(contact_erase_after, null), r));
   assert.deepEqual(after, before);

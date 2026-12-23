@@ -25,7 +25,7 @@ export const TABLES = {
   products: { key: ["id"], cols: ["id", "slug", "name", "description", "kind", "tax_code", "active"], off: "active" },
   variants: {
     key: ["id"],
-    cols: ["id", "product_id", "sku", "name", "paper", "aspect_w", "aspect_h", "master_px_w", "master_px_h", "safe_area_mm", "currency", "unit_amount_minor", "tax_behavior", "active", "sort"],
+    cols: ["id", "product_id", "sku", "name", "paper", "aspect_w", "aspect_h", "master_px_w", "master_px_h", "safe_area_mm", "sheet_w_mm", "sheet_h_mm", "currency", "unit_amount_minor", "tax_behavior", "active", "sort"],
     off: "active",
   },
   variant_regions: { key: ["variant_id", "region"], cols: ["variant_id", "region", "supplier", "supplier_sku", "size_label", "available"], off: "available" },
@@ -67,6 +67,12 @@ export function validateCatalog(data) {
   if (errors.length) return errors;
   for (const v of data.variants) {
     if (!isInt(v.unit_amount_minor) || v.unit_amount_minor <= 0) errors.push(`variant ${v.id}: unit_amount_minor must be a positive integer`);
+    if (![v.sheet_w_mm, v.sheet_h_mm].every((x) => isInt(x) && x > 0)) errors.push(`variant ${v.id}: sheet_w_mm and sheet_h_mm must be positive integers`);
+    else {
+      // The master covers the sheet, so both have one shape (1 mm of rounding).
+      if (Math.abs((v.sheet_w_mm * v.master_px_h) / v.master_px_w - v.sheet_h_mm) > 1) errors.push(`variant ${v.id}: the sheet and the master have different proportions`);
+      if (v.safe_area_mm * 2 >= Math.min(v.sheet_w_mm, v.sheet_h_mm)) errors.push(`variant ${v.id}: safe_area_mm leaves no room on the sheet`);
+    }
     if (v.tax_behavior !== "inclusive") errors.push(`variant ${v.id}: tax_behavior must be inclusive (D8)`);
     if (!/^[A-Z]{3}$/.test(v.currency)) errors.push(`variant ${v.id}: currency must be ISO 4217 upper case`);
     if (!data.products.some((p) => p.id === v.product_id)) errors.push(`variant ${v.id}: unknown product ${v.product_id}`);
@@ -117,10 +123,11 @@ export function checkCompleteness(data) {
 const lit = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 
 // Idempotent statements: upsert every row, switch off rows not in the file.
-export function buildSql(data, now = Math.floor(Date.now() / 1000)) {
+// `tables` is for tests that build a database from before a later migration.
+export function buildSql(data, now = Math.floor(Date.now() / 1000), tables = TABLES) {
   const out = [];
   for (const t of ORDER) {
-    const { key, cols, off } = TABLES[t];
+    const { key, cols, off } = tables[t];
     const stamp = t === "products" ? ["created_at", "updated_at"] : t === "variants" ? ["updated_at"] : [];
     for (const row of data[t]) {
       const names = [...cols, ...stamp];
