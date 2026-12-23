@@ -116,6 +116,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 ## Other alerts
 
 - `cron_task_failed:<job>`: a scheduled job threw. The other jobs of the same tick still ran. Read the job's `cron` log line (`error_code`).
+- `cron_unknown`: a cron trigger fired that `src/cron.ts` has no jobs for, so nothing ran. Compare the triggers in `wrangler.toml` with the keys of `JOBS`; the `cron` log line names the string.
 - `uptime_failed`: the in-Worker uptime probe (`src/lib/uptime.ts`).
 - Rules registered later by other issues: `ledger_mismatch_critical` and `ledger_match_stale` (#79), `retention_unconfigured` (#77), `notification_failed` (#84).
 
