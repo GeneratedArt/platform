@@ -222,7 +222,7 @@ for (const name of BROWSERS) {
     s.hook = (path) => {
       if (!/\/preview$/.test(path) || path.startsWith(`/v1/pieces/${s.piece.id}/preview`)) return null;
       seen++;
-      return seen === 1 ? held : seen === 2 ? "abort" : null;
+      return seen === 1 ? held : seen === 2 ? "abort" : s.later?.() ?? null;
     };
     const { page, ctx } = await open(l.browser, s, { viewport: { width: 390, height: 844 }, hasTouch: true });
     await page.waitForSelector('[data-screen="option"]:not([hidden])');
@@ -232,9 +232,18 @@ for (const name of BROWSERS) {
     await page.waitForSelector('#ga-proof-art[data-image="loading"]', { timeout: 15000 });
     assert.equal((await page.textContent("#ga-proof-art")).trim(), "Loading the proof image…");
     assert.equal(await page.getAttribute("#ga-proof-art", "aria-busy"), "true");
+    // Approve waits for the image, ticked or not, and says why
+    const approvals = () => s.env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) AS n FROM proofs WHERE approved_at IS NOT NULL").get().n;
+    const approve = () => page.$eval("#ga-proof-approve", (b) => [b.getAttribute("aria-disabled"), document.getElementById(b.getAttribute("aria-describedby")).textContent]);
+    await page.focus("#ga-proof-ack"); await page.keyboard.press("Space");
+    assert.deepEqual(await approve(), ["true", "Wait until the proof image is shown."]);
+    await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__said.includes("Wait until the proof image is shown."));
+    assert.equal(approvals(), 0);
     release();
     await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
     assert.equal(await page.getAttribute("#ga-proof-art", "aria-busy"), null);
+    assert.deepEqual(await approve(), ["false", ""], "the tick was kept; the image was all it waited for");
     // the print file and the image are the chosen variant's size and shape (var_test_small: 360 × 480, 3:4)
     const v = s.env.CONSUMER_DB.raw.prepare("SELECT * FROM variants WHERE id = 'var_test_small'").get();
     const facts = await page.$$eval("#ga-proof-facts dt", (d) => Object.fromEntries(d.map((x) => [x.textContent, x.nextElementSibling.textContent])));
@@ -250,16 +259,43 @@ for (const name of BROWSERS) {
     await page.waitForSelector('#ga-proof-art[data-image="failed"]');
     assert.match(await page.textContent("#ga-proof-art"), /The proof image could not be loaded\. Your proof is not changed\./);
     await page.waitForFunction(() => window.__said.includes("The proof image could not be loaded."));
-    await page.focus("#ga-proof-art-retry"); await page.keyboard.press("Enter");
+    assert.deepEqual(await approve(), ["true", "Load the proof image first."]);
+    await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__said.includes("Load the proof image first."));
+    assert.equal(await active(page), "ga-proof-art-retry", "focus goes to what it waits for");
+    assert.equal(approvals(), 0);
+    await page.keyboard.press("Enter");
     await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
     assert.equal(await active(page), "ga-proof-heading", "focus lands on the heading, not on the removed button");
     assert.equal(seen, 3);
-    // approve by keyboard: focus moves to Continue
-    await page.focus("#ga-proof-ack"); await page.keyboard.press("Space");
+    // approve by keyboard (ticked above): focus moves to Continue
     await page.focus("#ga-proof-approve"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__said.includes("Proof 1 approved."));
     assert.equal(await active(page), "ga-proof-continue");
     assert.ok(await noSideScroll(page));
+    // reload with the image held: an approved proof is approved, with no Approve button meanwhile
+    let free;
+    s.later = () => new Promise((ok) => { free = ok; });
+    await page.reload();
+    await page.waitForSelector('#ga-proof-art[data-image="loading"]');
+    assert.equal(await page.isHidden("#ga-proof-approve"), true);
+    assert.equal(await page.textContent("#ga-proof-approved"), "Proof 1 is approved and fixed.");
+    free();
+    await page.waitForSelector('#ga-proof-art[data-image="shown"] img');
+    await ctx.close();
+  });
+
+  test(`${name}: a proof image that arrives but is not a picture counts as not loaded, and Approve keeps waiting`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s);
+    await ctx.route(/\/proofs\/[^/]+\/preview$/, (r) => r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: "not a picture" }));
+    await page.click("#ga-option-next");
+    await page.click("#ga-place-next");
+    await page.waitForSelector('#ga-proof-art[data-image="failed"]', { timeout: 15000 });
+    await page.check("#ga-proof-ack");
+    assert.equal(await page.getAttribute("#ga-proof-approve", "aria-disabled"), "true");
+    assert.equal(await page.textContent("#ga-proof-approve-reason"), "Load the proof image first.");
     await ctx.close();
   });
 }
