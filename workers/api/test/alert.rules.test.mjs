@@ -16,7 +16,7 @@ const NOW = 1_900_000_000; // fixed clock, unix seconds
 const byId = Object.fromEntries(R.RULES.map((r) => [r.id, r]));
 
 test("the rule set is the one in the issue (W1–W5, S1–S6, R1–R3) plus registered platform rules, unique ids", () => {
-  assert.deepEqual(R.RULES.map((r) => r.code), ["W1", "W2", "W3", "W4", "W5", "S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "B1"]);
+  assert.deepEqual(R.RULES.map((r) => r.code), ["W1", "W2", "W3", "W4", "W5", "S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "B1", "T1"]);
   assert.equal(new Set(R.RULES.map((r) => r.id)).size, R.RULES.length);
   for (const r of R.RULES) assert.match(r.id, /^[a-z_]+$/);
 });

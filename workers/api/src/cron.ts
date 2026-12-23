@@ -86,7 +86,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
     consumer_retention: async (env, now) => {
       const r = await runRetention(env, now);
-      if (r && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
+      // A dry run deletes nothing, so it does not count as retention running.
+      if (r && !r.dry_run && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
       return r;
     },
     // REL-213 (#87): renewal 60 days ahead, expiry, and an open mode with no record.
