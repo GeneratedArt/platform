@@ -19,7 +19,7 @@ import type { AuthVariables } from "../../auth/middleware";
 import { checkRateLimit } from "../../lib/rateLimit";
 import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
-import { encryptRecipe, decryptRecipe, PieceCryptoError } from "./crypto";
+import { encryptRecipe, decryptRecipe, pieceKeys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
 import { deletePiece, deleteAllPiecesForAccount } from "./delete";
 import { secureOrderedMasters } from "../../account/orderParticipant";
@@ -50,7 +50,6 @@ const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256", b));
 
-function keys(env: Env) { return { 1: env.PIECE_KEY_V1, 2: env.PIECE_KEY_V2 }; }
 function storageReady(env: Env): boolean {
   if (!env.CONSUMER_BUCKET || !env.CONSUMER_DB) return false;
   try { return !!env.PIECE_KEY_V1 && atob(env.PIECE_KEY_V1).length === 32; } catch { return false; }
@@ -192,7 +191,7 @@ export async function getPieceHandler(c: Ctx) {
   const obj = await c.env.CONSUMER_BUCKET.get(p.recipe_key);
   if (!obj) return err(c, 503, "storage_unavailable");
   let plain;
-  try { plain = await decryptRecipe(keys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
+  try { plain = await decryptRecipe(pieceKeys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
   catch (e) { if (e instanceof PieceCryptoError) return err(c, 503, "storage_unavailable"); throw e; }
   return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 } } });
 }

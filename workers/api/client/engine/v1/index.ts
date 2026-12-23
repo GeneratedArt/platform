@@ -22,7 +22,12 @@ export { LOGICAL_W, LOGICAL_H, STYLE_IDS, type StyleId, type Ctx };
 export * from "./recipe";
 
 export interface RenderInput { recipe: RecipeV1; style: StyleId; captureT: number /* ms, integer */ }
-export interface RenderSize { width: number; height: number }
+/**
+ * Output size in device pixels. `view` (REL-307 #53) draws only part of the image: the artwork is
+ * `scale`/1000 times the sheet and the sheet's top left corner sits at (x, y)/1000 sheets into it,
+ * which is how the proof page places it (client/proof/model.ts artworkBox). Absent = whole image.
+ */
+export interface RenderSize { width: number; height: number; view?: { x: number; y: number; scale: number } }
 
 /** Capture record kept in the browser until Keep (REL-102 #42 stores it). */
 export interface CaptureRecord {
@@ -65,7 +70,8 @@ export function context2d(canvas: HTMLCanvasElement | OffscreenCanvas): Ctx | nu
 }
 
 function setScale(c: Ctx, size: RenderSize): void {
-  c.setTransform(size.width / LOGICAL_W, 0, 0, size.height / LOGICAL_H, 0, 0);
+  const v = size.view, k = v ? v.scale / 1000 : 1;
+  c.setTransform((size.width / LOGICAL_W) * k, 0, 0, (size.height / LOGICAL_H) * k, v ? (-v.x / 1000) * size.width : 0, v ? (-v.y / 1000) * size.height : 0);
   c.imageSmoothingEnabled = true;
 }
 
