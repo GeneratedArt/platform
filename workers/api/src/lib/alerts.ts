@@ -17,6 +17,7 @@ export const ALERT_MUTE_SECONDS = 5 * 60;
 export const SUMMARIES = {
   uptime_failed: "Uptime probe failed",
   cron_failed: "Scheduled job failed",
+  cron_unknown: "Cron trigger with no jobs; nothing ran",
   drill: "Alert drill (expected)",
   // REL-213 (#87): `count` is days left on the provider security assessment.
   provider_renewal_due: "Provider security assessment renewal due",
