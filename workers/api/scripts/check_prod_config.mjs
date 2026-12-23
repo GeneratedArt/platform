@@ -5,6 +5,8 @@
 //   - has MAIL_TRANSPORT missing or equal to "mock", or MAIL_FALLBACK_TRANSPORT = "mock"
 //   - contains any *_MOCK variable (RENDER_MOCK, TRAINING_MOCK, AI_MOCK,
 //     GITHUB_MOCK, PINNING_MOCK, TURNSTILE_MOCK, CONNECT_MOCK, …)
+//   - opens the checkout while an owner value is pending, a policy page is a
+//     draft, or TERMS_VERSION is not the registered version (REL-408 #56)
 //   - contains a test-only switch from the runbook's "must be absent in
 //     production" list (docs/release/runbook.md, S02): TEST_HOOKS,
 //     FAULT_INJECT, LOG_STRICT, PAYMENT_MODE/PAYMENT_PROVIDER = "fake",
@@ -19,6 +21,7 @@
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { check as checkCommerceData } from "../../../scripts/check_commerce_data.mjs";
 
 export function parseTableVars(toml, table) {
   const vars = {};
@@ -42,7 +45,7 @@ export function parseTableVars(toml, table) {
   return vars;
 }
 
-export function checkProductionVars(vars) {
+export function checkProductionVars(vars, { commerceErrors = () => checkCommerceData({ release: true, termsVersion: vars.TERMS_VERSION ?? "" }) } = {}) {
   const errors = [];
   const t = vars.MAIL_TRANSPORT;
   if (!t) errors.push("MAIL_TRANSPORT is not set in [env.production.vars]");
@@ -68,6 +71,7 @@ export function checkProductionVars(vars) {
   if (vars.MAIL_ALLOWED_RECIPIENT_DOMAINS !== undefined) {
     errors.push("MAIL_ALLOWED_RECIPIENT_DOMAINS is a non-production guard; remove it from production");
   }
+  if (vars.CHECKOUT_ENABLED === "1") for (const e of commerceErrors()) errors.push(`CHECKOUT_ENABLED = "1" but ${e}`);
   return errors;
 }
 

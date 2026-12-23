@@ -28,6 +28,7 @@ import { commerceLog } from "../lib/commerceLog";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { getSupplierClient } from "../suppliers";
+import { paymentResult } from "./telemetry";
 import { fulfilCheckout } from "./claim";
 import { afterClaim } from "./afterClaim";
 import { restartIfFinished, startOrderWorkflow, WorkflowStartError, type WorkflowBinding } from "./start";
@@ -132,7 +133,10 @@ export async function sweepUnclaimedSessions(ctx: Ctx): Promise<CheckResult> {
         .prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE id = ? AND status = 'open'`)
         .bind(now, a.id)
         .run();
-      if ((u.meta.changes ?? 0) > 0) r.repaired++;
+      if ((u.meta.changes ?? 0) > 0) {
+        r.repaired++;
+        paymentResult(ctx.env, "expired");
+      }
     }
   });
   // A second payment that arrived during a dispute (claim.ts surplus_held):

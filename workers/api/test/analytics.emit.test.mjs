@@ -65,7 +65,7 @@ test("a valid event writes indexes [event], blobs [event, values in registry ord
 test("missing, numeric or non-listed values are invalid", () => {
   assert.equal(ev.validate("window_selected", { source_class: "import" }).reason, "invalid_props");
   assert.equal(ev.validate("render_completed", { style: 1 }).reason, "invalid_props");
-  assert.equal(ev.validate("checkout_started", { sku: "print_a3", currency: "XYZ" }).reason, "invalid_props");
+  assert.equal(ev.validate("checkout_started", { sku: "GA_PRINT_GICLEE_30X40", currency: "XYZ" }).reason, "invalid_props");
   assert.equal(ev.validate("toString", {}).reason, "unknown_event");
 });
 
