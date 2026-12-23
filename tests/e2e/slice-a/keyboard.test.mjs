@@ -187,6 +187,9 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     await use('[data-next="3"]');
     await step("capture", "#gk-h3", /until you say so/);
     await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: 60000 });
+    // Capture is enabled before the first frame is drawn, by design; the canvas
+    // names its painter once the frame is on it.
+    await page.locator("[data-gen][data-painter]").waitFor({ timeout: 60000 });
 
     // Reduced motion: the capture step holds one finished frame.
     const frame = () => page.evaluate(() => {
