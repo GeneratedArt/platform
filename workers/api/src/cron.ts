@@ -36,7 +36,7 @@ import { runLedgerMatch, checkLedgerStale } from "./jobs/ledgerMatch";
 // the supplier is not configured, so preview and maker-only deploys are quiet.
 const withConsumer = (f: (env: Env, db: D1Database) => Promise<unknown>): Job => async (env) => (env.CONSUMER_DB ? f(env, env.CONSUMER_DB) : "skipped");
 
-export type Job = (env: Env) => Promise<unknown>;
+export type Job = (env: Env, now?: number) => Promise<unknown>; // `now` is for tests; the cron passes none
 
 // Heartbeats for S6 and /health/ops (#81): written on the real clock when the
 // job really ran, so a job that is switched off or skipped goes stale.
@@ -84,8 +84,8 @@ export const JOBS: Record<string, Record<string, Job>> = {
     prune_views: (env) => pruneOldViewEvents(env.DB),
     prune_metrics: (env) => pruneOldMetrics(env.DB),
     // REL-309 (#77): consumer retention, gated by RETENTION_ENABLED.
-    consumer_retention: async (env) => {
-      const r = await runRetention(env);
+    consumer_retention: async (env, now) => {
+      const r = await runRetention(env, now);
       if (r && r.errors === 0) await alive(env.CONSUMER_DB!, "retention");
       return r;
     },

@@ -112,4 +112,9 @@ test("ledger match and retention beat when they finish, not when they are off", 
   assert.equal(run.state, "ok");
   assert.ok(beatOf(t, "ledger_match"));
   assert.ok(beatOf(t, "retention"));
+  // The retention clock a caller passes still reaches the job; the beat stays on the real one.
+  const later = nowS() + 90 * 86400;
+  await quiet(() => daily.consumer_retention(on, later));
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM retention_runs WHERE started_at = ?", later)[0].n, 1);
+  assert.ok(beatOf(t, "retention") < later);
 });
