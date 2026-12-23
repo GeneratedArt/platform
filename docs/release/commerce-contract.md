@@ -75,6 +75,34 @@ Errors:
 | 429 | `rate_limited` |
 | 503 | `checkout_closed` (with `reason`: `proofs_unavailable` or `terms_unpublished`) |
 
+### Cart and orders of several prints (#89)
+
+Off unless `CART_ENABLED` is `"1"`: the cart routes answer 404, `POST /v1/quotes` refuses `items` as an
+unknown field, `GET /v1/catalog` has no `cart` key and nothing links to `/cart/`. Paid orders of several
+prints keep running with the switch off.
+
+- `GET /v1/cart` → `{ items: [{ proof_id, piece_id, variant_id, size_name, quantity, unit_amount, currency, available }], cart_hash }`. Prices are read from the catalogue each time.
+- `PUT /v1/cart/items/:proof_id` `{ quantity }` (1 to 5; at most 10 prints) → the cart. 404 `proof_not_found`; 409 `proof_not_approved`, `sample_not_orderable`, `variant_unavailable`; 422 `invalid_quantity`, `unknown_field`, `cart_full`.
+- `DELETE /v1/cart/items/:proof_id` → 204, or 404.
+- `POST /v1/quotes` also takes `{ items: [{ proof_id, quantity }], ship_to }`. 409 `unquotable_item` has `reason` (the code a single print would get) and, when one print is the cause, its `proof_id`. Every quote has `lines`; one from a cart has `cart_hash`.
+- `POST /v1/orders`: the replay of an `Idempotency-Key` is answered first. Redeeming the quote, writing the order with its lines and emptying the cart are one batch. The redeem itself checks that the cart still equals the quote (else 409 `cart_changed`, and the quote stays open) and that no unpaid order holds one of the prints (409 `open_order_exists`).
+
+**Shipping** is one charge for the order: the highest table rate among its prints, or the supplier's price
+for the whole parcel when a print has no table rate. With neither there is no quote. The owner has yet to
+confirm this rule and the two limits.
+
+**Lines** (`order_lines`, migration 0051): every order has them, never changed after they are written. The
+order header sums them up ("3 prints"); mails and lists show the header, the order page and the receipt
+show the lines. An order of several prints gets no certificate until the owner says what it should name.
+
+**One print of several**: the operator action `refund` takes `line_no` and refunds that print's price, once;
+for the last print left it refunds what remains, shipping included. `reprint` takes `line_nos`. A print
+refunded before the order goes to the supplier is left out of it. The sum of refunds can never pass the
+captured amount, as before.
+
+**Not confirmed:** that the supplier takes several items in one order. Keep the switch off until its
+sandbox has shown it.
+
 ### Order and checkout (#59)
 
 **`POST /v1/orders`** takes `{ quote_id, confirm_duplicate? }` and the `Idempotency-Key` header. It returns
