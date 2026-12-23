@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { apiDir, D1Shim, applyMigrations } from "../../helpers/d1.mjs";
-import { buildSql } from "../../../scripts/catalog_apply.mjs";
+import { buildSql, TABLES } from "../../../scripts/catalog_apply.mjs";
 
 export const CATALOG = JSON.parse(readFileSync(join(apiDir, "catalog", "catalog.staging.json"), "utf8"));
 delete CATALOG._comment;
@@ -22,6 +22,12 @@ export const ADDRESSES = {
 };
 
 // Consumer DB with the catalogue seeded and the proofs/pieces test tables.
+/** The catalogue SQL for an older database: from before 0050 no region prices or rates per size, from before 0048 no sheet sizes. */
+export const catalogSqlBefore0048 = (at) => catalogSqlBefore(48, at);
+export function catalogSqlBefore(migration, at) {
+  const without = (t, re) => ({ [t]: { ...TABLES[t], cols: TABLES[t].cols.filter((c) => !re.test(c)) } });
+  return buildSql(CATALOG, at, { ...TABLES, ...(migration <= 48 ? without("variants", /^sheet_/) : {}), ...without("variant_regions", /^unit_amount/), ...without("shipping_rates", /^variant_id$/) }).join("\n");
+}
 export function commerceDb({ catalog = CATALOG, withProofs = true, at = 1_800_000_000 } = {}) {
   const db = applyMigrations(new D1Shim());
   db.raw.exec(buildSql(catalog, at).join("\n"));
@@ -363,9 +369,9 @@ let flowN = 0;
 // Puts the ordered master in the R2 shim unless `masterInBucket: false`.
 // `deliver: false` completes the fake session but sends no webhook (the
 // sweeper case, #64); `complete` is passed to the fake session.
-export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE, deliver = true, complete = {} } = {}) {
+export async function paidOrder({ env: over = {}, masterInBucket = true, masterAt = "ordered", ship = ADDRESSES.DE, deliver = true, complete = {}, catalog = CATALOG, variantId = VARIANT_ID } = {}) {
   const W = await loadCommerceWorker();
-  const db = commerceDb();
+  const db = commerceDb({ catalog });
   const bucket = new R2Shim();
   const env = makeEnv({
     CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
@@ -376,7 +382,7 @@ export async function paidOrder({ env: over = {}, masterInBucket = true, masterA
   const account = seedMember(db, email);
   const s = seedSession(db, account);
   const call = caller(W.default, env);
-  const proof = seedOrderableProof(db, account, { masterSha: sha256hex(MASTER_BYTES) });
+  const proof = seedOrderableProof(db, account, { variantId, masterSha: sha256hex(MASTER_BYTES) });
   const q = await call("POST", "/v1/quotes", { cookie: s.cookie, body: { proof_id: proof.proofId, ship_to: ship } });
   if (q.status !== 201) throw new Error(q.text);
   const o = await call("POST", "/v1/orders", { cookie: s.cookie, body: { quote_id: q.json.quote.id }, headers: { "Idempotency-Key": `pf-${flowN}-0123456789abcdef` } });

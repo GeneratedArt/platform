@@ -25,14 +25,14 @@ export const TABLES = {
   products: { key: ["id"], cols: ["id", "slug", "name", "description", "kind", "tax_code", "active"], off: "active" },
   variants: {
     key: ["id"],
-    cols: ["id", "product_id", "sku", "name", "paper", "aspect_w", "aspect_h", "master_px_w", "master_px_h", "safe_area_mm", "currency", "unit_amount_minor", "tax_behavior", "active", "sort"],
+    cols: ["id", "product_id", "sku", "name", "paper", "aspect_w", "aspect_h", "master_px_w", "master_px_h", "safe_area_mm", "sheet_w_mm", "sheet_h_mm", "currency", "unit_amount_minor", "tax_behavior", "active", "sort"],
     off: "active",
   },
-  variant_regions: { key: ["variant_id", "region"], cols: ["variant_id", "region", "supplier", "supplier_sku", "size_label", "available"], off: "available" },
+  variant_regions: { key: ["variant_id", "region"], cols: ["variant_id", "region", "supplier", "supplier_sku", "size_label", "unit_amount_minor", "available"], off: "available" },
   shippable_countries: { key: ["country"], cols: ["country", "region", "active", "postal_code_pattern", "region_required"], off: "active" },
   shipping_rates: {
     key: ["id"],
-    cols: ["id", "country", "method", "amount_minor", "currency", "tracked", "delivery_days_min", "delivery_days_max", "active"],
+    cols: ["id", "variant_id", "country", "method", "amount_minor", "currency", "tracked", "delivery_days_min", "delivery_days_max", "active"],
     off: "active",
   },
 };
@@ -55,7 +55,7 @@ export function validateCatalog(data) {
       if (seen.has(k)) errors.push(`${t}[${i}]: duplicate key ${k}`);
       seen.add(k);
       for (const c of TABLES[t].cols) {
-        if (!(c in row) && !["description", "postal_code_pattern", "delivery_days_min", "delivery_days_max", "sort", "region_required"].includes(c)) {
+        if (!(c in row) && !["description", "postal_code_pattern", "delivery_days_min", "delivery_days_max", "sort", "region_required"].includes(c) && !(t === "shipping_rates" && c === "variant_id") && !(t === "variant_regions" && c === "unit_amount_minor")) {
           errors.push(`${t}[${i}]: missing ${c}`);
         }
       }
@@ -67,6 +67,12 @@ export function validateCatalog(data) {
   if (errors.length) return errors;
   for (const v of data.variants) {
     if (!isInt(v.unit_amount_minor) || v.unit_amount_minor <= 0) errors.push(`variant ${v.id}: unit_amount_minor must be a positive integer`);
+    if (![v.sheet_w_mm, v.sheet_h_mm].every((x) => isInt(x) && x > 0)) errors.push(`variant ${v.id}: sheet_w_mm and sheet_h_mm must be positive integers`);
+    else {
+      // The master covers the sheet, so both have one shape (1 mm of rounding).
+      if (Math.abs((v.sheet_w_mm * v.master_px_h) / v.master_px_w - v.sheet_h_mm) > 1) errors.push(`variant ${v.id}: the sheet and the master have different proportions`);
+      if (v.safe_area_mm * 2 >= Math.min(v.sheet_w_mm, v.sheet_h_mm)) errors.push(`variant ${v.id}: safe_area_mm leaves no room on the sheet`);
+    }
     if (v.tax_behavior !== "inclusive") errors.push(`variant ${v.id}: tax_behavior must be inclusive (D8)`);
     if (!/^[A-Z]{3}$/.test(v.currency)) errors.push(`variant ${v.id}: currency must be ISO 4217 upper case`);
     if (!data.products.some((p) => p.id === v.product_id)) errors.push(`variant ${v.id}: unknown product ${v.product_id}`);
@@ -75,6 +81,7 @@ export function validateCatalog(data) {
     if (r.tracked !== 1) errors.push(`rate ${r.id}: tracked shipping only (D7)`);
     if (!isInt(r.amount_minor) || r.amount_minor < 0) errors.push(`rate ${r.id}: amount_minor must be a non-negative integer`);
     if (!/^[A-Z]{3}$/.test(r.currency)) errors.push(`rate ${r.id}: bad currency`);
+    if ((r.variant_id ?? null) !== null && !data.variants.some((v) => v.id === r.variant_id)) errors.push(`rate ${r.id}: unknown variant ${r.variant_id}`);
   }
   for (const c of data.shippable_countries) {
     if (!/^[A-Z]{2}$/.test(c.country)) errors.push(`country ${c.country}: must be alpha-2 upper case`);
@@ -85,6 +92,7 @@ export function validateCatalog(data) {
   for (const r of data.variant_regions) {
     if (!data.variants.some((v) => v.id === r.variant_id)) errors.push(`variant_region ${r.variant_id}/${r.region}: unknown variant`);
     if (!isStr(r.supplier_sku) || !isStr(r.size_label)) errors.push(`variant_region ${r.variant_id}/${r.region}: supplier_sku and size_label required`);
+    if ((r.unit_amount_minor ?? null) !== null && !(isInt(r.unit_amount_minor) && r.unit_amount_minor > 0)) errors.push(`variant_region ${r.variant_id}/${r.region}: unit_amount_minor must be a positive integer`);
   }
   return errors;
 }
@@ -107,9 +115,14 @@ export function checkCompleteness(data) {
       if (!r) errors.push(`variant ${v.id} has no available region row for ${c.country} (region ${c.region})`);
     }
   }
-  for (const c of countries) {
-    const ok = data.shipping_rates.some((r) => r.active === 1 && r.tracked === 1 && r.country === c.country && currencies.has(r.currency));
-    if (!ok) errors.push(`active country ${c.country} has no active tracked shipping rate in the catalogue currency`);
+  const rates = data.shipping_rates.filter((r) => r.active === 1 && r.tracked === 1);
+  for (const v of variants) {
+    // The rule of src/db/catalog.ts rateFor: own rates, else the general ones.
+    const own = rates.some((r) => r.variant_id === v.id);
+    for (const c of countries) {
+      const ok = rates.some((r) => (r.variant_id ?? null) === (own ? v.id : null) && r.country === c.country && r.currency === v.currency);
+      if (!ok) errors.push(`active country ${c.country} has no active tracked shipping rate in the catalogue currency${own ? ` for ${v.id}, which has rates of its own` : ""}`);
+    }
   }
   return errors;
 }
@@ -117,10 +130,11 @@ export function checkCompleteness(data) {
 const lit = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 
 // Idempotent statements: upsert every row, switch off rows not in the file.
-export function buildSql(data, now = Math.floor(Date.now() / 1000)) {
+// `tables` is for tests that build a database from before a later migration.
+export function buildSql(data, now = Math.floor(Date.now() / 1000), tables = TABLES) {
   const out = [];
   for (const t of ORDER) {
-    const { key, cols, off } = TABLES[t];
+    const { key, cols, off } = tables[t];
     const stamp = t === "products" ? ["created_at", "updated_at"] : t === "variants" ? ["updated_at"] : [];
     for (const row of data[t]) {
       const names = [...cols, ...stamp];

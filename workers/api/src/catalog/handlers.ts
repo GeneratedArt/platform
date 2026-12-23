@@ -6,7 +6,7 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import { checkRateLimit } from "../lib/rateLimit";
 import { normaliseCountry } from "../lib/iso3166";
-import { loadCatalog, toPublicCatalog } from "../db/catalog";
+import { loadSaleCatalog, toPublicCatalog } from "../db/catalog";
 
 const RATE = { limit: 120, windowSeconds: 60 };
 
@@ -30,7 +30,7 @@ export async function catalogHandler(c: Context<{ Bindings: Env }>) {
 
   const db = c.env.CONSUMER_DB;
   if (!db) return c.json({ error: "catalog_unconfigured" }, 503);
-  const data = await loadCatalog(db);
+  const data = await loadSaleCatalog(c.env);
   if (data.variants.length === 0) return c.json({ error: "catalog_unconfigured" }, 503);
 
   // The version is the content hash of the country-independent catalogue,
