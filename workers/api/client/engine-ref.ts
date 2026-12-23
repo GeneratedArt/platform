@@ -5,6 +5,7 @@
  */
 import { ENGINE_VERSION, advance, context2d, createPlayer, createScene, decodeRecipeV1, encodeRecipeV1, frameIndex, render, type RecipeV1, type StyleId } from "./engine/v1/index";
 import { boxDownscale, diffMetrics, type Rgba } from "./engine/compare";
+import { masterPart, renderMaster } from "./render-print";
 
 interface Job { recipe: RecipeV1; style: StyleId; captureT: number; width: number; height: number; /** diagnostic only: the context as acquired before option B (getContext("2d") with no settings) */ legacyContext?: boolean }
 
@@ -92,6 +93,9 @@ let last: HTMLCanvasElement | null = null;
 
 const api = {
   ENGINE_VERSION,
+  /** REL-307 (#53): the print master, driven by src/masters/browser.ts. */
+  renderMaster,
+  masterPart,
   frameIndex,
   /** Render; returns hash of decoded RGBA, timings, and keeps the canvas for follow-up calls. */
   async render(job: Job) {

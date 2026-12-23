@@ -59,12 +59,14 @@ difference is more than 16/255.
 | geo | 0.0091 (50) | 0.0009 | 0.518 |
 | type | 0.0057 (56) | 0.0000 | 0.310 |
 
-Only **Chromium** was available here. **Firefox and WebKit have not been
-run.** This environment ships only Chromium and may not install other
-browsers. To run all three:
-`ENGINE_BROWSERS=chromium,firefox,webkit npm run test:browser` in
-`workers/render-spike` (and in `workers/api` for the engine tests). The REL-003
-(#24) harness is the right place.
+**All three browsers, 2026-12-22** ([run 51063313465](https://github.com/GeneratedArt/platform/actions/runs/51063313465),
+`353d952`): engine tests 18 of 18 and this comparison 4 of 4, no skips, in Chromium, Firefox and
+WebKit. The browsers are Playwright's builds. Real Safari has not been run.
+
+WebKit `flow` first differed from the master by 0.61. The cause was WebKit's accelerated canvas.
+The owner chose option B on 2026-12-10: the engine asks for a CPU-backed 2D context
+(`willReadFrequently: true`) and stays at `1.0.0`. WebKit `flow` is now at 0.0019. Chromium and
+Firefox pixels did not change, and no threshold was changed.
 
 ### Device independence (REL-304 tests, Chromium)
 
@@ -80,7 +82,7 @@ Drawing the digits as vector strokes brought it to **0.0007**, so `type` stays i
 |---|---|
 | Chromium `toBlob` output | `IHDR` (3600 × 4800, 8-bit, colour type 6 RGBA), `IDAT` × 2951, `IEND`. **No `sRGB`, `iCCP`, `gAMA` or `pHYs`; no text chunks.** |
 | after `png_master.mjs` | `IHDR` (colour type 2 RGB), `sRGB` (perceptual), `pHYs` 11811 ppm = 300 dpi, one `IDAT`, `IEND`; 9.19 MB; **decoded pixels unchanged** (0 translucent pixels, same pixel hash) |
-| Browser Run, Firefox, WebKit | not run (staging / browsers unavailable) |
+| Browser Run | not run (needs staging) |
 
 ## Proposals for the owner and for REL-304, REL-306 and REL-307
 
@@ -133,9 +135,9 @@ Drawing the digits as vector strokes brought it to **0.0007**, so `type` stays i
 | 20 × `POST /spike/render` on staging, all 200, report with 20 rows | ⏳ needs REL-002 (#23). Worker built; contract tested with mocks (`npm test`, 9 tests) |
 | Upload check both paths, stored sha256 = page sha256, EU bucket | ⏳ staging. Both paths are implemented and tested against an R2 mock; recommendation above |
 | Determinism record | ✅ local: 1 distinct pixel hash in 20; contract sentence above |
-| Playwright comparison Chromium/Firefox/WebKit, metrics committed, threshold proposed, 01/02 fails clearly | ◐ Chromium only (table above); Firefox and WebKit not run |
-| Device independence | ✅ Chromium (REL-304 tests) |
-| File inspection, format recommendation, SUP-5 cross-reference | ◐ local Chromium file and master done; Browser Run, Firefox and WebKit files pending |
+| Playwright comparison Chromium/Firefox/WebKit, metrics committed, threshold proposed, 01/02 fails clearly | ✅ all three in CI, run 51063313465; real Safari not run |
+| Device independence | ✅ Chromium, Firefox and WebKit (REL-304 tests, same run) |
+| File inspection, format recommendation, SUP-5 cross-reference | ◐ local Chromium file and master done; the Browser Run file is pending. Masters are always drawn in Chromium, so no Firefox or WebKit file is needed |
 | Capacity and cost, Workflow step returns only key and hash | ◐ local estimate only; Workflow run needs staging |
 | D10 signed; spike Worker and `spike/` prefix deleted | ⏳ owner decision after the staging run |
 

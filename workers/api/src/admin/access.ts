@@ -13,6 +13,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { accountForEmail, activeRoles } from "../db/roles";
+import { checkRateLimit } from "../lib/rateLimit";
 import { can, type Permission, type Role } from "./permissions";
 
 export interface Operator {
@@ -25,6 +26,9 @@ const NOT_FOUND = { error: "not_found" };
 const NO_STORE = { "Cache-Control": "no-store" };
 const KEYS_TTL_MS = 10 * 60 * 1000;
 const SKEW_S = 60;
+// Every page of the workbench together, per operator. A proposal, like the
+// limits in lib/routeRateLimit.ts: the owner sets the final number.
+export const OPERATOR_PER_MINUTE = 120;
 
 interface Jwk {
   kid: string;
@@ -133,8 +137,10 @@ export function requireOperator(permission?: Permission): MiddlewareHandler<{ Bi
   return async (c, next) => {
     const op = await resolveOperator(c);
     if (!op) return c.json(NOT_FOUND, 404, NO_STORE);
+    c.set("operator", op); // before any refusal, so the access line names the operator
+    const rl = await checkRateLimit(c.env.RATE_LIMIT, { key: `admin:${op.accountId}`, limit: OPERATOR_PER_MINUTE, windowSeconds: 60 });
+    if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429, { ...NO_STORE, "Retry-After": String(Math.max(1, rl.resetAt - Math.floor(Date.now() / 1000))) });
     if (permission && !can(op.roles, permission)) return c.json({ error: "role_forbidden" }, 403, NO_STORE);
-    c.set("operator", op);
     await next();
   };
 }

@@ -5,8 +5,9 @@
 # staging passes its own). Jekyll would skip an underscore file, so the
 # build script copies it.
 #
-# Extend the policy here, never per page. REL-204 (#71) adds the provider
-# API origin to connect-src; anything else needs a review.
+# Extend the policy here, never per page. __MAKE_CSP__ is the form policy below;
+# with CONNECT_GOOGLE_CSP=1 it also lets /make/, and no other page, read the
+# Google Health API (REL-204, #71). Anything else needs a review.
 # Interim allowances, each with an owner:
 #   style-src-attr 'unsafe-inline'  style="" attributes in /make/ markup and
 #                                   templates; removed under REL-607b (#98)
@@ -66,7 +67,7 @@
   X-Robots-Tag: noindex
 
 /make/*
-  __CSP_HEADER__: __CONSUMER_FORM_CSP__
+  __CSP_HEADER__: __MAKE_CSP__
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 

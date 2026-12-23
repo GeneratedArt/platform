@@ -118,3 +118,29 @@ test("ledger match and retention beat when they finish, not when they are off", 
   assert.equal(t.db.q("SELECT COUNT(*) n FROM retention_runs WHERE started_at = ?", later)[0].n, 1);
   assert.ok(beatOf(t, "retention") < later);
 });
+
+test("retention that is on but does not succeed pages from the first day; a dry run or switched off does not", async () => {
+  const t = await paidOrder({ env: ENV });
+  const run = (env) => quiet(() => W.JOBS["0 4 * * *"].consumer_retention(env));
+  const evaluate = (env, at = nowS()) => quiet(() => R.evaluateAlerts(env, at));
+  const on = { ...t.env, RETENTION_ENABLED: "1" };
+  const dry = { ...on, RETENTION_DRY_RUN: "1" };
+
+  await run(dry);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM retention_runs WHERE dry_run = 1")[0].n, 1);
+  assert.equal(beatOf(t, "retention"), undefined, "a dry run deletes nothing, so it is not a heartbeat");
+  for (const env of [t.env, dry]) assert.ok((await evaluate(env)).unavailable.includes("retention_missing"));
+
+  // One rule fails: the run ends, but it is not a success.
+  t.db.raw.exec("ALTER TABLE order_lookups RENAME TO order_lookups_gone");
+  await run(on);
+  assert.equal(t.db.q("SELECT errors FROM retention_runs WHERE dry_run = 0")[0].errors, 1);
+  assert.equal(beatOf(t, "retention"), undefined);
+  assert.ok((await evaluate(on)).fired.includes("retention_missing"));
+
+  t.db.raw.exec("ALTER TABLE order_lookups_gone RENAME TO order_lookups");
+  await run(on);
+  assert.ok((await evaluate(on, nowS() + 1)).resolved.includes("retention_missing"));
+  // Left in dry run afterwards: the general stale rule notices after 26 hours.
+  assert.ok((await evaluate(dry, nowS() + 27 * 3600)).firing.includes("heartbeat_stale"));
+});

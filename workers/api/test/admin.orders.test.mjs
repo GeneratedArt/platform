@@ -299,3 +299,49 @@ test("queue, order detail and audit list: masks for support, full contact for ad
   assert.equal((await t.get({}, "/v1/admin/orders")).status, 404);
   assert.equal((await quiet(() => t.call("GET", "/v1/admin/orders", { cookie: t.cookie, origin: null }))).status, 404);
 });
+
+const LEDGER = "INSERT INTO ledger_mismatches (id, dedupe_key, run_id, kind, severity, provider, order_id, expected_json, actual_json, first_seen_at, last_seen_at, state) VALUES (?, ?, 'lr_t', 'amount_mismatch', 'critical', 'payment', ?, '{}', '{}', ?, ?, 'open')";
+
+test("reconciliation queue pages through every order, once each, also when they share a second", async () => {
+  const t = await setup();
+  const at = Math.floor(Date.now() / 1000) - 60;
+  const want = [];
+  for (let i = 0; i < 5; i++) {
+    const { orderId } = await seedOrder(t.db, t.account);
+    await driveTo(t.db, orderId, "paid");
+    t.db.raw.prepare("UPDATE orders SET created_at = ? WHERE id = ?").run(at - (i >> 1), orderId);
+    // Two mismatches on one order are still one row.
+    for (const k of ["a", "b"]) t.db.raw.prepare(LEDGER).run(`lm_${k.repeat(23)}${i}`, `page-${k}-${i}`, orderId, at, at);
+    want.push(orderId);
+  }
+  const seen = [];
+  let cursor = null;
+  let pages = 0;
+  do {
+    const r = await t.get(t.S(), `/v1/admin/orders?queue=reconciliation&limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    assert.equal(r.status, 200, r.text);
+    seen.push(...r.json.items.map((x) => x.id));
+    cursor = r.json.next_cursor;
+  } while (cursor && ++pages < 10);
+  assert.equal(seen.length, 5);
+  assert.deepEqual([...seen].sort(), [...want].sort());
+});
+
+test("a refund the provider never received is in the stuck queue after two hours, unless a dispute holds it back", async () => {
+  const t = await setup();
+  pay.script.createRefund = () => { throw new W.PaymentError("unavailable"); };
+  const r = await t.act(t.A(), { action: "refund", reason: "print arrived damaged, part refund", idempotency_key: key(), params: { amount_minor: 100 } });
+  assert.equal(r.status, 502, r.text);
+  assert.equal(refunds(t)[0].state, "created");
+  const stuck = async () => (await t.get(t.S(), "/v1/admin/orders?queue=stuck")).json.items.map((i) => i.id);
+  // Only the refund's age counts here, not the order's.
+  t.db.raw.prepare("UPDATE orders SET updated_at = ? WHERE id = ?").run(Math.floor(Date.now() / 1000), t.orderId);
+  assert.deepEqual(await stuck(), [], "the sweeper gets two hours first");
+  t.db.raw.exec("UPDATE refunds SET created_at = created_at - 10800");
+  assert.deepEqual(await stuck(), [t.orderId]);
+  const d = `dp_${"a".repeat(12)}`;
+  t.db.raw
+    .prepare("INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, reason_code, status, opened_at, updated_at) SELECT ?, id, payment_intent_id, captured_minor, 'EUR', 'fraudulent', 'needs_response', 1, 1 FROM orders WHERE id = ?")
+    .run(d, t.orderId);
+  assert.deepEqual(await stuck(), []);
+});

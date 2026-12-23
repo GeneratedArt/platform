@@ -14,6 +14,9 @@ Page rules:
 - Each action opens a dialog that needs a reason (10 to 500 characters). The dialog keeps one idempotency key while it is open, so a double submit or a retry after a network error is applied once.
 - Errors from the server show inside the dialog in a `role=alert` that takes focus. On success the dialog closes, the result is announced, and focus returns to the action's button.
 - Without an active role, with no Access token, or with the switch off, every page shows the same "Page not found".
+- "Stuck" lists orders that have not moved for two hours, and orders with a refund the payment provider has not received after two hours. A refund that waits for an open dispute is under "disputes" instead.
+- Each operator can make 120 requests a minute over the whole workbench; after that the answer is `429` with `Retry-After`. The number is a proposal for the owner.
+- The access log names the operator by account id on every `/v1/admin/*` line, never by email.
 - No image, recipe or piece data is requested or shown. The order id is in the URL fragment only, which is never sent to a server.
 - The pages are noindex and get the consumer CSP (`_headers.tmpl`); `/admin/stats/` is unchanged.
 

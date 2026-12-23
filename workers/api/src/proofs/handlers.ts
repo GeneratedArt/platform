@@ -109,7 +109,7 @@ export async function createProofHandler(c: Ctx) {
       status = 201;
     }
     const renderer = rendererFor(c.env);
-    if (created && renderer) {
+    if (created && renderer?.inline) {
       const work = processQueue(c.env, renderer, nowSeconds, 1).catch(() => undefined);
       try { c.executionCtx.waitUntil(work); } catch { await work; }
     }

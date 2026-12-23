@@ -38,6 +38,10 @@ let catalogVariants: Variant[] = [];
 let cartOpen = false; // the catalogue says so once the owner opens the cart (#89)
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let polls = 0;
+/** The proof whose image is on screen. Approve waits for it (#54): what is approved is what gets printed. */
+let shownProofId: string | null = null;
+/** The proof the “I have checked” tick is about. A new proof starts unticked. */
+let tickProofId: string | null = null;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string) {
   const e = document.createElement(tag);
@@ -201,8 +205,23 @@ function showProofView(view: ProofView) {
   if ((view === "ready" || view === "approved") && proof) drawProof(view);
 }
 
+/** What Approve still waits for, or null. */
+function approveWaits(): string | null {
+  if (!proof || shownProofId !== proof.id) {
+    return $("ga-proof-art")!.dataset.image === "failed" ? "Load the proof image first." : "Wait until the proof image is shown.";
+  }
+  return $<HTMLInputElement>("ga-proof-ack")!.checked ? null : "Tick “I have checked the crop and edges” first.";
+}
+
+function syncApprove() {
+  const waits = approveWaits();
+  $("ga-proof-approve")!.setAttribute("aria-disabled", String(waits !== null));
+  $("ga-proof-approve-reason")!.textContent = waits ?? "";
+}
+
 async function drawProof(view: "ready" | "approved") {
   const p = proof!;
+  if (tickProofId !== p.id) { tickProofId = p.id; $<HTMLInputElement>("ga-proof-ack")!.checked = false; }
   $("ga-proof-title")!.textContent = `Proof ${p.version}`;
   const facts = $("ga-proof-facts")!;
   facts.textContent = "";
@@ -219,18 +238,30 @@ async function drawProof(view: "ready" | "approved") {
   safe.hidden = inset === null;
   if (inset !== null) Object.assign(safe.style, { left: `${inset.x}%`, right: `${inset.x}%`, top: `${inset.y}%`, bottom: `${inset.y}%` });
   $("ga-proof-fixes")!.textContent = `Approving fixes Proof ${p.version}. It is never changed afterwards. To change the placement later, you render and approve a new proof.`;
+  // Before the image: an approved proof never shows Approve while its image loads.
+  const approved = view === "approved";
+  $("ga-proof-approve-block")!.hidden = approved;
+  const done = $("ga-proof-approved")!;
+  done.hidden = !approved;
+  if (approved) done.textContent = `Proof ${p.version} is approved and fixed.`;
   const art = $("ga-proof-art")!;
   if (p.preview_url && art.dataset.proofId !== p.id) {
     art.dataset.proofId = p.id;
     art.dataset.image = "loading";
     art.setAttribute("aria-busy", "true");
     art.textContent = "Loading the proof image…";
+    shownProofId = null;
+    syncApprove();
     try {
       const blob = await (await consumerFetch(p.preview_url)).blob();
       if (art.dataset.proofId !== p.id) return;
+      const img = el("img", { src: URL.createObjectURL(blob), alt: `Proof ${p.version} on the sheet. ${readout(p.crop)}` });
+      await img.decode(); // bytes that are not a picture count as a failed load
+      if (art.dataset.proofId !== p.id) return;
       art.textContent = "";
-      art.append(el("img", { src: URL.createObjectURL(blob), alt: `Proof ${p.version} on the sheet. ${readout(p.crop)}` }));
+      art.append(img);
       art.dataset.image = "shown";
+      shownProofId = p.id;
     } catch {
       if (art.dataset.proofId !== p.id) return;
       // Recoverable in place: forget the id so the next draw fetches again.
@@ -241,13 +272,12 @@ async function drawProof(view: "ready" | "approved") {
       art.textContent = "";
       art.append(el("p", {}, "The proof image could not be loaded. Your proof is not changed."), again);
       announce("The proof image could not be loaded.", "alert");
-    } finally { art.removeAttribute("aria-busy"); }
+    } finally {
+      // A newer proof's load owns the box and the button by now.
+      if (!art.dataset.proofId || art.dataset.proofId === p.id) art.removeAttribute("aria-busy");
+    }
   }
-  const approved = view === "approved";
-  $("ga-proof-approve-block")!.hidden = approved;
-  const done = $("ga-proof-approved")!;
-  done.hidden = !approved;
-  if (approved) done.textContent = `Proof ${p.version} is approved and fixed.`;
+  syncApprove();
 }
 
 function render(focus: boolean) {
@@ -334,12 +364,8 @@ function wireProof() {
   const ack = $<HTMLInputElement>("ga-proof-ack")!;
   const approve = $<HTMLButtonElement>("ga-proof-approve")!;
   const reason = $("ga-proof-approve-reason")!;
-  const syncAck = () => {
-    approve.setAttribute("aria-disabled", ack.checked ? "false" : "true");
-    reason.textContent = ack.checked ? "" : "Tick “I have checked the crop and edges” first.";
-  };
-  ack.addEventListener("change", syncAck);
-  syncAck();
+  ack.addEventListener("change", syncApprove);
+  syncApprove();
   $("ga-proof-cart")!.addEventListener("click", async () => {
     if (!proof) return;
     const done = $("ga-proof-cart-done")!;
@@ -352,13 +378,18 @@ function wireProof() {
     done.hidden = false;
   });
   approve.addEventListener("click", async () => {
-    if (!ack.checked) { ack.focus(); announce("Tick “I have checked the crop and edges” first.", "alert"); return; }
+    const waits = approveWaits();
+    if (waits) {
+      if (proof && shownProofId === proof.id) ack.focus(); else $("ga-proof-art-retry")?.focus();
+      announce(waits, "alert");
+      return;
+    }
     if (!proof) return;
     approve.setAttribute("aria-disabled", "true");
     try {
       proof = (await consumerJson<{ proof: ProofFull }>(`/v1/pieces/${pieceId}/proofs/${proof.id}/approve`, { method: "POST", body: { acknowledged: true } })).proof;
     } catch (e) {
-      syncAck();
+      syncApprove();
       if (e instanceof ApiError && e.status === 409) { reason.textContent = e.code === "proof_failed" ? "This proof failed. Render a new one." : "The proof is not ready yet."; announce(reason.textContent, "alert"); return; }
       return fail(e);
     }

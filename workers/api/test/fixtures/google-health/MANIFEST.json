@@ -3,7 +3,7 @@
     "file": "discovery-v4.subset.json",
     "generator": "workers/api/scripts/pin_google_discovery.mjs",
     "seed": null,
-    "sha256": "53a1724665570f07d80891436ada75f366a9f2a543040537bd238084b02683bc",
+    "sha256": "70f5313985ee92dfa5130df56eacb1917da57351385d043686737db862cd7701",
     "synthetic": true,
     "note": "a pinned subset of Google public Health API v4 discovery schema; holds no data about any person"
   },

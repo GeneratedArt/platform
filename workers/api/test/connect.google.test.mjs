@@ -54,7 +54,7 @@ function validate(value, schema, path = "$") {
 }
 
 test("fixtures: every file validates against the pinned v4 discovery schemas and is reproduced by the seeded generator", () => {
-  assert.equal(disc.revision, "20261207");
+  assert.equal(disc.revision, "20261217");
   const kinds = { "sleep-list.json": "ListDataPointsResponse", "exercise-list.json": "ListDataPointsResponse" };
   for (const f of readdirSync(fx)) {
     if (f === "discovery-v4.subset.json" || f === "MANIFEST.json") continue;

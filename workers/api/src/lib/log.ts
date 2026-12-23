@@ -20,7 +20,7 @@ const BASE = ["ts", "level", "msg", "request_id", "dropped_fields"] as const;
 
 // Per message type. "error" covers every logError() line whatever its msg.
 export const LOG_FIELDS: Record<string, readonly string[]> = {
-  access: [...BASE, "route", "method", "status", "latency_ms", "surface", "ip", "user_id", "error_code", "error_frames"],
+  access: [...BASE, "route", "method", "status", "latency_ms", "surface", "ip", "user_id", "operator_id", "error_code", "error_frames"],
   error: [...BASE, "route", "error_code", "error_message", "error_frames", "job_id", "project_id"],
   // Consumer pages: name, frames, page. The rest is maker pages only (#40).
   client_error: [...BASE, "name", "frames", "page", "message", "stack", "ua", "user_id"],
@@ -130,6 +130,8 @@ export interface AccessLogFields {
   latency_ms: number;
   surface?: "maker" | "consumer";
   user_id?: number | null;
+  /** /v1/admin/*: the account id of the operator, once Access and a role are proven (#76). */
+  operator_id?: string;
   ip?: string | null;
   // Set when the request threw: the error's name or code and its stack
   // frames (file:line:column), never the message text.

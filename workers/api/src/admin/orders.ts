@@ -36,7 +36,11 @@ const QUEUE_SQL: Record<Exclude<Queue, "reconciliation">, string> = {
   issues: `EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open')`,
   refund_failed: REFUND_FAILED_OPEN_SQL,
   disputed: `(o.status = 'disputed' OR EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL))`,
-  stuck: `(o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested') AND o.updated_at < ?)`,
+  // Also a refund the provider has not received: the customer was promised
+  // money that nobody has sent. An open dispute holds refunds back on purpose.
+  stuck: `((o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested') AND o.updated_at < ?)
+           OR (EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'created' AND r.created_at < ?)
+               AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL)))`,
   all: `1 = 1`,
 };
 
@@ -67,18 +71,22 @@ export async function adminQueueHandler(c: AdminCtx) {
       .prepare(
         `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json, MAX(m.severity = 'critical') AS crit
            FROM ledger_mismatches m JOIN orders o ON o.id = m.order_id JOIN order_snapshots s ON s.order_id = o.id
-          WHERE m.state = 'open' GROUP BY o.id ORDER BY o.created_at DESC LIMIT ?`,
+          WHERE m.state = 'open' AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))
+          GROUP BY o.id ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
       )
-      .bind(limit)
+      .bind(cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, limit + 1)
       .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; crit: number }>();
     const now = nowS();
+    const list = rows.results ?? [];
+    const page = list.slice(0, limit);
+    const last = page[page.length - 1];
     return c.json(
       {
-        items: (rows.results ?? []).map((r) => {
+        items: page.map((r) => {
           const ship = JSON.parse(r.ship_to_json) as ShipTo;
           return { id: r.id, order_ref: r.public_number, status: r.status, queue, age_minutes: Math.floor((now - r.created_at) / 60), country: ship.country, recipient_masked: mask(ship.name), flags: [r.crit ? "ledger_critical" : "ledger_warn"] };
         }),
-        next_cursor: null,
+        next_cursor: list.length > limit && last ? cursorOf(last.created_at, last.id) : null,
       },
       200,
       NO_STORE,
@@ -86,7 +94,7 @@ export async function adminQueueHandler(c: AdminCtx) {
   }
   const now = nowS();
   const where = QUEUE_SQL[queue];
-  const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S] : [];
+  const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S, now - STUCK_AFTER_S] : [];
   const rows = await db
     .prepare(
       `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json,
