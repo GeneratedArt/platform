@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadModule } from "./helpers/app.mjs";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const R = await loadModule("src/lib/rateLimit.ts", "rateLimit");
 
@@ -21,7 +22,7 @@ function strictKv() {
   };
 }
 
-test("a 5 s window writes a TTL KV accepts", async () => {
+test("a 5 s window writes a TTL KV accepts", () => insideWindow(async () => {
   const kv = strictKv();
   const r = await R.checkRateLimit(kv, { key: "order_refresh:ord_x", limit: 1, windowSeconds: 5 });
   assert.equal(r.ok, true);
@@ -29,7 +30,7 @@ test("a 5 s window writes a TTL KV accepts", async () => {
   const again = await R.checkRateLimit(kv, { key: "order_refresh:ord_x", limit: 1, windowSeconds: 5 });
   assert.equal(again.ok, false, "second call inside the window is limited");
   assert.ok(again.resetAt - Math.floor(Date.now() / 1000) <= 5, "reset is the window, not the TTL");
-});
+}));
 
 test("windows of 60 s and more keep their own TTL", async () => {
   const kv = strictKv();

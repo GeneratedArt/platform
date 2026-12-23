@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const entry = `
   import { Hono } from "hono";
@@ -131,7 +132,7 @@ test("csp-report: logs directive, blocked origin and document path only; both re
   assert.match(logs, /"violated_directive":"connect-src"/);
 });
 
-test("csp-report: the 31st report in a minute from one address is 429; oversize is 413", async () => {
+test("csp-report: the 31st report in a minute from one address is 429; oversize is 413", () => insideWindow(async () => {
   const app = mod.makeApp(), e = env();
   const send = (body = "{}") => app.request("/v1/internal/csp-report", { method: "POST", headers: { "content-type": "application/csp-report", "cf-connecting-ip": "198.51.100.1" }, body }, e, ctx);
   await captureLogs(async () => {
@@ -141,7 +142,7 @@ test("csp-report: the 31st report in a minute from one address is 429; oversize 
   const e2 = env();
   const big = await app.request("/v1/internal/csp-report", { method: "POST", headers: { "content-type": "application/csp-report", "cf-connecting-ip": "198.51.100.2" }, body: "x".repeat(5000) }, e2, ctx);
   assert.equal(big.status, 413);
-});
+}));
 
 test("consumer prefixes get no-referrer and nosniff, and no-store with the consumer cookie (a handler's own no-store kept); maker routes get none", async () => {
   const app = mod.makeApp(), e = env();

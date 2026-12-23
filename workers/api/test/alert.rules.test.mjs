@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { loadModule, loadWorker, caller } from "./helpers/app.mjs";
 import { makeEnv, captureLogs } from "./helpers/env.mjs";
 import * as S from "./leak/sentinels.mjs";
+import { insideWindow } from "./helpers/clock.mjs";
 
 const R = await loadModule("src/jobs/alertRules.ts", "alertRules");
 const A = await loadModule("src/lib/alerts.ts", "alerts");
@@ -202,7 +203,7 @@ test("GET /health/ops: 503 when the sweeper heartbeat is older than 15 minutes, 
   assert.equal(await H.opsHealthy({ ...env, CONSUMER_DB: undefined }, now()), false);
 });
 
-test("GET /health/ops is rate limited per IP", async () => {
+test("GET /health/ops is rate limited per IP", () => insideWindow(async () => {
   const worker = await loadWorker();
   const env = makeEnv();
   const call = caller(worker, env);
@@ -210,4 +211,4 @@ test("GET /health/ops is rate limited per IP", async () => {
   for (let i = 0; i <= H.HEALTH_OPS_PER_MINUTE; i++) last = await call("GET", "/health/ops", { origin: null, ip: "203.0.113.9" });
   assert.equal(last.status, 429);
   assert.equal((await call("GET", "/health/ops", { origin: null, ip: "198.51.100.1" })).status, 503);
-});
+}));
