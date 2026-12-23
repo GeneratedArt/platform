@@ -54,6 +54,20 @@ async function previewImage(url: string, alt: string): Promise<HTMLImageElement>
 
 // ------------------------------------------------------------------ library
 
+/**
+ * Run `load` once, when `target` is within one screen of the viewport (REL-603 #96). A preview is
+ * the full kept image, up to 2 MB, and a library page holds twenty.
+ */
+const pending = new WeakMap<Element, () => void>();
+const near = "IntersectionObserver" in window ? new IntersectionObserver((entries, io) => {
+  for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); pending.get(e.target)?.(); pending.delete(e.target); }
+}, { rootMargin: "100% 0px" }) : null;
+function whenNear(target: Element, load: () => void) {
+  if (!near) return load();
+  pending.set(target, load);
+  near.observe(target);
+}
+
 async function library(root: HTMLElement) {
   const grid = $<HTMLUListElement>("ga-pieces-grid")!;
   const more = $<HTMLButtonElement>("ga-pieces-more")!;
@@ -74,14 +88,15 @@ async function library(root: HTMLElement) {
     for (const p of data.pieces) {
       const text = describe(p);
       const li = el("li", { class: "ga-piece-cell" });
-      const a = el("a", { href: viewHref(p.id), class: "ga-piece-link" });
+      // named here, because the image that carries the description may not be loaded yet
+      const a = el("a", { href: viewHref(p.id), class: "ga-piece-link", "aria-label": p.is_sample ? `Example. ${text}` : text });
       const frame = el("span", { class: "ga-piece-thumb" });
       a.append(frame);
       const cap = el("p", { class: "ga-piece-caption" }, text);
       if (p.is_sample) a.append(el("span", { class: "ga-piece-tag" }, "Example"));
       li.append(a, cap);
       grid.append(li);
-      previewImage(p.preview_url, text).then((img) => frame.append(img)).catch(() => frame.append(el("span", { class: "ga-piece-missing" }, "Preview unavailable")));
+      whenNear(frame, () => void previewImage(p.preview_url, text).then((img) => frame.append(img)).catch(() => frame.append(el("span", { class: "ga-piece-missing" }, "Preview unavailable"))));
     }
     cursor = data.next_cursor;
     more.hidden = !cursor;
