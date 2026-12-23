@@ -127,6 +127,29 @@ test("a deleted member with a refunded order: the order is listed, never cancell
   assert.ok(!/@/.test(lines.join("\n") + JSON.stringify(r)), "no address in the output");
 });
 
+test("a replay cut short is finished by the daily job without a second refund, a cancellation or mail", async () => {
+  const t = await paidOrder({ env: ENV });
+  const T0 = now();
+  const restore = bookmark(t.db);
+  await deleteAccount(t);
+  restore();
+  const before = { ...t.db.raw.prepare("SELECT status, version FROM orders WHERE id = ?").get(t.orderId) };
+  const mails = n(t, "SELECT COUNT(*) n FROM mail_mock_outbox");
+  // The draft master the order still needs, and a bucket that fails on delete.
+  const del = t.bucket.delete;
+  t.bucket.delete = async () => { throw new Error("r2_down"); };
+  await assert.rejects(quiet(() => replayDeletionLedger(t.env, { after: T0, execute: true })), /r2_down/);
+  t.bucket.delete = del;
+  const req = t.db.raw.prepare("SELECT step, state FROM deletion_requests WHERE account_ref = ?").get(t.account);
+  assert.deepEqual({ ...req }, { step: 2, state: "failed" }, "stored past the orders step");
+
+  await quiet(() => W.JOBS["0 4 * * *"].consumer_retention(t.env));
+  assert.equal(pay.count("createRefund"), 1, "only the refund from before the restore");
+  assert.deepEqual({ ...t.db.raw.prepare("SELECT status, version FROM orders WHERE id = ?").get(t.orderId) }, before);
+  assert.equal(n(t, "SELECT COUNT(*) n FROM mail_mock_outbox"), mails, "no mail");
+  assert.equal(n(t, "SELECT COUNT(*) n FROM identities WHERE account_id = ?", t.account), 0, "and the deletion is done");
+});
+
 test("a guest kept for an order has no identity to give them away: the account entry is written when the deletion starts", async () => {
   const t = await paidOrder({ env: ENV });
   const guest = seedAccount(t.db, "guest");

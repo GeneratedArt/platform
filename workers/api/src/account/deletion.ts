@@ -70,6 +70,8 @@ export async function recordLedger(env: Env, requestId: string | null, subjects:
 }
 
 export const LEDGER_PREFIX = "ops/deletion-ledger/";
+/** Marks a request opened by replay.ts: no mail. A client key cannot hold a colon. */
+export const REPLAY_KEY_PREFIX = "replay:";
 
 /** The copy a D1 restore does not rewind; replay.ts reads it back (#80). */
 async function putLedgerObjects(env: Env, subjects: LedgerSubject[], now: number): Promise<void> {
@@ -148,7 +150,9 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
         .prepare("SELECT subject FROM identities WHERE account_id = ? AND type = 'email' AND verified_at IS NOT NULL ORDER BY created_at LIMIT 1")
         .bind(accountId)
         .first<{ subject: string }>();
-      if (email && opts.mail !== false) {
+      // Persisted, so a replay finished later by the daily job stays silent too.
+      const origin = await db.prepare("SELECT idempotency_key AS k FROM deletion_requests WHERE id = ?").bind(req.id).first<{ k: string | null }>();
+      if (email && opts.mail !== false && !origin?.k?.startsWith(REPLAY_KEY_PREFIX)) {
         let inProduction = 0;
         for (const p of DELETION_PARTICIPANTS) if (p.slot === "orders" && p.preview) inProduction += (await p.preview(env, accountId)).filter((o) => o.effect === "finish_then_delete").length;
         // Idempotency key: a resumed run never sends twice.
