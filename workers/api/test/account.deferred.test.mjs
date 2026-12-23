@@ -9,12 +9,16 @@
 import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { consumerMigrationsDir } from "./helpers/d1.mjs";
 import { caller, loadModule } from "./helpers/app.mjs";
 import { captureLogs, makeEnv, seedMember, seedSession } from "./helpers/env.mjs";
 import { applyPending, ledgerDb, ledgerNames } from "./helpers/migrationLedger.mjs";
 import { R2Shim, sha256hex } from "./fixtures/commerce/r2.mjs";
+import { buildSql } from "../scripts/catalog_apply.mjs";
 import {
-  ADDRESSES, MASTER_BYTES, TOKEN_KEY, WEBHOOK_SECRET, commerceDb, driveTo, loadCommerceWorker, seedOrder, seedOrderableProof, signWebhook,
+  ADDRESSES, CATALOG, MASTER_BYTES, TOKEN_KEY, WEBHOOK_SECRET, driveTo, loadCommerceWorker, seedOrder, seedOrderableProof, signWebhook,
 } from "./fixtures/commerce/builders.mjs";
 
 const W = await loadCommerceWorker();
@@ -36,22 +40,18 @@ beforeEach(() => {
   W.registerOrderMailer(async (m) => (mailed.push(m), { ok: true }));
 });
 
-// The catalogue in the columns this schema has: a migration after 0047 may add some.
-function seedCatalog(db) {
-  const full = commerceDb({ withProofs: false });
-  for (const table of ["products", "variants", "variant_regions", "shippable_countries", "shipping_rates"]) {
-    const cols = db.q(`SELECT name FROM pragma_table_info('${table}')`).map((r) => r.name);
-    const put = db.raw.prepare(`INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
-    for (const row of full.q(`SELECT * FROM ${table}`)) put.run(...cols.map((c) => row[c]));
-  }
-}
-
 // Schema as deployed before #248: migrations up to 0046.
 function deployed({ upTo = "0046_zzz", ...over } = {}) {
   // Migrated as `wrangler d1 migrations apply` does, with its ledger (S07's
   // #256 helper), so a later applyPending() runs exactly what is pending.
   const db = ledgerDb({ upTo });
-  seedCatalog(db);
+  // Migrations newer than 0047 are applied too (the Worker under test may need
+  // their columns), so 0047 is always the one that is pending over live rows.
+  for (const f of readdirSync(consumerMigrationsDir).filter((x) => x.endsWith(".sql") && x > "0047_zzz").sort()) {
+    db.raw.exec(readFileSync(join(consumerMigrationsDir, f), "utf8"));
+    db.raw.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(f);
+  }
+  db.raw.exec(buildSql(CATALOG, 1_800_000_000).join("\n"));
   const bucket = new R2Shim();
   const env = makeEnv({
     CONSUMER_DB: db, CONSUMER_BUCKET: bucket, SUPPLIER: "mock", PAYMENT_PROVIDER: "fake", CHECKOUT_ENABLED: "1",
@@ -165,8 +165,8 @@ test("deployed-like DB: rows made before 0047; never-submitted orders (unpaid, h
 
   // Migration 0047 over the existing rows.
   const before = t.db.q("SELECT * FROM orders ORDER BY id");
-  assert.deepEqual(applyPending(t.db, { upTo: "0047_zzz" }), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
-  assert.deepEqual(applyPending(t.db, { upTo: "0047_zzz" }), [], "a second apply finds nothing");
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
+  assert.deepEqual(applyPending(t.db), [], "a second apply finds nothing");
   assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), before);
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
   const snapsBefore = Object.fromEntries([unpaid, held, addr, printing, done, other].map((o) => [o.orderId, snapRow(t, o.orderId)]));
@@ -406,7 +406,7 @@ test("one scheduled run over a ledger-migrated DB: expired challenges swept, pen
   assert.ok(before.includes("0046_certificates.sql") && !before.includes("0047_order_contact_erasure.sql"));
   const ordersBefore = t.db.q("SELECT * FROM orders ORDER BY id");
 
-  assert.deepEqual(applyPending(t.db, { upTo: "0047_zzz" }), ["0047_order_contact_erasure.sql"]);
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"]);
   assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), ordersBefore, "0047 keeps every order row");
   assert.equal(t.db.q("SELECT COUNT(*) n FROM auth_challenges")[0].n, 5, "0047 leaves challenges alone");
   // B's order is not under deletion; hold it past this run with the REL-605 lock.
@@ -429,5 +429,5 @@ test("one scheduled run over a ledger-migrated DB: expired challenges swept, pen
   assert.equal(again.counts.auth_challenges, 0);
   assert.equal(again.counts.deferred_orders, 0);
   assert.deepEqual(t.db.q("SELECT id_hash FROM auth_challenges").map((r) => r.id_hash), ["pending"]);
-  assert.deepEqual(applyPending(t.db, { upTo: "0047_zzz" }), [], "nothing left to migrate");
+  assert.deepEqual(applyPending(t.db), [], "nothing left to migrate");
 });
