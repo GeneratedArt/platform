@@ -51,7 +51,7 @@ export async function startOrderWorkflow(env: Env, jobId: string): Promise<"star
   try {
     await binding.create({ id: rec.instance_id, params: { order_id: rec.order_id, job_id: jobId } });
   } catch (e) {
-    if (/already exists|duplicate/i.test((e as Error).message)) return "exists";
+    if (/already[ _]exists|duplicate/i.test((e as Error).message)) return "exists";
     throw e;
   }
   await markStarted(env, jobId);
@@ -71,12 +71,18 @@ export async function restartIfFinished(env: Env, jobId: string, now: number): P
   const binding = env.ORDER_WORKFLOW as WorkflowBinding | undefined;
   const rec = await recordFulfilment(env, jobId);
   if (!rec || !binding?.get) return "unknown";
-  const { status } = await (await binding.get(rec.instance_id)).status();
+  const inst = await binding.get(rec.instance_id);
+  const { status } = await inst.status();
   if (ALIVE.has(status)) {
     await markStarted(env, jobId);
     return "alive";
   }
-  if (status !== "complete") return "unknown"; // errored or terminated: the sweeper restarts it in place
+  if (status === "errored" || status === "terminated") {
+    await inst.restart(); // every step is idempotent
+    await markStarted(env, jobId);
+    return "restarted";
+  }
+  if (status !== "complete") return "unknown";
   await env.CONSUMER_DB!.prepare(`UPDATE job_fulfilment SET workflow_instance_id = ?, workflow_started_at = NULL, ended_at = NULL, end_reason = NULL, updated_at = ? WHERE job_id = ? AND workflow_instance_id = ?`).bind(`${jobId}-s${now}`, now, jobId, rec.instance_id).run();
   await startOrderWorkflow(env, jobId);
   return "restarted";

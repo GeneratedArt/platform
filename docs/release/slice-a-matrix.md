@@ -58,6 +58,7 @@ The whole purchase, from import to the paid order page, also runs with the keybo
 | `cancelled` | `paid_unfulfillable` | unpaid order closed by account deletion, then a signed `paid` event | `workers/api/test/orders.transitions.test.mjs` | — | — |
 | `refund_pending` | `refunded` | signed refund-succeeded fixture | `workers/api/test/refunds.test.mjs` | sandbox refund API | planned: slice-a-sandbox |
 | `refund_pending` | `refund_failed` | fault `refund_failed`; failed-refund fixture | `workers/api/test/refunds.test.mjs` | — | — |
+| `refunded` | `refund_failed` | failed event for a refund that had succeeded | `workers/api/test/refunds.review.test.mjs` | — | — |
 | `refund_failed` | `refund_pending` | operator retry (workbench) | `workers/api/test/refunds.test.mjs` | — | — |
 | `refund_failed` | `refunded` | operator records an external refund | planned: exception-path (#76) | — | — |
 | `disputed` | `in_production` | signed dispute-won fixture | `workers/api/test/orders.transitions.test.mjs` | — | — |

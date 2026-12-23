@@ -327,6 +327,11 @@ export async function adminActionHandler(c: AdminCtx) {
     const mine = await auditByKey(db, key);
     if (mine && mine.id !== auditId) return c.json(outcomeBody(await auditByKey(db, `${key}:outcome`), mine), 200, NO_STORE);
     if (refund.state === "created") return c.json({ error: "provider_error", audit_id: auditId }, 502, NO_STORE);
+    if (refund.state === "failed") {
+      // Stopped (the provider had refunded something we did not know) or refused.
+      const f = await finish("failed", { result: "refund_failed", refund_id: refund.id, error: refund.failure_code ?? "refund_failed" }, 409, { error: "invalid_state", detail: refund.failure_code ?? "refund_failed" });
+      return c.json(f.body, f.status, NO_STORE);
+    }
     const r = await finish("applied", { result: "refund_requested", refund_id: refund.id, amount_minor: amount }, 200);
     return c.json(r.body, r.status, NO_STORE);
   }
@@ -348,7 +353,8 @@ export async function adminActionHandler(c: AdminCtx) {
       case "refund":
       case "cancel": {
         const x = await requestCancel(env, id, "ops", key, "ops", now);
-        if (x.outcome === "cancelled") r = await finish("applied", { result: action === "refund" ? "refund_requested" : "cancelled" }, 200);
+        if (x.outcome === "cancelled" && x.refund?.state === "refund_failed") r = await finish("failed", { result: "refund_failed", error: "refund_failed" }, 409, { error: "invalid_state", detail: "refund_failed" });
+        else if (x.outcome === "cancelled") r = await finish("applied", { result: action === "refund" ? "refund_requested" : "cancelled" }, 200);
         else if (x.outcome === "cancel_pending") r = await finish("applied", { result: "cancel_pending" }, 200);
         else if (x.outcome === "refused") r = await finish("failed", { result: "refused", error: x.reason }, 409, { error: x.reason === "dispute_open" ? "dispute_open" : "cancel_refused", detail: x.reason });
         else r = await finish("failed", { result: x.outcome, error: "invalid_state" }, 409, { error: "invalid_state" });

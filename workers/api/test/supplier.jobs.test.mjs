@@ -98,7 +98,7 @@ test("faults are ignored in production", async () => {
   t.env.ENVIRONMENT = "production";
   t.env.SUPPLIER = "mock";
   // The mock itself is refused in production, so a supplier client is passed in.
-  const r = await W.submitJob(t.env, t.jobId, {}, sup);
+  const r = await W.submitJob(t.env, t.jobId, { payments: new W.FakePayments() }, sup);
   assert.equal(r.state, "submitted");
 });
 

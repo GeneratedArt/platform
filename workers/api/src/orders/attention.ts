@@ -222,6 +222,7 @@ export async function opsRefund(env: Env, orderId: string, input: { amountMinor?
   const cancelFirst = !!job && (job.supplier_order_id ? !input.withoutSupplierCancel : JOB_NOT_SHIPPED.has(job.state));
   if (amount === remaining && cancelFirst) {
     const r = await requestCancel(env, orderId, "ops", `ops:${input.actionKey}`, "ops", now);
+    if (r.outcome === "cancelled" && r.refund?.state === "refund_failed") throw new AttentionError("invalid_state", "refund_failed"); // cancelled, still owed: in the refund queue
     if (r.outcome === "cancelled") {
       const att = await openAttentionRow(db, orderId);
       if (att) await resolve(db, att, "refunded", input.actionKey, now);
@@ -239,6 +240,8 @@ export async function opsRefund(env: Env, orderId: string, input: { amountMinor?
     if (e instanceof RefundError) throw new AttentionError("invalid_state", e.code);
     throw e;
   }
+  // Stopped or refused at once: say so, never "requested".
+  if (row.state === "failed") throw new AttentionError("invalid_state", row.failure_code ?? "refund_failed");
   if (amount === remaining) {
     // A full refund closes a refused job that never reached the supplier.
     if (job && !job.supplier_order_id) await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'failed'`).bind(now, job.id).run();

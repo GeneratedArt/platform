@@ -21,6 +21,7 @@ import { PaymentError, CLOSED_DISPUTE, type ProviderDispute } from "../payments/
 import { applyRefundEvent, orderForPayment, settleOrder } from "./refunds";
 import { getPaymentClient } from "../payments";
 import { openAttention } from "./attention";
+import { autoRefund } from "./failsafe";
 import { isAllowed, orderEventStatements, transitionStatements, type OrderStatus } from "./state";
 import { commerceAlert } from "../lib/commerceLog";
 import { emit } from "../analytics/emit";
@@ -119,7 +120,11 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
         result = "closed_lost";
       } else if (rest!.open === 0 && rest!.lost === 0) {
         const resume = order.resume_status as OrderStatus | null;
-        const to: OrderStatus = resume && RESUMABLE.has(resume) ? resume : "needs_attention";
+        // The supplier may have dropped the print while the bank decided: then
+        // there is no production to go back to.
+        const last = await latestJob(db, order.id);
+        const dropped = resume === "in_production" && (last?.state === "failed" || last?.state === "cancelled");
+        const to: OrderStatus = resume && RESUMABLE.has(resume) && !dropped ? resume : "needs_attention";
         stmts.push(...transitionStatements(db, { orderId: order.id, from: "disputed", to, version: order.version, actor, detail: { dispute_id: d.id, outcome: d.status }, now, set: { dispute_outcome: "won" } }));
         // #86: shipped or delivered while the dispute was open.
         if ((to === "shipped" || to === "delivered") && certificatesEnabled(env)) {
@@ -150,14 +155,19 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
       // was held needs a resubmit or a refund, with a deadline (#67).
       const status = await settleOrder(env, order.id, actor);
       if (status === "needs_attention") {
-        const job = await db.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ id: string }>();
-        await openAttention(env, order.id, job?.id ?? null, "other", "dispute_closed", now);
+        const job = await latestJob(db, order.id);
+        // Dropped by the supplier for good: the refund the dispute held back.
+        if (job?.state === "failed" && !job.last_error_code?.startsWith("rejected_")) await autoRefund(env, order.id, "supplier_failure", job.id);
+        else await openAttention(env, order.id, job?.id ?? null, "other", "dispute_closed", now);
       }
     }
     return { result, orderId: order.id };
   }
   throw new Error("dispute_apply_contended");
 }
+
+const latestJob = (db: D1Database, orderId: string) =>
+  db.prepare(`SELECT id, state, last_error_code FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(orderId).first<{ id: string; state: string; last_error_code: string | null }>();
 
 export async function hasOpenDispute(db: D1Database, orderId: string): Promise<boolean> {
   return !!(await db.prepare(`SELECT 1 AS x FROM disputes WHERE order_id = ? AND closed_at IS NULL LIMIT 1`).bind(orderId).first());

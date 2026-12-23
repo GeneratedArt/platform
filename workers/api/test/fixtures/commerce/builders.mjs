@@ -270,6 +270,7 @@ export { buildReceipt, receiptText, sendReceiptMail, drainReceiptMail } from ${s
 export { orderReceipt } from ${src("orders/templates/order_receipt")};
 export { requestRefund, executeRefund, applyRefundEvent, settleOrder, RefundError } from ${src("orders/refunds")};
 export { applyDisputeEvent } from ${src("orders/disputes")};
+export { REFUND_FAILED_OPEN_SQL } from ${src("db/orders")};
 export { runSweeper, pruneSweeperRuns, sweepConfig } from ${src("orders/sweeper")};
 export { requestCancel, settleCancellation, settleOpenCancellations } from ${src("orders/cancel")};
 export { autoRefund, onJobFailed, sweepFailedJobs } from ${src("orders/failsafe")};
