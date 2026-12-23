@@ -145,6 +145,14 @@ export interface RefundRow {
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 export const newId = (prefix: string) => `${prefix}_${hex(16)}`;
 
+// A job's id comes from its order and sequence, not from chance. The id is the
+// supplier's reference and idempotency key, so a job that is made again after
+// a database restore finds the order it already has there (#80).
+export async function jobIdFor(orderId: string, seq: number): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`job:${orderId}:${seq}`));
+  return `job_${[...new Uint8Array(d).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 // Non-sequential order number shown to the customer: GA- plus 10 Crockford
 // base32 characters (50 bits), no I, L, O or U.
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

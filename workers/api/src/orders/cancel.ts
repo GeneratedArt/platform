@@ -19,6 +19,7 @@ import { checkRateLimit } from "../lib/rateLimit";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
+import { adoptLostOrder } from "./adopt";
 import { refreshJob, SubmitError } from "../suppliers/jobs";
 import { transitionStatements, type ActorKind, type OrderStatus } from "./state";
 import { refundableMinor, requestRefund } from "./refunds";
@@ -196,6 +197,9 @@ export async function settleCancellation(env: Env, cancellationId: string, now =
   let job = (await readJob(db, c.job_id))!;
 
   if (c.state === "requested") {
+    const lost = await adoptLostOrder(env, c.order_id, job.id, now);
+    if (lost === "unknown") return { outcome: "cancel_pending" };
+    if (lost === "live") job = (await readJob(db, c.job_id))!;
     if (!job.supplier_order_id && (job.state === "queued" || job.state === "held")) {
       // The lock: the mirror of submit's queued -> submitting.
       const lock = await db

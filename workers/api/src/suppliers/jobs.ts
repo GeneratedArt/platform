@@ -160,6 +160,39 @@ export async function reconcileSubmitting(env: Env, jobId: string, now = nowS(),
   return (r.meta.changes ?? 0) === 1 ? "none" : "unknown";
 }
 
+/** Stores the supplier order that carries this queued or held job's reference, if there is one. */
+export async function attachLostOrder(env: Env, jobId: string, now: number, client?: SupplierClient): Promise<"none" | "live" | "unknown"> {
+  const db = env.CONSUMER_DB!;
+  let supplier: SupplierClient;
+  let found: SupplierOrder[];
+  try {
+    supplier = client ?? getSupplierClient(env);
+    found = await supplier.findOrdersByReference(jobId);
+  } catch (e) {
+    if (!(e instanceof SupplierError)) throw e;
+    return "unknown";
+  }
+  if (found.length === 0) return "none";
+  if (found.length > 1) {
+    alert("supplier_duplicate_order", { job_id: jobId, count: found.length });
+    return "unknown";
+  }
+  const job = (await readJob(db, jobId))!;
+  const snap = (await findSnapshot(db, job.order_id))!;
+  const tokens = await jobTokens(env, jobId, 1);
+  await db.batch([
+    db.prepare(`UPDATE production_jobs SET state = 'submitting', updated_at = ? WHERE id = ? AND state IN ('queued', 'held')`).bind(now, jobId),
+    db
+      .prepare(
+        `INSERT INTO supplier_jobs (job_id, supplier, api_version, reference, master_key, master_sha256, asset_token_hash, callback_token_hash, submit_attempts, submitting_at, created_at, updated_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM production_jobs WHERE id = ? AND state = 'submitting') ON CONFLICT (job_id) DO NOTHING`,
+      )
+      .bind(jobId, supplier.name, supplier.apiVersion, jobId, snap.ordered_master_key ?? "", snap.master_sha256 ?? "", tokens.assetHash, tokens.callbackHash, now, now, now, jobId),
+  ]);
+  await persistSubmitted(db, jobId, found[0].id, now);
+  return (await readJob(db, jobId))!.supplier_order_id ? "live" : "unknown";
+}
+
 async function persistSubmitted(db: D1Database, jobId: string, supplierOrderId: string, t: number): Promise<void> {
   await db.batch([
     db.prepare(`UPDATE production_jobs SET state = 'submitted', supplier_order_id = ?, updated_at = ? WHERE id = ? AND state = 'submitting'`).bind(supplierOrderId, t, jobId),

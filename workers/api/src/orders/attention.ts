@@ -13,13 +13,14 @@
 import { notificationStatement } from "../notify/outbox";
 import { dedupeKey } from "../notify/kinds";
 import type { Env } from "../types";
-import { findOrder, findSnapshot, newId, type OrderRow } from "../db/orders";
+import { findOrder, findSnapshot, jobIdFor, newId, type OrderRow } from "../db/orders";
 import { alert } from "../lib/alerts";
 import { emit } from "../analytics/emit";
 import { commerceAlert, commerceLog } from "../lib/commerceLog";
 import { isAllowed, transitionStatements, type ActorKind, type OrderStatus } from "./state";
 import { startOrderWorkflow, WorkflowStartError } from "./start";
 import { JOB_NOT_SHIPPED, openCancellation, requestCancel } from "./cancel";
+import { adoptLostOrder } from "./adopt";
 import { reconcileSubmitting } from "../suppliers/jobs";
 import { autoRefund } from "./failsafe";
 import { refundableMinor, requestRefund, RefundError } from "./refunds";
@@ -179,7 +180,7 @@ export async function createReprintJob(env: Env, orderId: string, actionKey: str
   if (!last) throw new AttentionError("invalid_state", "no_job");
   const o = (await findOrder(db, orderId))!;
   if (o.status === "disputed" || ["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"].includes(o.status)) throw new AttentionError("invalid_state", `order_${o.status}`);
-  const id = newId("job");
+  const id = await jobIdFor(orderId, last.seq + 1);
   const snap = (await findSnapshot(db, orderId))!;
   const att = await openAttentionRow(db, orderId);
   const ok = await moveThrough(
@@ -251,6 +252,8 @@ export async function closeJob(env: Env, orderId: string, now = nowS()): Promise
   const db = env.CONSUMER_DB!;
   const job = await activeJob(db, orderId);
   if (!job || job.supplier_order_id || !["queued", "held"].includes(job.state)) throw new AttentionError("invalid_state", "no_closable_job");
+  const lost = await adoptLostOrder(env, orderId, job.id, now);
+  if (lost !== "none") throw new AttentionError("invalid_state", lost === "live" ? "supplier_order_live" : "supplier_unavailable");
   const r = await db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state IN ('queued', 'held') AND supplier_order_id IS NULL`).bind(now, job.id).run();
   if ((r.meta.changes ?? 0) === 0) throw new AttentionError("invalid_state", "no_closable_job"); // submitted meanwhile
   // A paid order without a job needs a reprint or a refund: give it a deadline.
@@ -295,6 +298,11 @@ export async function expireAttention(env: Env, now = nowS(), limit = 20): Promi
       const at = await reconcileSubmitting(env, job.id, now);
       if (at === "unknown") return block(att);
       job = await readJob(db, job.id);
+    }
+    if (job && !job.supplier_order_id) {
+      const lost = await adoptLostOrder(env, att.order_id, job.id, now);
+      if (lost === "unknown") return block(att);
+      if (lost === "live") job = await readJob(db, job.id);
     }
     if (job?.supplier_order_id && !["cancelled", "failed"].includes(job.state)) {
       const r = await requestCancel(env, att.order_id, "system", `attn:${att.id}:${att.deadline_at}`, null, now); // one try per deadline: an extended one asks again

@@ -280,6 +280,7 @@ export { mockDatapoints } from ${src("analytics/sinks")};
 export { resetAccessKeyCache } from ${src("admin/access")};
 export { runLedgerMatch, checkLedgerStale } from ${src("jobs/ledgerMatch")};
 export { mockAlerts } from ${src("lib/alerts")};
+export { sendMail } from ${src("mail/index")};
 export { drainOutbox, notificationStatement } from ${src("notify/outbox")};
 export { renderNotice } from ${src("notify/templates")};
 export { NOTICE_TEMPLATE_DEFS } from ${src("notify/templateDefs")};
