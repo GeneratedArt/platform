@@ -11,6 +11,7 @@ import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { verifySignature } from "../payments/webhook";
 import { recordWebhookStatement } from "../db/orders";
+import { countEvent } from "../db/ops";
 import { fulfilCheckout, type ClaimOutcome } from "./claim";
 import { afterClaim } from "./afterClaim";
 import { applyRefundEvent, refundsEnabled } from "./refunds";
@@ -52,7 +53,12 @@ function storedOutcome(o: ClaimOutcome): Outcome {
 export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
   const env = c.env;
   const secrets = [env.STRIPE_WEBHOOK_SECRET, env.STRIPE_WEBHOOK_SECRET_PREV].filter((s): s is string => !!s);
-  if (secrets.length === 0 || !env.CONSUMER_DB) return c.json({ error: "webhook_unconfigured" }, 503);
+  if (secrets.length === 0 || !env.CONSUMER_DB) {
+    // Once checkout is on, a missing secret loses every delivery (#81 W2).
+    // Before that, a stray request must not page anyone.
+    if (env.CHECKOUT_ENABLED === "1") await countEvent(env.CONSUMER_DB, "webhook_handler_error");
+    return c.json({ error: "webhook_unconfigured" }, 503);
+  }
   const db = env.CONSUMER_DB;
 
   const declared = Number(c.req.header("content-length") ?? "0");
@@ -64,6 +70,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
   const v = await verifySignature(raw, c.req.header("stripe-signature"), secrets, now);
   if (!v.ok) {
     commerceLog("webhook_signature_rejected", { reason: v.reason }, "warn");
+    await countEvent(db, "webhook_sig_fail"); // #81 W1
     return c.json({ error: "invalid_signature" }, 400);
   }
   let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown; payment_intent?: unknown } } };
@@ -152,6 +159,7 @@ export async function paymentsWebhookHandler(c: Context<{ Bindings: Env }>) {
   } catch (e) {
     const code = e instanceof PaymentError ? `payment_${e.code}` : "storage";
     commerceLog("webhook_processing_failed", { event_id: eventId, type, code }, "error");
+    await countEvent(db, "webhook_handler_error"); // #81 W2
     return c.json({ error: "storage_error" }, 500);
   }
 }

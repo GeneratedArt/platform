@@ -9,9 +9,11 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import { alert } from "../lib/alerts";
 import { checkRateLimit, releaseRateLimit } from "../lib/rateLimit";
+import { countEvent } from "../db/ops";
 import { TOKEN_RE, tokenHash, tokenRevoked } from "./tokens";
 import { objectSha256, refreshJob, SubmitError } from "./jobs";
 import { commerceAlert } from "../lib/commerceLog";
+import { wakeOrderWorkflow } from "../orders/wake";
 
 const NOT_FOUND = { error: "not_found" } as const;
 const TERMINAL = new Set(["delivered", "cancelled", "failed"]);
@@ -76,8 +78,10 @@ export async function supplierCallbackHandler(c: Ctx) {
     await refreshJob(env, row.job_id, "callback");
   } catch (e) {
     await releaseRateLimit(env.RATE_LIMIT, once, throttle); // nothing was read: the supplier's retry must not be skipped
+    await countEvent(env.CONSUMER_DB, "supplier_callback_error"); // #81 W5
     if (e instanceof SubmitError) return c.json({ error: "supplier_unavailable" }, 502);
     throw e;
   }
+  await wakeOrderWorkflow(env, row.job_id); // #63: the order status and the shipped mail follow now, not at the next poll
   return c.json({ ok: true });
 }

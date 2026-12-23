@@ -1,0 +1,189 @@
+{
+  "generated_at": "2026-12-23T13:25:00.000Z",
+  "tool": "Cloudflare read-only MCP tools (list and get calls; SELECT statements against sqlite_master, pragma_table_info, d1_migrations and COUNT(*))",
+  "note": "Names, types, dates and jurisdictions only. No row content and no secret was read. The bucket list covers the default jurisdiction; EU-jurisdiction buckets are listed separately and were not observed.",
+  "observations": [
+    {
+      "id": "workers",
+      "kind": "cloudflare_read",
+      "command": "workers list",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": "generatedart modified 2026-12-23T12:43:05Z; generatedart-api created 2026-04-23T07:20:22Z, last modified 2026-04-23T07:44:19Z; no generatedart-staging or generatedart-api-staging"
+    },
+    {
+      "id": "d1_databases",
+      "kind": "cloudflare_read",
+      "command": "d1 list",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": "generatedart (created 2026-04-22, no jurisdiction); no generatedart-consumer, generatedart-staging or generatedart-consumer-staging"
+    },
+    {
+      "id": "r2_buckets",
+      "kind": "cloudflare_read",
+      "command": "r2 bucket list; r2 bucket get generatedart-assets",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": "generatedart-assets (created 2026-04-22, location APAC, jurisdiction default); no generatedart-assets-staging in the default jurisdiction"
+    },
+    {
+      "id": "kv_namespaces",
+      "kind": "cloudflare_read",
+      "command": "kv namespace list",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": "generatedart-sessions and generatedart-rate-limit exist with the ids in wrangler.toml; generatedart-indexer-state exists and nothing in the repository uses it; no staging namespace"
+    },
+    {
+      "id": "d1_ledger",
+      "kind": "cloudflare_read",
+      "command": "SELECT name FROM d1_migrations ORDER BY id",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": [
+        "0001_init.sql",
+        "0002_site_fields.sql",
+        "0003_applications.sql"
+      ]
+    },
+    {
+      "id": "d1_schema",
+      "kind": "cloudflare_read",
+      "command": "sqlite_master and pragma_table_info",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": {
+        "tables": {
+          "applications": [
+            "id:TEXT",
+            "user_id:TEXT",
+            "artist_slug:TEXT",
+            "bio:TEXT",
+            "portfolio_links:TEXT",
+            "wallet_address:TEXT",
+            "github_issue:INTEGER",
+            "github_url:TEXT",
+            "status:TEXT",
+            "reviewed_by:TEXT",
+            "reviewed_at:INTEGER",
+            "created_at:INTEGER"
+          ],
+          "artists": [
+            "user_id:TEXT",
+            "slug:TEXT",
+            "website:TEXT",
+            "socials_json:TEXT",
+            "status:TEXT",
+            "approved_at:INTEGER",
+            "approved_by:TEXT"
+          ],
+          "audit_log": [
+            "id:INTEGER",
+            "actor_user_id:TEXT",
+            "action:TEXT",
+            "subject:TEXT",
+            "details_json:TEXT",
+            "created_at:INTEGER"
+          ],
+          "editions": [
+            "id:TEXT",
+            "project_id:TEXT",
+            "token_id:INTEGER",
+            "token_hash:TEXT",
+            "owner_address:TEXT",
+            "minted_at:INTEGER",
+            "preview_r2_key:TEXT",
+            "metadata_cid:TEXT"
+          ],
+          "exhibitions": [
+            "id:TEXT",
+            "gallery_id:TEXT",
+            "title:TEXT",
+            "starts_at:INTEGER",
+            "ends_at:INTEGER",
+            "project_ids_json:TEXT"
+          ],
+          "galleries": [
+            "id:TEXT",
+            "slug:TEXT",
+            "name:TEXT",
+            "city:TEXT",
+            "country:TEXT",
+            "description:TEXT",
+            "steward_user_id:TEXT",
+            "physical:INTEGER",
+            "address:TEXT",
+            "website:TEXT",
+            "tagline:TEXT",
+            "featured:INTEGER",
+            "active:INTEGER"
+          ],
+          "physical_editions": [
+            "edition_id:TEXT",
+            "dongle_serial:TEXT",
+            "print_spec_json:TEXT",
+            "shipped_to:TEXT",
+            "status:TEXT"
+          ],
+          "projects": [
+            "id:TEXT",
+            "artist_id:TEXT",
+            "slug:TEXT",
+            "title:TEXT",
+            "description:TEXT",
+            "github_repo:TEXT",
+            "release_tag:TEXT",
+            "bundle_cid:TEXT",
+            "license:TEXT",
+            "edition_size:INTEGER",
+            "price_wei:TEXT",
+            "royalty_bps:INTEGER",
+            "contract_address:TEXT",
+            "status:TEXT",
+            "created_at:INTEGER",
+            "minted_count:INTEGER",
+            "tagline:TEXT",
+            "starts_at:INTEGER"
+          ],
+          "sessions": [
+            "token:TEXT",
+            "user_id:TEXT",
+            "expires_at:INTEGER"
+          ],
+          "users": [
+            "id:TEXT",
+            "github_login:TEXT",
+            "wallet_address:TEXT",
+            "display_name:TEXT",
+            "bio:TEXT",
+            "avatar_r2_key:TEXT",
+            "role:TEXT",
+            "created_at:INTEGER",
+            "location:TEXT",
+            "avatar_url:TEXT"
+          ]
+        },
+        "indexes": [
+          "idx_applications_issue",
+          "idx_applications_status",
+          "idx_audit_actor",
+          "idx_audit_created",
+          "idx_editions_owner",
+          "idx_editions_project",
+          "idx_projects_artist",
+          "idx_projects_status"
+        ],
+        "triggers": []
+      }
+    },
+    {
+      "id": "d1_counts",
+      "kind": "cloudflare_read",
+      "command": "SELECT COUNT(*) per table",
+      "at": "2026-12-23T13:25:00.000Z",
+      "ok": true,
+      "result": "fewer than ten rows in the whole database; applications, audit_log, editions, exhibitions, physical_editions and sessions are empty"
+    }
+  ]
+}

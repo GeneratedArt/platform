@@ -17,6 +17,7 @@ export const ALERT_MUTE_SECONDS = 5 * 60;
 export const SUMMARIES = {
   uptime_failed: "Uptime probe failed",
   cron_failed: "Scheduled job failed",
+  cron_unknown: "Cron trigger with no jobs; nothing ran",
   drill: "Alert drill (expected)",
   // REL-213 (#87): `count` is days left on the provider security assessment.
   provider_renewal_due: "Provider security assessment renewal due",
@@ -29,6 +30,7 @@ export const SUMMARIES = {
   sweeper_repaired_claim: "Sweeper claimed a paid order the webhook missed",
   paid_without_job: "Paid order has no production job",
   job_not_started: "Order workflow not started",
+  supplier_cost_drift: "Supplier cost moved since the order was priced", // #63; runbook order-exceptions.md
   supplier_duplicate_order: "More than one supplier order for one job",
   master_hash_mismatch: "Print file differs from the one the customer approved",
   supplier_check_stale: "Supplier availability not checked for 48 hours",

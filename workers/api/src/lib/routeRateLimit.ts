@@ -20,6 +20,7 @@ export const ROUTE_LIMITS = {
   mint_prepare: { limit: 30, windowSeconds: 60 },
   mint_confirm: { limit: 30, windowSeconds: 60 },
   freeze: { limit: 10, windowSeconds: 3600 },
+  retry_pin: { limit: 10, windowSeconds: 3600 }, // each call rebuilds from GitHub and pins again
 } as const;
 
 export type RouteLimitName = keyof typeof ROUTE_LIMITS;
