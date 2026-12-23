@@ -257,7 +257,8 @@ for (const name of BROWSERS) {
     refund("pending", "rf_1");
     let { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 640 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
-    assert.equal(await active(p), "ga-ord-h");
+    // the heading takes the focus once the certificate and receipt have been read, after the order is shown
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
     assert.equal(await p.textContent("#ga-ord-notice-h"), "Your refund is on its way.");
     assert.ok(await noSideScroll(p), "320 px");
     if (AXE) assert.deepEqual(await axe(p), [], "axe on the order page");
