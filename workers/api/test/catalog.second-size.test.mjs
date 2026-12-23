@@ -83,12 +83,12 @@ test("quotes: each proof is priced as its own size, with that size's shipping; n
 
 test("off sale: an unapproved, switched-off or unknown supplier product refuses the second size and leaves the first alone", async () => {
   const s = await shop({ REQUIRE_SAMPLE_APPROVAL: "1" });
-  s.db.raw.exec(approveSql(VARIANT_ID, "r", 1));
+  s.db.raw.exec(approveSql(VARIANT_ID, "SYN-GICLEE-30X40-EU", "r", 1));
   const big = s.proof(BIG), one = s.proof(VARIANT_ID);
   const both = async () => [await s.quote(big, ADDRESSES.DE), await s.quote(one, ADDRESSES.DE)].map((r) => r.json.error ?? r.status);
   assert.deepEqual(await both(), ["variant_unavailable", 201]);
   assert.equal((await s.sizes())[BIG].available, false);
-  s.db.raw.exec(approveSql(BIG, "r", 1));
+  s.db.raw.exec(approveSql(BIG, "SYN-GICLEE-45X60-EU", "r", 1));
   assert.deepEqual(await both(), [201, 201]);
   s.db.raw.prepare("INSERT INTO supplier_sku_checks (supplier, api_version, sku, region, sku_exists, available, detail_code, checked_at) VALUES ('mock', 'v', 'SYN-GICLEE-45X60-EU', 'EU', 0, 0, 'not_found', 1)").run();
   assert.deepEqual(await both(), ["variant_unavailable", 201]);
@@ -141,22 +141,17 @@ test("a size whose own rates are all switched off is refused, never sent at the 
   assert.match(checkCompleteness(off).join("\n"), /country DE .* for var_giclee_45x60, which has rates of its own/);
 });
 
-test("a region added after the sample was approved takes the approval back only for a new supplier product", async () => {
-  const s = await shop();
-  const approved = () => s.db.q("SELECT sample_approved_at a FROM variants WHERE id = ?", BIG)[0].a;
-  const add = (region, sku) => s.db.raw.prepare("INSERT INTO variant_regions (variant_id, region, supplier, supplier_sku, size_label, available) VALUES (?, ?, 'mock', ?, 'x', 1)").run(BIG, region, sku);
-  s.db.raw.exec("DELETE FROM variant_regions WHERE region = 'US'");
-  s.db.raw.prepare("UPDATE variants SET sample_approved_at = 1 WHERE id = ?").run(BIG);
-  add("US", "SYN-GICLEE-45X60-EU");
-  assert.equal(approved(), 1);
+test("a region added after the sample was approved is for sale only with an approved supplier product", async () => {
+  const s = await shop({ REQUIRE_SAMPLE_APPROVAL: "1" });
+  const id = s.proof(BIG);
+  const uk = async () => (await s.sizes("?country=GB"))[BIG].available;
+  const de = async () => (await s.quote(id, ADDRESSES.DE)).status;
+  s.db.raw.exec("DELETE FROM variant_regions WHERE region = 'UK'");
+  s.db.raw.exec(approveSql(BIG, "SYN-GICLEE-45X60-EU", "r", 1));
   s.db.raw.exec(buildSql(TWO).join("\n"));
-  assert.equal(approved(), null, "the US region got another product");
-  s.db.raw.prepare("UPDATE variants SET sample_approved_at = 1 WHERE id = ?").run(BIG);
-  s.db.raw.exec(buildSql(TWO).join("\n"));
-  assert.equal(approved(), 1, "applying the same file again changes nothing");
-  s.db.raw.exec("DELETE FROM variant_regions WHERE region = 'US'");
-  s.db.raw.exec(buildSql(TWO).join("\n"));
-  assert.equal(approved(), null, "a new region with a new product");
+  assert.deepEqual([await uk(), await de()], [false, 201], "a new product: that region only");
+  s.db.raw.exec(`UPDATE variant_regions SET supplier_sku = 'SYN-GICLEE-45X60-EU' WHERE region = 'UK' AND variant_id = '${BIG}'`);
+  assert.equal(await uk(), true, "the product that was measured");
 });
 
 test("catalogue file: a size with its own rates needs one for every country it is sold in", () => {

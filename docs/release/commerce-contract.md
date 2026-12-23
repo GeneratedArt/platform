@@ -40,7 +40,7 @@ its rates in the reviewed file (migration `0050`).
 - A size may carry its own shipping rates (`shipping_rates.variant_id`). It then never uses the
   general ones: a country without a rate of its own is refused with `no_shipping_rate`, unless the
   supplier quotes one.
-- A new size stays off sale until its sample is approved (`REQUIRE_SAMPLE_APPROVAL`, #83).
+- A new size stays off sale until a sample is approved for the region's supplier product (`REQUIRE_SAMPLE_APPROVAL`, #83).
 - The proof page offers 3:4 sizes only. Another shape needs an engine version that composes it (S03).
 
 ### Approval

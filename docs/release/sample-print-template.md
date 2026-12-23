@@ -1,6 +1,6 @@
 # Sample print record · REL-411 (#83) · gate G8
 
-Copy this file to `sample-print-YYYY-MM-DD.md` and replace every `<fill>`.
+Copy this file to `sample-print-YYYY-MM-DD.md` (add `-uk` or `-us` for a second product of that day) and replace every `<fill>`.
 `workers/api/scripts/check_sample_record.mjs` checks it. No delivery address, email
 or key belongs here. The steps are in [`sample-checklist.md`](sample-checklist.md).
 
@@ -22,7 +22,7 @@ or key belongs here. The steps are in [`sample-checklist.md`](sample-checklist.m
 - Master size (px): <fill: 3600 x 4800>
 - Artwork file sha256: <fill>
 - Calibration file sha256: <fill>
-- Ordered sheet (mm): <fill: 300 x 400>
+- Ordered sheet (mm): <fill: 300 x 400, or 305 x 406 for 12 × 16 in>
 - Measured on: <fill: YYYY-MM-DD>
 - Sheet width (mm): <fill>
 - Sheet height (mm): <fill>

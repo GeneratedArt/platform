@@ -14,6 +14,7 @@ The dated record goes in `docs/release/sample-print-YYYY-MM-DD.md`.
 - [ ] Sandbox quote through the REL-502a (#55) client: available, tracked method; response attached
 - [ ] Owner writes the trim and scale tolerance into the record **before** measuring
 - [ ] Owner approves the spend
+- [ ] One sample and one record for **each supplier SKU** the size is sold under, for example EU, UK and US (owner decision, 23 December 2026). Regions with the same SKU share one
 
 ## Calibration sheet contents
 
@@ -39,9 +40,12 @@ measurements against the tolerance):
 `node scripts/check_sample_record.mjs <record> --artwork <file> --calibration <file>`.
 
 Approved: `./scripts/approve_sample.sh --env <env> --variant <id> --record <record> --yes`
-sets `variants.sample_approved_at` and `sample_record`. It refuses a record that does not
-match the variant's paper, size and supplier SKU. Production runs with
+approves the supplier SKU in the record (`sample_approvals`) and prints which regions still
+have no approved sample; those stay off sale. It refuses a record that does not match the
+variant's paper and master size, one of its supplier SKUs, and the sheet that SKU is sold as
+(a 12 × 16 in print is 305 x 406). Production runs with
 `REQUIRE_SAMPLE_APPROVAL=1`; the production config check refuses open checkout without it.
-Changing the paper, size or supplier SKU afterwards takes the approval away. To take it
-back by hand, use `--revoke`. Corrections: link the
+Changing the paper or size afterwards takes every approval of the size away; changing a
+region's supplier SKU closes that region. To take approvals back by hand, use `--revoke`,
+with `--sku` for one product. Corrections: link the
 changed values in #53, #54 or the catalogue, then a second sample or a written waiver.
