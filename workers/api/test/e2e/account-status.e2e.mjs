@@ -129,7 +129,7 @@ if (!pw) {
       await assertSeen(page, STATUS, "The consent could not be withdrawn. Try again.");
       await ctx.unroute(API + "/v1/consents/*/withdraw");
       await page.getByRole("button", { name: "Withdraw" }).click();
-      await assertSeen(page, STATUS, "Consent withdrawn:");
+      await assertSeen(page, STATUS, "Consent withdrawn: Make an artwork from one window. The draft on our side was deleted;");
 
       await failOnce(ctx, "POST", "/v1/session/logout");
       await page.getByRole("button", { name: "Sign out" }).click();

@@ -92,15 +92,15 @@ async function open(browser, s, size, path = "/make/") {
       for (const id of ["ga-status", "ga-alert", "ga-keep-status"]) { const t = document.getElementById(id)?.textContent?.trim(); if (t && window.__said.at(-1) !== t) window.__said.push(t); }
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
-  // `jar`: a visitor who signs in, on a build whose bot check works (the mock stands in for a solved challenge).
-  if (s.jar) await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.body.dataset.gaTurnstileMock = "1"; }));
   const sent = [];
   const faults = new Map();
   const wctx = makeCtx();
   await ctx.route(ORIGIN + "/**", (r) => {
     let f = join(site, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith("/")) f += "index.html";
-    try { r.fulfill({ contentType: TYPES[f.split(".").pop()] || "application/octet-stream", body: readFileSync(f) }); } catch { r.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }); }
+    // `jar`: a visitor who signs in, on a build whose bot check works (the mock stands in for a solved challenge).
+    const page = (b) => (s.jar && f.endsWith(".html") ? b.toString("utf8").replace("<body ", '<body data-ga-turnstile-mock="1" ') : b);
+    try { r.fulfill({ contentType: TYPES[f.split(".").pop()] || "application/octet-stream", body: page(readFileSync(f)) }); } catch { r.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }); }
   });
   await ctx.route(API + "/**", async (r) => {
     const req = r.request(), u = new URL(req.url());
@@ -524,7 +524,7 @@ for (const name of BROWSERS) {
     await signIn(two.page);
     assert.notEqual(B.cookie, A.cookie, "a session of its own");
     await two.page.goto(`${ORIGIN}/pieces/view/?id=${kept[0].id}`);
-    await two.page.waitForSelector("#ga-piece-art[data-preview-match]", { timeout: 20000 });
+    await two.page.waitForSelector('#ga-piece-art[data-preview-match]:not([data-preview-match="pending"])', { timeout: 20000 });
     const ratio = Number(await two.page.getAttribute("#ga-piece-art", "data-diff-ratio"));
     t.diagnostic(`${first} preview against ${second} render: diff_ratio ${ratio}`);
     assert.equal(await two.page.getAttribute("#ga-piece-art", "data-preview-match"), "ok");
