@@ -17,8 +17,10 @@
 // in the provider dashboard in this release; due_by feeds the #76 queue.
 
 import type { Env } from "../types";
-import { CLOSED_DISPUTE, type ProviderDispute } from "../payments/types";
-import type { OrderRow } from "../db/orders";
+import { PaymentError, CLOSED_DISPUTE, type ProviderDispute } from "../payments/types";
+import { applyRefundEvent, orderForPayment, settleOrder } from "./refunds";
+import { getPaymentClient } from "../payments";
+import { openAttention } from "./attention";
 import { isAllowed, orderEventStatements, transitionStatements, type OrderStatus } from "./state";
 import { commerceAlert } from "../lib/commerceLog";
 import { emit } from "../analytics/emit";
@@ -43,7 +45,8 @@ interface DisputeRow {
 export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{ result: DisputeResult; orderId: string | null }> {
   const db = env.CONSUMER_DB!;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const order = d.paymentIntentId ? await db.prepare(`SELECT * FROM orders WHERE payment_intent_id = ?`).bind(d.paymentIntentId).first<OrderRow>() : null;
+    const paid = d.paymentIntentId ? await orderForPayment(db, d.paymentIntentId) : null;
+    const order = paid?.order;
     if (!order) {
       alert("dispute_unknown_payment", { dispute_id: d.id });
       return { result: "unknown_payment", orderId: null };
@@ -69,7 +72,34 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
     let result: DisputeResult = prior ? "updated" : "recorded";
     const actor = { kind: "payment_webhook" as const, ref: d.id };
 
+    // While another dispute is open, or after one was lost, winning this one
+    // changes nothing for the order.
+    const rest = await db.prepare(`SELECT COALESCE(SUM(closed_at IS NULL), 0) AS open, COALESCE(SUM(outcome = 'lost'), 0) AS lost FROM disputes WHERE order_id = ? AND id <> ? AND payment_intent_id = ?`).bind(order.id, d.id, d.paymentIntentId).first<{ open: number; lost: number }>();
+
+    if (paid!.surplus) {
+      // A second payment we were already returning: the order's own payment is
+      // not in question. The open row stops the refund (the bank may return
+      // the money first); a loss closes it, a win lets the sweeper send it.
+      if (d.status === "lost") stmts.push(db.prepare(`UPDATE refunds SET state = 'cancelled', failure_code = 'dispute_lost', updated_at = ? WHERE payment_intent_id = ? AND state = 'created'`).bind(now, d.paymentIntentId));
+      await db.batch(stmts);
+      alert(closed ? "dispute_closed" : "dispute_opened", { order_id: order.id, dispute_id: d.id, outcome: d.status });
+      return { result, orderId: order.id };
+    }
+
     if (!closed) {
+      // A refund whose answer was lost may already be at the provider: record
+      // it before the rows that never left are cancelled.
+      if (order.status !== "disputed" && (await db.prepare(`SELECT 1 AS x FROM refunds WHERE payment_intent_id = ? AND state = 'created' LIMIT 1`).bind(d.paymentIntentId).first())) {
+        try {
+          for (const r of await getPaymentClient(env).listRefunds(d.paymentIntentId!)) if (r.metadata?.refund_id) await applyRefundEvent(env, r);
+        } catch (e) {
+          // The dispute matters more: a refund missed here is recorded from
+          // its own event once the dispute closes.
+          if (!(e instanceof PaymentError)) throw e;
+        }
+        const fresh = await orderForPayment(db, d.paymentIntentId!);
+        if (fresh && fresh.order.version !== order.version) continue;
+      }
       if (order.status !== "disputed" && isAllowed(order.status, "disputed")) {
         stmts.push(
           ...transitionStatements(db, { orderId: order.id, from: order.status, to: "disputed", version: order.version, actor, detail: { dispute_id: d.id }, now }),
@@ -87,7 +117,7 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
           db.prepare(`UPDATE production_jobs SET state = 'cancelled', last_error_code = 'dispute_lost', updated_at = ? WHERE order_id = ? AND state IN ('queued', 'held')`).bind(now, order.id),
         );
         result = "closed_lost";
-      } else {
+      } else if (rest!.open === 0 && rest!.lost === 0) {
         const resume = order.resume_status as OrderStatus | null;
         const to: OrderStatus = resume && RESUMABLE.has(resume) ? resume : "needs_attention";
         stmts.push(...transitionStatements(db, { orderId: order.id, from: "disputed", to, version: order.version, actor, detail: { dispute_id: d.id, outcome: d.status }, now, set: { dispute_outcome: "won" } }));
@@ -115,6 +145,15 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
       emit(env, "order_issue", { type: "dispute" }); // type only, no id
     }
     if (result === "closed_won" || result === "closed_lost") alert("dispute_closed", { order_id: order.id, dispute_id: d.id, outcome: d.status });
+    if (result === "closed_won") {
+      // Refunds that finished meanwhile end the order; otherwise a print that
+      // was held needs a resubmit or a refund, with a deadline (#67).
+      const status = await settleOrder(env, order.id, actor);
+      if (status === "needs_attention") {
+        const job = await db.prepare(`SELECT id FROM production_jobs WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ id: string }>();
+        await openAttention(env, order.id, job?.id ?? null, "other", "dispute_closed", now);
+      }
+    }
     return { result, orderId: order.id };
   }
   throw new Error("dispute_apply_contended");

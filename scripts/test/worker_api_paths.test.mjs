@@ -51,6 +51,7 @@ const cases = [
   ["Slice A spec", "tests/e2e/slice-a/buyer.test.mjs", true],
   ["shared e2e harness", "tests/e2e/lib/harness.mjs", true],
   ["admin page", "admin/orders/index.html", true],
+  ["shared browser installer", ".github/scripts/playwright-install.sh", true],
   ["proof page", "pieces/proof/index.html", true],
   ["unrelated journal post", "journal/2026-12-10-notes.md", false],
   ["unrelated site test", "tests/e2e/csp.test.mjs", false],

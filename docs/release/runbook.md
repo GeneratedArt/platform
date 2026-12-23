@@ -17,10 +17,36 @@ Bindings by name only (values live in Cloudflare, never in this repository):
 - **API, both environments:**
   - bindings `DB`, `SESSIONS` (KV), `RATE_LIMIT` (KV), `CAPTURES` (R2), `IMAGES`, `AI`, `ANALYTICS` (#41)
   - consumer bindings `CONSUMER_DB` and `CONSUMER_BUCKET`, both EU (#23; commented out in production until OPS creates them)
-- **API secrets:** `JWT_SECRET`, `GITHUB_PAT`, `W3S_TOKEN`, `PINATA_JWT`, `SENTRY_DSN`, `SENTRY_DSN_PUBLIC`, `SLACK_WEBHOOK_URL`, optional `ALERT_WEBHOOK_URL`.
-- **Must be absent in production:** every `*_MOCK` var, `TEST_HOOKS`, `PAYMENT_MODE=fake`, `SUPPLIER_MODE=mock`, `FAULT_INJECT`, `LOG_STRICT`. `workers/api/scripts/check_prod_config.mjs` (#33) enforces the mock rule.
+- **API secrets:** see [Secrets](#secrets).
+- **Must be absent in production:** every `*_MOCK` var, `TEST_HOOKS`, `PAYMENT_MODE=fake`, `SUPPLIER_MODE=mock`, `FAULT_INJECT`, `LOG_STRICT`, `MAKER_ORIGIN_CHECK=report`. `workers/api/scripts/check_prod_config.mjs` (#33) refuses each of them.
 
 **`GITHUB_SITE_REPO = "generatedart/generatedart"`** is the value in `[env.production.vars]`. It does not match this repository (`GeneratedArt/platform`). The owner decides whether maker profile files sync to that repository or the sync is retired (REL-601 #95). Until then the value is kept and documented here. The config test in `scripts/test/docs.test.mjs` keeps this line and `wrangler.toml` in step. `GITHUB_ORG` and `GITHUB_TEMPLATE_REPO` are not set in production; the code falls back to its defaults.
+
+## Secrets
+Set each one per environment, from `workers/api/`. The command asks for the value, so it never appears in the shell history:
+```bash
+cd workers/api && npx wrangler secret put <NAME> --env <env>
+```
+A missing secret closes its feature with a 503; nothing falls back to a mock. Use a different value in every environment.
+
+| Feature | Secrets |
+|---|---|
+| Maker sign-in | `JWT_SECRET`; `JWT_SECRET_PREVIOUS` only during a rotation |
+| Maker projects and pinning | `GITHUB_PAT`, `W3S_TOKEN`, `PINATA_JWT` |
+| Render models | `ANTHROPIC_API_KEY`, `FAL_KEY` |
+| Errors and alerts | `SENTRY_DSN`, `SENTRY_DSN_PUBLIC`, `SLACK_WEBHOOK_URL`, optional `ALERT_WEBHOOK_URL` |
+| Guest sessions, email codes | `TURNSTILE_SECRET_KEY`, `EMAIL_CODE_KEY` |
+| Kept pieces | `PIECE_KEY_V1` (`PIECE_KEY_V2` after a rotation), `SIGNAL_SALT` |
+| Mail | `MAIL_HMAC_KEY`, `MAIL_HTTP_API_KEY`, `MAIL_WEBHOOK_SECRET` |
+| Wearable connection | `CONNECT_STATE_KEY`, `GOOGLE_HEALTH_CLIENT_SECRET` |
+| Payments | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`; `STRIPE_WEBHOOK_SECRET_PREV` only during a rotation |
+| Supplier | `SUPPLIER_API_KEY`, `SUPPLIER_TOKEN_KEY` |
+| Order actions without the workbench | `OPS_ACTION_TOKEN` |
+| Nightly backup | `CF_API_TOKEN_D1_EXPORT`, limited to export on the consumer database |
+
+Losing `PIECE_KEY_V1` or `SIGNAL_SALT` cannot be undone: kept pieces become unreadable, or numbers stop matching. Store both outside Cloudflare as well.
+
+The workbench needs two plain variables, not secrets: `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD`.
 
 ## Build
 Static site (the same path Workers Builds runs):
@@ -74,7 +100,8 @@ Before the first production deploy after a schema change, run the migrations ste
   ```
   ```bash
   npx --prefix workers/api wrangler rollback <version-id> --env ""
-  ``` Workers Builds keeps building `main`, so revert the commit as well, or the next push redeploys the fault.
+  ```
+  Workers Builds keeps building `main`, so revert the commit as well, or the next push redeploys the fault.
 - **Configuration:** revert the `wrangler.toml` commit and redeploy. A var such as `UPTIME_PROJECT_PROBE_URL` is reset to `""`, never to a known-broken value (#41).
 - **Schema:** schema changes are never rolled back by Worker rollback. See Migrations and Restore.
 

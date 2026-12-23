@@ -51,9 +51,10 @@ test("after 24 h a created row is matched at the provider by metadata before any
   await captureLogs(async () => { row = await W.requestRefund(t.env, { orderId: t.orderId, amountMinor: 100, reason: "ops", requestedBy: "ops:test" }); });
   t.db.raw.prepare("UPDATE refunds SET created_at = created_at - 2 * 86400 WHERE id = ?").run(row.id);
   const creates = pay.count("createRefund");
+  const lists = pay.count("listRefunds"); // the first try asked too
   assert.equal(await W.executeRefund(t.env, t.db, row.id), "pending");
   assert.equal(pay.count("createRefund"), creates, "no second create");
-  assert.equal(pay.count("listRefunds"), 1);
+  assert.equal(pay.count("listRefunds"), lists + 1);
   assert.equal(pay.refunds.size, 1);
 });
 

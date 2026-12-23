@@ -10,9 +10,10 @@
 // failed) is logged at error level as `alert_unrouted`: loud, never silent.
 
 import type { Env } from "../types";
-import { allowFields, logEvent } from "./log";
+import { allowFields, errorCode, logEvent } from "./log";
 
 export const ALERT_MUTE_SECONDS = 5 * 60;
+const ALERT_POST_TIMEOUT_MS = 10_000;
 
 export const SUMMARIES = {
   uptime_failed: "Uptime probe failed",
@@ -89,9 +90,12 @@ export async function alert(env: Env, input: AlertInput, deps: AlertDeps = {}): 
   const summary: SummaryId = input.summary in SUMMARIES ? input.summary : "cron_failed";
   const { request_id: _r, msg: _m, ts: _t, level: _l, dropped_fields: _d, ...fields } = allowFields("alert_fields", { ...(input.fields ?? {}) });
 
+  // Muted before the post, so two runs at once send one message. A post that
+  // does not arrive lifts the mute, or the next five minutes would stay quiet.
+  let mk: string | null = null;
   if (input.autoMute !== false) {
     try {
-      const mk = await muteKey(key);
+      mk = await muteKey(key);
       if (await env.RATE_LIMIT.get(mk)) {
         logEvent("alert", { alert: key, severity: input.severity, result: "muted" });
         return "muted";
@@ -109,7 +113,16 @@ export async function alert(env: Env, input: AlertInput, deps: AlertDeps = {}): 
   }
 
   const url = env.ALERT_WEBHOOK_URL || env.SLACK_WEBHOOK_URL;
+  const unmute = async () => {
+    if (!mk) return;
+    try {
+      await env.RATE_LIMIT.delete(mk);
+    } catch {
+      // KV outage or no binding: the mute runs out by itself.
+    }
+  };
   if (!url) {
+    await unmute();
     logEvent("alert_unrouted", { alert: key, severity: input.severity, reason: "no_webhook" }, "error");
     return "unrouted";
   }
@@ -119,10 +132,14 @@ export async function alert(env: Env, input: AlertInput, deps: AlertDeps = {}): 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: alertText({ key, severity: input.severity, summary, fields }, env) }),
+      signal: AbortSignal.timeout(ALERT_POST_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`status_${res.status}`);
   } catch (err) {
-    logEvent("alert_unrouted", { alert: key, severity: input.severity, reason: "post_failed", error_code: (err as Error).message.slice(0, 40) }, "error");
+    await unmute();
+    // Never the message: a fetch error can quote the webhook URL, which is a secret.
+    const m = /^status_\d{3}$/.exec((err as Error)?.message ?? "");
+    logEvent("alert_unrouted", { alert: key, severity: input.severity, reason: "post_failed", error_code: m ? m[0] : errorCode(err) }, "error");
     return "unrouted";
   }
   logEvent("alert", { alert: key, severity: input.severity, result: "sent" });

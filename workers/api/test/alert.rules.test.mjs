@@ -10,7 +10,7 @@ const A = await loadModule("src/lib/alerts.ts", "alerts");
 const O = await loadModule("src/db/ops.ts", "ops");
 const H = await loadModule("src/lib/healthOps.ts", "healthOps");
 
-const T = { holdMinutes: 30, productionSlaDays: 10, refundPendingHours: 48 };
+const T = { holdMinutes: 45, productionSlaDays: 10, refundPendingHours: 48 };
 const NOW = 1_900_000_000; // fixed clock, unix seconds
 
 const byId = Object.fromEntries(R.RULES.map((r) => [r.id, r]));
@@ -39,12 +39,12 @@ test("every rule fires at its threshold and stays clear just below it", () => {
 });
 
 test("age limits follow the configured thresholds", () => {
-  assert.equal(byId.paid_without_job.test.limitSeconds(T), (30 + 15) * 60);
+  assert.equal(byId.paid_without_job.test.limitSeconds(T), (45 + 15) * 60);
   assert.equal(byId.job_stuck_submitting.test.limitSeconds(T), 600);
   assert.equal(byId.production_overdue.test.limitSeconds({ ...T, productionSlaDays: 7 }), 7 * 86400);
   assert.equal(byId.refund_pending_long.test.limitSeconds({ ...T, refundPendingHours: 2 }), 7200);
   const env = makeEnv({ PRODUCTION_SLA_DAYS: "12", REFUND_PENDING_HOURS: "junk" });
-  assert.deepEqual(R.thresholds(env), { holdMinutes: 30, productionSlaDays: 12, refundPendingHours: 48 });
+  assert.deepEqual(R.thresholds(env), { holdMinutes: 45, productionSlaDays: 12, refundPendingHours: 48 });
 });
 
 function holding(counts) {
