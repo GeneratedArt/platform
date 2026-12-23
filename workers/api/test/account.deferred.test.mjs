@@ -47,7 +47,7 @@ function deployed({ upTo = "0046_zzz", ...over } = {}) {
   const db = ledgerDb({ upTo });
   // Migrations newer than 0047 are applied too (the Worker under test may need
   // their columns), so 0047 is always the one that is pending over live rows.
-  for (const f of readdirSync(consumerMigrationsDir).filter((x) => x.endsWith(".sql") && x > "0047_zzz").sort()) {
+  for (const f of readdirSync(consumerMigrationsDir).filter((x) => x.endsWith(".sql") && x > "0047_zzz" && !ledgerNames(db).includes(x)).sort()) {
     db.raw.exec(readFileSync(join(consumerMigrationsDir, f), "utf8"));
     db.raw.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(f);
   }
