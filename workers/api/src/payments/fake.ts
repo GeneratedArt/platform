@@ -24,6 +24,7 @@ export class FakePayments implements PaymentClient {
   // provider acted), this many times.
   dropRefundResponses = 0;
   livemode = false;
+  private readonly sessionRequests = new Map<string, string>();
   private readonly byKey = new Map<string, string>();
   script: Partial<Record<FakeOp, (input: any) => unknown | Promise<unknown>>> = {};
   private n = 0;
@@ -79,7 +80,11 @@ export class FakePayments implements PaymentClient {
   createCheckoutSession(req: CheckoutSessionRequest): Promise<CheckoutSession> {
     return this.run("createCheckoutSession", req, () => {
       const existing = this.byKey.get(req.idempotencyKey);
-      if (existing) return structuredClone(this.sessions.get(existing)!);
+      if (existing) {
+        // As the provider does: one key, one set of parameters.
+        if (this.sessionRequests.get(existing) !== JSON.stringify(req)) throw new PaymentError("invalid_request", "idempotency key reused with other parameters", 400);
+        return structuredClone(this.sessions.get(existing)!);
+      }
       const id = `cs_fake_${++this.n}`;
       const s: CheckoutSession = {
         id,
@@ -100,6 +105,7 @@ export class FakePayments implements PaymentClient {
       };
       this.sessions.set(id, s);
       this.byKey.set(req.idempotencyKey, id);
+      this.sessionRequests.set(id, JSON.stringify(req));
       return structuredClone(s);
     });
   }

@@ -43,6 +43,12 @@ export function sessionTtlSeconds(env: Env): number {
   const n = Number(env.CHECKOUT_SESSION_TTL_MIN);
   return (Number.isInteger(n) && n >= 30 && n <= 1440 ? n : 30) * 60;
 }
+// The provider wants an expiry at least 30 minutes away, so an attempt gets
+// 10 minutes of retries on top of the session's lifetime.
+const RETRY_S = 600;
+function attemptExpiry(env: Env, a: { created_at: number }): number {
+  return Math.min(a.created_at + sessionTtlSeconds(env) + RETRY_S, a.created_at + 86400);
+}
 export function payableSeconds(env: Env): number {
   const n = Number(env.ORDER_PAYABLE_HOURS);
   return (Number.isInteger(n) && n >= 1 && n <= 168 ? n : 24) * 3600;
@@ -78,7 +84,9 @@ async function openSession(env: Env, db: D1Database, client: PaymentClient, orde
     deliveryDays: { min: snap.delivery_days_min, max: snap.delivery_days_max },
     country: ship.country,
     customerEmail: snap.contact_email ?? "",
-    expiresAt: now + sessionTtlSeconds(env),
+    // From the attempt, not the clock: a retry under the same key must carry
+    // the same parameters, or the provider refuses it.
+    expiresAt: attemptExpiry(env, attempt),
     successUrl: `${env.SITE_ORIGIN}/checkout/return/?o=${order.id}`,
     cancelUrl: `${env.SITE_ORIGIN}/checkout/return/?o=${order.id}`,
   });
@@ -281,8 +289,7 @@ async function resumeExisting(c: Ctx, order: OrderRow, status: 200 | 201) {
   }
   try {
     if (attempt.status === "creating") {
-      const snap = (await findSnapshot(db, order.id))!;
-      const s = await openSession(env, db, client, order, snap, attempt);
+      const s = await openCreating(env, db, client, order, attempt);
       return c.json({ order: orderSummary(order), checkout: { url: s.url, expires_at: s.expiresAt } }, status, NO_STORE);
     }
     if (attempt.status === "open" && attempt.session_id) {
@@ -297,6 +304,46 @@ async function resumeExisting(c: Ctx, order: OrderRow, status: 200 | 201) {
     throw e;
   }
   return c.json({ order: orderSummary(order), checkout: null }, status, NO_STORE);
+}
+
+// Attempt n is closed: mark it expired and open attempt n+1 in one batch.
+async function openNextAttempt(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, attempt: CheckoutAttemptRow): Promise<CheckoutSession> {
+  const now = nowS();
+  const fresh = (await findOrder(db, order.id))!;
+  const next = attempt.attempt_no + 1;
+  const nextId = newId("ca");
+  await db.batch([
+    db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE id = ? AND status IN ('creating', 'open', 'expired')`).bind(now, attempt.id),
+    ...orderEventStatements(db, {
+      orderId: order.id,
+      version: fresh.version,
+      kind: "attempt_closed",
+      actor: { kind: "customer" },
+      detail: { attempt_no: attempt.attempt_no, status: "expired" },
+      now,
+      set: { current_attempt_no: next },
+    }),
+    db
+      .prepare(`INSERT INTO checkout_attempts (id, order_id, attempt_no, provider, idempotency_key, status, created_at) VALUES (?, ?, ?, ?, ?, 'creating', ?)`)
+      .bind(nextId, order.id, next, client.name, `checkout:${order.id}:${next}`, now),
+  ]);
+  const created = (await currentAttempt(db, order.id))!;
+  return openSession(env, db, client, (await findOrder(db, order.id))!, (await findSnapshot(db, order.id))!, created);
+}
+
+// Opens the session of an attempt still in `creating`: the first create, or a
+// retry of one whose answer was lost. Past the retry window the provider
+// refuses the old expiry, which also proves that it holds no session for this
+// key; then, or when the session it held has run out, the next attempt opens.
+async function openCreating(env: Env, db: D1Database, client: PaymentClient, order: OrderRow, attempt: CheckoutAttemptRow): Promise<CheckoutSession> {
+  const snap = (await findSnapshot(db, order.id))!;
+  try {
+    const s = await openSession(env, db, client, order, snap, attempt);
+    if (s.expiresAt > nowS()) return s;
+  } catch (e) {
+    if (!(e instanceof PaymentError && e.code === "invalid_request" && attempt.created_at + RETRY_S <= nowS())) throw e;
+  }
+  return openNextAttempt(env, db, client, order, attempt);
 }
 
 async function ownedOrder(c: Ctx): Promise<OrderRow | null> {
@@ -326,7 +373,7 @@ export async function resumeCheckoutHandler(c: Ctx) {
   }
   try {
     if (attempt.status === "creating") {
-      const s = await openSession(env, db, client, order, (await findSnapshot(db, order.id))!, attempt);
+      const s = await openCreating(env, db, client, order, attempt);
       return c.json({ checkout: { url: s.url, expires_at: s.expiresAt } }, 200, NO_STORE);
     }
     if (attempt.status === "open" && attempt.session_id) {
@@ -345,27 +392,7 @@ export async function resumeCheckoutHandler(c: Ctx) {
       }
       if (back.status !== "expired") return c.json({ error: "payment_provider_unavailable", order_id: order.id }, 502);
     }
-    // Attempt n is closed: mark it expired and open attempt n+1 in one batch.
-    const fresh = (await findOrder(db, order.id))!;
-    const next = attempt.attempt_no + 1;
-    const nextId = newId("ca");
-    await db.batch([
-      db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE id = ? AND status IN ('open', 'expired')`).bind(now, attempt.id),
-      ...orderEventStatements(db, {
-        orderId: order.id,
-        version: fresh.version,
-        kind: "attempt_closed",
-        actor: { kind: "customer" },
-        detail: { attempt_no: attempt.attempt_no, status: "expired" },
-        now,
-        set: { current_attempt_no: next },
-      }),
-      db
-        .prepare(`INSERT INTO checkout_attempts (id, order_id, attempt_no, provider, idempotency_key, status, created_at) VALUES (?, ?, ?, ?, ?, 'creating', ?)`)
-        .bind(nextId, order.id, next, client.name, `checkout:${order.id}:${next}`, now),
-    ]);
-    const created = (await currentAttempt(db, order.id))!;
-    const s = await openSession(env, db, client, (await findOrder(db, order.id))!, (await findSnapshot(db, order.id))!, created);
+    const s = await openNextAttempt(env, db, client, order, attempt);
     return c.json({ checkout: { url: s.url, expires_at: s.expiresAt } }, 200, NO_STORE);
   } catch (e) {
     if (e instanceof PaymentError) {
