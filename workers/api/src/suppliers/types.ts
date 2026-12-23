@@ -17,6 +17,8 @@ export type SupplierErrorCode =
 export class SupplierError extends Error {
   readonly code: SupplierErrorCode;
   readonly status: number | null;
+  /** The supplier's answer to a refused call. Never log it: it can echo the recipient. */
+  declare readonly body?: unknown;
   constructor(code: SupplierErrorCode, message?: string, status: number | null = null) {
     super(message ?? code);
     this.name = "SupplierError";
