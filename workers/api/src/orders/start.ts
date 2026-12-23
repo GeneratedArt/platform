@@ -16,6 +16,7 @@ export class WorkflowStartError extends Error {
 export interface WorkflowInstanceHandle {
   status(): Promise<{ status: string }>;
   restart(): Promise<void>;
+  sendEvent(event: { type: string; payload: { job_id: string } }): Promise<void>;
 }
 export interface WorkflowBinding {
   create(opts: { id: string; params: { order_id: string; job_id: string } }): Promise<unknown>;

@@ -3,6 +3,7 @@
 // Times are unix seconds; counter buckets are unix minutes.
 
 import type { D1Database } from "@cloudflare/workers-types";
+import { errorCode, logEvent } from "../lib/log";
 
 export type HeartbeatName = "sweeper" | "alert_eval" | "ledger_match" | "backup" | "retention";
 export type CounterKind = "webhook_sig_fail" | "webhook_handler_error" | "supplier_callback_error" | "notification_failed";
@@ -30,12 +31,26 @@ export async function heartbeats(db: D1Database): Promise<Record<string, number>
   return Object.fromEntries(results.map((r) => [r.name, Number(r.last_ok_at)]));
 }
 
+// Bad webhook signatures cost a caller nothing, so a minute's bucket stops
+// growing (and stops writing) here; every threshold is far below it.
+export const COUNTER_BUCKET_MAX = 1000;
+
 /** For the webhook and callback handlers (#60, #62, #84): one event, now. */
 export async function bumpCounter(db: D1Database, kind: CounterKind, now: number, by = 1): Promise<void> {
   await db
-    .prepare("INSERT INTO ops_counters (kind, bucket_min, count) VALUES (?, ?, ?) ON CONFLICT(kind, bucket_min) DO UPDATE SET count = count + excluded.count")
-    .bind(kind, Math.floor(now / 60), by)
+    .prepare("INSERT INTO ops_counters (kind, bucket_min, count) VALUES (?, ?, ?) ON CONFLICT(kind, bucket_min) DO UPDATE SET count = count + excluded.count WHERE ops_counters.count < ?")
+    .bind(kind, Math.floor(now / 60), by, COUNTER_BUCKET_MAX)
     .run();
+}
+
+/** bumpCounter for a request path: counting must never change the answer. */
+export async function countEvent(db: D1Database | undefined, kind: CounterKind): Promise<void> {
+  if (!db) return;
+  try {
+    await bumpCounter(db, kind, Math.floor(Date.now() / 1000));
+  } catch (err) {
+    logEvent("alert_eval", { ok: false, reason: "count_failed", rule: kind, error_code: errorCode(err) }, "error");
+  }
 }
 
 /** Events of `kind` in the last `windowSeconds` (whole minute buckets). */

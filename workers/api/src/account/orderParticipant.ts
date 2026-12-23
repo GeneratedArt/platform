@@ -19,24 +19,37 @@
 //   - a paid order whose job is still queued or held is cancelled and
 //     refunded through S07's requestCancel (REL-406 #66); a refusal keeps the
 //     order and raises an alert.
-// Not yet possible (see #77 comments):
-//   - the deferred erasure of the delivery contact needs mutable contact
-//     columns and a nullable account link (#77 note 3); the snapshot holds
-//     them under an immutability trigger today.
+//   - deferred phase (daily, retention rule deferred_orders): for accounts
+//     left 'pending_orders', each terminal order's delivery contact is
+//     erased through S07's eraseContactStatements (#248, migration 0047)
+//     once it is due, then the erased orders are unlinked to the reserved
+//     account (unlinkErasedOrders) and the account is released when none
+//     remain. Due means:
+//       - never paid: at once (nothing to reprint, preview keeps nothing);
+//       - paid: REPRINT_WINDOW_DAYS (owner) after delivery/cancellation, the
+//         same date the deletion preview shows as kept_until;
+//       - and never before orders.contact_erase_after (REL-605 #80 lock).
+//     REPRINT_WINDOW_DAYS unset: the retention rule alerts and calls nothing.
+//     Every step is idempotent, and the ledger rows are derived from
+//     contact_erased_at, so a run cut short anywhere is finished by the next.
 import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { getPaymentClient } from "../payments";
 import { PaymentError } from "../payments/types";
 import { requestCancel } from "../orders/cancel";
+import { eraseContactStatements, unlinkErasedOrders } from "../orders/contact";
 import { fulfilCheckout } from "../orders/claim";
 import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
 import { clearTitlesStatement } from "../certificates/issue";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
+import type { LedgerSubject } from "./deletion";
 
 const KEPT = ["snapshot", "ordered_master", "delivery_contact", "email"];
 const DAY = 86400;
+/** Orders erased per deferred run; the rest wait for the next day. */
+export const DEFERRED_BATCH = 200;
 
 interface OrderLite {
   id: string;
@@ -67,10 +80,16 @@ function reprintDays(env: Env): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/** Cancelled before production: nothing printed, the order can still go. */
+/** Cancelled before production: nothing printed, the order can still go.
+ *  needs_attention counts while its job never reached the supplier (the
+ *  supplier refused the address at submit, so the job is held): S07's
+ *  requestCancel cancels that case, and its ordered master is already copied. */
 function cancellable(o: OrderLite): boolean {
   if (o.status === "awaiting_payment") return true;
-  return (o.status === "paid" || o.status === "in_hold") && (o.job_state === null || o.job_state === "queued" || o.job_state === "held");
+  return (
+    (o.status === "paid" || o.status === "in_hold" || o.status === "needs_attention") &&
+    (o.job_state === null || o.job_state === "queued" || o.job_state === "held")
+  );
 }
 
 export function orderEffect(env: Env, o: OrderLite): OrderEffect {
@@ -175,6 +194,47 @@ export const ordersDeletionParticipant: DeletionParticipant = {
     // certificates themselves stay: they verify a sold print, not a person.
     await db.batch([db.prepare("DELETE FROM order_grants WHERE account_id = ?").bind(accountId), clearTitlesStatement(db, accountId)]);
     return { deleted: [] };
+  },
+  async deferred(env, { now, reprintWindowDays, dryRun }) {
+    const db = env.CONSUMER_DB!;
+    const terminal = TERMINAL_FOR_RETENTION.map((s) => `'${s}'`).join(", ");
+    const due = (
+      await db
+        .prepare(
+          `SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id
+            WHERE a.deletion_state = 'pending_orders' AND o.contact_erased_at IS NULL AND o.status IN (${terminal})
+              AND (o.paid_at IS NULL OR COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2)
+              AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
+            ORDER BY o.updated_at, o.id LIMIT ?3`,
+        )
+        .bind(reprintWindowDays * DAY, now, DEFERRED_BATCH)
+        .all<{ id: string }>()
+    ).results ?? [];
+    if (dryRun) return { deleted: due.map((o) => ({ kind: "order_contact" as const, id: o.id })), released: [] };
+    for (const o of due) await db.batch(eraseContactStatements(db, o.id, now));
+    // Ledger rows come from the erasure itself, so an erasure whose ledger
+    // write was lost is recorded by the next run (the ledger is UNIQUE).
+    const deleted: LedgerSubject[] = (
+      (
+        await db
+          .prepare(
+            `SELECT o.id FROM orders o WHERE o.contact_erased_at IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM deletion_ledger l WHERE l.subject_kind = 'order_contact' AND l.subject_id = o.id)
+              ORDER BY o.contact_erased_at, o.id LIMIT ?`,
+          )
+          .bind(DEFERRED_BATCH)
+          .all<{ id: string }>()
+      ).results ?? []
+    ).map((o) => ({ kind: "order_contact", id: o.id }));
+    // Unlink every pending account each run, not only those erased now, so
+    // an unlink cut short is finished too.
+    const released: string[] = [];
+    const pending = (await db.prepare(`SELECT id FROM accounts WHERE deletion_state = 'pending_orders'`).all<{ id: string }>()).results ?? [];
+    for (const { id } of pending) {
+      const r = await unlinkErasedOrders(env, id);
+      if (r.remaining === 0) released.push(id);
+    }
+    return { deleted, released };
   },
   async keepsAccount(env, accountId) {
     const r = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE account_id = ? LIMIT 1").bind(accountId).first();
