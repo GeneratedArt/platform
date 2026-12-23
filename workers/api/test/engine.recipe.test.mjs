@@ -71,6 +71,13 @@ test("the engine bundle does not pull in the moment renderers or the old engine"
   assert.ok(!inputs.some((p) => /client\/art\/(moments|bioart)\.ts$/.test(p)), inputs.join("\n"));
 });
 
+test("the /make/ bundle draws with the engine alone: no moment renderers, no old engine", async () => {
+  const m = (await build({ entryPoints: [join(root, "client", "make.ts")], bundle: true, format: "esm", target: "es2020", outfile: join(tmp, "make.js"), write: false, metafile: true, logLevel: "silent" })).metafile;
+  const inputs = Object.keys(m.inputs);
+  assert.ok(inputs.some((p) => p.endsWith("client/engine/v1/painters.ts")), "the engine is in the bundle");
+  assert.deepEqual(inputs.filter((p) => /client\/art\/(moments|bioart|sketches|ridges)\.ts$/.test(p)), []);
+});
+
 test("encodeRecipeV1 / decodeRecipeV1 round-trip is exact and byte layout is as specified", () => {
   const r = E.validateRecipeV1(syntheticRecipe(1));
   const bytes = E.encodeRecipeV1(r);
