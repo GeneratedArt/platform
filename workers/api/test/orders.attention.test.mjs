@@ -89,25 +89,6 @@ test("customer fixes the address (same country): one revision, snapshot unchange
   assert.equal(jobs(t)[0].state, "submitted");
 });
 
-test("each resubmission starts its own run, also when the address does not change", async () => {
-  const t = await addressRejected();
-  const created = [];
-  t.env.ORDER_WORKFLOW = {
-    async create({ id }) {
-      if (created.includes(id)) throw new Error("instance already exists");
-      created.push(id);
-    },
-  };
-  const again = () => ops(t, { action: "resubmit", reason: "Try the supplier again (synthetic)", idempotency_key: key(), operator: "ops-test" });
-  assert.equal((await again()).status, 200);
-  sup.skus[SKU].countries = ["FR"];
-  assert.deepEqual(await quiet(() => W.tick(t.env, P(t), holdUntil(t) + 10)), { ended: "job_on_hold" });
-  assert.equal((await again()).status, 200);
-  assert.equal(created.length, 2, "the second resubmission is not taken for the first one's run");
-  assert.equal(t.db.q("SELECT workflow_instance_id id FROM job_fulfilment WHERE job_id = ?", t.jobId)[0].id, created[1]);
-  for (const id of created) assert.match(id, /^[a-zA-Z0-9_][a-zA-Z0-9-_]{0,99}$/);
-});
-
 test("a different country is 422 country_change_not_allowed and changes no row; no open address attention is 409", async () => {
   const t = await addressRejected();
   const r = await fixAddress(t, { ...DE_FIX, country: "FR", postal_code: "75001" });

@@ -14,7 +14,7 @@ The sweeper runs every 5 minutes (`*/5 * * * *`, `src/orders/sweeper.ts`). It lo
 | `SWEEP_REFUND_PENDING_AFTER_S` | 3600 | age of an unsettled refund before it is re-driven |
 | `REFUND_STUCK_ALERT_H` | 240 | hours before `refund_stuck` fires. This is a proposal: the owner decides it (#26). |
 
-A run ends within about 60 s. Each of the four checks may use a quarter of that plus whatever earlier checks left over, so a slow provider cannot take the time of the others. A check that runs out records `error_code = budget`, and the next run continues with the oldest rows. If `budget` repeats, the provider is slow or `SWEEP_BATCH` is too high. Two runs can overlap, because every repair is a conditional update or an idempotent call.
+A run stops starting new checks after 60 s, and records `error_code = budget` when that happens. Two runs can overlap, because every repair is a conditional update or an idempotent call.
 
 ## Alerts
 
@@ -28,7 +28,7 @@ All alerts go through `alert()` (#41). Each key carries the row id, so every row
 | `supplier_duplicate_order:{job}` | **page** | The supplier has more than one order for one job reference, either on a stuck job or in the 24 h sample of submitted jobs. | Nothing is automatic: no cancel and no refund. Cancel the extra order at the supplier by its id, keeping the one recorded in `production_jobs.supplier_order_id`. If the job is still `submitting`, keep the oldest order. Record what you did in the ops log. |
 | `refund_failed:{refund}` | warn | The provider reports the refund as failed. The row is `failed`, and the order moves to `refund_failed` when it owes the money. | Ask the provider why (card expired or closed). Then retry through the ops refund path, which creates a new row with a new key. |
 | `refund_stuck:{refund}` | warn, at most once a day per row | The refund is still `created` or `pending` after `REFUND_STUCK_ALERT_H`. | Look the refund up at the provider by `provider_refund_id`, or by the `refund_id` in its metadata. The sweeper keeps reading it back. Escalate to the provider if it really is stuck. |
-| `sweeper_failed:{check}` | **page** | Something in the check threw. If it was one row, the rows behind it and the other checks still ran. The run recorded the first error as `{check}:{code}`. | Read the `commerce` log lines for that run: `sweeper_row_failed` names the order or job. If the same row fails on every run, look that order up at the provider and settle it by hand. Common causes are a D1 error or the provider being unreachable. The next run retries. |
+| `sweeper_failed:{check}` | **page** | A check threw. The run recorded `{check}:{code}` and the other checks still ran. | Read the `commerce` log lines for that run. Common causes are a D1 error or the provider being unreachable. The next run retries. |
 
 ## What each check does
 

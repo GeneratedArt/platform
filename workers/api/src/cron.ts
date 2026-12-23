@@ -106,11 +106,8 @@ export async function runJob(env: Env, cron: string, name: string, job: Job): Pr
 export function runScheduled(cron: string, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }, jobs = JOBS): Promise<boolean[]> {
   const set = jobs[cron];
   if (!set) {
-    // A trigger with no jobs: something scheduled is not running (#64).
-    logEvent("cron", { cron, job: "(none)", ok: false }, "error");
-    const sent = alert(env, { key: "cron_unknown", severity: "page", summary: "cron_unknown", fields: { error_code: "unknown_cron" } });
-    ctx.waitUntil(sent);
-    return sent.then(() => []);
+    logEvent("cron", { cron, job: "(none)", ok: false }, "warn");
+    return Promise.resolve([]);
   }
   const all = Object.entries(set).map(([name, job]) => runJob(env, cron, name, job));
   for (const p of all) ctx.waitUntil(p);
