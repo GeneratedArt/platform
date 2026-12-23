@@ -211,6 +211,9 @@ export function createStripeClient(cfg: StripeConfig, deps: StripeDeps): Payment
     async retrieveDispute(id) {
       return mapDispute(await call("GET", `/v1/disputes/${encodeURIComponent(id)}`));
     },
+    async retrievePayment(id) {
+      return mapPayment(await call("GET", `/v1/payment_intents/${encodeURIComponent(id)}`));
+    },
     // REL-407b (#79): created-window listing, 100 per page, cursor = last id.
     async listPayments(w) {
       const j = await call("GET", listPath("/v1/payment_intents", w));
