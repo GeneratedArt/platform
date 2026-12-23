@@ -9,12 +9,7 @@
  */
 import { Moments } from "./moments";
 
-export function prefersStill(): boolean {
-  const q = new URLSearchParams(location.search).get("motion");
-  if (q === "still") return true;
-  if (q === "live") return false;
-  return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+export { prefersStill } from "./still";
 
 export function mountMoments(root: ParentNode, still: boolean): void {
   Moments.setMotion(still ? "still" : "live");
