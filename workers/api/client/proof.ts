@@ -19,7 +19,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const POLL_MS = 2000, POLL_MAX = 90;
 
-interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string }; sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null }
+interface Variant { id: string; name: string; paper: string; aspect: string; size_label: string | null; available: boolean; price: { amount_minor: number; currency: string; varies_by_country?: true }; sheet_mm?: { w: number; h: number } | null; safe_inset_mm?: number | null }
 interface ProofFull extends ProofLite {
   variant: { id: string; size_label: string | null };
   master: { width_px: number; height_px: number; renderer_version: string | null };
@@ -109,7 +109,7 @@ async function loadOptions(): Promise<boolean> {
     const text = el("span");
     text.append(
       el("strong", {}, v.name), el("br"),
-      document.createTextNode(`${v.paper} · ${formatPrice(v.price.amount_minor, v.price.currency)} `),
+      document.createTextNode(`${v.paper} · ${formatPrice(v.price.amount_minor, v.price.currency)}${v.price.varies_by_country ? " · depends on the country" : ""} `),
       el("span", { class: "ga-option-pill" }, v.available ? "Available" : "Not available now"),
     );
     label.append(input, text);

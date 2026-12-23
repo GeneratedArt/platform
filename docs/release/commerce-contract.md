@@ -33,6 +33,16 @@ the sheet size is applied (migration `0048`, then `catalog_apply.mjs`): draw no 
 
 Do not hard-code 5 mm. Read it per variant (`src/db/catalog.ts`).
 
+**More than one size (#90).** A size is catalogue data only: a `variants` row, its region rows and
+its rates in the reviewed file (migration `0050`).
+- A region may carry its own price (`variant_regions.unit_amount_minor`). With `?country=` the price
+  is that region's. Without it, `price.varies_by_country` is true and the client must say so.
+- A size may carry its own shipping rates (`shipping_rates.variant_id`). It then never uses the
+  general ones: a country without a rate of its own is refused with `no_shipping_rate`, unless the
+  supplier quotes one.
+- A new size stays off sale until its sample is approved (`REQUIRE_SAMPLE_APPROVAL`, #83).
+- The proof page offers 3:4 sizes only. Another shape needs an engine version that composes it (S03).
+
 ### Approval
 
 Proof approval belongs to #54: it sets `proofs.approved_at`. Commerce only reads it.

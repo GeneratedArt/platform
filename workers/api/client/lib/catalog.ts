@@ -6,6 +6,8 @@ export interface CatalogPrice {
   amount_minor: number;
   currency: string;
   tax_included: true;
+  /** Set without a destination, when a region has its own price. */
+  varies_by_country?: true;
 }
 
 export interface CatalogVariant {
