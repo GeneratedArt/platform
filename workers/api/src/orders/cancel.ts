@@ -22,7 +22,7 @@ import { SupplierError } from "../suppliers/types";
 import { adoptLostOrder } from "./adopt";
 import { refreshJob, SubmitError } from "../suppliers/jobs";
 import { transitionStatements, type ActorKind, type OrderStatus } from "./state";
-import { refundableMinor, requestRefund } from "./refunds";
+import { refundableMinor, requestRefund, standingRefund } from "./refunds";
 import { hasOpenDispute } from "./disputes";
 import { orderMailer } from "./mailer";
 import { mintStatusLink } from "./links";
@@ -84,9 +84,9 @@ async function outcomeFor(env: Env, c: CancellationRow): Promise<CancelOutcome> 
   if (c.state === "requested" || c.state === "supplier_cancel_pending") return { outcome: "cancel_pending" };
   if (c.state === "refused") return { outcome: "refused", reason: (c.refusal_reason ?? "supplier_refused") as RefusalReason };
   const db = env.CONSUMER_DB!;
-  const r = c.refund_id ? await db.prepare(`SELECT amount_minor, currency FROM refunds WHERE id = ?`).bind(c.refund_id).first<{ amount_minor: number; currency: string }>() : null;
+  const r = await standingRefund(db, c.refund_id);
   const o = await findOrder(db, c.order_id);
-  return { outcome: "cancelled", refund: r ? { state: o?.status === "refunded" ? "refunded" : "refund_pending", amount_minor: r.amount_minor, currency: r.currency } : null };
+  return { outcome: "cancelled", refund: r ? { state: r.state === "failed" ? "refund_failed" : o?.status === "refunded" ? "refunded" : "refund_pending", amount_minor: r.amount_minor, currency: r.currency } : null };
 }
 
 function refusalFor(o: OrderRow, job: JobRow | null): RefusalReason | null {
@@ -113,7 +113,8 @@ async function moveOrder(
     if (!o) return false;
     const now = nowS();
     const path: OrderStatus[] = [];
-    if (o.status !== to) {
+    // After a lost dispute the order stays disputed (#61): only the cancellation closes.
+    if (o.status !== to && o.status !== "disputed") {
       if (to === "cancelled" && o.status !== "cancel_requested") path.push("cancel_requested");
       path.push(to);
     }
@@ -276,7 +277,14 @@ async function confirm(env: Env, c: CancellationRow, now: number): Promise<Cance
         .bind(now, now, c.id, ...g.args),
     ];
   };
-  if (o && DONE.has(o.status) && o.status !== "cancelled") {
+  if (o?.status === "disputed") {
+    // The bank returned the money (settleCancellation waits while it decides):
+    // the print is stopped and nothing more is refunded or mailed.
+    await db.batch([
+      db.prepare(`UPDATE production_jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state NOT IN ('delivered', 'cancelled', 'failed')`).bind(now, c.job_id),
+      db.prepare(`UPDATE order_cancellations SET state = 'confirmed', resolved_at = ?, updated_at = ? WHERE id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(now, now, c.id),
+    ]);
+  } else if (o && DONE.has(o.status) && o.status !== "cancelled") {
     // Refunded some other way meanwhile: close the row, nothing more to refund.
     await db.prepare(`UPDATE order_cancellations SET state = 'confirmed', resolved_at = ?, updated_at = ? WHERE id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(now, now, c.id).run();
   } else if (!(await moveOrder(db, c.order_id, "cancelled", actor, extra, { cancellation: c.id }))) {
@@ -294,7 +302,7 @@ async function confirm(env: Env, c: CancellationRow, now: number): Promise<Cance
 async function refundFor(env: Env, c: CancellationRow): Promise<void> {
   const db = env.CONSUMER_DB!;
   const o = await findOrder(db, c.order_id);
-  if (!o?.payment_intent_id || o.captured_minor <= 0) return;
+  if (!o?.payment_intent_id || o.captured_minor <= 0 || o.status === "disputed") return;
   const dedupe = `cancel:${c.id}`;
   const existing = await db.prepare(`SELECT id FROM refunds WHERE dedupe_key = ?`).bind(dedupe).first<{ id: string }>();
   let refundId = existing?.id ?? null;
@@ -340,10 +348,11 @@ export async function sendCancelledMail(env: Env, cancellationId: string, now = 
   const c = (await readCancellation(db, cancellationId))!;
   const o = (await findOrder(db, c.order_id))!;
   const s = (await findSnapshot(db, c.order_id))!;
-  const r = c.refund_id ? await db.prepare(`SELECT amount_minor FROM refunds WHERE id = ?`).bind(c.refund_id).first<{ amount_minor: number }>() : null;
+  // What is really on its way: a refund that was stopped or failed is not announced.
+  const r = await standingRefund(db, c.refund_id);
   const params = orderCancelled.validate({
     order_number: o.public_number,
-    refund_minor: r?.amount_minor ?? 0,
+    refund_minor: r && r.state !== "failed" ? r.amount_minor : 0,
     currency: o.currency,
     status_url: await mintStatusLink(env, o.id, now),
   });
@@ -364,10 +373,15 @@ export async function settleOpenCancellations(env: Env, now = nowS(), limit = 20
   if (!db) return 0;
   const rows = await db
     .prepare(
-      `SELECT id FROM order_cancellations
-        WHERE state IN ('requested', 'supplier_cancel_pending')
-           OR (state = 'confirmed' AND (refund_id IS NULL OR (mail_state IN ('pending', 'failed') AND mail_attempts < ?)))
-        ORDER BY updated_at LIMIT ?`,
+      // Confirmed without a refund: only while one is still owed, or finished
+      // rows would fill the batch for good.
+      `SELECT c.id FROM order_cancellations c JOIN orders o ON o.id = c.order_id
+        WHERE c.state IN ('requested', 'supplier_cancel_pending')
+           OR (c.state = 'confirmed' AND ((c.refund_id IS NULL AND o.status <> 'disputed' AND o.payment_intent_id IS NOT NULL
+                 AND o.captured_minor > (SELECT COALESCE(SUM(r.amount_minor), 0) FROM refunds r WHERE r.payment_intent_id = o.payment_intent_id AND r.state IN ('created', 'pending', 'succeeded')))
+               OR (c.refund_id IS NULL AND EXISTS (SELECT 1 FROM refunds r WHERE r.dedupe_key = 'cancel:' || c.id))
+               OR (c.mail_state IN ('pending', 'failed') AND c.mail_attempts < ?)))
+        ORDER BY c.updated_at LIMIT ?`,
     )
     .bind(MAIL_MAX_ATTEMPTS, limit)
     .all<{ id: string }>();

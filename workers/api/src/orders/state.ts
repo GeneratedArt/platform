@@ -100,6 +100,8 @@ export const TRANSITIONS: readonly Transition[] = [
   t("refund_pending", "refunded", ["payment_webhook", "sweeper"], "refund events confirm success; succeeded sum equals captured", "#61"),
   t("refund_pending", "refund_failed", ["payment_webhook", "sweeper"], "failed-refund event, or pending limit passed", "#61 #64"),
 
+  t("refunded", "refund_failed", ["payment_webhook", "sweeper"], "the bank sent a finished refund back; the amount is owed again", "#61"),
+
   t("refund_failed", "refund_pending", ["ops"], "operator retries with a new refund row", "#76"),
   t("refund_failed", "refunded", ["ops"], "operator records a refund made by another route (audited)", "#76"),
 
