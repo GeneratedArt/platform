@@ -37,6 +37,7 @@ function clean() {
           },
         },
         { op: "cancelOrder", input: { id: "so_mock_1" } },
+        { op: "quote", input: { sku: "SYN-GICLEE-30X40-EU", copies: 1, destination: { country: "DE", postal_code: "10115" }, currency: "EUR" } },
       ],
     },
     mail: [
@@ -104,6 +105,9 @@ const structural = [
   ["return URL carries the email", (c) => (c.payment[0].input.successUrl += "&email=x"), "return_url_carries_personal_param"],
   ["refund gets a description", (c) => (c.payment[2].input.description = "x"), "refund_keys"],
   ["refund metadata gets an address key", (c) => (c.payment[2].input.metadata.ship_city = "Berlin"), "refund_metadata_keys"],
+  ["supplier quote gets an order id", (c) => (c.supplier.calls[2].input.order_id = "ord_1"), "quote_keys"],
+  ["supplier quote gets a name", (c) => (c.supplier.calls[2].input.destination.name = "x"), "quote_destination_keys"],
+  ["supplier quote gets a street", (c) => (c.supplier.calls[2].input.destination.line1 = "x"), "quote_destination_keys"],
   ["supplier cancel gets a reason", (c) => (c.supplier.calls[1].input.reason = "x"), "cancel_keys"],
   ["cancelled mail gets an extra param", (c) => (c.mail[2].params.ship_name = "x"), "param_keys"],
   ["cancelled mail status URL off site", (c) => (c.mail[2].params.status_url = "https://evil.example/o"), "mail_url_off_site"],

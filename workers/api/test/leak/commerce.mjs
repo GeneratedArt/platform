@@ -47,6 +47,10 @@ const MAIL_KEYS = ["template", "idempotencyKey", "to", "params"];
 // REL-404 RefundRequest (#56/#66/#67 refunds): amounts and ids, nothing personal.
 export const REFUND_KEYS = ["idempotencyKey", "paymentIntentId", "amountMinor", "reason", "metadata"];
 export const REFUND_METADATA_KEYS = ["order_id", "refund_id"];
+// REL-501 QuoteRequest (#55): what a price needs, and nobody's name, street,
+// email, phone, artwork, piece or order id. region only where there is one.
+export const SUPPLIER_QUOTE_KEYS = ["sku", "copies", "destination", "currency"];
+export const SUPPLIER_QUOTE_DESTINATION_KEYS = ["country", "postal_code", "region"];
 // REL-406 cancelOrder: the supplier order id only.
 export const SUPPLIER_CANCEL_KEYS = ["id"];
 // REL-506a GET /v1/internal/orders/attention items (#67): ids, codes, times.
@@ -132,6 +136,12 @@ export function checkCommerce(captures, { sitePrefixes = [], apiPrefixes = [] } 
   const cancels = supplierCalls.filter((c) => c.op === "cancelOrder");
   for (const [i, c] of cancels.entries()) {
     if (!sameSet(Object.keys(c.input ?? {}), SUPPLIER_CANCEL_KEYS)) problems.push({ surface: "supplier", at: i, problem: "cancel_keys" });
+  }
+  for (const [i, c] of supplierCalls.filter((x) => x.op === "quote").entries()) {
+    const keys = Object.keys(c.input ?? {});
+    if (!sameSet(keys, SUPPLIER_QUOTE_KEYS)) problems.push({ surface: "supplier", at: i, problem: "quote_keys", extra: keys.filter((k) => !SUPPLIER_QUOTE_KEYS.includes(k)) });
+    const extra = Object.keys(c.input?.destination ?? {}).filter((k) => !SUPPLIER_QUOTE_DESTINATION_KEYS.includes(k));
+    if (extra.length) problems.push({ surface: "supplier", at: i, problem: "quote_destination_keys", extra });
   }
   surfaces.push({
     name: "2b supplier calls",
