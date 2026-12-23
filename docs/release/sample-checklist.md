@@ -8,15 +8,16 @@ The dated record goes in `docs/release/sample-print-YYYY-MM-DD.md`.
 
 - [ ] D6 and D7 signed (#26); SKU for 30 × 40 cm confirmed by a sandbox lookup (SUP-4, #25)
 - [ ] File rules read first-party: bleed, sizing mode, colour profile (SUP-5, #25)
-- [ ] Two masters produced by the REL-307 (#53) renderer in staging: the fixed-seed synthetic piece and the calibration sheet; sha256 of both noted
-- [ ] File check: 3600 × 4800 px, 8-bit, sRGB embedded, no other metadata, no baked bleed
+- [ ] Artwork file: the master of the fixed-seed synthetic piece, made by the REL-307 (#53) renderer in staging
+- [ ] Calibration file: `node scripts/make_calibration_sheet.mjs --variant <id> --out calibration.png` (from `workers/api`; prints its sha256)
+- [ ] Copy [`sample-print-template.md`](sample-print-template.md) to `sample-print-YYYY-MM-DD.md` and enter the variant, both sha256 values and the master size
 - [ ] Sandbox quote through the REL-502a (#55) client: available, tracked method; response attached
 - [ ] Owner writes the trim and scale tolerance into the record **before** measuring
 - [ ] Owner approves the spend
 
 ## Calibration sheet contents
 
-1 px line on the trim edge · lines 3 mm and 5 mm inside the trim on all four sides ·
+1 px line on the trim edge · 2 px lines 3 mm and 5 mm inside the trim on all four sides ·
 corner marks · two 100 mm bars (horizontal, vertical) · 21-step grey ramp · sRGB primary
 and secondary patches · line pairs at 1, 2, 4 px · text at 6, 8, 10 pt.
 
@@ -33,6 +34,14 @@ corrections / rejected), owner name and date.
 
 ## After
 
-Approved: `approve_sample.sh --env <env>` sets `variants.sample_approved_at` and
-`sample_record`; production runs with `REQUIRE_SAMPLE_APPROVAL=1`. Corrections: link the
+Check the finished record and both files (size, 8-bit, sRGB, no other metadata, sha256,
+measurements against the tolerance):
+`node scripts/check_sample_record.mjs <record> --artwork <file> --calibration <file>`.
+
+Approved: `./scripts/approve_sample.sh --env <env> --variant <id> --record <record> --yes`
+sets `variants.sample_approved_at` and `sample_record`. It refuses a record that does not
+match the variant's paper, size and supplier SKU. Production runs with
+`REQUIRE_SAMPLE_APPROVAL=1`; the production config check refuses open checkout without it.
+Changing the paper, size or supplier SKU afterwards takes the approval away. To take it
+back by hand, use `--revoke`. Corrections: link the
 changed values in #53, #54 or the catalogue, then a second sample or a written waiver.

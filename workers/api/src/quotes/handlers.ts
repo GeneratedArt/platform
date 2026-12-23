@@ -11,7 +11,7 @@ import type { Context } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
 import { checkRateLimit } from "../lib/rateLimit";
-import { loadCatalog } from "../db/catalog";
+import { loadSaleCatalog } from "../db/catalog";
 import { getSupplierClient } from "../suppliers";
 import { SupplierError } from "../suppliers/types";
 import { loadProofForQuote } from "./proofs";
@@ -118,7 +118,7 @@ export async function createQuoteHandler(c: Ctx) {
   if (idemHeader !== undefined && !IDEM_RE.test(idemHeader)) return c.json({ error: "invalid_idempotency_key" }, 400);
   const idemKey = idemHeader ? `quote:${consumer.accountId}:${idemHeader}` : null;
 
-  const catalog = await loadCatalog(db);
+  const catalog = await loadSaleCatalog(env);
   const rules = new Map(catalog.countries.map((r) => [r.country, r]));
   const addr = normaliseShipTo(body.ship_to, (cc) => rules.get(cc) ?? null);
   if (!addr.ok) {

@@ -307,6 +307,9 @@ export interface Env {
   PUBLIC_API_BASE?: string;
   SUPPLIER_SUBMIT_ENABLED?: string;
   FAULT_INJECT?: string;
+  // REQUIRE_SAMPLE_APPROVAL (#83): "1" sells only prints whose physical sample
+  // the owner approved. Required in production once CHECKOUT_ENABLED is "1".
+  REQUIRE_SAMPLE_APPROVAL?: string;
   // --- Test hooks (REL-608a #69) ---------------------------------------------
   // Non-production only, refused by scripts/check_test_hooks_config.mjs and by
   // src/internal/testhooks.ts itself. TEST_HOOKS_KEY is a secret, 24+ chars.
