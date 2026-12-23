@@ -98,6 +98,18 @@ export interface UserProfilePatch {
   socials?: Array<{ label: string; url: string }> | null;
 }
 
+/** Proposed in #97; the owner confirms the period. */
+export const HANDLE_RETIREMENT_SECONDS = 90 * 24 * 3600;
+
+/** True when another user gave this handle up within the retirement period. */
+export async function isHandleRetiredFor(db: D1Database, handle: string, userId: number): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 AS x FROM retired_handles WHERE handle = ? AND user_id != ? AND retired_at > ?")
+    .bind(handle, userId, Math.floor(Date.now() / 1000) - HANDLE_RETIREMENT_SECONDS)
+    .first();
+  return row !== null;
+}
+
 /**
  * Apply a partial update to the user row. Returns null when no fields
  * were changed (caller can re-read for current state). Handle uniqueness
@@ -108,6 +120,7 @@ export async function updateUserProfile(
   db: D1Database,
   id: number,
   patch: UserProfilePatch,
+  oldHandle: string | null = null,
 ): Promise<UserRow | null> {
   const sets: string[] = [];
   const binds: unknown[] = [];
@@ -142,5 +155,15 @@ export async function updateUserProfile(
   binds.push(Math.floor(Date.now() / 1000));
   binds.push(id);
   const sql = `UPDATE users SET ${sets.join(", ")} WHERE id = ? RETURNING *`;
-  return db.prepare(sql).bind(...binds).first<UserRow>();
+  const update = db.prepare(sql).bind(...binds);
+  if (patch.handle === undefined || !oldHandle) return update.first<UserRow>();
+  // The rename and both retirement rows land together or not at all.
+  const [res] = await db.batch<UserRow>([
+    update,
+    db
+      .prepare("INSERT INTO retired_handles (handle, user_id, retired_at) VALUES (?, ?, ?) ON CONFLICT(handle) DO UPDATE SET user_id = excluded.user_id, retired_at = excluded.retired_at")
+      .bind(oldHandle, id, Math.floor(Date.now() / 1000)),
+    db.prepare("DELETE FROM retired_handles WHERE handle = ?").bind(patch.handle.toLowerCase()),
+  ]);
+  return res.results[0] ?? null;
 }
