@@ -232,7 +232,9 @@ app.use("*", async (c, next) => {
       ? ["Content-Type", "Idempotency-Key", "Authorization"]
       : c.req.path === "/v1/support/uploads"
         ? ["Content-Type", "X-Order-Ref"] // the order a photo belongs to (REL-507 #85)
-        : ["Content-Type", "Idempotency-Key"],
+        : c.req.path === "/v1/admin/audit"
+          ? ["Content-Type", "X-Order-Ref"] // the order an operator filters by (#76)
+          : ["Content-Type", "Idempotency-Key"],
     // PUT: /v1/drafts/current (REL-102 #42).
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })(c, next);

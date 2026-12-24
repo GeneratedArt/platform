@@ -21,7 +21,7 @@
 
 ## Mismatch kinds and what to do
 
-The fixes go through the workbench (#76): `/admin/orders/` → reconciliation tab, or `GET /v1/admin/reconciliation`.
+The workbench (#76) lists every open mismatch, with or without an order: `/admin/orders/` → Reconciliation, which reads `GET /v1/admin/reconciliation`. The tab names the next step from this table (`client/admin/money.ts`; keep the two in step) and changes nothing itself: acknowledging and resolving are API calls.
 
 | Kind | Severity | Meaning | First action |
 |---|---|---|---|

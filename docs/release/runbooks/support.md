@@ -14,18 +14,18 @@ The contract is in `commerce-contract.md` (Support intake). The S05 client is `/
 
 ## Ops
 
-Workbench routes:
+The page is `/admin/support/` (see `ops-workbench.md`). It uses these routes:
 
 | Route | Who | Purpose |
 | --- | --- | --- |
-| `GET /v1/admin/support` | support and admin | Queue |
+| `GET /v1/admin/support` | support and admin | Queue, oldest first, 100 a page (`next_cursor`) |
 | `GET /v1/admin/support/:ref` | support and admin | Detail. Support sees the contact email masked |
 | `GET /v1/admin/support/:ref/photos/:n` | support and admin | Photo bytes, `private, no-store` |
 | `POST /v1/admin/support/:ref/state` | support may set `in_review`; admin may set `resolved` or `closed` | Change the state; every call is audited |
 
 Each order-bound request also opens an `order_issues` row, so the order shows under Issues in the order queue.
 
-Resolving with `reprint` or `refund` is refused with `409 resolution_not_applied` until that order action (#76) has been applied after the request was made. Money and production move only through the audited order actions.
+Resolving with `reprint` or `refund` is refused with `409 resolution_not_applied` until that order action (#76) has been applied after the request was made. Money and production move only through the audited order actions. The page says so in the dialog and links to the order. A request without an order can only be resolved as answered.
 
 ## Privacy
 
