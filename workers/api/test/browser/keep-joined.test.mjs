@@ -660,6 +660,13 @@ for (const name of BROWSERS) {
     const [full, small] = ["png", "small.jpg"].map((x) => env.CONSUMER_BUCKET.objects.get(`previews/${kept[0].id}.${x}`).bytes.length);
     assert.ok(small < full / 3, `${small} of ${full} bytes`);
     assert.deepEqual(await leaks(two.page, two.sent), [], "nor through the library");
+    // The account home shows the newest piece with that picture, and how many there are.
+    await two.page.goto(`${ORIGIN}/account/`);
+    const newest = two.page.locator(".ga-acct-newest img");
+    await newest.waitFor({ timeout: 20000 });
+    await two.page.waitForFunction(() => document.querySelector(".ga-acct-newest img").naturalWidth === 400);
+    assert.match(await two.page.innerText(".ga-acct-cells"), /1 piece\b/);
+    assert.deepEqual(await leaks(two.page, two.sent), [], "nor through the account home");
     // Control: the same scan does find a sentinel once one is on the page.
     await two.page.evaluate((v) => { document.title = v; }, DEVICE_LABEL);
     assert.deepEqual(await leaks(two.page, two.sent), [DEVICE_LABEL]);
