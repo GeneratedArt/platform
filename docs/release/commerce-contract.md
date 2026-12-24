@@ -20,6 +20,9 @@ Public, with no cookie. It is the only price source. Each variant now also carri
 "sheet_mm": { "w": 300, "h": 400 }, "safe_inset_mm": 5
 ```
 
+`proofs` is `true` while `PROOFS_ENABLED` is `"1"`, else `false`. The piece page offers a print only
+when it is `true` and a size is `available`. Like `cart`, it changes the `ETag`, not `version`.
+
 **Safe inset.** `safe_area_mm` is the inset from the trimmed edge that must hold
 no essential mark. In master pixels the inset is
 `round(safe_area_mm * master_px.w / sheet_mm.w)`.

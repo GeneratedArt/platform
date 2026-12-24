@@ -35,8 +35,8 @@ export async function armPasskeyAutofill(onSignedIn: () => void): Promise<void> 
   if (await signInWithPasskey({ autofill: true })) onSignedIn();
 }
 
-/** A "Sign in with a passkey" button, or null when passkeys are off here. */
-export async function passkeySignInButton(onSignedIn: () => void, status: HTMLElement | null): Promise<HTMLElement | null> {
+/** A "Sign in with a passkey" button, or null when passkeys are off here. `emailClosed`: there is no email code to fall back on. */
+export async function passkeySignInButton(onSignedIn: () => void, status: HTMLElement | null, emailClosed = false): Promise<HTMLElement | null> {
   if (!browserSupportsWebAuthn()) return null;
   const probe = await api("POST", "/v1/auth/passkey/login/options");
   if (probe.status === 404 || probe.status === 503) return null;
@@ -44,7 +44,7 @@ export async function passkeySignInButton(onSignedIn: () => void, status: HTMLEl
   b.addEventListener("click", async () => {
     if (await signInWithPasskey()) onSignedIn();
     else {
-      announce(status, "That passkey did not work. Use the email code instead.");
+      announce(status, `That passkey did not work. ${emailClosed ? "Try again." : "Use the email code instead."}`);
       status?.focus();
     }
   });

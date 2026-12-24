@@ -9,6 +9,10 @@ import { readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPlaywright, launch, openRef, BROWSERS } from "./harness.mjs";
+import { loadWorker, caller } from "../helpers/app.mjs";
+import { D1Shim, applyMigrations } from "../helpers/d1.mjs";
+import { makeEnv } from "../helpers/env.mjs";
+import { buildSql } from "../../scripts/catalog_apply.mjs";
 import { syntheticRecipe } from "../fixtures/engine/synthetic.mjs";
 
 const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -65,7 +69,58 @@ async function open(browser, path, apiFn, { viewport = { width: 1280, height: 90
   return { page, ctx, calls };
 }
 
+const worker = await loadWorker();
+/** What the real worker answers on GET /v1/catalog with the staging seed and these switches. */
+async function catalogAnswer(env, change = () => {}) {
+  const seed = JSON.parse(readFileSync(join(api, "catalog", "catalog.staging.json"), "utf8"));
+  delete seed._comment;
+  change(seed);
+  const db = applyMigrations(new D1Shim());
+  db.raw.exec(buildSql(seed, 1_800_000_000).join("\n"));
+  const r = await caller(worker, makeEnv({ CONSUMER_DB: db, ...env }))("GET", "/v1/catalog", { origin: null });
+  return { status: r.status, json: r.json };
+}
+
 for (const name of BROWSERS) {
+  test(`${name}: under Make a print: open, closed and unknown are said as the server answers; closed has no link; the piece does not wait`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const OPEN = "You choose the print and check a proof before you pay.", CLOSED = "Printing is not open yet.", UNKNOWN = "The next page shows which prints can be made now.";
+    const on = { PROOFS_ENABLED: "1" };
+    const old = await catalogAnswer(on);
+    delete old.json.proofs;
+    for (const [what, catalog, note] of [
+      ["proofs and catalogue open", await catalogAnswer(on), OPEN],
+      ["proofs switched off", await catalogAnswer({}), CLOSED],
+      ["no size on sale", await catalogAnswer(on, (s) => (s.variants[0].active = 0)), CLOSED],
+      ["the request is refused for now", { status: 429, json: { error: "rate_limited" } }, UNKNOWN],
+      ["the request does not arrive", "abort", UNKNOWN],
+      ["a server that does not say yet", old, UNKNOWN],
+    ]) {
+      let answer;
+      const held = new Promise((r) => (answer = r));
+      const { page, ctx } = await open(l.browser, `/pieces/view/?id=${ID}`, async (m, p) => p.endsWith("/preview") ? { bytes: png } : p === "/v1/catalog" ? (await held, catalog) : { json: { piece: detail(1) } });
+      await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+      assert.notEqual(await page.textContent("#ga-piece-print-note"), CLOSED, `${what}: nothing is claimed before the answer`);
+      answer();
+      await page.waitForFunction((n) => document.getElementById("ga-piece-print-note").textContent === n, note, { timeout: 5000 }).catch(async () => assert.equal(await page.textContent("#ga-piece-print-note"), note, what));
+      assert.equal(await page.getAttribute("#ga-piece-print", "href"), note === CLOSED ? null : `/pieces/proof/?id=${ID}`, what);
+      assert.equal(await page.getAttribute("#ga-piece-print", "aria-disabled"), note === CLOSED ? "true" : null, what);
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: an example cannot be printed, whatever the catalogue says; it is not asked`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const png = await storedPreview(l.browser);
+    const { page, ctx, calls } = await open(l.browser, `/pieces/view/?id=${ID}`, (m, p) => p.endsWith("/preview") ? { bytes: png } : { json: { piece: { ...detail(1), is_sample: true, orderable: false } } });
+    await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
+    assert.equal(await page.textContent("#ga-piece-print-note"), "Examples can be kept but not printed.");
+    assert.equal(await page.getAttribute("#ga-piece-print", "href"), null);
+    assert.ok(!calls.some((c) => c.includes("/v1/catalog")));
+    await ctx.close();
+  });
+
   test(`${name}: piece page reaches data-preview-match=ok; seven provenance fields; number only as text`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const png = await storedPreview(l.browser);

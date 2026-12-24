@@ -20,7 +20,7 @@ const UNLINKED = new Set(["/404.html", "/studio/preview/", "/embed/view/", "/adm
   // REL-304 (#35) engine reference harness: noindex, driven by a script call, not a page anyone navigates to.
   "/engine/ref/",
   // REL-509 (#76) operations workbench behind Cloudflare Access: noindex, reached by operators directly.
-  "/admin/", "/admin/orders/", "/admin/orders/view/", "/admin/audit/"]);
+  "/admin/", "/admin/orders/", "/admin/orders/view/", "/admin/support/", "/admin/audit/"]);
 
 let browser, site;
 before(async () => { site = await serveSite(); browser = await launch(); });

@@ -35,7 +35,9 @@ function size(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function mountExportBlock(section: HTMLElement, status: HTMLElement | null): Promise<void> {
+const preparing = (x: ExportView): boolean => x.status === "queued" || x.status === "building";
+
+export async function mountExportBlock(section: HTMLElement, status: HTMLElement | null): Promise<void> {
   const heading = h("h2", { id: "acct-export", class: "ga-h3", tabindex: "-1" }, "Export your data");
   const intro = h(
     "p",
@@ -48,8 +50,9 @@ export function mountExportBlock(section: HTMLElement, status: HTMLElement | nul
   let polls = 0;
   let timer: number | undefined;
 
-  const settle = (text?: string) => {
-    if (text) announce(status, text);
+  /** Without a text the last result goes: it no longer holds. */
+  const settle = (text = "") => {
+    announce(status, text);
     heading.focus();
   };
 
@@ -80,9 +83,8 @@ export function mountExportBlock(section: HTMLElement, status: HTMLElement | nul
       );
       return;
     }
-    if (x.status === "queued" || x.status === "building") {
+    if (preparing(x)) {
       body.replaceChildren(h("p", { "data-export-state": "preparing" }, "Preparing your export. You can leave this page; it will be here when you come back."));
-      if (announceIt) settle("Your export is being prepared.");
       if (polls++ < POLL_MAX) timer = window.setTimeout(() => void refresh(true), POLL_MS);
       return;
     }
@@ -95,16 +97,18 @@ export function mountExportBlock(section: HTMLElement, status: HTMLElement | nul
     if (announceIt) settle("Your export is ready to download.");
   };
 
-  const refresh = async (fromPoll = false) => {
+  /** The latest export; null when the list could not be loaded. */
+  const refresh = async (moving = false): Promise<ExportView | null | undefined> => {
     const r = await api<{ exports: ExportView[] }>("GET", "/v1/account/exports");
     if (!r.ok) {
       body.replaceChildren(h("p", { role: "alert", class: "ga-notice ga-notice--warn" }, "Your exports could not be loaded. Reload the page to try again."));
-      return;
+      announce(status, "");
+      return null;
     }
     const latest = r.data.exports[0];
-    // While polling, only announce when the state actually moves on.
-    const moved = fromPoll && latest && latest.status !== "queued" && latest.status !== "building";
-    show(latest, moved);
+    // Only announced when the state actually moves on.
+    show(latest, moving && !!latest && !preparing(latest));
+    return latest;
   };
 
   const fail = (text: string, again = true) => {
@@ -117,8 +121,9 @@ export function mountExportBlock(section: HTMLElement, status: HTMLElement | nul
     const r = await api<{ id?: string; status?: string; error?: string; retry_at?: number }>("POST", "/v1/account/exports");
     if (r.status === 202 || r.status === 200) {
       polls = 0;
-      await refresh(false);
-      settle("Your export is being prepared.");
+      const latest = await refresh(true);
+      if (latest && preparing(latest)) settle("Your export is being prepared.");
+      else if (!latest) settle();
       return;
     }
     if (r.status === 403 && r.data.error === "reauth_required") {
@@ -138,5 +143,5 @@ export function mountExportBlock(section: HTMLElement, status: HTMLElement | nul
     fail("The export could not be requested. Try again.");
   };
 
-  return refresh(false);
+  await refresh();
 }

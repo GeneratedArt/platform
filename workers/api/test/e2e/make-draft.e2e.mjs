@@ -38,7 +38,7 @@ if (!chromium) {
 
   const envFor = () => makeEnv({ TURNSTILE_MOCK: "1" });
 
-  async function newContext(env) {
+  async function newContext(env, html = HTML) {
     const ctx = await browser.newContext({ baseURL: ORIGIN });
     const wctx = makeCtx();
     const calls = [];
@@ -48,7 +48,7 @@ if (!chromium) {
       const url = new URL(req.url());
       if (url.origin === ORIGIN) {
         if (url.pathname === "/fixture.js") return route.fulfill({ body: JS, headers: { "content-type": "text/javascript" } });
-        return route.fulfill({ body: HTML, headers: { "content-type": "text/html" } });
+        return route.fulfill({ body: html, headers: { "content-type": "text/html" } });
       }
       if (url.origin === API) {
         calls.push(`${req.method()} ${url.pathname}`);
@@ -158,6 +158,57 @@ if (!chromium) {
     assert.equal(env.CONSUMER_DB.count("accounts"), 1, "the second browser created nothing");
     await a.ctx.close();
     await b.ctx.close();
+  });
+
+  test("own piece started on someone else's ?d= link: a new draft id, the notice gone, saved, and Back and reload stay on it; an example or nothing changes nothing", async () => {
+    const env = envFor();
+    const foreign = "00000000-0000-4000-8000-000000000000";
+    // As on /make/: the notice has its own place above the flow.
+    const { ctx, calls } = await newContext(env, HTML.replace("<main data-flow>", "<main data-flow><div data-notice></div>"));
+    const bodies = [];
+    ctx.on("request", (r) => bodies.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
+    const page = await ctx.newPage();
+    await page.goto(`/make/?d=${foreign}#step-3`);
+    await page.waitForFunction(() => document.body.dataset.draftState === "other_device");
+    const go = (n) => page.evaluate((n) => document.querySelector(`[data-go="${n}"]`).click(), n);
+    const shown = () => page.evaluate(() => /Return to your original tab/.test(document.querySelector("[data-notice]").textContent));
+
+    await page.evaluate(() => (document.body.dataset.empty = "1"));
+    await go(2);
+    await saved(page, 2);
+    await page.evaluate(() => delete document.body.dataset.empty);
+    await go(3); // an example
+    await saved(page, 3);
+    assert.equal(await idbCount(page), 0, "an example or nothing chosen saves nothing here");
+    assert.equal(await shown(), true);
+    assert.equal(new URL(page.url()).searchParams.get("d"), foreign);
+    assert.ok(!calls.some((c) => c.startsWith("POST") || c.startsWith("PUT")), "nothing was sent");
+
+    await page.evaluate(() => (document.body.dataset.own = "1"));
+    await go(2);
+    await saved(page, 2);
+    assert.equal(await shown(), false, "the other-tab notice is gone");
+    assert.equal(await page.evaluate(() => document.body.dataset.draftState), "fresh");
+    const id = new URL(page.url()).searchParams.get("d");
+    assert.match(id, /^[0-9a-f-]{36}$/);
+    assert.notEqual(id, foreign);
+    assert.deepEqual((await idbAll(page)).map((d) => [d.draft_id, d.step]), [[id, 2]]);
+    assert.deepEqual(env.CONSUMER_DB.q("SELECT draft_id, step FROM drafts").map((r) => [r.draft_id, r.step]), [[id, 2]]);
+    await go(3);
+    await saved(page, 3);
+
+    await page.goBack();
+    await page.waitForFunction(() => document.body.dataset.step === "2");
+    await page.goBack();
+    await page.waitForFunction(() => document.body.dataset.step === "1");
+    assert.equal(new URL(page.url()).searchParams.get("d"), id, "Back never returns to the other person's link");
+    await page.goForward();
+    await page.waitForFunction(() => document.body.dataset.step === "2");
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.draftState === "restored");
+    assert.equal(await page.textContent("[data-current]"), "step 2 · geo");
+    assert.ok(!bodies.some((b) => b.startsWith("P") && b.includes(foreign)), "the other person's id was never sent");
+    await ctx.close();
   });
 
   test("Clear this device: IndexedDB empty, server draft gone, ?d= dropped; expired records are purged on load", async () => {

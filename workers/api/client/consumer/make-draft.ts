@@ -15,7 +15,8 @@
  *   gets ?d= once the record is written, so Back works while a save is slow
  *   and the address never names a draft that does not exist.
  * - ?d= with no local record → the "Return to your original tab" state:
- *   same-browser only, by design (D12).
+ *   same-browser only, by design (D12). A piece of the visitor's own started
+ *   there gets a new id; the one in the link is never sent or written.
  */
 import { api } from "./api";
 import { loadDraft, purgeExpired, saveDraft, clearLocalDraft, type LocalDraft } from "./draft-store";
@@ -42,8 +43,8 @@ export interface MakeDraft {
   /** Makes the history entry before it returns; resolves when saved, rejects when the local save fails. */
   onStep(step: number): Promise<void>;
   clear(): Promise<void>;
-  /** "restored" | "other_device" | "fresh" — what attach found. */
-  state: "restored" | "other_device" | "fresh";
+  /** What attach found; "other_device" turns "fresh" when the visitor starts a piece of their own. */
+  readonly state: "restored" | "other_device" | "fresh";
 }
 
 function uuid(): string {
@@ -116,9 +117,15 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
   let chain: Promise<unknown> = Promise.resolve();
 
   function onStep(step: number): Promise<void> {
-    if (state === "other_device") return Promise.resolve();
     const snap = hooks.snapshot();
     if (!snap) return Promise.resolve();
+    if (state === "other_device") {
+      if (snap.is_sample) return Promise.resolve();
+      state = "fresh";
+      hooks.notice.replaceChildren();
+      // The entry of the link becomes step 1 of this piece: its own step was the other person's.
+      history.replaceState({ step: 1 }, "", urlWith(null, 1));
+    }
     const draft_id = (id ??= uuid());
     enter(step);
     const run = chain.then(() => save(snap, draft_id, step));
@@ -149,5 +156,5 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
     history.replaceState(null, "", urlWith(null, null));
   }
 
-  return { draftId: () => id, onStep, clear, state };
+  return { draftId: () => id, onStep, clear, get state() { return state; } };
 }

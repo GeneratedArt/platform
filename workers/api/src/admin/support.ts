@@ -21,23 +21,29 @@ export async function adminSupportListHandler(c: AdminCtx) {
   const db = c.env.CONSUMER_DB!;
   const state = c.req.query("state") ?? "open";
   if (state !== "open" && !(STATES as readonly string[]).includes(state)) return c.json({ error: "invalid_query" }, 400, NO_STORE);
+  const cursor = c.req.query("cursor") ?? null;
+  if (cursor !== null && !/^\d{1,12}\|SR-[0-9A-Z]{10}$/.test(cursor)) return c.json({ error: "invalid_query" }, 400, NO_STORE);
+  const [cAt, cRef] = cursor ? cursor.split("|") : [null, null];
   const rows = await db
     .prepare(
       `SELECT r.ref, r.category, r.order_id, o.public_number, r.state, r.resolution, r.policy_flag, r.created_at,
               (SELECT COUNT(*) FROM support_photos p WHERE p.request_id = r.id AND p.deleted_at IS NULL) AS photo_count
          FROM support_requests r LEFT JOIN orders o ON o.id = r.order_id
-        WHERE (? = 'open' AND r.state IN ('received', 'in_review')) OR r.state = ?
-        ORDER BY r.created_at LIMIT 100`,
+        WHERE ((? = 'open' AND r.state IN ('received', 'in_review')) OR r.state = ?)
+          AND (? IS NULL OR r.created_at > ? OR (r.created_at = ? AND r.ref > ?))
+        ORDER BY r.created_at, r.ref LIMIT 101`,
     )
-    .bind(state, state)
-    .all();
-  return c.json({ items: rows.results ?? [] }, 200, NO_STORE);
+    .bind(state, state, cRef, Number(cAt), Number(cAt), cRef)
+    .all<{ ref: string; created_at: number }>();
+  const items = (rows.results ?? []).slice(0, 100);
+  const last = items[99];
+  return c.json({ items, next_cursor: (rows.results ?? []).length > 100 ? `${last.created_at}|${last.ref}` : null }, 200, NO_STORE);
 }
 
 async function load(c: AdminCtx) {
   const ref = c.req.param("ref") ?? "";
   if (!REF_RE.test(ref)) return null;
-  return c.env.CONSUMER_DB!.prepare(`SELECT * FROM support_requests WHERE ref = ?`).bind(ref).first<Record<string, any>>();
+  return c.env.CONSUMER_DB!.prepare(`SELECT r.*, o.public_number FROM support_requests r LEFT JOIN orders o ON o.id = r.order_id WHERE r.ref = ?`).bind(ref).first<Record<string, any>>();
 }
 
 export async function adminSupportDetailHandler(c: AdminCtx) {
@@ -51,6 +57,7 @@ export async function adminSupportDetailHandler(c: AdminCtx) {
         ref: r.ref,
         category: r.category,
         order_id: r.order_id,
+        public_number: r.public_number,
         order_issue_id: r.order_issue_id,
         description: r.description,
         contact_email: can(op.roles, "resolve_support") ? r.contact_email : maskEmail(r.contact_email),

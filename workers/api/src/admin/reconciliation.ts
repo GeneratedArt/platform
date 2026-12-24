@@ -18,7 +18,7 @@ export async function reconciliationListHandler(c: AdminCtx) {
   const [cAt, cId] = cursor ? cursor.split("|") : [null, null];
   const rows = await db
     .prepare(
-      `SELECT m.*, o.public_number, j.seq AS job_seq FROM ledger_mismatches m
+      `SELECT m.*, o.public_number, o.currency, j.seq AS job_seq FROM ledger_mismatches m
          LEFT JOIN orders o ON o.id = m.order_id LEFT JOIN production_jobs j ON j.id = m.job_id
         WHERE m.state = ? AND (? IS NULL OR m.kind = ?) AND (? IS NULL OR m.last_seen_at < ? OR (m.last_seen_at = ? AND m.id < ?))
         ORDER BY m.last_seen_at DESC, m.id DESC LIMIT 51`,
@@ -43,6 +43,7 @@ export async function reconciliationListHandler(c: AdminCtx) {
         provider: m.provider,
         order_id: m.order_id,
         order_ref: m.public_number ?? null,
+        currency: m.currency ?? null, // the order's; an object's own currency is in expected or actual
         job_seq: m.job_seq ?? null,
         provider_ref: m.provider_ref,
         expected: m.expected_json ? JSON.parse(m.expected_json as string) : null,

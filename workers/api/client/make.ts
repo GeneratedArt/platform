@@ -703,6 +703,7 @@ function queueSave(d: MakeDraft, step: number) {
   // A failed save never blocks the flow, but the visitor is told once: with storage blocked or
   // full (some private windows), a reload or the sign-in return cannot bring this piece back.
   d.onStep(step).catch(showSaveOff);
+  root!.dataset.draftState = d.state;
 }
 /** The capture in use changed: save the draft at the current step (same address, no new history entry). */
 function saveInPlace() { if (draft && !restoring && draft.draftId()) queueSave(draft, M.step); }

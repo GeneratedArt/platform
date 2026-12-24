@@ -25,7 +25,7 @@ const site = resolve(api, "..", "..");
 const API = "https://api.generatedart.com";
 const pw = await loadPlaywright();
 const worker = await loadWorker();
-const entry = `import { mountKeepStep } from "./client/make/keep-step.ts"; window.__mountKeepStep = mountKeepStep;`;
+const entry = `import { mountKeepStep } from "./client/make/keep-step.ts"; window.__mountKeepStep = mountKeepStep; import { ensureGuest } from "./client/consumer/session.ts"; window.__ensureGuest = ensureGuest;`;
 const bundle = (await build({ stdin: { contents: entry, resolveDir: api, loader: "ts" }, bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
 const css = ["assets/css/ga-ui.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make · Keep</title><style>${css}</style>
@@ -55,24 +55,57 @@ async function member({ consent }) {
   return { env, cookie, pieces };
 }
 
-async function open(browser, s) {
+/** `turnstile`: the page has a bot check (mock). `faults`: "METHOD path" → [status, body] or "drop", each used once. */
+async function open(browser, s, { turnstile = false, faults = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const sent = [];
   const wctx = makeCtx();
-  await ctx.route(ORIGIN + "/**", (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
+  await ctx.route(ORIGIN + "/**", (r) => r.fulfill({ contentType: "text/html", body: turnstile ? PAGE.replace('<body class="ga-page"', '<body class="ga-page" data-ga-turnstile-mock="1"') : PAGE }));
   await ctx.route(API + "/**", async (r) => {
     const req = r.request(), u = new URL(req.url());
     const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type, idempotency-key", "access-control-allow-methods": "GET, POST, DELETE" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     sent.push({ method: req.method(), path: u.pathname, body: req.postData() ?? null });
-    const headers = { Origin: ORIGIN, "content-type": "application/json", Cookie: s.cookie, ...(req.headers()["idempotency-key"] ? { "Idempotency-Key": req.headers()["idempotency-key"] } : {}) };
+    const call = `${req.method()} ${u.pathname}`, fault = faults[call];
+    faults[call] = undefined;
+    if (fault === "drop") return r.abort("connectionreset");
+    if (fault) return r.fulfill({ status: fault[0], headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(fault[1]) });
+    const headers = { Origin: ORIGIN, "content-type": "application/json", ...(s.cookie ? { Cookie: s.cookie } : {}), ...(req.headers()["idempotency-key"] ? { "Idempotency-Key": req.headers()["idempotency-key"] } : {}) };
     const res = await quietly(() => worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.postData() ?? undefined }), s.env, wctx));
     await wctx.flush();
+    for (const c of res.headers.getSetCookie()) if (/^__Host-ga_c=[^;]/.test(c)) s.cookie = c.split(";")[0];
     r.fulfill({ status: res.status, headers: { ...Object.fromEntries(res.headers), ...cors }, body: Buffer.from(await res.arrayBuffer()) });
   });
   const page = await ctx.newPage();
   await page.goto(ORIGIN + "/make/");
-  return { page, ctx, sent };
+  return { page, ctx, sent, faults };
+}
+
+/** A visitor with no session, as on a shared /make/?d= link or on a build without a bot-check key. */
+async function visitor() {
+  const s = await member({ consent: false });
+  s.env.TURNSTILE_MOCK = "1";
+  s.cookie = null;
+  return s;
+}
+const BLAME = /Tick the box|your agreement to keep/;
+async function pressKeep(page) {
+  await page.waitForSelector("[data-keep-consent-age]");
+  await page.evaluate(() => window.__set("own"));
+  for (const b of await page.$$("[data-keep-consent] input[type=checkbox]")) await b.check();
+  await page.focus("[data-keep-own]"); await page.keyboard.press("Enter");
+}
+/** The failed state once it has settled (the prompt may be redrawn after it). */
+async function failed(page) {
+  await page.waitForSelector('[data-keep="failed"]');
+  await page.waitForTimeout(300);
+  return page.evaluate(() => ({
+    text: document.getElementById("ga-keep-status").textContent,
+    retry: !document.getElementById("ga-keep-retry").hidden,
+    signIn: !document.getElementById("ga-keep-signin").hidden,
+    steps: [...document.querySelectorAll(".ga-keep-state")].map((x) => x.textContent),
+    ticks: [...document.querySelectorAll("[data-keep-consent] input[type=checkbox]")].map((x) => x.checked),
+  }));
 }
 
 /** Mounts the step with a mutable source: window.__set({capture: "own"|"example"|null}). */
@@ -90,6 +123,13 @@ async function mount(page) {
     }, { onKept: (id) => { window.__kept = id; } });
     window.__set = (k) => { cur = k === null ? null : cap(k === "example"); step.refresh(); };
   }, { RECIPE });
+}
+/** A build with a site key. `script`: the check's script loads (a fake whose widgets answer only to window.__widgets), else its request hangs. */
+async function botCheck({ page, ctx }, { script = true } = {}) {
+  await page.clock.install();
+  await ctx.route("https://challenges.cloudflare.com/**", (r) => (script ? r.fulfill({ contentType: "text/javascript", body: `window.__widgets = [];
+    window.turnstile = { render(host, o) { const el = document.createElement("div"); el.textContent = "check"; host.append(el); return String(window.__widgets.push({ el, o }) - 1); }, remove(id) { window.__widgets[id].el.remove(); } };` }) : undefined));
+  await page.evaluate(() => { document.body.dataset.gaTurnstileSitekey = "synthetic"; });
 }
 const why = (p) => p.textContent("[data-keep-why]");
 const disabled = (p) => p.$eval("[data-keep-own]", (b) => b.disabled);
@@ -152,6 +192,209 @@ for (const name of BROWSERS) {
     await page.waitForFunction(() => window.__kept);
     assert.equal(posts(sent, "/v1/consents").length, 0);
     assert.equal(s.pieces().length, 1);
+    await ctx.close();
+  });
+
+  test(`${name}: no session and no bot check: keeping is not available yet, the ticks stay, no blame and no useless sign-in link`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx, sent } = await open(l.browser, s);
+    await mount(page);
+    for (let i = 0; i < 2; i++) { // a second try says the same
+      await pressKeep(page);
+      const v = await failed(page);
+      assert.match(v.text, /Keeping a piece is not available yet\. .*still here in this browser/);
+      assert.doesNotMatch(v.text, BLAME);
+      assert.deepEqual([v.retry, v.signIn], [false, false]);
+      assert.deepEqual(v.ticks, [true, true, true], "the ticks stay");
+      assert.deepEqual(v.steps, ["not done", "waiting", "waiting", "waiting"]);
+    }
+    assert.equal(posts(sent, "/v1/consents").length, 0);
+    assert.equal(s.env.CONSUMER_DB.count("accounts"), 1, "no guest was made (the one row is the seeded member)");
+    await ctx.close();
+  });
+
+  test(`${name}: no session, bot check works (a shared link): a guest is made, both consents are recorded, then an account is asked for`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx } = await open(l.browser, s, { turnstile: true });
+    await mount(page);
+    await pressKeep(page);
+    const v = await failed(page);
+    assert.match(v.text, /needs an account/);
+    assert.deepEqual([v.retry, v.signIn], [false, true]);
+    assert.deepEqual(v.steps, ["done", "not done", "not done", "not done"]);
+    assert.equal(s.env.CONSUMER_DB.q("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'given'")[0].n, 2);
+    await ctx.close();
+  });
+
+  test(`${name}: the guest session fails although there is a bot check: try again or sign in, ticks kept, and a retry goes on`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx } = await open(l.browser, s, { turnstile: true, faults: { "POST /v1/session/guest": [403, { error: "turnstile_failed" }] } });
+    await mount(page);
+    await pressKeep(page);
+    const v = await failed(page);
+    assert.match(v.text, /Keep it again, or sign in/);
+    assert.doesNotMatch(v.text, BLAME);
+    assert.deepEqual([v.retry, v.signIn, v.ticks], [true, true, [true, true, true]]);
+    await page.click("#ga-keep-retry");
+    await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+    await ctx.close();
+  });
+
+  for (const [what, fault, words] of [
+    ["the connection drops", "drop", /connection dropped/],
+    ["the server fails", [500, { error: "internal" }], /could not record your consent/],
+    ["the session has just ended", [401, { error: "session_expired" }], /sign-in has ended/],
+  ]) {
+    test(`${name}: consent cannot be recorded (${what}): the real cause, ticks kept, and the next try keeps the piece`, async (t) => {
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const s = await member({ consent: false });
+      const { page, ctx } = await open(l.browser, s, { faults: { "POST /v1/consents": fault } });
+      await mount(page);
+      await pressKeep(page);
+      const v = await failed(page);
+      assert.match(v.text, words);
+      assert.doesNotMatch(v.text, BLAME);
+      assert.deepEqual([v.steps[0], v.ticks], ["not done", [true, true, true]]);
+      await page.click("[data-keep-own]");
+      await page.waitForFunction(() => window.__kept);
+      assert.equal(s.pieces().length, 1);
+      await ctx.close();
+    });
+  }
+
+  test(`${name}: the consent wording changed after the page loaded: said so, the new text is shown unticked`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: false });
+    const { page, ctx } = await open(l.browser, s, { faults: { "POST /v1/consents": [409, { error: "stale_consent_text" }] } });
+    await mount(page);
+    await pressKeep(page);
+    const v = await failed(page);
+    assert.match(v.text, /wording changed/);
+    assert.deepEqual(v.ticks, [false, false, false]);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.keepConsentPurpose), "keep_recipe");
+    await pressKeep(page);
+    await page.waitForFunction(() => window.__kept);
+    await ctx.close();
+  });
+
+  test(`${name}: the consent text cannot be loaded: said so, the visitor is not blamed; a retry shows the boxes`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: false });
+    const { page, ctx, faults } = await open(l.browser, s, { faults: { "GET /v1/consents/texts": [500, { error: "internal" }] } });
+    await mount(page);
+    await page.waitForSelector("[data-keep-consent-error]");
+    faults["GET /v1/consents/texts"] = [500, { error: "internal" }];
+    await page.evaluate(() => window.__set("own"));
+    await page.click("[data-keep-own]");
+    const v = await failed(page);
+    assert.match(v.text, /consent text could not be loaded/);
+    assert.doesNotMatch(v.text, BLAME);
+    assert.equal(v.retry, true);
+    await page.click("#ga-keep-retry");
+    await page.waitForSelector("[data-keep-consent-age]");
+    await pressKeep(page);
+    await page.waitForFunction(() => window.__kept);
+    await ctx.close();
+  });
+
+  for (const script of [true, false]) {
+    test(`${name}: the bot check never answers (${script ? "no callback" : "its script hangs"}): Keep stops waiting, says so, and a retry starts a new check`, async (t) => {
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const s = await visitor();
+      const o = await open(l.browser, s), { page, ctx } = o;
+      await botCheck(o, { script });
+      await mount(page);
+      await pressKeep(page);
+      if (script) await page.waitForFunction(() => window.__widgets?.length === 1);
+      else await page.waitForSelector('script[src*="challenges.cloudflare.com"]', { state: "attached" });
+      await page.clock.fastForward(21_000);
+      const v = await failed(page);
+      assert.match(v.text, /Keep it again, or sign in/);
+      assert.deepEqual([v.retry, v.signIn, v.ticks, await disabled(page)], [true, true, [true, true, true], false]);
+      if (script) {
+        assert.equal(await page.evaluate(() => window.__widgets[0].el.isConnected), false, "the old check is gone");
+        await page.click("#ga-keep-retry");
+        await page.waitForFunction(() => window.__widgets.length === 2);
+        await page.evaluate(() => window.__widgets[1].o.callback("mock-pass"));
+        await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+      }
+      await ctx.close();
+    });
+  }
+
+  test(`${name}: a bot check left open by a draft save does not hold Keep up: Keep shows its own, next to the button, and gives the visitor time to answer it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const o = await open(l.browser, s), { page, ctx } = o;
+    await botCheck(o);
+    await mount(page);
+    await page.evaluate(() => { window.__draft = window.__ensureGuest(); });
+    await page.waitForFunction(() => window.__widgets?.length === 1);
+    await pressKeep(page);
+    await page.waitForFunction(() => window.__widgets.length === 2, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__draft), null);
+    assert.deepEqual(await page.evaluate(() => window.__widgets.map((w) => !!w.el.closest("[data-keep-step]"))), [false, true]);
+    assert.equal(await page.evaluate(() => window.__widgets[0].el.isConnected), false);
+    await page.evaluate(() => window.__widgets[1].o["before-interactive-callback"]());
+    await page.clock.fastForward(60_000);
+    assert.equal(await page.getAttribute("[data-keep]", "data-keep"), "saving");
+    await page.evaluate(() => window.__widgets[1].o.callback("mock-pass"));
+    await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+    assert.equal(s.env.CONSUMER_DB.count("accounts"), 2, "one guest (the other row is the seeded member)");
+    await ctx.close();
+  });
+
+  test(`${name}: "Keep it again" and the wording changed: the boxes are unticked, and Keep is off with its reason`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: false });
+    const { page, ctx, faults } = await open(l.browser, s, { faults: { "POST /v1/consents": [500, { error: "internal" }] } });
+    await mount(page);
+    await pressKeep(page);
+    await failed(page);
+    faults["POST /v1/consents"] = [409, { error: "stale_consent_text" }];
+    await page.click("#ga-keep-retry");
+    await page.waitForFunction(() => /wording changed/.test(document.getElementById("ga-keep-status").textContent));
+    assert.deepEqual((await failed(page)).ticks, [false, false, false]);
+    assert.equal(await disabled(page), true);
+    assert.match(await why(page), /Tick both boxes/);
+    await ctx.close();
+  });
+
+  test(`${name}: "Keep it again" and the consent was withdrawn meanwhile: the prompt comes back unticked, with focus on it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: false });
+    const { page, ctx, faults } = await open(l.browser, s, { faults: { "POST /v1/pieces": [500, { error: "internal" }] } });
+    await mount(page);
+    await pressKeep(page);
+    await failed(page);
+    const call = caller(worker, s.env);
+    const given = (await call("GET", "/v1/consents", { cookie: s.cookie, origin: null })).json.consents.filter((c) => c.state === "given");
+    for (const c of given) assert.equal((await call("POST", `/v1/consents/${c.id}/withdraw`, { cookie: s.cookie })).status, 200);
+    await page.click("#ga-keep-retry");
+    await page.waitForFunction(() => /Tick the box/.test(document.getElementById("ga-keep-status").textContent));
+    assert.deepEqual((await failed(page)).ticks, [false, false, false]);
+    assert.equal(await disabled(page), true);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.keepConsentPurpose), "keep_recipe");
+    await pressKeep(page);
+    await page.waitForFunction(() => window.__kept);
+    await ctx.close();
+  });
+
+  test(`${name}: "Keep it again" and Keep pressed together: one keep runs`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: false });
+    const { page, ctx, sent } = await open(l.browser, s, { faults: { "POST /v1/consents": [500, { error: "internal" }] } });
+    await mount(page);
+    await pressKeep(page);
+    await failed(page);
+    await page.evaluate(() => { document.getElementById("ga-keep-retry").click(); document.querySelector("[data-keep-own]").click(); });
+    await page.waitForFunction(() => window.__kept);
+    await page.waitForTimeout(500);
+    assert.equal(posts(sent, "/v1/consents").length, 3, "the failed one, then one per purpose");
+    assert.equal(posts(sent, "/v1/pieces").length, 1);
     await ctx.close();
   });
 }
