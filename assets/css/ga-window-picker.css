@@ -27,6 +27,12 @@
 .gk-import-progress progress { width: 100%; height: 8px; }
 .gk-import-alert:empty { display: none; }
 .gk-import-alert { border-left: 3px solid var(--ga-err, #8C1D18); padding: 12px 16px; display: grid; gap: 8px; justify-items: start; }
-.gk-col { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; }
+.gk-col { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .gk-col input { width: 44px; height: 44px; margin: 0; }
-.gk-columns select { min-height: 44px; }
+.gk-col label { display: grid; justify-items: start; gap: 2px; min-height: 44px; align-content: center; padding: 6px 0; cursor: pointer; }
+.gk-col-name { font-weight: 600; }
+.gk-col-desc { font-size: .875rem; color: var(--ga-mute); }
+.gk-columns > label { display: block; margin-bottom: 6px; }
+.gk-columns select { max-width: 24rem; }
+.gk-columns fieldset { margin: 20px 0; }
+.gk-columns > .ga-btn { margin: 0 12px 12px 0; }

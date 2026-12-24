@@ -50,7 +50,7 @@ async function chooseAtProvider(page, id) {
   for (let i = 0; i < 10 && !(await page.evaluate((id) => document.activeElement?.value === id, id)); i++) await page.keyboard.press("ArrowDown");
   assert.equal(await page.evaluate(() => document.activeElement?.value), id, `reached ${id} by keyboard`);
   await page.keyboard.press("Space");
-  await tabTo(page, "#gk-panel-wear button.ga-btn--primary");
+  await tabTo(page, "#gk-panel-wear button.ga-btn--accent");
   await page.keyboard.press("Enter");
 }
 
@@ -145,7 +145,7 @@ for (const engine of ["chromium", "webkit"]) {
       assert.match(await page.locator("[data-parts-note]").textContent(), /has [2-9] parts with gaps/);
       await tabTo(page, "[data-connect-picker-host] input[type=radio]");
       await page.keyboard.press("Space");
-      await tabTo(page, "[data-connect-picker-host] button.ga-btn--primary");
+      await tabTo(page, "[data-connect-picker-host] button.ga-btn--accent");
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.querySelector("[data-step]:not([hidden])")?.dataset.step === "2");
       await context.close();

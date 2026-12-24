@@ -31,7 +31,7 @@ scripts: [/assets/js/ga-pieces.js]
     </section>
 
     <section class="ga-piece-section ga-piece-actions" aria-label="Actions">
-      <a id="ga-piece-print" class="ga-btn ga-btn-primary">Make a print</a>
+      <a id="ga-piece-print" class="ga-btn ga-btn--accent">Make a print</a>
       <p id="ga-piece-print-note" class="ga-piece-note"></p>
       <button type="button" id="ga-piece-delete" class="ga-btn" aria-expanded="false" aria-controls="ga-delete-panel">Delete</button>
     </section>
@@ -40,7 +40,7 @@ scripts: [/assets/js/ga-pieces.js]
       <h2 id="ga-delete-heading" class="ga-h3" tabindex="-1">Delete this piece?</h2>
       <ul id="ga-delete-consequences"></ul>
       <div class="ga-piece-actions">
-        <button type="button" id="ga-delete-confirm" class="ga-btn ga-btn-danger">Delete piece</button>
+        <button type="button" id="ga-delete-confirm" class="ga-btn ga-btn--danger">Delete piece</button>
         <button type="button" id="ga-delete-cancel" class="ga-btn">Cancel</button>
       </div>
       <p id="ga-delete-status" role="status"></p>
@@ -55,7 +55,7 @@ scripts: [/assets/js/ga-pieces.js]
 
   <div data-state="signin" hidden>
     <p>Sign in to see this piece.</p>
-    <a class="ga-btn ga-btn-primary" href="/account/?next=/pieces/">Sign in</a>
+    <a class="ga-btn ga-btn--accent" href="/account/?next=/pieces/">Sign in</a>
   </div>
 
   <div data-state="offline" role="status" hidden>

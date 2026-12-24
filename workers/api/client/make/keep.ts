@@ -77,7 +77,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   });
   const status = el("p", { id: "ga-keep-status", role: "status", "aria-live": "polite", class: "ga-keep-status" });
   const actions = el("p", { class: "ga-row ga-keep-actions" });
-  const retry = el("button", { type: "button", class: "ga-btn ga-btn--ink", id: "ga-keep-retry", hidden: "" }, "Keep it again");
+  const retry = el("button", { type: "button", class: "ga-btn ga-btn--accent", id: "ga-keep-retry", hidden: "" }, "Keep it again");
   const signIn = el("a", { class: "ga-btn", id: "ga-keep-signin", href: SIGN_IN, hidden: "" }, "Sign in");
   actions.append(retry, signIn);
   box.append(h, ol, status, actions);

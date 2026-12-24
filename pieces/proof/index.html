@@ -42,7 +42,7 @@ scripts: [/assets/js/ga-proof.js]
           <li>You approve the proof. Nothing is charged for a proof.</li>
           <li>You give a delivery address and see the full price.</li>
         </ol>
-        <button type="button" class="ga-btn ga-btn-primary" id="ga-option-next">Place the artwork</button>
+        <button type="button" class="ga-btn ga-btn--accent" id="ga-option-next">Place the artwork</button>
         <p id="ga-option-reason" class="ga-piece-note"></p>
       </div>
     </div>
@@ -76,7 +76,7 @@ scripts: [/assets/js/ga-proof.js]
         <p id="ga-place-readout" class="ga-place-readout" role="status" aria-live="polite"></p>
         <p id="ga-place-changed" class="ga-proof-notice" hidden></p>
         <div class="ga-piece-actions">
-          <button type="button" class="ga-btn ga-btn-primary" id="ga-place-next">Render the proof</button>
+          <button type="button" class="ga-btn ga-btn--accent" id="ga-place-next">Render the proof</button>
           <button type="button" class="ga-btn" id="ga-place-back">Back to the print</button>
         </div>
       </div>
@@ -104,7 +104,7 @@ scripts: [/assets/js/ga-proof.js]
 
     <div data-proof-view="failed" class="ga-proof-notice" hidden tabindex="-1">
       <p id="ga-proof-failed-msg">The proof could not be made. Nothing was charged.</p>
-      <button type="button" class="ga-btn ga-btn-primary" id="ga-proof-retry">Try again</button>
+      <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-retry">Try again</button>
     </div>
 
     <div data-proof-view="changed" class="ga-proof-changed" hidden tabindex="-1">
@@ -114,7 +114,7 @@ scripts: [/assets/js/ga-proof.js]
         <figure><div class="ga-sheet ga-sheet-small" id="ga-changed-new"></div><figcaption>Not proofed</figcaption></figure>
       </div>
       <div class="ga-piece-actions">
-        <button type="button" class="ga-btn ga-btn-primary" id="ga-proof-rerender">Render a new proof</button>
+        <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-rerender">Render a new proof</button>
         <button type="button" class="ga-btn" id="ga-proof-useold">Use the proofed placement</button>
       </div>
     </div>
@@ -145,7 +145,7 @@ scripts: [/assets/js/ga-proof.js]
             <p class="ga-piece-note" id="ga-proof-fixes"></p>
             <label class="ga-proof-ack"><input type="checkbox" id="ga-proof-ack"> I have checked the crop and edges</label>
             <div class="ga-piece-actions">
-              <button type="button" class="ga-btn ga-btn-primary" id="ga-proof-approve" aria-describedby="ga-proof-approve-reason">Approve and continue</button>
+              <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-approve" aria-describedby="ga-proof-approve-reason">Approve and continue</button>
             </div>
             <p id="ga-proof-approve-reason" class="ga-piece-note"></p>
           </div>
@@ -156,7 +156,7 @@ scripts: [/assets/js/ga-proof.js]
     </div>
 
     <div class="ga-piece-actions ga-proof-continue">
-      <a id="ga-proof-continue" class="ga-btn ga-btn-primary" data-checkout="/checkout/" aria-disabled="true" aria-describedby="ga-proof-continue-reason">Continue to delivery</a>
+      <a id="ga-proof-continue" class="ga-btn ga-btn--accent" data-checkout="/checkout/" aria-disabled="true" aria-describedby="ga-proof-continue-reason">Continue to delivery</a>
       <button type="button" id="ga-proof-cart" class="ga-btn" hidden>Add to the cart</button>
       <p id="ga-proof-cart-done" class="ga-piece-note" hidden></p>
       <p id="ga-proof-continue-reason" class="ga-piece-note"></p>
@@ -166,7 +166,7 @@ scripts: [/assets/js/ga-proof.js]
   <div data-screen="sample" hidden>
     <h1 class="ga-h1" tabindex="-1">Examples cannot be printed.</h1>
     <p>Examples can be viewed and kept, but not printed. Make a piece from your own moment to order a print.</p>
-    <a class="ga-btn ga-btn-primary" href="/make/">Make a piece</a>
+    <a class="ga-btn ga-btn--accent" href="/make/">Make a piece</a>
   </div>
   <div data-screen="closed" hidden>
     <p class="ga-eyebrow">Not open yet</p>
@@ -181,7 +181,7 @@ scripts: [/assets/js/ga-proof.js]
   </div>
   <div data-screen="signin" hidden>
     <h1 class="ga-h1" tabindex="-1">Sign in to make a print.</h1>
-    <a class="ga-btn ga-btn-primary" id="ga-proof-signin" href="/account/?next=/pieces/">Sign in</a>
+    <a class="ga-btn ga-btn--accent" id="ga-proof-signin" href="/account/?next=/pieces/">Sign in</a>
   </div>
   <div data-screen="error" hidden>
     <h1 class="ga-h1" tabindex="-1">Something went wrong.</h1>

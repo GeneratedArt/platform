@@ -98,7 +98,7 @@ function renderRow(c: ConsentRow, text: TextView | undefined, status: HTMLElemen
       status.focus();
     });
   }
-  const view = h("button", { type: "button", class: "ga-link", "aria-expanded": "false" }, "View the receipt");
+  const view = h("button", { type: "button", class: "ga-link-btn", "aria-expanded": "false" }, "View the receipt");
   const panel = h("div", { class: "ga-receipt", hidden: true });
   view.addEventListener("click", async () => {
     const open = view.getAttribute("aria-expanded") === "true";

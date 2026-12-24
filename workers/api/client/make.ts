@@ -298,7 +298,7 @@ function openPicker(host: HTMLElement) {
 
 /** A connect window with fewer than eight readings: say so, keep any earlier choice, offer the ways on. */
 function showTooFew(host: HTMLElement) {
-  host.innerHTML = `<div class="ga-notice ga-notice--err" data-too-few><h3 class="ga-h3" tabindex="-1" data-too-few-heading>This window has too few readings.</h3><p>A piece needs at least eight readings, and we will not fill a window in. Nothing was kept.</p><div class="ga-actions"><button type="button" class="ga-btn ga-btn--ink" data-connect-again>Choose another window</button><button type="button" class="ga-btn" data-import-instead-shell>Import a file instead</button></div></div>`;
+  host.innerHTML = `<div class="ga-notice ga-notice--err" data-too-few><h3 class="ga-h3" tabindex="-1" data-too-few-heading>This window has too few readings.</h3><p>A piece needs at least eight readings, and we will not fill a window in. Nothing was kept.</p><div class="ga-actions"><button type="button" class="ga-btn ga-btn--accent" data-connect-again>Choose another window</button><button type="button" class="ga-btn" data-import-instead-shell>Import a file instead</button></div></div>`;
   $("[data-connect-again]", host)!.addEventListener("click", () => restartConnect());
   $("[data-import-instead-shell]", host)!.addEventListener("click", () => ($('button[data-path="import"]', root!) as HTMLButtonElement).click());
   focusHeading($<HTMLElement>("[data-too-few-heading]", host));

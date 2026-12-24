@@ -4,11 +4,11 @@
 .ga-pieces [hidden] { display: none !important; }
 .ga-pieces-head { margin-bottom: 1.5rem; }
 .ga-pieces-grid {
-  list-style: none; margin: 0 0 1.5rem; padding: 0;
+  list-style: none; margin: 0 0 1.5rem; padding: 0 1px 1px 0;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1px; background: var(--ga-rule, #d9d6cf); border: 1px solid var(--ga-rule, #d9d6cf);
 }
-.ga-piece-cell { background: var(--ga-paper, #faf8f3); padding: 1rem; min-width: 0; }
+/* Each cell draws its own rule and covers its neighbour's, so an unfilled row has nothing to show. */
+.ga-piece-cell { background: var(--ga-paper, #faf8f3); border: 1px solid var(--ga-rule, #d9d6cf); margin: 0 -1px -1px 0; padding: 1rem; min-width: 0; }
 .ga-piece-link { display: block; position: relative; min-height: 44px; }
 .ga-piece-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .ga-piece-thumb { display: block; aspect-ratio: 3 / 4; background: #f1eee7; overflow: hidden; }
@@ -28,7 +28,7 @@
 .ga-piece-note { margin: 0; flex-basis: 100%; font-size: .875rem; }
 .ga-piece-notice, .ga-piece-kept { padding: .75rem 1rem; border: 1px solid var(--ga-rule, #d9d6cf); }
 .ga-delete-panel { border: 1px solid currentColor; padding: 1.25rem; max-width: 36rem; }
-a.ga-btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+a.ga-btn[aria-disabled="true"] { pointer-events: none; }
 @media (max-width: 600px) {
   .ga-pieces-grid { grid-template-columns: 1fr; }
   .ga-piece-provenance { grid-template-columns: 1fr; }

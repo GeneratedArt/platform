@@ -92,7 +92,7 @@ function choiceDialog(host: HTMLElement, p: ProviderView, onConfirm: (choice: "k
   const id = `ga-dc-${++dialogSeq}`;
   const box = h("section", { class: "ga-dialog", role: "group", "aria-labelledby": `${id}-h`, "data-disconnect-dialog": p.key });
   const heading = h("h3", { class: "ga-h4", id: `${id}-h`, tabindex: "-1" }, `Disconnect ${name}`);
-  const confirm = h("button", { type: "button", class: "ga-btn ga-btn--ink", "data-confirm": "" }, "Disconnect");
+  const confirm = h("button", { type: "button", class: "ga-btn ga-btn--accent", "data-confirm": "" }, "Disconnect");
   const cancel = h("button", { type: "button", class: "ga-btn", "data-cancel": "" }, "Cancel");
   let choice: "keep" | "delete" | null = null;
   box.append(heading);
@@ -175,6 +175,10 @@ export async function mountConnections(o: MountOptions): Promise<void> {
     const disconnectBtn = () => {
       const b = h("button", { type: "button", class: "ga-btn", "data-disconnect": "" }, "Disconnect");
       b.addEventListener("click", () => {
+        // One choice, and one red button, at a time.
+        root.querySelector<HTMLElement>("[data-disconnect-dialog] [data-cancel]")?.click();
+        const next = root.querySelector("[data-continue-make]");
+        next?.classList.remove("ga-btn--accent");
         b.setAttribute("hidden", "");
         choiceDialog(
           li,
@@ -189,6 +193,7 @@ export async function mountConnections(o: MountOptions): Promise<void> {
           },
           () => {
             li.querySelector("[data-disconnect-dialog]")?.remove();
+            next?.classList.add("ga-btn--accent");
             b.removeAttribute("hidden");
             b.focus();
           },
@@ -241,7 +246,7 @@ export async function mountConnections(o: MountOptions): Promise<void> {
     expired: "The connection took too long and was stopped. Nothing was read.",
   };
   await render(q && back[q] ? back[q] : undefined);
-  if (q === "returned") root.append(h("p", {}, h("a", { class: "ga-btn ga-btn--ink", href: "/make/?connect=returned" }, "Continue in Make")));
+  if (q === "returned") root.append(h("p", {}, h("a", { class: "ga-btn ga-btn--accent", href: "/make/?connect=returned", "data-continue-make": "" }, "Continue in Make")));
 }
 
 const main = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-ga-consumer-connections]") : null;

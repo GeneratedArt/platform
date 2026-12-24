@@ -75,7 +75,7 @@ scripts: [/assets/js/ga-order-status.js]
         <p id="ga-ord-cx-sum"></p>
         <div id="ga-ord-cx-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not cancelled</span><p id="ga-ord-cx-msg"></p></div>
         <p class="ga-co-actions">
-          <button type="button" class="ga-btn ga-btn--ink" id="ga-ord-cx-yes">Cancel the order</button>
+          <button type="button" class="ga-btn ga-btn--accent" id="ga-ord-cx-yes">Cancel the order</button>
           <button type="button" class="ga-btn" id="ga-ord-cx-no">Keep the order</button>
         </p>
       </dialog>
@@ -100,7 +100,7 @@ scripts: [/assets/js/ga-order-status.js]
         </div>
         <div id="ga-ord-cert-warn" class="ga-notice ga-notice--warn"><span class="ga-label">Public</span><p id="ga-ord-cert-warn-t"></p></div>
         <p class="ga-co-actions">
-          <button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-cert-save">Save title</button>
+          <button type="submit" class="ga-btn" id="ga-ord-cert-save">Save title</button>
           <button type="button" class="ga-btn" id="ga-ord-cert-remove" hidden>Remove title</button>
         </p>
       </form>
@@ -116,7 +116,7 @@ scripts: [/assets/js/ga-order-status.js]
       </div>
       <form id="ga-ord-fix-form" novalidate>
         <div id="ga-ord-fix-fields"></div>
-        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-fix-send">Save the address</button></p>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--accent" id="ga-ord-fix-send">Save the address</button></p>
       </form>
     </section>
 
@@ -139,7 +139,7 @@ scripts: [/assets/js/ga-order-status.js]
           <p id="ga-ord-rp-help" class="ga-co-help">Up to 1000 characters. Do not include card details. Only you and our support team see this text.</p>
           <p id="ga-ord-rp-count" class="ga-co-help" aria-live="polite"></p>
         </div>
-        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--ink" id="ga-ord-rp-send">Send the report</button></p>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--accent" id="ga-ord-rp-send">Send the report</button></p>
       </form>
       <p id="ga-ord-rp-more" class="ga-co-help">To send photos of damage or ask about a return, <a id="ga-ord-support" href="/support/">use the support page</a>.</p>
     </section>
@@ -164,7 +164,7 @@ scripts: [/assets/js/ga-order-status.js]
 
   <div data-view-only="notfound" hidden>
     <p id="ga-ord-nf">We could not open this order here. Sign in with the email you ordered with, or look the order up with its number.</p>
-    <p class="ga-co-actions"><a class="ga-btn ga-btn--ink" href="/account/">Sign in</a><a class="ga-btn" href="/orders/lookup/">Look up an order</a></p>
+    <p class="ga-co-actions"><a class="ga-btn ga-btn--accent" href="/account/">Sign in</a><a class="ga-btn" href="/orders/lookup/">Look up an order</a></p>
   </div>
   <div data-view-only="ended" hidden>
     <p>The session for this order has ended on this device. The link in your email still works.</p>
@@ -172,6 +172,6 @@ scripts: [/assets/js/ga-order-status.js]
   </div>
   <div data-view-only="failed" hidden>
     <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p id="ga-ord-error"></p></div>
-    <p class="ga-co-actions"><button type="button" class="ga-btn ga-btn--ink" id="ga-ord-retry">Try again</button></p>
+    <p class="ga-co-actions"><button type="button" class="ga-btn ga-btn--accent" id="ga-ord-retry">Try again</button></p>
   </div>
 </main>

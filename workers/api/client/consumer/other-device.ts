@@ -19,7 +19,7 @@ export function renderOtherDevice(root: HTMLElement, opts: { startNewHref?: stri
       h("li", {}, "Open the same tab. Your piece is still there for 30 days."),
       h("li", {}, "Keep it there. Kept pieces then appear in every browser you sign in to."),
     ),
-    h("a", { class: "ga-btn ga-btn--ink", href: opts.startNewHref ?? "/make/" }, "Start a new piece"),
+    h("a", { class: "ga-btn", href: opts.startNewHref ?? "/make/" }, "Start a new piece"),
     opts.pieces ?? "",
   );
   root.querySelector<HTMLElement>("h1")!.focus();

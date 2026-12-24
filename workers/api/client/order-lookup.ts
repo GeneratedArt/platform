@@ -33,7 +33,7 @@ function renderStart(error?: string): void {
     error ? alert(error) : null,
     numP,
     mailP,
-    h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Send the code"),
+    h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Send the code"),
   );
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -63,7 +63,7 @@ function renderCode(lookupId: string, state: "default" | "wrong" | "locked" = "d
     state === "wrong" ? alert("That code is not right, or it has run out. Check the latest message, or start again for a new code.") : null,
     state === "locked" ? alert("This code no longer works after 5 tries. Start again for a new code.") : null,
     state === "locked" ? null : codeP,
-    h("div", { class: "ga-row" }, state === "locked" ? null : h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Open the order"), h("button", { type: "button", class: "ga-btn", "data-restart": true }, "Start again")),
+    h("div", { class: "ga-row" }, state === "locked" ? null : h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Open the order"), h("button", { type: "button", class: "ga-btn", "data-restart": true }, "Start again")),
   );
   form.querySelector("[data-restart]")!.addEventListener("click", () => renderStart());
   form.addEventListener("submit", async (e) => {

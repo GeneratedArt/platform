@@ -31,6 +31,5 @@
 .ga-proof-toggles { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .75rem; }
 .ga-proof-toggles label, .ga-proof-ack { display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; }
 .ga-proof-ack input, .ga-proof-toggles input { width: 1.25rem; height: 1.25rem; }
-.ga-btn[aria-disabled="true"] { border-style: dashed; opacity: .7; }
 .ga-proof-continue { margin-top: 2rem; }
 @media (max-width: 760px) { .ga-proof-layout { grid-template-columns: 1fr; } .ga-sheet { max-width: none; } }

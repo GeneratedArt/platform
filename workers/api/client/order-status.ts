@@ -130,13 +130,13 @@ async function returnPage(root: HTMLElement) {
   }
 
   function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {
-    const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.href = href; el.textContent = text; return el; };
-    const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
+    const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.href = href; el.textContent = text; return el; };
+    const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
     const view = `/orders/view/?o=${encodeURIComponent(orderId)}`;
     switch (a) {
       case "receipt": return link("View the receipt", `${view}#receipt`, true);
       case "track": return link("Track this order", view);
-      case "check": return button("Check now", () => { polls = 0; reload(); });
+      case "check": return button("Check now", () => { polls = 0; reload(); }, false);
       case "retry": return button("Try again", () => void openPaymentPage(orderId, onError));
       case "newpage": return button("Open a new payment page", () => void openPaymentPage(orderId, onError));
       case "resume": return button("Resume payment", () => void openPaymentPage(orderId, onError));

@@ -11,9 +11,6 @@
 .ga-co-help { font-size: 13px; color: var(--ga-mute); margin: .375rem 0 0; }
 .ga-co-error { font-size: 13px; color: var(--ga-err); margin: .375rem 0 0; }
 .ga-co-error::before { content: "Error: "; font-weight: 700; }
-.ga-input[aria-invalid="true"] { border-color: var(--ga-err); border-width: 2px; }
-select.ga-input { min-height: 44px; }
-input.ga-input { min-height: 44px; }
 .ga-co-readonly { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .ga-co-consent { border: 1px solid var(--ga-ink); padding: .75rem 1rem; margin: 0 0 1rem; }
 .ga-co-consent legend { font-weight: 700; padding: 0 .25rem; }
@@ -86,5 +83,7 @@ input.ga-input { min-height: 44px; }
 .ga-ord-art img { display: block; max-width: 100%; height: auto; border: 1px solid var(--ga-rule); }
 .ga-ord-art img[hidden] { display: none; }
 #ga-ord-cancel { margin-top: 2rem; }
+/* One red action at a time on a page of several forms: the dialog, then the address, then the report. */
+#ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-rp-send):not([disabled]), #ga-ord-fix:not([hidden]) ~ #ga-ord-report #ga-ord-rp-send:not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
 .ga-ord-dlg { box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--ga-ink); padding: 1.25rem; background: var(--ga-paper, #fff); color: var(--ga-ink, #000); }
 .ga-ord-dlg::backdrop { background: rgb(0 0 0 / .5); }
