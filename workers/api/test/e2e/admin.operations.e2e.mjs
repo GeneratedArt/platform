@@ -570,7 +570,17 @@ if (!ready) {
     await a.page.goto(`/admin/orders/view/#${t.orderId}`);
     await a.page.getByText("Note by the support role").waitFor();
     assert.ok((await main(a.page)).includes(HOSTILE));
+    await a.page.getByRole("button", { name: "Add a note" }).click();
+    assert.match(await a.page.getByRole("dialog").innerText(), /The support role sees that an admin wrote one, and not what it says/);
+    await a.page.getByRole("dialog").getByLabel("Note").fill("Moved to 7 Other Lane");
+    await a.page.getByRole("dialog").getByRole("button", { name: "Add a note" }).click();
+    await a.page.locator("blockquote", { hasText: "7 Other Lane" }).waitFor();
     await a.ctx.close();
+    const s = await open(t, SUPPORT);
+    await s.page.goto(`/admin/orders/view/#${t.orderId}`);
+    await s.page.getByText("Only the admin role can read this note.").waitFor();
+    assert.ok(!(await main(s.page)).includes("Other Lane"));
+    await s.ctx.close();
   });
 
   test("action dialogs say what the server then does: refund, cancel before and after the supplier has the print, reprint, and actions it refuses", async () => {
@@ -591,7 +601,7 @@ if (!ready) {
 
     // A part of the money: the button says how much, and the print goes on.
     let text = await show("refund");
-    assert.match(text, /Refunding all €13\.45 cancels the order first/);
+    assert.match(text, /Refunding all that is left \(€13\.45 when this page was loaded\) cancels the order first/);
     assert.match(text, /A smaller amount leaves the print as it is/);
     assert.ok((await dialog.getAttribute("aria-describedby")).split(" ").includes("action-happens"));
     await page.locator("#action-amount").fill("5.00");
@@ -618,21 +628,133 @@ if (!ready) {
 
     text = await show("cancel");
     assert.match(text, /The print has not been sent to the supplier/);
-    assert.match(text, /€8\.45 goes back to the card/);
+    assert.match(text, /All that is left \(€8\.45 when this page was loaded\) goes back to the card/);
     await dialog.getByRole("button", { name: "Keep the order" }).waitFor();
     await fits(page, "dialog-cancel");
-    await confirm("Cancel and refund €8.45");
+    // A colleague refunds a part meanwhile: the result names what this cancel really refunded.
+    assert.equal((await t.act(ADMIN, "refund", { amount_minor: 100 })).status, 200);
+    await confirm("Cancel and refund");
     await dialog.waitFor({ state: "detached" });
-    assert.match(await page.locator(".ga-admin-result").innerText(), /The order is cancelled/);
-    assert.deepEqual(t.db.q("SELECT amount_minor AS a FROM refunds ORDER BY a").map((r) => r.a), [500, 845]);
+    assert.match(await page.locator(".ga-admin-result").innerText(), /The order is cancelled\. €7\.45 goes back to the card/);
+    assert.deepEqual(t.db.q("SELECT amount_minor AS a FROM refunds ORDER BY a").map((r) => r.a), [100, 500, 745]);
     assert.match(status(), /refund_pending|refunded/);
-    for (const [action, why] of [["cancel", /already cancelled or refunded/], ["refund", /Nothing is left to refund/], ["reprint", /cancelled or refunded/], ["resubmit", /not waiting for a decision/]]) {
+    for (const [action, why] of [["cancel", /already cancelled or refunded/], ["refund", /Nothing is left to refund/], ["reprint", /cancelled or refunded/], ["resubmit", /not waiting for a decision/], ["resolve_issue", /no open issue/]]) {
       text = await show(action);
       assert.match(text, why);
       assert.match(text, /The server refuses this, and nothing changes/);
     }
+    await show("resubmit");
     await confirm("Retry the supplier order");
     await dialog.getByRole("alert").waitFor();
+    await ctx.close();
+  });
+
+  test("order page: when the page does not load again after an action, the result is still in view, above the error", async () => {
+    const t = await setup();
+    const { page, ctx } = await open(t, ADMIN);
+    await page.goto(`/admin/orders/view/#${t.orderId}`);
+    await page.locator('[data-action="refund"]').click();
+    await page.locator("#action-amount").fill("5.00");
+    await page.locator("#action-reason").fill("Agreed with the customer by phone");
+    await page.route(`**/v1/admin/orders/${t.orderId}`, (r) => r.abort());
+    await page.getByRole("dialog").getByRole("button", { name: "Refund €5.00" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.match(await main(page), /The refund of €5\.00 was requested[\s\S]*The order did not load/);
+    assert.equal(await focused(page), "Order");
+    await page.getByRole("status").filter({ hasText: "The refund of €5.00 was requested" }).waitFor();
+    await fits(page, "order-refresh-failed");
+    await ctx.close();
+  });
+
+  // Holds back the answers to queue reads or to searches until let go.
+  const hold = async (page, which) => {
+    let go;
+    const gate = new Promise((r) => (go = r));
+    await page.route("**/v1/admin/{orders?*,reconciliation?*}", async (r) => {
+      if (!!r.request().headers()["x-order-ref"] === (which === "search")) await gate;
+      await r.fallback();
+    });
+    return go;
+  };
+  const heard = (page) =>
+    page.evaluate(() => {
+      window.__said = [];
+      const at = document.querySelector("[data-admin-status]");
+      new MutationObserver(() => at.textContent && window.__said.push(at.textContent)).observe(at, { childList: true, characterData: true, subtree: true });
+    });
+
+  test("orders search: a slow answer for a list that is no longer shown says nothing and leaves the focus alone, in both orders", async () => {
+    const t = await setup();
+    const waits = await mk(t, "needs_attention");
+    const { page, ctx } = await open(t, SUPPORT);
+    for (const queue of ["needs_attention", "reconciliation"]) {
+      await page.goto("about:blank");
+      const go = await hold(page, "queue");
+      await page.goto(`/admin/orders/#queue=${queue}`);
+      await h1(page, "Orders");
+      await heard(page);
+      await page.getByLabel("Order number").fill(t.number);
+      await page.keyboard.press("Enter");
+      const link = page.getByRole("link", { name: t.number });
+      await link.focus();
+      const late = page.waitForResponse((r) => /queue=needs|reconciliation/.test(r.url()));
+      go();
+      await late;
+      await page.waitForTimeout(200);
+      assert.equal(await focused(page), t.number, queue);
+      assert.deepEqual(await page.evaluate(() => window.__said), ["1 order found."], queue);
+      await page.unrouteAll({ behavior: "wait" });
+    }
+    await page.goto("about:blank");
+    await page.goto("/admin/orders/");
+    await page.getByRole("link", { name: t.numberOf(waits) }).waitFor();
+    await page.getByRole("status").filter({ hasText: "1 order in this queue." }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.tagName === "H1");
+    const go = await hold(page, "search");
+    await heard(page);
+    await page.getByLabel("Order number").fill(t.number);
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Back to Needs attention" }).click();
+    const late = page.waitForResponse((r) => !!r.request().headers()["x-order-ref"]);
+    go();
+    await late;
+    await page.waitForTimeout(200);
+    assert.deepEqual(await page.evaluate(() => window.__said), []);
+    assert.equal(await page.locator("main tbody tr").count(), 1);
+    await ctx.close();
+  });
+
+  test("orders search: a long pasted value does not widen the page; Show more hands the focus to the first order it brings", async () => {
+    const t = await setup();
+    for (let i = 0; i < 60; i++) t.db.raw.prepare("UPDATE orders SET public_number = ? WHERE id = ?").run(`GA-ZZZZ0000${String(i).padStart(2, "0")}`, await mk(t, "paid"));
+    const { page, ctx } = await open(t, SUPPORT);
+    await page.goto("/admin/orders/");
+    const field = page.getByLabel("Order number");
+    for (const pasted of [t.orderId, "x".repeat(240)]) {
+      await field.fill(pasted);
+      await field.press("Enter");
+      await page.getByText("No order matches.").waitFor();
+      await fits(page, "orders-search-long");
+    }
+    await field.fill("ZZZZ");
+    await field.press("Enter");
+    await page.getByRole("status").filter({ hasText: "50 orders found so far." }).waitFor();
+    await page.getByRole("button", { name: "Show more" }).press("Enter");
+    await page.getByRole("status").filter({ hasText: "60 orders found." }).waitFor();
+    assert.equal(await focused(page), await page.locator("main tbody tr:visible a").nth(50).innerText());
+    await ctx.close();
+  });
+
+  test("queues: a paid order without a print job is not promised an automatic start", async () => {
+    const t = await setup();
+    const bare = await mk(t, "paid");
+    t.db.raw.prepare("DELETE FROM production_jobs WHERE order_id = ?").run(bare);
+    t.db.raw.prepare("UPDATE orders SET updated_at = updated_at - 18000").run();
+    const { page, ctx } = await open(t, SUPPORT);
+    await page.goto("/admin/orders/#queue=stuck");
+    await rowOf(page, t.numberOf(bare)).waitFor();
+    assert.match(await rowOf(page, t.numberOf(bare)).innerText(), /it has no print job\.[\s\S]*None\. An alert is raised\. Open the order and decide\./);
+    assert.match(await rowOf(page, t.number).innerText(), /has not started\.[\s\S]*started again every 5 minutes/);
     await ctx.close();
   });
 

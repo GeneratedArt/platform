@@ -211,7 +211,9 @@ export function openDialog<T>(d: ActionDialog<T>): void {
       // The result stands beside the button that has the focus. It is announced, so it takes no focus itself.
       const said = d.said(r.data);
       const seen = h("p", { class: `ga-notice ga-notice--${said.warn ? "warn" : "ok"} ga-admin-result` }, said.text);
-      button?.closest("li")?.append(seen);
+      // The page did not load again, so its button is gone: the result goes above the error.
+      if (button) button.closest("li")?.append(seen);
+      else page!.querySelector("[role=alert]")?.before(seen);
       seen.scrollIntoView({ block: "nearest" });
       announce(status, said.text);
       return;

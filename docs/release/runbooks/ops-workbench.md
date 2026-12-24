@@ -13,14 +13,14 @@ The workbench is the API under `/v1/admin/*` and five pages that call it:
 Page rules:
 - The server decides every permission. An action the role may not take stays on the page, disabled, with "Needs the admin role." beside it.
 - Each action opens a dialog that says what the server will do and needs a reason (10 to 500 characters). The dialog keeps one idempotency key while it is open, so a double submit or a retry after a network error is applied once.
-- Errors from the server show inside the dialog in a `role=alert` that takes focus. On success the dialog closes, the result is shown beside the action's button and announced, and focus returns to that button.
+- Errors from the server show inside the dialog in a `role=alert` that takes focus. On success the dialog closes, the result is shown beside the action's button and announced, and focus returns to that button. If the page then does not load again, the result stands above the load error.
 - Without an active role, with no Access token, or with the switch off, every page shows the same "Page not found".
 - "Stuck" lists orders that have not moved for two hours, and orders with a refund the payment provider has not received after two hours. A refund that waits for an open dispute is under "disputes" instead.
 - Each operator can make 120 requests a minute over the whole workbench; after that the answer is `429` with `Retry-After`. The number is a proposal for the owner.
 - The access log names the operator by account id on every `/v1/admin/*` line, never by email.
 - No artwork, recipe or piece data is requested or shown. The only pictures are the photos a customer sent with a support request; they are read through the API with the operator's session and are not cached.
 - In a page's address, the order id and the support reference are in the URL fragment only, which is never sent to a server. The audit filter and the order search are sent in the `X-Order-Ref` header, so an order number is in no address.
-- A note is the reason of its `note` audit row. Both roles read it on the order, with the writer's role and not their name. For the support role the customer's email, name, street and postal code are blanked in it.
+- A note is the reason of its `note` audit row. The order shows it with the writer's role and not their name. The admin role reads every note. The support role reads only the notes of the support role, with the customer's known email, name, street and postal code blanked, and none once the customer's contact is erased; for the others it sees that a note was written and when.
 - The text of an issue an operator opens is also returned to the signed-in customer on their order page. Keep internal remarks in a note.
 - What a customer wrote is shown as plain text, never as HTML.
 - The pages are noindex and get the consumer CSP (`_headers.tmpl`); `/admin/stats/` is unchanged.

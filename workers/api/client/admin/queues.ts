@@ -51,9 +51,11 @@ const STUCK: Record<string, Said> = {
   submitting: ["The print was being sent, and the supplier has not confirmed it.", "The supplier is asked about it every 5 minutes."],
   cancel_requested: ["A cancel was started and is not finished.", "Checked again every 5 minutes."],
 };
+const NO_JOB: Said = ["The order is paid, but it has no print job.", "None. An alert is raised. Open the order and decide."];
 function stuck(it: QueueItem): Said[] {
+  const said = it.status === "paid" && it.has_print_job === false ? NO_JOB : STUCK[it.status];
   const waiting = (it.refunds_waiting ?? []).map((r): Said => [`A refund of ${amount(r.amount_minor, r.currency)} has not reached the payment provider.`, "Tried again every 5 minutes."]);
-  return [...(STUCK[it.status] ? [STUCK[it.status]] : []), ...waiting];
+  return [...(said ? [said] : []), ...waiting];
 }
 
 const table = (said: (it: QueueItem) => Said[]) => ({

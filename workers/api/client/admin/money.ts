@@ -18,6 +18,7 @@ export interface QueueItem {
   waiting_since?: number;
   attention?: { reason: string; detail_code: string | null; deadline_at: number; blocked_at: number | null }[];
   issues?: { type: string; source: string; support_ref: string | null; photos: number }[];
+  has_print_job?: boolean;
   refunds_waiting?: { amount_minor: number; currency: string }[];
   refunds_failed?: { amount_minor: number; currency: string; failure_code: string | null; failed_at: number; second_payment: boolean }[];
   disputes?: { amount_minor: number; currency: string; reason_code: string | null; status: string; due_by: number | null }[];
@@ -123,6 +124,7 @@ export async function listMismatches(list: HTMLElement, more: HTMLElement): Prom
   let cursor: string | null = null;
   const load = async (): Promise<void> => {
     const r = await api<Reconciliation>("GET", `/v1/admin/reconciliation?state=open${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    if (!list.isConnected) return; // another list was opened meanwhile
     if (r.status === 404) return notFound();
     if (!r.ok) return list.replaceChildren(problem("The list did not load. Reload the page to try again."));
     rows.push(...r.data.items);
@@ -160,7 +162,7 @@ export async function listMismatches(list: HTMLElement, more: HTMLElement): Prom
           ? [h("p", { class: "ga-meta" }, "No open mismatch.")]
           : []),
     );
-    announce(status, `${rows.length} open mismatch${rows.length === 1 ? "" : "es"}.`);
+    if (!list.closest("[hidden]")) announce(status, `${rows.length} open mismatch${rows.length === 1 ? "" : "es"}.`);
   };
   onMore(more, load);
   await load();

@@ -10,6 +10,7 @@ export interface ActionOrder {
   jobs: { state: string; supplier_ref: string | null }[];
   lines: unknown[];
   attention: unknown;
+  issues: { state: string }[];
 }
 export interface Plan {
   lead?: string;
@@ -22,16 +23,18 @@ export interface Plan {
 export interface ActionResult {
   result?: string | null;
   order_status?: string | null;
+  amount_minor?: number;
 }
 
 const ENDED = ["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"];
 const NOT_SHIPPED = ["queued", "held", "submitting", "submitted", "in_production", "cancel_requested"];
 const refused = (why: string, close?: string): Plan => ({ happens: [`${why} The server refuses this, and nothing changes.`], close });
 
-export function plan(o: ActionOrder, action: string): Plan {
+export function plan(o: ActionOrder, action: string, admin: boolean): Plan {
   const job = o.jobs.at(-1);
   const left = o.payment.refundable_minor;
-  const all = money(left, o.snapshot.currency);
+  // A colleague can refund a part while this page is open. The server takes what is left at that moment.
+  const all = `(${money(left, o.snapshot.currency)} when this page was loaded)`;
   const disputed = o.status === "disputed" || (!!o.payment.dispute && !["won", "lost", "warning_closed"].includes(o.payment.dispute.status));
   const unsent = !!job && !job.supplier_ref && ["queued", "held"].includes(job.state);
   switch (action) {
@@ -47,8 +50,8 @@ export function plan(o: ActionOrder, action: string): Plan {
           ...(live
             ? [
                 unsent
-                  ? `Refunding all ${all} cancels the order first, because the print has not been sent. The customer gets an email that it is cancelled.`
-                  : `Refunding all ${all} asks the supplier to cancel the print first. The money goes back only once the supplier confirms.`,
+                  ? `Refunding all that is left ${all} cancels the order first, because the print has not been sent. The customer gets an email that it is cancelled.`
+                  : `Refunding all that is left ${all} asks the supplier to cancel the print first. The money goes back only once the supplier confirms.`,
                 "A smaller amount leaves the print as it is.",
               ]
             : []),
@@ -70,18 +73,18 @@ export function plan(o: ActionOrder, action: string): Plan {
           lead: "The print has not been sent to the supplier.",
           happens: [
             "The print job is withdrawn. If it turns out that the supplier has it, the supplier is asked to cancel it instead.",
-            ...(left > 0 ? [`${all} goes back to the card the customer paid with.`] : []),
+            ...(left > 0 ? [`All that is left ${all} goes back to the card the customer paid with.`] : []),
             ...again,
             "The customer gets an email that the order is cancelled.",
           ],
-          submit: left > 0 ? `Cancel and refund ${all}` : undefined,
+          submit: left > 0 ? "Cancel and refund" : undefined,
           close,
         };
       return {
         lead: "The supplier has this print, or is about to get it.",
         happens: [
           "The supplier is asked to cancel the print. Without a clear answer, it is asked again every 5 minutes.",
-          `If the supplier confirms, ${left > 0 ? `${all} is refunded` : "the order is cancelled"} and the customer gets an email.`,
+          `If the supplier confirms, ${left > 0 ? `all that is left ${all} is refunded` : "the order is cancelled"} and the customer gets an email.`,
           ...again,
           "If the supplier refuses, nothing is refunded and the print goes on.",
         ],
@@ -131,7 +134,12 @@ export function plan(o: ActionOrder, action: string): Plan {
       };
     case "note":
       return {
-        happens: ["The note is shown on this order to everyone who can open the workbench. The customer cannot read it.", "Nothing else changes, and nobody is emailed."],
+        happens: [
+          admin
+            ? "The note is shown on this order to the admin role. The support role sees that an admin wrote one, and not what it says. The customer cannot read it."
+            : "The note is shown on this order to everyone who can open the workbench. The customer cannot read it.",
+          "Nothing else changes, and nobody is emailed.",
+        ],
         reasonLabel: "Note",
         reasonHelp: "10 to 500 characters. Also kept in the audit log. Do not paste customer messages, addresses or card details.",
       };
@@ -142,6 +150,7 @@ export function plan(o: ActionOrder, action: string): Plan {
         reasonHelp: "10 to 500 characters. The customer can read this. Also kept in the audit log.",
       };
     case "resolve_issue":
+      if (!o.issues.some((i) => i.state === "open")) return refused("This order has no open issue.");
       return {
         happens: ["The issue is closed. The order leaves the Issues queue once it has no other open issue.", "A support request behind the issue stays open. Resolve it on its own page.", "Nothing is refunded or printed, and nobody is emailed."],
       };
@@ -184,9 +193,9 @@ function mailed(result: string): { text: string; warn?: boolean } | null {
   }
   return { text: `The ${name} is waiting to be sent.`, warn: true };
 }
-/** What the server answered, in words, with the order's status now. */
-export function outcome(d: ActionResult, refund: string): { text: string; warn?: boolean } {
+/** What the server answered, in words, with the order's status now. `sum` is the money it refunded. */
+export function outcome(d: ActionResult, sum: string): { text: string; warn?: boolean } {
   if (!d.result || d.result === "pending") return { text: "The server is still working on this request. Reload the page to see the result.", warn: true };
-  const said = mailed(d.result) ?? { text: d.result === "refund_requested" ? `The refund of ${refund} was requested. Its state is under Payment.` : (DONE[d.result] ?? `${sentence(d.result)}.`), ...(d.result === "cancel_pending" ? { warn: true } : {}) };
+  const said = mailed(d.result) ?? { text: d.result === "refund_requested" ? `The refund of ${sum} was requested. Its state is under Payment.` : d.result === "cancelled" && d.amount_minor ? `The order is cancelled. ${sum} goes back to the card. The refund is listed under Payment.` : (DONE[d.result] ?? `${sentence(d.result)}.`), ...(d.result === "cancel_pending" ? { warn: true } : {}) };
   return d.order_status ? { ...said, text: `${said.text} Order status: ${words(d.order_status)}.` } : said;
 }

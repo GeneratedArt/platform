@@ -32,6 +32,7 @@
 .ga-admin-photos img { display: block; max-width: 100%; max-height: 480px; border: 1px solid var(--ga-rule); }
 .ga-admin-hint { margin: -12px 0 12px; }
 p.ga-admin-field-error:empty { display: none; }
+[data-admin] .ga-h2 { overflow-wrap: anywhere; }
 .ga-admin-empty { margin-bottom: 16px; }
 .ga-admin-dialog .ga-note { margin: 12px 0 20px; }
 .ga-admin-happens { border-top: 1px solid var(--ga-ink); margin: 20px 0; padding-top: 14px; }

@@ -36,7 +36,7 @@ interface OrderView {
   lines: { line_no: number; product: string; size_label: string; quantity: number; unit_minor: number }[];
   attention: { reason: string; detail_code: string | null; opened_at: number; deadline_at: number; blocked_at: number | null } | null;
   issues: { id: string; type: string; state: string; source: string; description: string; created_at: number; closed_at: number | null }[];
-  notes: { text: string; role: string; at: number }[];
+  notes: { text: string | null; role: string; at: number }[];
   support: { ref: string; category: string; state: string; description: string; created_at: number; photos: number[] }[];
   contact: Record<string, string | null>;
   allowed_actions: string[];
@@ -113,6 +113,7 @@ async function renderQueue(m: Me): Promise<void> {
   const tab = tabs.querySelector<HTMLElement>("[aria-current]")!;
   const clear = () => {
     found.hidden = true;
+    found.replaceChildren(); // a late answer has nowhere to go
     shown.hidden = false;
     number.value = "";
     tab.setAttribute("aria-current", "true");
@@ -155,8 +156,8 @@ async function renderQueue(m: Me): Promise<void> {
   );
   if (queue === "reconciliation") await listMismatches(list, more);
   else await listOrders(m, queue, list, more);
-  // Not while somebody already types a number.
-  if (!search.contains(document.activeElement)) page!.querySelector<HTMLElement>("h1")!.focus();
+  // Not when somebody already works in the search, or the page moved on.
+  if (shown.isConnected && !shown.hidden && document.activeElement === document.body) page!.querySelector<HTMLElement>("h1")!.focus();
 }
 
 /** Fills a list with a queue, or with the orders whose number holds `ref`. */
@@ -178,7 +179,8 @@ async function listOrders(m: Me, queue: string, list: HTMLElement, more: HTMLEle
     rows.push(...r.data.items);
     cursor = r.data.next_cursor;
     more.hidden = !cursor;
-    const count = `${rows.length} order${rows.length === 1 ? "" : "s"}${cursor ? " so far" : ""}`;
+    const count = `${rows.length} order${rows.length === 1 ? "" : "s"}`;
+    const soFar = cursor ? " so far" : "";
     if (rows.length === 0 && ref) {
       list.replaceChildren(h("p", {}, h("strong", {}, "No order matches.")), h("p", { class: "ga-note" }, "Check the number with the customer. An order that is not paid yet is not shown."));
     } else if (rows.length === 0) {
@@ -188,7 +190,7 @@ async function listOrders(m: Me, queue: string, list: HTMLElement, more: HTMLEle
       list.replaceChildren(h("div", { class: "ga-notice ga-admin-empty" }, h("p", {}, h("strong", {}, title)), h("p", {}, text)), again);
     } else {
       list.replaceChildren(
-        h("p", { class: "ga-meta" }, `${count}, ${queue === "all" ? "newest" : "longest wait"} first`),
+        h("p", { class: "ga-meta" }, `${count}${soFar}, ${queue === "all" ? "newest" : "longest wait"} first`),
         scrollTable(
           ref ? "Orders found" : `${QUEUES.find(([q]) => q === queue)![1]} queue`,
           table(
@@ -208,9 +210,14 @@ async function listOrders(m: Me, queue: string, list: HTMLElement, more: HTMLEle
         ),
       );
     }
-    announce(status, ref ? `${count} found.` : `${count} in this queue.`);
+    if (!list.closest("[hidden]")) announce(status, ref ? `${count} found${soFar}.` : `${count}${soFar} in this queue.`);
   };
-  onMore(more, load);
+  onMore(more, async () => {
+    const from = rows.length;
+    await load();
+    // The last page hides the button that was pressed: the focus goes on to the first order it brought.
+    if (more.hidden && rows[from] && [more, document.body].includes(document.activeElement as HTMLElement)) list.querySelector<HTMLElement>(`a[href$="#${rows[from].id}"]`)?.focus();
+  });
   await load();
 }
 // The number goes in a header, so it stays out of every address. A header carries no character outside ASCII, and no number has one.
@@ -285,7 +292,7 @@ async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "hea
     h("h2", { class: "ga-h2" }, "Issues"),
     ...issues(o),
     h("h2", { class: "ga-h2" }, "Notes"),
-    ...(o.notes.length ? o.notes.map((x) => note(`Note by the ${x.role} role`, when(x.at), quote(x.text))) : [h("p", { class: "ga-meta" }, "No notes.")]),
+    ...(o.notes.length ? o.notes.map((x) => note(`Note by the ${x.role} role`, when(x.at), x.text === null ? h("p", { class: "ga-note" }, "Only the admin role can read this note.") : quote(x.text))) : [h("p", { class: "ga-meta" }, "No notes.")]),
     ...(o.support.length ? [h("h2", { class: "ga-h2" }, "Support requests"), ...o.support.map(supportNote)] : []),
     ...(o.lines.length > 1
       ? [
@@ -446,7 +453,7 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
     showError(`The address has ${n} ${n === 1 ? "problem" : "problems"}. Fix the marked ${n === 1 ? "field" : "fields"} and submit again.`);
     first?.focus();
   };
-  const does = plan(o, action);
+  const does = plan(o, action, m.roles.includes("admin"));
   const typedMinor = () => Math.round(Number(amount!.value.replace(",", ".")) * 100);
   let sent = 0; // the refund as it was sent
   openDialog<ActionResult & { detail?: string; fields?: { field: string; code: string }[] }>({
@@ -492,7 +499,7 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       return true;
     },
     refresh: () => renderOrder(m, action),
-    said: (d) => outcome(d, money(sent, o.snapshot.currency)),
+    said: (d) => outcome(d, money(d.amount_minor ?? sent, o.snapshot.currency)),
   });
 }
 
