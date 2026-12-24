@@ -151,6 +151,17 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-notice > .ga-label { display: block; margin-bottom: 6px; color: inherit; }
 .ga-notice p { margin: 0; font-size: 14px; text-wrap: pretty; }
 .ga-notice p + p { margin-top: 8px; }
+/* The result line of a page's actions, last in <main>. Where the screen is tall enough it stays at the
+   foot of it while its place is further down; on a short one consumer/result-line.ts scrolls to it. Empty, it is not shown but stays in the accessibility tree (never
+   display: none), or its first message would not be announced. */
+.ga-result { margin: 32px 0 0; background: var(--ga-paper); }
+/* What is scrolled to, such as a control reached with Tab, stays clear of the header and of the line. */
+html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
+@media (min-height: 480px) {
+  .ga-result { position: sticky; bottom: 0; z-index: 30; }
+  html:has(.ga-result:not(:empty)) { scroll-padding-bottom: 240px; }
+}
+.ga-result:empty { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .ga-notice--ok { border-color: var(--ga-ok); } .ga-notice--ok > .ga-label { color: var(--ga-ok); }
 .ga-notice--warn { border-color: var(--ga-warn); } .ga-notice--warn > .ga-label { color: var(--ga-warn); }
 .ga-notice--err { border-color: var(--ga-err); } .ga-notice--err > .ga-label { color: var(--ga-err); }

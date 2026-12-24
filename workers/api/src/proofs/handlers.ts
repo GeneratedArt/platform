@@ -31,7 +31,8 @@ const MAX_BODY = 2048;
 export const ACK_TEXT_VERSION = "proof-ack-draft-1";
 
 const notFound = (c: Ctx) => c.json({ error: "not_found" }, 404);
-const closed = (env: Env) => env.PROOFS_ENABLED !== "1";
+export const proofsEnabled = (env: Env) => env.PROOFS_ENABLED === "1";
+const closed = (env: Env) => !proofsEnabled(env);
 
 export type ProofState = "rendering" | "ready" | "failed" | "approved";
 export function proofState(p: ProofView): ProofState {

@@ -26,11 +26,10 @@ export async function routedContext(browser, { worker, env, ip = "203.0.113.9", 
   const stray = [];
   const calls = [];
   await ctx.addInitScript(
-    ([api, mock]) => {
+    (api) => {
       window.GA_API_BASE = api;
-      if (mock) document.addEventListener("DOMContentLoaded", () => (document.body.dataset.gaTurnstileMock = "1"));
     },
-    [API, turnstileMock],
+    API,
   );
   await ctx.route("**/*", async (route) => {
     const req = route.request();
@@ -40,6 +39,8 @@ export async function routedContext(browser, { worker, env, ip = "203.0.113.9", 
       if (existsSync(p) && statSync(p).isDirectory()) p = join(p, "index.html");
       if (!existsSync(p)) return route.fulfill({ status: 404, body: "not found" });
       let body = readFileSync(p);
+      // In the page itself, as the site key is: the sign-in page reads it as soon as it has the session.
+      if (turnstileMock && extname(p) === ".html") body = Buffer.from(body.toString("utf8").replace("<body ", '<body data-ga-turnstile-mock="1" '));
       if (rewrite && extname(p) === ".html") body = Buffer.from(rewrite(url.pathname, body.toString("utf8")));
       return route.fulfill({ status: 200, body, headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
     }

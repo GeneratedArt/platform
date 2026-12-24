@@ -176,6 +176,50 @@ test("a draft id this browser does not hold shows S06's other-device state, not 
   await context.close();
 });
 
+test("own piece started on someone else's ?d= link: the notice goes, the address gets a new id, reload and the sign-in return bring the piece back; an example there is not saved", async () => {
+  const foreign = "00000000-0000-4000-8000-000000000000";
+  const { context, page } = await openMake(browser, site, { query: `?d=${foreign}#step-3`, routes: { guest: true }, reducedMotion: "reduce" });
+  const puts = [];
+  page.on("request", (r) => { if (r.method() === "PUT") puts.push(r.postData() ?? ""); });
+  const state = (s) => page.waitForFunction((s) => document.querySelector("[data-ga-make]")?.dataset.draftState === s, s);
+  await state("other_device");
+  await chooseExample(page);
+  await page.click('[data-next="2"]');
+  await page.waitForTimeout(300);
+  assert.equal(new URL(page.url()).searchParams.get("d"), foreign, "an example changes nothing");
+  assert.match(await page.textContent("[data-draft-notice]"), /Return to your original tab/);
+  await page.click('[data-go="1"]');
+
+  await importOwn(page, CSV());
+  await page.waitForFunction((f) => location.hash === "#step-2" && /[?&]d=[0-9a-f-]{36}/.test(location.search) && !location.search.includes(f), foreign, { timeout: 5000 });
+  assert.equal((await page.textContent("[data-draft-notice]")).trim(), "");
+  assert.equal(await page.evaluate(() => document.querySelector("[data-ga-make]").dataset.draftState), "fresh");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "gk-h2", "focus stays on the step heading");
+  const id = UUID.exec(page.url())[1];
+  await page.click('[data-next="3"]');
+  await waitDraft(page, 3);
+  await page.click("[data-capture]");
+  await page.waitForFunction((d) => new Promise((res) => {
+    const r = indexedDB.open("ga-make");
+    r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").get(d); g.onsuccess = () => { r.result.close(); res(!!g.result?.capture_id); }; };
+  }), id);
+
+  await page.reload();
+  await state("restored");
+  assert.equal(await stepShown(page), 3);
+  assert.equal(await page.textContent("[data-cap-count]"), "1", "the capture is back");
+  await page.click('[data-go="1"]');
+  await waitDraft(page, 1);
+  await page.click("[data-make-signin]");
+  await page.waitForURL(/\/account\//);
+  const back = new URL(page.url()).searchParams.get("return_to");
+  assert.equal(back, `/make/?d=${id}#step-1`);
+  await page.goto(new URL(back, page.url()).href);
+  await state("restored");
+  assert.ok(puts.length > 0 && !puts.some((b) => b.includes(foreign)), "the other person's id was never sent");
+  await context.close();
+});
+
 test("?connect= return: the Connect path is chosen, S04's panel mounts and removes the parameter", async () => {
   const { context, page } = await openMake(browser, site, {
     query: "?connect=granted",

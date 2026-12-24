@@ -27,6 +27,8 @@ export interface Catalog {
   currency: string;
   products: { id: string; slug: string; name: string; description: string | null; variants: CatalogVariant[] }[];
   shippable_countries: string[];
+  /** Whether proofs can be made (PROOFS_ENABLED); a server from before this field leaves it out. */
+  proofs?: boolean;
   destination: null | { country: string; shippable: boolean; shipping: unknown };
 }
 
