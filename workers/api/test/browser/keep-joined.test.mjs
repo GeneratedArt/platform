@@ -145,6 +145,7 @@ async function toKeep(page, file = CSV()) {
   await page.locator('[data-next="3"]:visible').click();
   await page.locator("[data-capture]:not([disabled])").waitFor({ timeout: 20000 });
   await page.click("[data-capture]");
+  await page.waitForSelector(".gk-cap img"); // the panel is there before the first capture is
   await page.waitForSelector("[data-keep-own-host]:not([hidden]) [data-keep-own]");
 }
 /** Tick every box in the Keep consent prompt (the two purposes and the age box). */

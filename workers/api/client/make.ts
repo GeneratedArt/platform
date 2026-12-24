@@ -36,8 +36,8 @@ import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
 import { track, type BrowserEvent } from "./lib/events";
 import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
-import { renderKeepCapture } from "./make/keep-capture";
-import { paintStylePreviews, previewPalette, previewSeed, startPlayer, type Player } from "./make/engine-preview";
+import { renderKeepCapture, renderKeepCaptureInSlices } from "./make/keep-capture";
+import { paintStylePreviews, previewPalette, previewSeed, startPlayer, type PreviewPlayer } from "./make/engine-preview";
 import { EXAMPLES, exampleById } from "./engine/examples";
 import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
@@ -442,14 +442,15 @@ function renderStyles() {
 let previewGen = 0;
 
 // ── step 3 ────────────────────────────────────────────────────────────────
-const gen = { player: null as Player | null, period: DATA_PERIOD, paused: false, timer: 0, shownAt: 0, announcedReady: false };
+const gen = { player: null as PreviewPlayer | null, period: DATA_PERIOD, paused: false, timer: 0, shownAt: 0, announcedReady: false };
 function genCanvas() { return $<HTMLCanvasElement>("[data-gen]", root!)!; }
 function startGen() {
   stopGen();
   const cv = genCanvas(), w = curWin(), st = curStyle(), points = w.samples ?? [];
   gen.paused = false; gen.shownAt = performance.now();
   gen.player = startPlayer(cv, points, st.id, { still, periodS: gen.period });
-  if (gen.player) cv.dataset.painter = st.id;
+  const player = gen.player;
+  void player?.settled().then(() => { if (gen.player === player) cv.dataset.painter = st.id; });
   setText("[data-gen-seed]", hex(previewSeed(points, st.id)) + (w.example ? " · example" : " · local preview"));
   const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = still ? String(gen.period) : "0";
   $("[data-pause]", root!)!.textContent = "Pause";
@@ -489,20 +490,34 @@ function wireGen() {
   });
   // The painters accumulate, so scrubbing replays deterministically to t, once the handle rests.
   scrub.addEventListener("change", () => gen.player?.seek(Math.round(Number(scrub.value) * 1000)));
-  $("[data-capture]", root!)!.addEventListener("click", () => {
+  // The drawing on screen and the capture are finished in short tasks (#96), so a capture arrives a
+  // moment after the tap. What it is of is fixed at the tap: leaving the step, or another tap, does
+  // not lose it. Captures are drawn one after the other.
+  const button = $<HTMLButtonElement>("[data-capture]", root!)!, label = button.textContent;
+  let waiting = 0, queue: Promise<void> = Promise.resolve();
+  button.addEventListener("click", () => {
     if (!hasWin() || !M.windowPath) return;
     // A tap can come before the drawing's first frame on a slow phone: capture what it opens with.
     if (!gen.player) startGen();
-    const w = curWin(), style = curStyle().id, points = w.samples ?? [], tMs = playMs(), t = tMs / 1000;
-    const src = captureImage(points, style, tMs);
-    if (!src) return;
+    const w = curWin(), style = curStyle().id, points = w.samples ?? [], tMs = playMs(), path = M.windowPath, player = gen.player;
     const own = w.example ? undefined : { recipe: points, bands: { signal_kind: ownProvenance.signal_kind, duration_band: ownProvenance.duration_band, coverage_band: ownProvenance.coverage_band } };
-    dispatch({ type: "capture", capture: newCapture({ path: M.windowPath, style, engineVersion: ENGINE_V1, tSeconds: t, src, preview: hex((previewSeed(points, style) ^ tMs) >>> 0), desc: describeFor(style, w), own }) });
+    waiting++; button.setAttribute("aria-busy", "true"); button.textContent = "Capturing…";
+    queue = queue.then(async () => {
+      await player?.settled();
+      const src = (await renderKeepCaptureInSlices({ recipe: points, style, tMs }))?.src;
+      if (src) addCapture({ path, style, tMs, src, points, own, desc: describeFor(style, w) });
+    }).catch((e) => { console.error(e); }).then(() => {
+      if (--waiting === 0) { button.removeAttribute("aria-busy"); button.textContent = label; }
+    });
+  });
+  function addCapture(c: { path: NonNullable<typeof M.windowPath>; style: string; tMs: number; src: string; points: number[]; own: Parameters<typeof newCapture>[0]["own"]; desc: string }) {
+    const t = c.tMs / 1000;
+    dispatch({ type: "capture", capture: newCapture({ path: c.path, style: c.style, engineVersion: ENGINE_V1, tSeconds: t, src: c.src, preview: hex((previewSeed(c.points, c.style) ^ c.tMs) >>> 0), desc: c.desc, own: c.own }) });
     renderCaptures();
     saveInPlace();
     const ex = M.captures[M.useCap].is_example;
     announce(`Capture ${S.captures.length} added at ${fmt(t)} into the drawing${ex ? ", example, not real data" : ""}. ${S.captures.length === 1 ? "You can now continue." : ""}`);
-  });
+  }
 }
 function renderCaptures() {
   const host = $("[data-captures]", root!)!;
@@ -663,7 +678,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   $$<HTMLElement>("[data-step]", root!).forEach((m) => (m.hidden = Number(m.dataset.step) !== step));
   $$<HTMLButtonElement>("[data-go]", root!).forEach((b) => { if (Number(b.dataset.go) === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   if (step !== 3) stopGen();
-  if (step === 2) renderStyles();
+  if (step === 2) renderStyles(); else previewGen++; // unfinished style previews stop
   if (step === 3) requestAnimationFrame(() => { if (S.step === 3 && !gen.player) startGen(); });
   if (step === 4) renderForms();
   if (step === 5) renderOrder();

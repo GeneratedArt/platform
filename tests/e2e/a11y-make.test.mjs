@@ -163,10 +163,13 @@ test("reduced motion: scrubbing to 8 s redraws, Capture is enabled and records 8
   assert.equal(await page.isVisible("[data-pause]"), false, "Pause is hidden in still mode");
   assert.equal(await page.isVisible("[data-still-note]"), true);
   assert.equal(await page.isEnabled("[data-capture]"), true);
+  // a far-away frame is drawn in short tasks (#96); the canvas is aria-busy until it is finished
+  const drawn = () => page.waitForSelector("[data-gen]:not([aria-busy])");
+  await drawn();
   const pixels = () => page.evaluate(() => document.querySelector("[data-gen]").toDataURL());
   const before = await pixels();
   await page.locator("[data-scrub]").fill("8");
-  await settle(page, 100);
+  await drawn();
   assert.notEqual(await pixels(), before, "canvas changed after scrubbing");
   await page.click("[data-capture]");
   await page.waitForSelector(".gk-cap");

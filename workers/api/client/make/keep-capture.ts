@@ -14,7 +14,8 @@
  * ENGINE_VERSIONS). The style previews on /make/ stay as they are; this is
  * only the image that is kept.
  */
-import { ENGINE_VERSION, context2d, isStyleId, quantise, render } from "../engine/v1/index";
+import { ENGINE_VERSION, advance, context2d, createScene, frameIndex, isStyleId, quantise, render } from "../engine/v1/index";
+import { breathe, inSlices } from "./slices";
 
 /** Draw size of a kept capture: 3:4, within the preview limit (side ≤ 1600 px, ≤ 2 MB). */
 export const KEEP_CAPTURE_SIZE = { width: 600, height: 800 } as const;
@@ -37,4 +38,19 @@ export function renderKeepCapture(p: { recipe: number[]; style: string; tMs: num
   // Canonical recipe: the 16-bit points the server stores and the master decodes (points_q16 / 65535).
   render(c, { recipe: canonicalRecipe(p.recipe), style: p.style, captureT: t_ms }, KEEP_CAPTURE_SIZE);
   return { engine_version: ENGINE_VERSION, style: p.style, t_ms, src: cv.toDataURL("image/png") };
+}
+
+/** The same image as renderKeepCapture, drawn in short tasks so the page keeps answering (#96). */
+export async function renderKeepCaptureInSlices(p: { recipe: number[]; style: string; tMs: number }): Promise<KeepCaptureImage | null> {
+  if (!isStyleId(p.style) || !Array.isArray(p.recipe) || p.recipe.length < 2) return null;
+  const t_ms = Math.max(0, Math.round(p.tMs)), cv = document.createElement("canvas");
+  cv.width = KEEP_CAPTURE_SIZE.width; cv.height = KEEP_CAPTURE_SIZE.height;
+  const c = context2d(cv);
+  if (!c) return null;
+  const scene = createScene({ recipe: canonicalRecipe(p.recipe), style: p.style, captureT: t_ms });
+  await inSlices(0, frameIndex(t_ms), (to) => { advance(c, scene, to, KEEP_CAPTURE_SIZE); c.getImageData(0, 0, 1, 1); });
+  await breathe(); // encoding is a task of its own
+  const src = cv.toDataURL("image/png");
+  await breathe();
+  return { engine_version: ENGINE_VERSION, style: p.style, t_ms, src };
 }
