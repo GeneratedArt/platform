@@ -478,6 +478,8 @@ test("GET /v1/connect names the pieces a disconnect acts on: the same number, th
 
   const mine = await read(v);
   assert.equal(mine.pieces.count, 8);
+  assert.equal(mine.pieces.earlier, 1, "the one from before the earlier disconnect is said to exist, not named");
+  assert.equal((await read(other)).pieces.earlier, 0);
   assert.deepEqual(mine.pieces.latest.map((p) => p.id), ids.slice(2).reverse(), "the newest six");
   assert.deepEqual(Object.keys(mine.pieces.latest[0]).sort(), ["id", "kept_at", "preview_url", "style_id"]);
   const kept = (await call("GET", `/v1/pieces/${ids[7]}`, { cookie: v.cookie, origin: null })).json.piece.kept_number;

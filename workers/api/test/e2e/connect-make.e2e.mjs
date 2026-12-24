@@ -93,8 +93,9 @@ if (!playwright) {
         assert.doesNotMatch(await page.locator("#gk-panel-wear").innerText(), /Partial coverage/);
         await page.locator("[data-picker-action=reconnect]").click();
         await waitState(page, "leaving");
-        for (let i = 0; i < 20 && rows(env)[0].status !== "revoked"; i++) await new Promise((r) => setTimeout(r, 50));
-        assert.equal(rows(env)[0].status, "revoked", "Connect again ends the grant that is left behind");
+        assert.equal(rows(env)[0].status, "granted", "reading the notice ends nothing; leaving does (connect-localhost.e2e)");
+        await page.locator("[data-leaving-stay]").click();
+        await waitState(page, "windows");
       } else if (st === "denied") {
         await page.locator("[data-import-instead]").click();
         assert.equal(await activeId(page), "make-import-card");

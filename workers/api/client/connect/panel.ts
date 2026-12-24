@@ -13,7 +13,7 @@
  * storage except ga.connect.origin, the id of the control that began the flow.
  */
 import { api, apiBase } from "../consumer/api";
-import { mountPicker } from "../make/window-picker";
+import { MISSING, mountPicker } from "../make/window-picker";
 import type { Series } from "../make/window-types";
 import { ConnectError, type BrowserAdapter, type ConnectWindow, type WindowList } from "./adapter";
 import { newestDayWords, listState, timeSeriesToSeries, windowListToPicker } from "./candidates";
@@ -314,7 +314,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     ], [submit, importInstead()]);
   }
 
-  function renderLeaving() {
+  /** `back`: the screen Stay here returns to while a connection is still held; without it, the Connect card. */
+  function renderLeaving(back?: () => void) {
     const n = leavingNotice(provider!, connectStatement(typeof document === "undefined" ? null : document, opts.connectStatement));
     const go = el("a", { class: "ga-btn ga-btn--accent", href: "#", "data-leaving-continue": "" }, `Continue to ${n.place}`);
     go.addEventListener("click", (e) => {
@@ -323,8 +324,12 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     });
     // The href is the real start URL, so the link works as a link; the click handler stores the origin first.
     go.setAttribute("href", `${apiBase()}/v1/connect/${encodeURIComponent(provider!.key)}/start?return=make`);
-    const stay = button("Stay here", () => opts.onBackToEntry(), false, "data-leaving-stay");
-    screen("leaving", n.heading, n.body, [go, stay], undefined, { hint: n.hint, aside: n.aside });
+    const stay = button("Stay here", () => {
+      if (!back) { opts.onBackToEntry(); return; }
+      back();
+      body.querySelector<HTMLElement>("[data-reconnect], [data-picker-action=reconnect]")?.focus();
+    }, false, "data-leaving-stay");
+    screen("leaving", n.heading, [...n.body, ...(back ? ["Continuing ends the connection you have now."] : [])], [go, stay], undefined, { hint: n.hint, aside: n.aside });
   }
 
   // ------------------------------------------------------------------ return
@@ -344,10 +349,11 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
         return granted(o);
       case "partial": {
         const missing = (o.scopes_missing ?? []).map((k) => SCOPE_SHORT[k] ?? k);
-        screen("partial", "Some access was not granted.", [
+        const show = () => screen("partial", "Some access was not granted.", [
           `${name()} did not allow ${missing.join(" and ")}.`, partialWords(o.scopes_missing ?? []),
-        ], [button("Continue with what was granted", () => granted(o), true, "data-partial-continue"), button("Connect again", () => { dropToken(); renderLeaving(); }, false, "data-reconnect")],
+        ], [button("Continue with what was granted", () => granted(o), true, "data-partial-continue"), connectAgain(show)],
         "Some access was not granted.");
+        show();
         holdToken(o);
         return;
       }
@@ -365,6 +371,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     }
   }
 
+  /** The held token is not dropped: leaving the page revokes it (armPagehideRevoke), and Stay here still has it. */
+  const connectAgain = (back: () => void, primary = false) => button("Connect again", () => renderLeaving(back), primary, "data-reconnect");
   const reconnect = (primary = true) => button("Reconnect", () => { dropToken(); void entry(); }, primary, "data-reconnect");
 
   function holdToken(o: ReturnOutcome) {
@@ -416,16 +424,21 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   function showWindows() {
     const list = windows!;
     const st = listState(list, now());
+    // What we were not allowed to look at is never called absent or old.
+    const refused = list.missing.map((m) => MISSING[m][1]);
+    const seen = refused.length > 1 ? null : list.missing[0] === "exercise" ? "nights" : list.missing[0] === "sleep" ? "workouts" : "nights or workouts";
     if (st === "empty") {
-      screen("empty", "No nights or workouts yet.", ["The account has no recorded nights or workouts in the period we can read."], [
-        button("Choose another source", () => { dropToken(); opts.onBackToEntry(); }, true, "data-another-source"),
+      screen("empty", !refused.length ? "No nights or workouts yet." : seen ? `No ${seen} found.` : "No nights or workouts could be listed.", [...(seen ? [`The account has no recorded ${seen} in the period we can read.`] : []), ...refused], [
+        ...(refused.length ? [connectAgain(showWindows, true)] : []),
+        button("Choose another source", () => { dropToken(); opts.onBackToEntry(); }, !refused.length, "data-another-source"),
       ]);
       return;
     }
     if (st === "stale_all") {
       const day = newestDayWords(list, locale);
-      screen("stale", "The device has not synced recently.", [`The newest data is from ${day ?? "an unknown day"}. Sync the device app, then refresh.`], [
+      screen("stale", refused.length ? `No recent ${seen}.` : "The device has not synced recently.", [`The newest ${refused.length ? seen!.slice(0, -1) : "data"} is from ${day ?? "an unknown day"}. Sync the device app, then refresh.`, ...refused], [
         button("Refresh", () => granted({ state: "granted" }), true, "data-refresh"),
+        ...(refused.length ? [connectAgain(showWindows)] : []),
         importInstead(),
       ]);
       return;
@@ -443,22 +456,13 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       deviceZone,
       emit: opts.emit,
       onContinue: ({ selection }) => void readOne(selection.candidate_id),
-      onAction: (a) => { if (a === "reconnect") connectAgain(); },
+      onAction: (a) => { if (a === "reconnect") renderLeaving(showWindows); },
     });
     body.append(el("div", { class: "ga-actions gk-connect-actions" }, button("Disconnect", () => void disconnectMidFlow(), false, "data-connect-disconnect")));
     const h = holder.querySelector<HTMLElement>("[data-picker-heading]");
     h?.focus();
     status.textContent = "";
     setTimeout(() => { if (!destroyed) status.textContent = `${list.windows.length} windows found.`; }, 30);
-  }
-
-  /** "Connect again" beside a list that lacks nights or workouts: this grant ends, and the leaving notice comes back. */
-  function connectAgain() {
-    const spent = token;
-    dropToken();
-    windows = null;
-    if (spent) void endAfterImport(provider!.key, spent);
-    renderLeaving();
   }
 
   /** Disconnect with the token still held: revoke once, abort any read, back to the entry step. */

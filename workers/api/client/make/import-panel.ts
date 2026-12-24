@@ -21,6 +21,8 @@ export interface ImportPanelOptions {
   deviceZone?: string;
   /** Called with the parsed series and the source line for the picker. */
   onSeries: (series: Series, sourceLine: string) => void;
+  /** The visitor gives up the window list that followed the read, for another file or night: the shell takes it away. */
+  onReopen?: () => void;
   /** Error sink (REL-604a / clientErrors): code and row only. */
   reportError?: (code: ImportErrorCode, row?: number) => void;
   /**
@@ -144,7 +146,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     body.textContent = "";
     for (const n of [head, lede, aside, truth]) n.hidden = true;
     const again = h("button", { type: "button", class: "ga-btn", "data-import-again": "" }, "Choose another file");
-    again.addEventListener("click", () => showDefault("").focus());
+    again.addEventListener("click", () => { opts.onReopen?.(); showDefault("").focus(); });
     const row = h("div", { class: "ga-row" });
     row.append(...more, again);
     body.append(row);
@@ -416,7 +418,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     if (!shown?.isConnected) return;
     statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} heart-rate readings for ${appleWindowLabel(w)}.`;
     const change = h("button", { type: "button", class: "ga-btn", "data-apple-change": "" }, "Choose a different night or workout");
-    change.addEventListener("click", () => showAppleWindows(w.id));
+    change.addEventListener("click", () => { opts.onReopen?.(); showAppleWindows(w.id); });
     showRead(change);
     opts.onSeries(series, `${f.name} · ${appleWindowLabel(w)} · read in this browser`);
   }

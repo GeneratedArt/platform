@@ -3,6 +3,8 @@
    beside it on a wide screen; every control at least 44 px high (narrow phones, touch). */
 .gk-connect { max-width: 42rem; }
 .gk-connect:is([data-connect-state="windows"], [data-connect-state="consent"], [data-connect-state="leaving"]) { max-width: none; }
+/* Clear of the sticky header and step bar when focus moves up to them. */
+.gk-connect :is([data-connect-heading], .gk-notice .ga-btn) { scroll-margin-top: 132px; }
 .gk-connect-body > * + *, .gk-cols > div > * + *, .gk-box > * + * { margin-top: 12px; }
 .gk-cols { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .gk-cols > div { max-width: 42rem; }

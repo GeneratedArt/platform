@@ -66,15 +66,44 @@ test("the connected list is as wide as the imported one at 1440", async () => {
 });
 
 test("workouts not allowed: the list says so, by name, and offers Connect again; nothing about coverage", async () => {
-  const { page, context } = await connected(token(["heart_rate", "sleep"], ["activity"]));
+  const { page, context } = await connected(token(["heart_rate", "sleep"], ["activity"]), { viewport: { width: 390, height: 844 } });
   await page.click("[data-partial-continue]");
   const n = page.locator("[data-missing]");
   await n.waitFor();
   assert.equal(await n.getAttribute("data-missing"), "exercise");
   assert.match(await n.innerText(), /^Nights only\. Workouts are not listed because access to them was not allowed\. To include them, connect again and allow activity and workouts\./);
   assert.doesNotMatch(await page.locator(WEAR).innerText(), /Partial coverage/);
+  // Reading the notice ends nothing: Stay here is the list again, and a night can still be read.
+  let ended = 0;
+  page.on("request", (r) => { if (r.method() === "DELETE") ended++; });
   await page.click("[data-picker-action=reconnect]");
   await page.waitForSelector("[data-leaving-continue]");
+  assert.ok(await page.evaluate(() => { const r = document.querySelector("[data-connect-heading]").getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5)?.hasAttribute("data-connect-heading"); }), "the focused heading is not under the sticky bars");
+  assert.match(await page.locator(WEAR).innerText(), /Continuing ends the connection you have now\./);
+  await page.click("[data-leaving-stay]");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.pickerAction), "reconnect", "focus is back on the button");
+  assert.equal(ended, 0);
+  await page.locator(`${WEAR} input[type=radio]`).first().check();
+  await page.click(`${WEAR} button:has-text("Make the artwork")`);
+  await page.waitForSelector('[data-step="2"]:not([hidden])');
+  await context.close();
+});
+
+for (const [what, list, state, heading, words, buttons] of [
+  ["no night", [], "empty", "No nights found.", /^No nights found\.\s+The account has no recorded nights in the period we can read\.\s+Workouts are not listed because access to them was not allowed\./, ["Connect again", "Choose another source"]],
+  ["only an old night", [syntheticNight({ id: "old", endAgoS: 5 * 86400 })], "stale", "No recent nights.", /The newest night is from \w+day \d+ \w+\. Sync the device app, then refresh\.\s+Workouts are not listed because/, ["Refresh", "Connect again", "Import a file instead"]],
+]) test(`workouts not allowed and ${what}: nothing is claimed about workouts, and Connect again is there`, async () => {
+  const { page, context } = await openMake(browser, site, { routes: connectRoutes(list, token(["heart_rate", "sleep"], ["activity"])), query: "?connect=returned" });
+  await page.click("[data-partial-continue]");
+  await page.waitForSelector(`${WEAR}[data-connect-state=${state}]`);
+  assert.equal(await page.locator("[data-connect-heading]").textContent(), heading);
+  assert.match(await page.locator(WEAR).innerText(), words);
+  assert.deepEqual(await page.locator(`${WEAR} .gk-connect-actions .ga-btn`).allTextContents(), buttons);
+  assert.equal(await page.locator(`${WEAR} .ga-btn--accent`).count(), 1);
+  await page.click("[data-reconnect]");
+  await page.click("[data-leaving-stay]");
+  assert.equal(await page.locator("[data-connect-heading]").textContent(), heading, "Stay here goes back");
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-reconnect")), true);
   await context.close();
 });
 
@@ -111,6 +140,11 @@ test("after a file is read the import advice is gone; Choose another file brings
   await page.getByRole("button", { name: "Choose another file" }).click();
   assert.equal(await page.locator(".gk-import-accepted").isVisible(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), "gk-import-file");
+  // The first file's window list goes with it, also when the second file cannot be read.
+  assert.equal(await page.locator(`${PICK} *`).count(), 0);
+  await page.setInputFiles("#gk-import-file", { name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("time,label\n2026-01-01T00:00:00Z,a\n") });
+  await page.locator(".gk-import-alert .ga-btn").first().waitFor();
+  assert.equal(await page.locator(`${PICK} *`).count(), 0);
   await context.close();
 });
 

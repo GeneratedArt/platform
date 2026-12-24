@@ -286,8 +286,56 @@ if (!chromium) {
     const { ctx } = await newContext(env, 390, s.token);
     const page = await ctx.newPage();
     await page.goto("/account/connections/");
-    await page.getByText("You have not kept a piece from it.").waitFor();
+    await page.getByText("You have no pieces from a connected wearable.").waitFor();
     assert.equal(await page.locator("[data-disconnect]").count(), 0);
+    await ctx.close();
+  });
+
+  /** An attempt that was disconnected with Keep after the seeded pieces were made: they are then older than this connection. */
+  function keptEarlier(env, s) {
+    const db = env.CONSUMER_DB.raw, now = Math.floor(Date.now() / 1000);
+    db.prepare("UPDATE pieces SET created_at = ?").run(now - 500);
+    db.prepare(`INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, scopes_granted, consent_event_id, created_at, expires_at, revoked_at, revoke_reason, disconnected_at, pieces_choice)
+      VALUES ('earlier', ?, 'h', 'mock', 'earlier', 'revoked', 'make', '[]', '[]', 'e', ?, ?, ?, 'user_disconnect', ?, 'keep')`).run(s.acct, now - 600, now, now - 300, now - 300);
+  }
+
+  test("pieces from before an earlier disconnect: said to exist and to stay; with none newer there is no choice, and none is claimed", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    keptEarlier(env, s);
+    const { ctx } = await newContext(env, 390, s.token);
+    const page = await ctx.newPage();
+    await page.goto("/account/connections/");
+    await page.locator("[data-disconnect]").click();
+    const dialog = page.locator("[data-disconnect-dialog]");
+    assert.match(await dialog.innerText(), /You have no pieces from a connected wearable since you last disconnected Mock provider \(synthetic data\), so there is nothing to choose\.\s+2 older pieces, from before an earlier disconnect, are not part of this\. They stay in Your pieces unless you delete them there\./);
+    assert.equal(await dialog.locator("input").count(), 0);
+    await dialog.locator("[data-confirm]").click();
+    const row = page.locator('[data-kind="disconnected"]');
+    await row.waitFor();
+    await page.waitForFunction(() => document.querySelector("[data-connections-status]").textContent);
+    assert.doesNotMatch(await page.locator("main").innerText(), /were deleted|are kept|0 pieces/);
+    assert.equal(env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) n FROM pieces").get().n, 3);
+    await ctx.close();
+  });
+
+  test("one newer piece beside two older ones: the choice is about the one", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    keptEarlier(env, s);
+    env.CONSUMER_DB.raw.prepare("UPDATE pieces SET created_at = ? WHERE id = ?").run(Math.floor(Date.now() / 1000) - 10, s.pieces.c2);
+    const { ctx } = await newContext(env, 390, s.token);
+    const page = await ctx.newPage();
+    await page.goto("/account/connections/");
+    await page.locator("[data-disconnect]").click();
+    const dialog = page.locator("[data-disconnect-dialog]");
+    assert.match(await dialog.innerText(), /This is about 1 piece you kept from a connected wearable since you last disconnected .*:[\s\S]*1 older piece, from before an earlier disconnect, is not part of this\. It stays in Your pieces/);
+    assert.match(await dialog.innerText(), /What should happen to this piece\?/);
+    await dialog.getByLabel("Delete it").check();
+    await dialog.locator("[data-confirm]").click();
+    await page.locator('[data-kind="disconnected"]').waitFor();
+    assert.match(await page.locator('[data-kind="disconnected"]').innerText(), /Pieces made from it were deleted\.\s+1 older piece, from before an earlier disconnect/);
+    assert.deepEqual(env.CONSUMER_DB.raw.prepare("SELECT id FROM pieces").all().map((r) => r.id).sort(), [s.pieces.c1, s.pieces.imp].sort());
     await ctx.close();
   });
 

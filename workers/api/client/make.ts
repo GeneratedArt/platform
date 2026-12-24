@@ -218,6 +218,7 @@ function mountImport() {
     client,
     phone: phoneFromDevice(),
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
+    onReopen: () => pickHost.replaceChildren(),
   });
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */

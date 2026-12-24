@@ -33,8 +33,8 @@ export interface ProviderView {
   delete_pieces_on_disconnect: boolean;
   scopes?: { key: string; label: string }[];
   connection: ConnectionView;
-  /** The kept pieces a disconnect acts on, newest few by name. Absent from an older server: then nothing is said about them. */
-  pieces?: { count: number; latest: { id: string; style_id: string; kept_at: number | null; preview_url: string }[] } | null;
+  /** The kept pieces a disconnect acts on, newest few by name; `earlier`: how many are older than the previous disconnect. Absent from an older server: then nothing is said about them. */
+  pieces?: { count: number; earlier: number; latest: { id: string; style_id: string; kept_at: number | null; preview_url: string }[] } | null;
 }
 export interface DisconnectResult {
   provider: string;
@@ -74,6 +74,12 @@ export function endedText(c: ConnectionView): string {
 
 /** "2 pieces you kept from a connected wearable": a piece does not record which provider it came from. */
 const keptPieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} you kept from a connected wearable`;
+/** The count starts at the previous disconnect; this is said only when older pieces exist, as otherwise it is all of them. */
+const since = (p: ProviderView) => (p.pieces?.earlier ? ` since you last disconnected ${providerName(p.key)}` : "");
+function earlierNote(p: ProviderView): HTMLElement[] {
+  const n = p.pieces?.earlier;
+  return n ? [h("p", { class: "ga-meta", "data-earlier-pieces": String(n) }, `${n} older ${n === 1 ? "piece" : "pieces"}, from before an earlier disconnect, ${n === 1 ? "is" : "are"} not part of this. ${n === 1 ? "It stays" : "They stay"} in `, h("a", { href: "/pieces/" }, "Your pieces"), ` unless you delete ${n === 1 ? "it" : "them"} there.`)] : [];
+}
 
 /** `ended`: access was over before the choice, so the answer is about the pieces only. */
 export function resultText(name: string, r: DisconnectResult, ended = false): string {
@@ -83,7 +89,7 @@ export function resultText(name: string, r: DisconnectResult, ended = false): st
     // Nothing deletes these later, so the words say where the visitor can.
     if (r.pieces.failed) parts.push(`${r.pieces.failed} could not be deleted. If you still see it in Your pieces, delete it there.`);
     if (r.pieces.deferred_live_order) parts.push(`${r.pieces.deferred_live_order} was not deleted, because an order still needs it. It stays in Your pieces until you delete it there.`);
-  } else if (r.choice_applied === "keep") {
+  } else if (r.choice_applied === "keep" && r.pieces.kept) {
     parts.push(r.pieces.kept === 1 ? "1 piece made from it is kept." : `${r.pieces.kept} pieces made from it are kept.`);
   }
   if (r.overridden) parts.push(`${name}'s terms require deleting them, so they were deleted.`);
@@ -105,11 +111,13 @@ function dateOf(t: number): string {
 let dialogSeq = 0;
 
 /** How many pieces the choice is about, and which: the newest few with their pictures, the rest as a number. */
-function pieceList(p: NonNullable<ProviderView["pieces"]>): HTMLElement[] {
-  if (!p.count) return [h("p", { "data-piece-count": "0" }, "You have not kept a piece from a connected wearable, so there is nothing to delete now.")];
+function pieceList(view: ProviderView): HTMLElement[] {
+  const p = view.pieces;
+  if (!p) return [];
+  if (!p.count) return [h("p", { "data-piece-count": "0" }, `You have no pieces from a connected wearable${since(view)}, so there is nothing to choose.`), ...earlierNote(view)];
   const more = p.count - p.latest.length;
   return [
-    h("p", { "data-piece-count": String(p.count) }, `This is about ${keptPieces(p.count)}:`),
+    h("p", { "data-piece-count": String(p.count) }, `This is about ${keptPieces(p.count)}${since(view)}:`),
     h("ul", { class: "ga-acct-newest", "data-piece-list": "" }, ...p.latest.map((x) => {
       const frame = h("span", { class: "ga-acct-art" });
       void consumerFetch(x.preview_url)
@@ -118,10 +126,11 @@ function pieceList(p: NonNullable<ProviderView["pieces"]>): HTMLElement[] {
       return h("li", {}, frame, h("div", {}, h("a", { href: viewHref(x.id) }, describe(x)), x.kept_at ? h("p", { class: "ga-meta" }, `Kept on ${dateOf(x.kept_at)}`) : null));
     })),
     ...(more > 0 ? [h("p", {}, `And ${more} more in `, h("a", { href: "/pieces/" }, "Your pieces"), ".")] : []),
+    ...earlierNote(view),
   ];
 }
 /** What deleting does to an order (account/orderParticipant.ts, connect/disconnect.ts step 3). */
-const ORDERS_NOTE = "If one of them is in an order: an unpaid order is cancelled. A paid order goes on, and we keep the print file it needs. If a payment is in progress or the print file is not ready, the piece is not deleted; it stays in Your pieces until you delete it there.";
+const ORDERS_NOTE = "If a piece is in an order: an unpaid order is cancelled. A paid order goes on, and we keep the print file it needs. If a payment is in progress or the print file is not ready, the piece is not deleted; it stays in Your pieces until you delete it there.";
 
 /** The keep-or-delete dialog, inline under the row. Resolves with the choice, or null on cancel. */
 function choiceDialog(host: HTMLElement, p: ProviderView, ended: boolean, onConfirm: (choice: "keep" | "delete" | null) => void, onCancel: () => void): HTMLElement {
@@ -131,13 +140,17 @@ function choiceDialog(host: HTMLElement, p: ProviderView, ended: boolean, onConf
   const heading = h("h3", { class: "ga-h4", id: `${id}-h`, tabindex: "-1" }, ended ? "Keep or delete your pieces" : `Disconnect ${name}`);
   const confirm = h("button", { type: "button", class: "ga-btn ga-btn--accent", "data-confirm": "" }, ended ? "Save this choice" : "Disconnect");
   const cancel = h("button", { type: "button", class: "ga-btn", "data-cancel": "" }, "Cancel");
-  let choice: "keep" | "delete" | null = null;
-  box.append(heading, ...(p.pieces ? pieceList(p.pieces) : []));
+  // No piece to ask about: the server still wants an answer, and "keep" can never delete one kept meanwhile.
+  const none = p.pieces?.count === 0, one = p.pieces?.count === 1, them = one ? "it" : "them";
+  let choice: "keep" | "delete" | null = none ? "keep" : null;
+  box.append(heading, ...pieceList(p));
 
-  if (p.delete_pieces_on_disconnect) {
+  if (none) {
+    // Nothing to choose and nothing a provider's terms could delete.
+  } else if (p.delete_pieces_on_disconnect) {
     box.append(h("p", { "data-forced-statement": "" }, `${name}'s terms require us to delete the pieces made from its data when you disconnect. They will be deleted.`), h("p", { class: "ga-meta" }, ORDERS_NOTE));
   } else {
-    const reason = h("p", { class: "ga-meta", id: `${id}-why`, "data-confirm-reason": "" }, "Choose whether to keep or delete your pieces first.");
+    const reason = h("p", { class: "ga-meta", id: `${id}-why`, "data-confirm-reason": "" }, `Choose whether to keep or delete ${them} first.`);
     const radio = (value: "keep" | "delete", label: string, hint: string) => {
       const input = h("input", { type: "radio", name: `${id}-pieces`, value, id: `${id}-${value}`, "aria-describedby": `${id}-${value}-hint` }) as HTMLInputElement;
       input.addEventListener("change", () => {
@@ -152,9 +165,9 @@ function choiceDialog(host: HTMLElement, p: ProviderView, ended: boolean, onConf
       h(
         "fieldset",
         {},
-        h("legend", {}, "What should happen to the pieces you kept from a connected wearable?"),
-        radio("keep", "Keep my pieces", "They stay in Your pieces. Nothing more is read from your wearable."),
-        radio("delete", "Delete my pieces", `Each piece, its recipe and its preview are deleted for good. ${ORDERS_NOTE}`),
+        h("legend", {}, p.pieces ? `What should happen to ${one ? "this piece" : "these pieces"}?` : "What should happen to the pieces you kept from a connected wearable?"),
+        radio("keep", `Keep ${them}`, `${one ? "It stays" : "They stay"} in Your pieces. Nothing more is read from your wearable.`),
+        radio("delete", `Delete ${them}`, `${one ? "The" : "Each"} piece, its recipe and its preview are deleted for good. ${ORDERS_NOTE}`),
       ),
       reason,
     );
@@ -269,7 +282,7 @@ export async function mountConnections(o: MountOptions): Promise<void> {
       case "ended_choose":
         li.append(
           h("p", { "data-ended": p.connection.revoke_reason ?? "" }, endedText(p.connection)),
-          ...(p.pieces ? [h("p", {}, p.pieces.count ? `You have ${keptPieces(p.pieces.count)}. ${p.pieces.count === 1 ? "It stays" : "They stay"} in Your pieces unless you delete ${p.pieces.count === 1 ? "it" : "them"}.` : "You have not kept a piece from it.")] : []),
+          ...(p.pieces ? [h("p", {}, p.pieces.count ? `You have ${keptPieces(p.pieces.count)}${since(p)}. ${p.pieces.count === 1 ? "It stays" : "They stay"} in Your pieces unless you delete ${p.pieces.count === 1 ? "it" : "them"}.` : `You have no pieces from a connected wearable${since(p)}.`), ...earlierNote(p)] : []),
           h("div", { class: "ga-row" }, link("/make/", "Make a piece"), link("/pieces/", "Your pieces"), p.pieces?.count === 0 ? null : disconnectBtn()),
         );
         break;
@@ -281,8 +294,8 @@ export async function mountConnections(o: MountOptions): Promise<void> {
       }
       case "disconnected": {
         const left = p.connection.pieces_choice === "delete" ? (p.pieces?.count ?? 0) : 0;
-        const choice = left ? `Not every piece could be deleted: ${left} ${left === 1 ? "is" : "are"} still in Your pieces.` : p.connection.pieces_choice === "delete" ? "Pieces made from it were deleted." : "Pieces made from it are kept.";
-        li.append(h("p", {}, `Disconnected on ${dateOf(p.connection.disconnected_at!)}. ${choice}`), manualNote(name));
+        const choice = p.connection.pieces_choice === "keep" && p.pieces?.count === 0 ? "" : left ? `Not every piece could be deleted: ${left} ${left === 1 ? "is" : "are"} still in Your pieces.` : p.connection.pieces_choice === "delete" ? "Pieces made from it were deleted." : "Pieces made from it are kept.";
+        li.append(h("p", {}, `Disconnected on ${dateOf(p.connection.disconnected_at!)}. ${choice}`.trim()), ...(p.connection.pieces_choice === "delete" ? earlierNote(p) : []), manualNote(name));
         const a = reconnect("Connect again");
         li.append(h("div", { class: "ga-row" }, a, left ? link("/pieces/", "Your pieces") : null));
         break;

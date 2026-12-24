@@ -42,7 +42,7 @@ const STATE_PILL: Record<WindowCandidate["state"], string> = { ok: "Ready", part
 const NARROW = "(max-width: 899.98px)";
 
 /** What is absent from a connected list, by what was not allowed at the provider. */
-const MISSING = {
+export const MISSING = {
   exercise: ["Nights only. ", "Workouts are not listed because access to them was not allowed. To include them, connect again and allow activity and workouts."],
   sleep: ["Workouts only. ", "Nights are not listed because access to sleep was not allowed. To include them, connect again and allow sleep."],
 } as const;
