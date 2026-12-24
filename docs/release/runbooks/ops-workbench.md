@@ -21,7 +21,7 @@ Page rules:
 - No artwork, recipe or piece data is requested or shown. The only pictures are the photos a customer sent with a support request; they are read through the API with the operator's session and are not cached.
 - In a page's address, the order id and the support reference are in the URL fragment only, which is never sent to a server. The audit filter and the order search are sent in the `X-Order-Ref` header, so an order number is in no address.
 - A note is the reason of its `note` audit row. The order shows it with the writer's role and not their name. The admin role reads every note. The support role reads only the notes of the support role, with the customer's known email, name, street and postal code blanked, and none once the customer's contact is erased; for the others it sees that a note was written and when.
-- The text of an issue an operator opens is also returned to the signed-in customer on their order page. Keep internal remarks in a note.
+- An issue an operator opens is internal: the customer sees neither the issue nor its text.
 - What a customer wrote is shown as plain text, never as HTML.
 - The pages are noindex and get the consumer CSP (`_headers.tmpl`); `/admin/stats/` is unchanged.
 

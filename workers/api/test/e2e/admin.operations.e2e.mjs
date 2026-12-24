@@ -780,7 +780,7 @@ if (!ready) {
     await page.goto(`/admin/orders/view/#${t.orderId}`);
     await page.getByRole("button", { name: "Open an issue" }).click();
     const text = await page.getByRole("dialog").innerText();
-    assert.match(text, /A signed-in customer can read what you write here/);
+    assert.match(text, /The customer does not see this issue or what you write here/);
     assert.doesNotMatch(text, /Never shown to the customer/);
     await t.act(SUPPORT, "open_issue", { type: "damage" }, "The corner looks bent");
     const own = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}/issues`, { cookie: t.cookie }));

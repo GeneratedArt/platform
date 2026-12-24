@@ -145,7 +145,7 @@ export function plan(o: ActionOrder, action: string, admin: boolean): Plan {
       };
     case "open_issue":
       return {
-        happens: ["The order stays in the Issues queue until the issue is resolved.", "The customer's order page shows that a problem is reported. A signed-in customer can read what you write here.", "Nothing is refunded or printed, and nobody is emailed."],
+        happens: ["The order stays in the Issues queue until the issue is resolved.", "The customer does not see this issue or what you write here.", "Nothing is refunded or printed, and nobody is emailed."],
         reasonLabel: "What is wrong",
         reasonHelp: "10 to 500 characters. The customer can read this. Also kept in the audit log.",
       };
