@@ -251,13 +251,13 @@ export async function createRequestHandler(c: Ctx) {
         .prepare(
           `INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at)
            SELECT ?, ?, 'customer', ?, ?, 'open', ?, ?
-            WHERE (SELECT COUNT(*) FROM order_issues WHERE order_id = ? AND state = 'open') < ?`,
+            WHERE (SELECT COUNT(*) FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open') < ?`,
         )
         .bind(issueId, p.order_ref, ISSUE_TYPE[p.category], `Support request ${ref}`, `support:${id}`, now, p.order_ref, MAX_OPEN_ISSUES),
       db
         .prepare(
           `UPDATE support_requests SET order_issue_id = COALESCE((SELECT id FROM order_issues WHERE idempotency_key = ?),
-             (SELECT id FROM order_issues WHERE order_id = ? AND state = 'open' ORDER BY created_at LIMIT 1)) WHERE id = ?`,
+             (SELECT id FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open' ORDER BY created_at LIMIT 1)) WHERE id = ?`,
         )
         .bind(`support:${id}`, p.order_ref, id),
       ...p.photo_ids.map((pid, i) =>
