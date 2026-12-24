@@ -202,7 +202,7 @@ for (const name of BROWSERS) {
     assert.equal(await page.evaluate(() => document.activeElement?.id), "ga-piece-delete");
     assert.equal(await page.isHidden("#ga-delete-panel"), true);
     await page.keyboard.press("Enter");
-    await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
+    await page.waitForSelector("#ga-delete-ack:enabled"); await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
     await page.focus("#ga-delete-confirm");
     await Promise.all([page.waitForURL("https://site.test/pieces/"), page.keyboard.press("Enter")]);
     await page.waitForFunction(() => document.getElementById("ga-status")?.textContent === "Piece deleted.");
@@ -223,7 +223,7 @@ for (const name of BROWSERS) {
     });
     await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
     await page.focus("#ga-piece-delete"); await page.keyboard.press("Enter");
-    await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
+    await page.waitForSelector("#ga-delete-ack:enabled"); await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
     await page.focus("#ga-delete-confirm"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => /paid order we are still preparing to print/.test(document.getElementById("ga-alert")?.textContent ?? ""));
     assert.match(await page.textContent("#ga-delete-status"), /Nothing was deleted/);
@@ -243,15 +243,16 @@ for (const name of BROWSERS) {
     });
     await page.waitForSelector('#ga-piece-art[data-preview-match="ok"]', { timeout: 15000 });
     await page.focus("#ga-piece-delete"); await page.keyboard.press("Enter");
+    await page.waitForSelector("#ga-delete-ack:enabled"); // the orders are read when the panel opens
     assert.match(await page.textContent("#ga-delete-consequences li"), /has a paid order\. Deleting the piece does not cancel or refund it/);
     assert.ok(!calls.some((c) => c.startsWith("DELETE")));
-    await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
+    await page.waitForSelector("#ga-delete-ack:enabled"); await page.focus("#ga-delete-ack"); await page.keyboard.press("Space");
     await page.focus("#ga-delete-confirm"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => /has just been paid, so it was not deleted/.test(document.getElementById("ga-alert")?.textContent ?? ""));
     // what deleting does has changed, so it is read and asked again
     await page.waitForFunction(() => !document.getElementById("ga-delete-ack").checked && document.activeElement?.id === "ga-delete-ack");
     assert.equal(await page.isDisabled("#ga-delete-confirm"), true);
-    assert.equal(calls.filter((c) => c === `GET /v1/pieces/${ID}`).length, 2);
+    assert.equal(calls.filter((c) => c === `GET /v1/pieces/${ID}`).length, 3, "on load, when the panel opens, after the refusal");
     await ctx.close();
   });
 }

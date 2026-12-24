@@ -21,6 +21,7 @@
 .ga-piece-link .ga-piece-caption { margin: .5rem 0 1rem; }
 .ga-pieces-deleted { margin-bottom: 2rem; }
 .ga-pieces-deleted ul { margin: .5rem 0 0; padding-left: 1.125rem; font-size: .875rem; overflow-wrap: anywhere; }
+.ga-piece-later { visibility: hidden; }
 .ga-piece-missing { display: flex; align-items: center; justify-content: center; height: 100%; font-size: .875rem; }
 /* The piece: the picture, and everything else beside it (board 05); one column below 900 px. */
 .ga-piece { display: grid; gap: 1.5rem 3rem; align-items: start; }
@@ -45,7 +46,8 @@
 .ga-piece-note { margin: 0; font-size: .875rem; color: var(--ga-mute, rgba(10, 10, 10, .66)); text-wrap: pretty; }
 :is(.ga-piece-number, .ga-piece-rows, h2) + .ga-piece-note { margin-top: .5rem; }
 .ga-piece-orders { margin: 0; padding: 0; list-style: none; font-size: .875rem; overflow-wrap: anywhere; }
-.ga-piece-orders a { display: inline-flex; align-items: center; min-height: 44px; }
+/* An order and its state are one link, so a state that wraps stays with its order. */
+.ga-pieces li > a[href^="/orders/view/"] { display: inline-flex; align-items: center; min-height: 44px; padding: .375rem 0; box-sizing: border-box; }
 .ga-piece-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .ga-pieces .ga-btn { min-height: 44px; min-width: 44px; }
 .ga-piece-actions .ga-piece-note { flex-basis: 100%; }
@@ -54,6 +56,7 @@
 #ga-delete-consequences > * + * { border-top: 1px solid var(--ga-rule); }
 #ga-delete-consequences ul { margin: 0; padding-left: 1.125rem; font-size: .875rem; overflow-wrap: anywhere; }
 #ga-delete-consequences li + li, .ga-pieces-deleted li + li { margin-top: .375rem; }
+#ga-delete-consequences .ga-btn { margin-top: .75rem; }
 .ga-delete-ack { display: flex; align-items: center; gap: .75rem; min-height: 44px; margin-bottom: .75rem; cursor: pointer; }
 .ga-delete-ack input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ga-ink); }
 #ga-delete-why { margin-top: .75rem; }

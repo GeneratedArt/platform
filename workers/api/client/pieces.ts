@@ -11,8 +11,8 @@ import { announce, focusHeading } from "./lib/a11y";
 import { printVariant, type Catalog } from "./lib/catalog";
 import { matchPreview, supportsEngine } from "./art/preview-match";
 import {
-  cardFacts, DELETE_DEFERRED, DELETE_PAID, deleteConsequences, deletedLines, describe, keptAt, NO_DATES_SENTENCE, orderLine, proofHref, provenanceRows, viewHref,
-  type Deleted, type Line, type PieceDetail, type PieceSummary,
+  cardFacts, DELETE_DEFERRED, DELETE_PAID, deleteConsequences, deletedLines, describe, keptAt, NO_DATES_SENTENCE, orderLine, ORDERS_TITLE, proofHref, provenanceRows, viewHref,
+  type Deleted, type Group, type Line, type PieceDetail, type PieceSummary,
 } from "./pieces/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -88,8 +88,10 @@ async function library(root: HTMLElement) {
   const grid = $<HTMLUListElement>("ga-pieces-grid")!;
   const more = $<HTMLButtonElement>("ga-pieces-more")!;
   let cursor: string | null = null;
-  const lead = deletedNotice(root) ? "Piece deleted. " : "";
+  let lead = deletedNotice(root) ? "Piece deleted. " : ""; // said once, with whatever comes first
   const printing = printingOpen();
+  // The cards wait a moment for that answer, so that they do not move when it comes.
+  const soon = Promise.race([printing, new Promise((ok) => setTimeout(ok, 1000))]);
 
   async function page(first: boolean) {
     if (first) { show(root, "loading"); grid.textContent = ""; }
@@ -97,9 +99,15 @@ async function library(root: HTMLElement) {
     try {
       data = await consumerJson(`/v1/pieces${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
     } catch (e) {
-      return showError(root, errorView(e, "/pieces/"), () => { cursor = null; void page(true); }, { lead: first ? lead : "" });
+      let v = errorView(e, "/pieces/");
+      // "Nothing was lost" would be read as the deletion having failed.
+      if (lead && v.state === "failed") v = { ...v, message: "The list of your pieces could not be loaded. Try again." };
+      showError(root, v, () => { cursor = null; void page(true); }, { lead });
+      lead = "";
+      return;
     }
     if (first && !data.pieces.length) { show(root, "empty"); if (lead) announce(lead.trim()); return; }
+    await soon;
     show(root, "list");
     for (const p of data.pieces) {
       const text = describe(p), facts = cardFacts(p);
@@ -113,13 +121,19 @@ async function library(root: HTMLElement) {
       for (const f of facts) a.append(el("p", { class: "ga-piece-fact" }, f), " "); // spaces: the words stay apart when read as one text
       a.append(el("p", { class: "ga-piece-caption" }, text), " ", el("span", { class: "ga-btn" }, "Open"));
       li.append(a);
-      if (!p.is_sample) void printing.then((open) => { if (open !== false) li.append(el("a", { class: "ga-btn", href: proofHref(p.id), "aria-label": `Make a print: ${[...facts, text].join(". ")}` }, "Make a print")); });
+      if (!p.is_sample) {
+        // Its place is kept while the answer is out.
+        const print = el("a", { class: "ga-btn ga-piece-later", href: proofHref(p.id), "aria-label": `Make a print: ${[...facts, text].join(". ")}` }, "Make a print");
+        li.append(print);
+        void printing.then((open) => (open === false ? print.remove() : print.classList.remove("ga-piece-later")));
+      }
       grid.append(li);
       whenNear(frame, () => void previewImage(p.preview_url, text).then((img) => frame.append(img)).catch(() => frame.append(el("span", { class: "ga-piece-missing" }, "Preview unavailable"))));
     }
     cursor = data.next_cursor;
     more.hidden = !cursor;
     if (first) announce(`${lead}${data.pieces.length === 1 ? "One piece" : `${data.pieces.length} pieces`} loaded.`);
+    lead = "";
   }
   more.onclick = () => void page(false);
   await page(true);
@@ -129,7 +143,10 @@ async function library(root: HTMLElement) {
 function deletedNotice(root: HTMLElement): boolean {
   const left = take(DELETED), box = $("ga-pieces-deleted");
   if (!left || !box) return false;
-  box.querySelector("ul")!.replaceChildren(...deletedLines(JSON.parse(left) as Deleted, root.dataset.flagOrders === "true").map(lineItem));
+  const lines = (d: Deleted) => deletedLines(d, root.dataset.flagOrders === "true").map(lineItem);
+  let items: HTMLLIElement[];
+  try { items = lines(JSON.parse(left) as Deleted); } catch { items = lines({ kept: null, kept_until: null, orders: [] }); } // left by an older page
+  box.querySelector("ul")!.replaceChildren(...items);
   box.hidden = false;
   focusHeading(box.querySelector<HTMLElement>("h2"));
   return true;
@@ -154,6 +171,13 @@ function cannotPrint(print: HTMLAnchorElement, note: HTMLElement, why: string) {
   note.textContent = why;
 }
 
+/** The Prints block. A server that does not say yet: nothing is claimed. Just after Keep there is nothing to say either. */
+function showOrders(p: PieceDetail, linked: boolean) {
+  $("ga-piece-prints")!.hidden = !p.orders || (!p.orders.length && !$("ga-piece-kept")!.hidden);
+  $("ga-piece-noorders")!.hidden = !!p.orders?.length;
+  $("ga-piece-orders")!.replaceChildren(...(p.orders ?? []).map((o) => lineItem(orderLine(o, linked))));
+}
+
 async function pieceView(root: HTMLElement, again = false) {
   const id = new URLSearchParams(location.search).get("id") ?? "";
   const here = `/pieces/view/?id=${id}`, linked = root.dataset.flagOrders === "true";
@@ -175,10 +199,6 @@ async function pieceView(root: HTMLElement, again = false) {
   for (const [k, v] of provenanceRows(p)) dl.append(el("dt", {}, k), el("dd", {}, v));
   $("ga-piece-nodates")!.textContent = NO_DATES_SENTENCE;
   $("ga-piece-keptat")!.textContent = p.kept_at ? keptAt(p.kept_at) : "";
-  // A server that does not say yet: nothing is claimed about prints.
-  $("ga-piece-prints")!.hidden = !p.orders;
-  $("ga-piece-noorders")!.hidden = !!p.orders?.length;
-  $("ga-piece-orders")!.replaceChildren(...(p.orders ?? []).map((o) => lineItem(orderLine(o, linked))));
 
   const heading = $("ga-piece-heading")!;
   if (take(JUST_KEPT) === id) {
@@ -187,6 +207,7 @@ async function pieceView(root: HTMLElement, again = false) {
     $("ga-piece-back")!.hidden = true;
     announce("Kept. Your piece is saved.");
   }
+  showOrders(p, linked);
 
   const print = $<HTMLAnchorElement>("ga-piece-print")!;
   const printNote = $("ga-piece-print-note")!;
@@ -200,7 +221,7 @@ async function pieceView(root: HTMLElement, again = false) {
     });
   }
 
-  wireDelete(root, id, p, linked);
+  wireDelete(root, id, linked);
   focusHeading(heading);
 
   // artwork: stored preview first, then the match check
@@ -227,7 +248,8 @@ async function pieceView(root: HTMLElement, again = false) {
   }
 }
 
-function wireDelete(root: HTMLElement, id: string, p: PieceDetail, linked: boolean) {
+function wireDelete(root: HTMLElement, id: string, linked: boolean) {
+  const here = `/pieces/view/?id=${id}`;
   const open = $<HTMLButtonElement>("ga-piece-delete")!;
   const panel = $("ga-delete-panel")!;
   const heading = $("ga-delete-heading")!;
@@ -236,18 +258,50 @@ function wireDelete(root: HTMLElement, id: string, p: PieceDetail, linked: boole
   const cancel = $<HTMLButtonElement>("ga-delete-cancel")!;
   const confirm = $<HTMLButtonElement>("ga-delete-confirm")!;
   const status = $("ga-delete-status")!;
-  const fill = () => list.replaceChildren(...deleteConsequences(p.on_delete, p.orders, linked).map((g) => {
+  let p: PieceDetail | null = null, turn = 0;
+  const fill = (groups: Group[]) => list.replaceChildren(...groups.map((g) => {
     const box = el("div", { class: "ga-panel-pad" }), ul = el("ul");
     ul.append(...g.lines.map(lineItem));
     box.append(el("h3", { class: "ga-label" }, g.title), ul);
     return box;
   }));
   const untick = () => { ack.checked = false; confirm.disabled = true; };
-  fill();
+  /**
+   * Read the orders of the piece again and say what deleting does to them: they may have changed since
+   * the page was loaded. Nothing can be confirmed until then. `paid`: after a refusal, with the focus on its reason.
+   */
+  const check = async (paid = false) => {
+    const mine = ++turn, moved = () => document.activeElement !== status;
+    const orders = (line: string) => fill([{ title: ORDERS_TITLE, lines: [line] }, ...deleteConsequences()]);
+    untick();
+    ack.disabled = true;
+    orders("Checking the orders for this piece…");
+    try {
+      const now = (await consumerJson<{ piece: PieceDetail }>(`/v1/pieces/${id}`)).piece;
+      if (mine !== turn) return;
+      p = now;
+    } catch (e) {
+      if (mine !== turn) return;
+      const v = errorView(e, here), failed = "The orders for this piece could not be checked, so it cannot be deleted now.";
+      if (v.state === "signin" || v.state === "notfound") return showError(root, v, () => undefined, { next: here });
+      orders(failed);
+      const again = el("button", { type: "button", class: "ga-btn" }, "Check again");
+      again.onclick = () => { focusHeading(heading); void check(); };
+      list.firstElementChild!.append(again);
+      announce(failed, "alert");
+      if (paid && !moved()) again.focus();
+      return;
+    }
+    const groups = deleteConsequences(p.on_delete, p.orders, linked);
+    fill(groups);
+    showOrders(p, linked);
+    ack.disabled = false;
+    if (!paid) { if (p.orders) announce(`${groups[0].title}.`); } else if (!moved()) ack.focus();
+  };
   untick(); // a browser may bring the tick back on a reload
   ack.onchange = () => { confirm.disabled = !ack.checked; };
-  open.onclick = () => { panel.hidden = false; open.setAttribute("aria-expanded", "true"); focusHeading(heading); panel.scrollIntoView({ block: "start" }); };
-  cancel.onclick = () => { panel.hidden = true; untick(); status.textContent = ""; open.setAttribute("aria-expanded", "false"); open.focus(); };
+  open.onclick = () => { if (panel.hidden) void check(); panel.hidden = false; open.setAttribute("aria-expanded", "true"); focusHeading(heading); panel.scrollIntoView({ block: "start" }); };
+  cancel.onclick = () => { turn++; panel.hidden = true; untick(); status.textContent = ""; open.setAttribute("aria-expanded", "false"); open.focus(); };
   confirm.onclick = async () => {
     ack.disabled = confirm.disabled = cancel.disabled = true;
     status.textContent = "Deleting…";
@@ -255,25 +309,22 @@ function wireDelete(root: HTMLElement, id: string, p: PieceDetail, linked: boole
       const res = await consumerFetch(`/v1/pieces/${id}`, { method: "DELETE" });
       // 200 when a paid order keeps something, else 204 (REL-309 #77)
       const left = res.status === 200 ? ((await res.json().catch(() => null)) as Partial<Deleted> | null) : null;
-      const deleted: Deleted = { kept: left?.kept ?? null, kept_until: left?.kept_until ?? null, orders: (p.orders ?? []).map((o) => ({ id: o.id, public_number: o.public_number })) };
+      const deleted: Deleted = { kept: left?.kept ?? null, kept_until: left?.kept_until ?? null, orders: p?.orders ?? [] };
       try { sessionStorage.setItem(DELETED, JSON.stringify(deleted)); } catch { /* storage off: no notice */ }
       location.assign("/pieces/");
     } catch (e) {
       const refused = e instanceof ApiError && e.status === 409 ? e.code : "";
-      const here = `/pieces/view/?id=${id}`, v = errorView(e, here);
-      ack.disabled = cancel.disabled = false;
+      const v = errorView(e, here);
+      cancel.disabled = false;
       if (v.state === "signin") return showError(root, v, () => undefined, { next: here });
       const message = refused === "deferred_live_order" ? DELETE_DEFERRED : refused === "payment_in_progress" ? DELETE_PAID : v.message;
       status.textContent = message;
       announce(message, "alert");
+      // The order was paid meanwhile, so what deleting does has changed: read it again and ask again.
+      if (refused === "payment_in_progress") { status.focus(); return void check(true); }
+      ack.disabled = false;
       confirm.disabled = !ack.checked;
       confirm.focus();
-      if (refused !== "payment_in_progress") return;
-      // The order was paid meanwhile, so what deleting does has changed: read it again and ask again.
-      const now = await consumerJson<{ piece: PieceDetail }>(`/v1/pieces/${id}`).catch(() => null);
-      if (now) { p = now.piece; fill(); }
-      untick();
-      ack.focus();
     }
   };
 }

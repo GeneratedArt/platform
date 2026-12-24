@@ -7,6 +7,7 @@ import { loadModule } from "./helpers/app.mjs";
 
 const A = await loadModule("client/lib/consumerApi.ts", "consumer-api");
 const M = await loadModule("client/pieces/model.ts", "pieces-model");
+const { STATUS_LABELS } = await loadModule("src/orders/list.ts", "orders-list");
 
 const piece = {
   id: "0b7c3f2e-6a1d-4c8e-9f00-1234567890ab", is_sample: false, orderable: true, style_id: "flow", engine_version: "1.0.0",
@@ -115,10 +116,24 @@ test("delete text: what happens to the orders of the piece; name and address sta
   assert.equal(M.deleteConsequences(none, [o(1, "Cancelled", false)])[0].title, "Orders for this piece");
 });
 
+test("after deleting: each order with what became of it; nothing is said about an order the page did not know was paid", () => {
+  const o = (n, status_label, paid) => ({ id: `ord_${n}`, public_number: `GA-${n}`, status_label, paid }), kept = ["snapshot", "ordered_master"];
+  assert.equal(M.AWAITING_PAYMENT, STATUS_LABELS.awaiting_payment, "the server's own label");
+  const lines = (d) => M.deletedLines({ kept: null, kept_until: null, ...d }, false).map(words);
+  const many = lines({ kept, orders: [o(4, "Awaiting payment", false), o(3, "Shipped", true), o(2, "Refunded", true), o(1, "Cancelled", false)] });
+  assert.match(many[1], /^Deleting the piece did not cancel or refund its 2 paid orders\. We keep the print file/);
+  assert.deepEqual(many.filter((l) => l.startsWith("Order ")), ["Order GA-4 · Checkout closed, not charged", "Order GA-3 · Shipped", "Order GA-2 · Refunded", "Order GA-1 · Cancelled"]);
+  assert.ok(lines({ orders: [o(1, "Awaiting payment", false)] }).includes("Order GA-1 · Checkout closed, not charged"));
+  // paid between the last read and the deletion
+  const late = lines({ kept, orders: [o(1, "Awaiting payment", false)] });
+  assert.match(late[1], /did not cancel or refund its paid order/);
+  assert.ok(late.includes("Order GA-1"), late.join("\n"));
+});
+
 test("after deleting: what an order keeps is said again, never the piece id", () => {
-  const order = [{ id: "ord_1", public_number: "GA-1" }];
+  const order = [{ id: "ord_1", public_number: "GA-1", status_label: "Shipped", paid: true }];
   const t = M.deletedLines({ kept: ["snapshot", "ordered_master"], kept_until: null, orders: order }, true).map(words).join(" ");
-  assert.match(t, /was not cancelled or refunded\. We keep the print file until.*your name, your email and the delivery address\. Order GA-1 .*agreed to keep a recipe\. Backups/);
+  assert.match(t, /did not cancel or refund its paid order\. We keep the print file until.*your name, your email and the delivery address\. Order GA-1 · Shipped .*agreed to keep a recipe\. Backups/);
   const plain = M.deletedLines({ kept: null, kept_until: null, orders: [] }, true).map(words).join(" ");
   assert.ok(!/order/i.test(plain), plain);
 });

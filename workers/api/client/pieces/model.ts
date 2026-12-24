@@ -72,11 +72,15 @@ export interface Group { title: string; lines: Line[] }
 /** `linked`: the orders pages are open (the `orders` release flag). */
 export function orderLine(o: Pick<PieceOrder, "id" | "public_number"> & { status_label?: string }, linked: boolean): Line {
   const name = `Order ${o.public_number}`, state = o.status_label ? ` · ${o.status_label}` : "";
-  return linked ? [{ href: `/orders/view/?o=${encodeURIComponent(o.id)}`, text: name }, state] : name + state;
+  return linked ? [{ href: `/orders/view/?o=${encodeURIComponent(o.id)}`, text: name + state }] : name + state;
 }
 
 /** What GET /v1/pieces/:id says deleting does to the piece's orders (REL-309 #77). */
 export interface OnDelete { unpaid_checkout: boolean; kept: string[] | null; kept_until: string | null }
+
+export const ORDERS_TITLE = "Orders for this piece";
+/** The server's label of an order whose checkout is open (orders/list.ts); deleting the piece closes it. */
+export const AWAITING_PAYMENT = "Awaiting payment";
 
 const printFile = (until: string | null) =>
   `We keep the print file ${until ? `until ${until.slice(0, 10)}` : "until the order is finished and the time for a reprint has passed"}.`;
@@ -93,7 +97,7 @@ export function deleteConsequences(on?: OnDelete | null, orders?: PieceOrder[], 
   }
   if (lines.length || orders?.length) lines.push(ORDER_RECORD, ...(orders ?? []).map((o) => orderLine(o, linked)));
   return [
-    ...(lines.length ? [{ title: "Orders for this piece", lines }] : orders ? [{ title: "No order uses this piece", lines: ["Nothing is held back for a print."] }] : []),
+    ...(lines.length ? [{ title: ORDERS_TITLE, lines }] : orders ? [{ title: "No order uses this piece", lines: ["Nothing is held back for a print."] }] : []),
     { title: "Deleted now", lines: ["The recipe, the stored preview and the kept number, from our servers.", "Print files for this piece that are not part of an order."] },
     {
       title: "Still kept",
@@ -108,14 +112,18 @@ export function deleteConsequences(on?: OnDelete | null, orders?: PieceOrder[], 
 const PRIVACY: Link = { href: "/account/privacy/", text: "Account, Privacy" };
 
 /** What the piece page hands to the library about a deletion: never the piece id. */
-export interface Deleted { kept: string[] | null; kept_until: string | null; orders: Array<Pick<PieceOrder, "id" | "public_number">> }
+export interface Deleted { kept: string[] | null; kept_until: string | null; orders: PieceOrder[] }
 
 export function deletedLines(d: Deleted, linked: boolean): Line[] {
+  const paid = d.orders.filter((o) => o.paid).length;
+  // The server kept something for a paid order that the page did not know: the states it read are out of date.
+  const stale = !!d.kept?.length && !paid;
+  const now = (o: PieceOrder) => (stale ? undefined : !o.paid && o.status_label === AWAITING_PAYMENT ? "Checkout closed, not charged" : o.status_label);
   return [
     "The recipe, the stored preview and the kept number were removed from our servers. This cannot be undone.",
-    ...(d.kept?.length ? [`Its paid order was not cancelled or refunded. ${printFile(d.kept_until)}`] : []),
+    ...(d.kept?.length ? [`Deleting the piece did not cancel or refund ${paid > 1 ? `its ${paid} paid orders` : "its paid order"}. ${printFile(d.kept_until)}`] : []),
     ...(d.kept?.length || d.orders.length ? [ORDER_RECORD] : []),
-    ...d.orders.map((o) => orderLine(o, linked)),
+    ...d.orders.map((o) => orderLine({ ...o, status_label: now(o) }, linked)),
     `We also keep the record that you agreed to keep a recipe. ${TAILS}`,
   ];
 }
