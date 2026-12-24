@@ -156,8 +156,10 @@ if (!ready) {
       assert.equal(await page.getByRole("dialog").count(), 0);
       assert.equal(audit(t, "refund").length, 0);
 
-      // Masked contact; the sentinel name never reaches support.
-      assert.ok(!(await page.content()).includes(SENTINEL));
+      // Masked contact: the name never reaches support. What the customer wrote does.
+      const seen = await page.content();
+      assert.ok(!seen.includes(`Kunde ${SENTINEL}`));
+      assert.ok(seen.includes(`bent corner ${SENTINEL}`));
 
       // Resend the receipt: allowed for support, audited, focus returns.
       await tabTo(page, "Resend an email");

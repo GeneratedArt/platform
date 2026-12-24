@@ -57,8 +57,8 @@ function covered(out, support) {
 async function crawl(t, email) {
   const h = asOperator(email);
   const out = [];
-  const get = async (path) => {
-    const r = await t.call("GET", path, { headers: h, origin: null });
+  const get = async (path, more = {}) => {
+    const r = await t.call("GET", path, { headers: { ...h, ...more }, origin: null });
     out.push({ path, status: r.status, text: r.text, json: r.json });
     return r;
   };
@@ -78,6 +78,7 @@ async function crawl(t, email) {
   out.push({ path: "POST refund", status: deny.status, text: deny.text, json: deny.json });
   await get("/v1/admin/audit?limit=2");
   await get(`/v1/admin/audit?target_id=${t.orderId}`);
+  await get("/v1/admin/audit?limit=100", { "X-Order-Ref": t.db.q("SELECT public_number AS n FROM orders WHERE id = ?", t.orderId)[0].n });
   for (const s of ["open", "acknowledged", "resolved"]) await get(`/v1/admin/reconciliation?state=${s}`);
   for (const s of ["open", "received", "in_review", "resolved", "closed"]) await get(`/v1/admin/support?state=${s}`);
   await get(`/v1/admin/support/${REF}`);

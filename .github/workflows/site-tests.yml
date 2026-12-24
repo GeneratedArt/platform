@@ -104,4 +104,4 @@ jobs:
         working-directory: workers/api
         env:
           NODE_PATH: ${{ github.workspace }}/tests/node_modules
-        run: node --test test/e2e/admin.e2e.mjs test/e2e/admin.leak.e2e.mjs
+        run: node --test test/e2e/admin.e2e.mjs test/e2e/admin.leak.e2e.mjs test/e2e/admin.operations.e2e.mjs

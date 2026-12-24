@@ -50,7 +50,6 @@ if (!chromium) {
     const stray = [];
     await ctx.addInitScript((api) => {
       window.GA_API_BASE = api;
-      document.addEventListener("DOMContentLoaded", () => (document.body.dataset.gaTurnstileMock = "1"));
     }, API);
     await ctx.route("**/*", async (route) => {
       const req = route.request();
@@ -59,7 +58,9 @@ if (!chromium) {
         let p = join(SITE, decodeURIComponent(url.pathname));
         if (existsSync(p) && statSync(p).isDirectory()) p = join(p, "index.html");
         if (!existsSync(p)) return route.fulfill({ status: 404, body: "not found" });
-        return route.fulfill({ status: 200, body: readFileSync(p), headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
+        let body = readFileSync(p);
+        if (extname(p) === ".html") body = Buffer.from(body.toString("utf8").replace("<body ", '<body data-ga-turnstile-mock="1" '));
+        return route.fulfill({ status: 200, body, headers: { "content-type": TYPES[extname(p)] ?? "application/octet-stream" } });
       }
       if (url.origin === API) {
         const headers = new Headers(await req.allHeaders());

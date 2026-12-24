@@ -14,7 +14,7 @@ import { renderHeaders, siteKeyOf } from "../../scripts/render-headers.mjs";
 const WIDGET = "https://challenges.cloudflare.com";
 const KEY = "1x00000000000000000000AA"; // Cloudflare's published "always passes" test key
 const FORMS = ["/make/", "/account/", "/account/privacy/", "/orders/lookup/", "/support/"];
-const OTHERS = ["/pieces/", "/pieces/view/", "/checkout/", "/checkout/return/", "/admin/", "/admin/orders/", "/explore/", "/mint/"];
+const OTHERS = ["/pieces/", "/pieces/view/", "/checkout/", "/checkout/return/", "/admin/", "/admin/orders/", "/admin/support/", "/explore/", "/mint/"];
 const policy = (text, path) => { const h = headersFor(parseHeaders(text), path); return h["content-security-policy"] ?? h["content-security-policy-report-only"]; };
 /** How often the widget host appears as a whole source in policy text. */
 const widgetSources = (text) => text.split(/[\s;]+/).filter((source) => source === WIDGET).length;

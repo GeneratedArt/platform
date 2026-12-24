@@ -13,7 +13,7 @@
 
 import { NOTICE_KINDS, type NoticeKind } from "../notify/kinds";
 import { notificationStatement, drainOutbox } from "../notify/outbox";
-import { findOrder, findSnapshot, REFUND_FAILED_OPEN_SQL, type OrderRow } from "../db/orders";
+import { findOrder, findSnapshot, FAILED_REFUND_OWED_SQL, REFUND_FAILED_OPEN_SQL, type OrderRow } from "../db/orders";
 import { auditStatement, auditByKey, newAuditId, type AuditRow } from "../db/audit";
 import { refundableMinor, requestRefund, RefundError } from "../orders/refunds";
 import { JOB_NOT_SHIPPED, requestCancel, sendCancelledMail } from "../orders/cancel";
@@ -22,7 +22,9 @@ import { orderLines } from "../db/orderLines";
 import { sendReceiptMail } from "../orders/receipt";
 import { normaliseShipTo, maskPostalCode, type ShipTo } from "../quotes/address";
 import { loadCatalog } from "../db/catalog";
-import { allowedActions, ORDER_ACTIONS, type OrderAction } from "./permissions";
+import { normaliseOrderNumber } from "../orders/mask";
+import { canonicalPublicNumber } from "../orders/lookupAdapters";
+import { allowedActions, can, ORDER_ACTIONS, type OrderAction } from "./permissions";
 import { type AdminCtx, NO_STORE, denied, gate, keyOk, nowS, primaryRole, readJson, reasonOk } from "./handlers";
 
 const ORDER_RE = /^ord_[0-9a-f]{32}$/;
@@ -56,6 +58,17 @@ function parseCursor(c: string | undefined): { at: number; id: string } | null |
     return "bad";
   }
 }
+// The money behind an order in these two queues, for the row's amount and cause.
+const MONEY_SQL: Partial<Record<Queue, { key: string; sql: string }>> = {
+  refund_failed: {
+    key: "refunds_failed",
+    sql: `(SELECT json_group_array(json_object('amount_minor', r.amount_minor, 'currency', r.currency, 'failure_code', r.failure_code, 'failed_at', r.updated_at, 'second_payment', json(iif(r.payment_intent_id IS o.payment_intent_id, 'false', 'true')))) FROM refunds r WHERE ${FAILED_REFUND_OWED_SQL})`,
+  },
+  disputed: {
+    key: "disputes",
+    sql: `(SELECT json_group_array(json_object('amount_minor', d.amount_minor, 'currency', d.currency, 'reason_code', d.reason_code, 'status', d.status, 'due_by', d.due_by)) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL)`,
+  },
+};
 const mask = (name: string) => (name ? `${name.trim()[0] ?? ""}•••` : "•••");
 
 // ── GET /v1/admin/orders ─────────────────────────────────────────────────
@@ -94,6 +107,7 @@ export async function adminQueueHandler(c: AdminCtx) {
   }
   const now = nowS();
   const where = QUEUE_SQL[queue];
+  const money = MONEY_SQL[queue];
   const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S, now - STUCK_AFTER_S] : [];
   const rows = await db
     .prepare(
@@ -101,14 +115,15 @@ export async function adminQueueHandler(c: AdminCtx) {
               (SELECT MIN(d.due_by) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL) AS due_by,
               EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL) AS f_att,
               EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open') AS f_issue,
-              ${REFUND_FAILED_OPEN_SQL} AS f_rfail
+              ${REFUND_FAILED_OPEN_SQL} AS f_rfail,
+              ${money?.sql ?? "NULL"} AS money
          FROM orders o JOIN order_snapshots s ON s.order_id = o.id
         WHERE o.status <> 'awaiting_payment' AND ${where}
           AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))
         ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
     )
     .bind(...binds, cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, limit + 1)
-    .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; due_by: number | null; f_att: number; f_issue: number; f_rfail: number }>();
+    .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; due_by: number | null; f_att: number; f_issue: number; f_rfail: number; money: string | null }>();
   const list = rows.results ?? [];
   const page = list.slice(0, limit);
   const last = page[page.length - 1];
@@ -127,6 +142,7 @@ export async function adminQueueHandler(c: AdminCtx) {
           recipient_masked: mask(ship.name),
           flags,
           ...(r.due_by !== null ? { dispute_due_by: r.due_by } : {}),
+          ...(money ? { [money.key]: JSON.parse(r.money ?? "[]") } : {}),
         };
       }),
       next_cursor: list.length > limit && last ? cursorOf(last.created_at, last.id) : null,
@@ -147,7 +163,7 @@ export async function adminOrderHandler(c: AdminCtx) {
   const snap = (await findSnapshot(db, id))!;
   const op = c.get("operator");
   const isAdmin = op.roles.includes("admin");
-  const [events, refunds, dispute, jobs, issues, addr] = await Promise.all([
+  const [events, refunds, dispute, jobs, issues, addr, attention, support] = await Promise.all([
     db.prepare(`SELECT seq, kind, from_status, to_status, actor_kind, created_at FROM order_events WHERE order_id = ? ORDER BY seq`).bind(id).all(),
     db.prepare(`SELECT id, amount_minor, state, reason, created_at FROM refunds WHERE order_id = ? ORDER BY created_at, id`).bind(id).all(),
     db.prepare(`SELECT status, due_by FROM disputes WHERE order_id = ? ORDER BY closed_at IS NULL DESC, rowid DESC LIMIT 1`).bind(id).first(),
@@ -162,6 +178,16 @@ export async function adminOrderHandler(c: AdminCtx) {
       .all<{ seq: number; kind: string; state: string; supplier_ref: string | null; tracking: string | null }>(),
     db.prepare(`SELECT id, type, state, source, description, created_at, closed_at FROM order_issues WHERE order_id = ? ORDER BY created_at, id`).bind(id).all(),
     db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(id).first<{ ship_to_json: string }>(),
+    db.prepare(`SELECT reason, detail_code, opened_at, deadline_at, blocked_at FROM order_attention WHERE order_id = ? AND resolved_at IS NULL`).bind(id).first(),
+    // Text and photo numbers; a contact email is on the support detail only (#85).
+    db
+      .prepare(
+        `SELECT r.ref, r.category, r.state, r.description, r.created_at,
+                (SELECT json_group_array(p.seq) FROM (SELECT seq FROM support_photos WHERE request_id = r.id AND deleted_at IS NULL ORDER BY seq) p) AS photos
+           FROM support_requests r WHERE r.order_id = ? ORDER BY r.created_at, r.ref`,
+      )
+      .bind(id)
+      .all<{ photos: string }>(),
   ]);
   let masterState: "present" | "missing" | "deleted" = "deleted";
   const lines = await orderLines(db, id);
@@ -193,7 +219,9 @@ export async function adminOrderHandler(c: AdminCtx) {
         ...(dispute ? { dispute } : {}),
       },
       jobs: (jobs.results ?? []).map((j) => ({ seq: j.seq, kind: j.kind, state: j.state, supplier_ref: j.supplier_ref, ...(j.tracking ? { tracking: JSON.parse(j.tracking) } : {}) })),
+      attention,
       issues: issues.results ?? [],
+      support: can(op.roles, "view_support") ? (support.results ?? []).map((r) => ({ ...r, photos: JSON.parse(r.photos) })) : [],
       contact,
       allowed_actions: allowedActions(op.roles).filter((a) => (ORDER_ACTIONS as readonly string[]).includes(a)),
     },
@@ -368,7 +396,7 @@ export async function adminActionHandler(c: AdminCtx) {
       case "cancel": {
         const x = await requestCancel(env, id, "ops", key, "ops", now);
         if (x.outcome === "cancelled" && x.refund?.state === "refund_failed") r = await finish("failed", { result: "refund_failed", error: "refund_failed" }, 409, { error: "invalid_state", detail: "refund_failed" });
-        else if (x.outcome === "cancelled") r = await finish("applied", { result: action === "refund" ? "refund_requested" : "cancelled" }, 200);
+        else if (x.outcome === "cancelled") r = await finish("applied", { result: action === "refund" ? "refund_requested" : "cancelled", ...(x.refund ? { amount_minor: x.refund.amount_minor } : {}) }, 200);
         else if (x.outcome === "cancel_pending") r = await finish("applied", { result: "cancel_pending" }, 200);
         else if (x.outcome === "refused") r = await finish("failed", { result: "refused", error: x.reason }, 409, { error: x.reason === "dispute_open" ? "dispute_open" : "cancel_refused", detail: x.reason });
         else r = await finish("failed", { result: x.outcome, error: "invalid_state" }, 409, { error: "invalid_state" });
@@ -466,7 +494,10 @@ async function singleStep(c: AdminCtx, order: OrderRow, action: "note" | "open_i
 // ── GET /v1/admin/audit ──────────────────────────────────────────────────
 export async function adminAuditHandler(c: AdminCtx) {
   const db = c.env.CONSUMER_DB!;
-  const target = c.req.query("target_id");
+  // The page sends what was typed in a header: an order number stays out of every address and access log.
+  const typed = (c.req.header("x-order-ref") ?? c.req.query("target_id"))?.trim();
+  const number = typed ? canonicalPublicNumber(normaliseOrderNumber(typed) ?? "") : null;
+  const target = number ? ((await db.prepare(`SELECT id FROM orders WHERE public_number = ?`).bind(number).first<{ id: string }>())?.id ?? number) : typed || null;
   const actor = c.req.query("actor");
   const action = c.req.query("action");
   const limit = Number(c.req.query("limit") ?? 50);
@@ -475,13 +506,17 @@ export async function adminAuditHandler(c: AdminCtx) {
   const [cAt, cId] = before ? atobSafe(before).split(":") : [null, null];
   const rows = await db
     .prepare(
-      `SELECT * FROM audit_log
-        WHERE (? IS NULL OR target_id = ?) AND (? IS NULL OR actor_account_id = ?) AND (? IS NULL OR action = ?)
-          AND (? IS NULL OR at < ? OR (at = ? AND id < ?))
-        ORDER BY at DESC, id DESC LIMIT ?`,
+      // A certificate's target is its order's id too.
+      `SELECT a.*, o.id AS order_id, o.public_number, o.currency,
+              (SELECT i.subject FROM identities i WHERE i.account_id = a.actor_account_id AND i.type = 'email' AND i.verified_at IS NOT NULL ORDER BY i.verified_at, i.id LIMIT 1) AS actor_email,
+              (SELECT i.subject FROM roles g JOIN identities i ON i.account_id = g.account_id WHERE a.target_kind = 'role' AND g.id = a.target_id AND i.type = 'email' AND i.verified_at IS NOT NULL ORDER BY i.verified_at, i.id LIMIT 1) AS target_email
+         FROM audit_log a LEFT JOIN orders o ON o.id = a.target_id
+        WHERE (? IS NULL OR a.target_id = ?) AND (? IS NULL OR a.actor_account_id = ?) AND (? IS NULL OR a.action = ?)
+          AND (? IS NULL OR a.at < ? OR (a.at = ? AND a.id < ?))
+        ORDER BY a.at DESC, a.id DESC LIMIT ?`,
     )
-    .bind(target ?? null, target ?? null, actor ?? null, actor ?? null, action ?? null, action ?? null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cId, limit + 1)
-    .all<AuditRow>();
+    .bind(target, target, actor ?? null, actor ?? null, action ?? null, action ?? null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cAt ? Number(cAt) : null, cId, limit + 1)
+    .all<AuditRow & { order_id: string | null; public_number: string | null; currency: string | null; actor_email: string | null; target_email: string | null }>();
   const list = rows.results ?? [];
   const page = list.slice(0, limit);
   const last = page[page.length - 1];
@@ -491,12 +526,17 @@ export async function adminAuditHandler(c: AdminCtx) {
         id: r.id,
         at: r.at,
         actor_account_id: r.actor_account_id,
+        actor_email: r.actor_email,
         actor_role: r.actor_role,
         action: r.action,
         target_kind: r.target_kind,
         target_id: r.target_id,
+        target_email: r.target_email,
+        order_id: r.order_id,
+        order_ref: r.public_number,
+        currency: r.currency,
         reason: r.reason,
-        before: r.before_json ? JSON.parse(r.before_json) : null,
+        before: r.before_json ? { ...JSON.parse(r.before_json), request_fp: undefined } : null,
         after: r.after_json ? JSON.parse(r.after_json) : null,
         outcome: r.outcome,
       })),
