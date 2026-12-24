@@ -34,16 +34,10 @@ import {
 } from "./flow";
 import { createGoogleHealthAdapter } from "./googleHealth";
 import { createMockAdapter } from "./mockAdapter";
+import { leavingNotice } from "./leaving";
+import { connectStatement } from "./statement";
 
-/**
- * The connect stage statement (REL-202). It lives once in _data/ga_copy.yml and reaches the
- * page as the shell's data-copy-connect attribute; client code never repeats it.
- */
-export function connectStatement(doc: Pick<ParentNode, "querySelector"> | null, override?: string): string {
-  if (override) return override;
-  const host = doc?.querySelector<HTMLElement>("[data-copy-connect]");
-  return host?.dataset.copyConnect ?? "";
-}
+export { connectStatement };
 
 export const PROVIDER_NAMES: Record<string, string> = {
   google_health: "Fitbit or Pixel Watch (signs in with Google)",
@@ -107,6 +101,18 @@ export function partialWords(missing: string[]): string {
   return "Only part of what was asked for can be read.";
 }
 
+/** Beside the agreement: what the served text says about storage, the draft and withdrawing, and what is recorded (src/consent/receipt.ts). */
+function consentBrief(t: { storage?: string; retention?: string; withdraw?: string }): HTMLElement {
+  const rows: [string, string | undefined][] = [
+    ["Your data", t.storage],
+    ["Draft", t.retention],
+    ["Withdraw", t.withdraw],
+    ["We record", "That you agreed: the purpose, the policy version, the time, that you confirmed your age, and a random receipt id. No measured value."],
+  ];
+  return el("aside", { class: "gk-aside", "data-consent-brief": "" }, el("p", { class: "ga-label" }, "Consent in brief"),
+    el("dl", {}, ...rows.flatMap(([k, v]) => (v ? [el("dt", { class: "ga-meta" }, k), el("dd", {}, v)] : []))));
+}
+
 export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions): ConnectPanel {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const locale = opts.locale ?? "en-GB";
@@ -157,13 +163,15 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     adapter?.abort();
   };
 
-  /** Renders one state: heading, paragraphs, actions. Focus goes to the heading. */
-  function screen(state: PanelState, heading: string, paras: (string | Node)[], actions: HTMLElement[], announce?: string) {
+  /** Renders one state: heading, paragraphs, actions, then a hint; `aside` stands beside them on a wide screen. Focus goes to the heading. */
+  function screen(state: PanelState, heading: string, paras: (string | Node)[], actions: HTMLElement[], announce?: string, more: { hint?: HTMLElement; aside?: HTMLElement } = {}) {
     current = state;
     root.dataset.connectState = state;
     const h = el("h3", { class: "ga-h4", tabindex: "-1", "data-connect-heading": "" }, heading);
-    body.replaceChildren(h, ...paras.map((p) => (typeof p === "string" ? el("p", {}, p) : p)));
-    if (actions.length) body.append(el("div", { class: "ga-actions gk-connect-actions" }, ...actions));
+    const parts: Node[] = [h, ...paras.map((p) => (typeof p === "string" ? el("p", {}, p) : p))];
+    if (actions.length) parts.push(el("div", { class: "ga-actions gk-connect-actions" }, ...actions));
+    if (more.hint) parts.push(more.hint);
+    body.replaceChildren(...(more.aside ? [el("div", { class: "gk-cols" }, el("div", {}, ...parts), more.aside)] : parts));
     h.focus();
     status.textContent = "";
     const text = announce ?? heading;
@@ -254,7 +262,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   }, primary, "data-try-again");
 
   async function renderConsent(lead?: string) {
-    const t = await api<{ policy_version: string; age_statement: { text: string; text_hash: string }; texts: { purpose: string; title: string; body: string; text_hash: string }[] }>("GET", "/v1/consents/texts?locale=en");
+    const t = await api<{ policy_version: string; age_statement: { text: string; text_hash: string }; texts: { purpose: string; title: string; body: string; text_hash: string; storage?: string; retention?: string; withdraw?: string }[] }>("GET", "/v1/consents/texts?locale=en");
     if (destroyed) return;
     const text = t.ok ? t.data.texts.find((x) => x.purpose === "make_artwork") : undefined;
     if (!text) {
@@ -284,7 +292,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       screen("consent_declined", "Nothing was connected.", ["You can connect later, or import a file instead."], []);
       opts.onBackToEntry();
     }, false, "data-consent-not-now");
-    screen("consent", text.title, [...(lead ? [lead] : []), text.body, el("div", { class: "ga-check" }, age, el("label", { for: `${id}-age` }, t.data.age_statement.text)), why], [agree, notNow]);
+    screen("consent", text.title, [...(lead ? [lead] : []), text.body, el("div", { class: "ga-check" }, age, el("label", { for: `${id}-age` }, t.data.age_statement.text)), why], [agree, notNow], undefined, { aside: consentBrief(text) });
   }
 
   function renderInvite() {
@@ -307,8 +315,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   }
 
   function renderLeaving() {
-    const scopes = el("ul", { "data-leaving-scopes": "" }, ...(provider?.scopes ?? []).map((s) => el("li", {}, s.label)));
-    const go = el("a", { class: "ga-btn ga-btn--accent", href: "#", "data-leaving-continue": "" }, `Continue to ${name()}`);
+    const n = leavingNotice(provider!, connectStatement(typeof document === "undefined" ? null : document, opts.connectStatement));
+    const go = el("a", { class: "ga-btn ga-btn--accent", href: "#", "data-leaving-continue": "" }, `Continue to ${n.place}`);
     go.addEventListener("click", (e) => {
       e.preventDefault();
       location.assign(beginLeaving(provider!.key, "make", opts.originId ?? "make-connect-card"));
@@ -316,12 +324,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     // The href is the real start URL, so the link works as a link; the click handler stores the origin first.
     go.setAttribute("href", `${apiBase()}/v1/connect/${encodeURIComponent(provider!.key)}/start?return=make`);
     const stay = button("Stay here", () => opts.onBackToEntry(), false, "data-leaving-stay");
-    screen("leaving", `You are leaving for ${name()}.`, [
-      connectStatement(typeof document === "undefined" ? null : document, opts.connectStatement),
-      el("p", {}, "It will ask to let GeneratedArt read:"),
-      scopes,
-      "You can stop at any time; nothing is read until you choose a window here.",
-    ], [go, stay]);
+    screen("leaving", n.heading, n.body, [go, stay], undefined, { hint: n.hint, aside: n.aside });
   }
 
   // ------------------------------------------------------------------ return
@@ -429,7 +432,8 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
     }
     current = "windows";
     root.dataset.connectState = "windows";
-    const notice = st === "timezone"
+    // Beside the "nights only" notice too: a missing permission does not hide a clock change.
+    const notice = list.windows.some((w) => w.utc_offset_start_s !== w.utc_offset_end_s)
       ? el("p", { class: "gk-notice", role: "note", "data-timezone-notice": "" }, "One of these windows crosses a change of UTC offset; it is shown with both offsets, and its duration is elapsed time.")
       : null;
     const holder = el("div", {});
@@ -439,12 +443,22 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
       deviceZone,
       emit: opts.emit,
       onContinue: ({ selection }) => void readOne(selection.candidate_id),
+      onAction: (a) => { if (a === "reconnect") connectAgain(); },
     });
     body.append(el("div", { class: "ga-actions gk-connect-actions" }, button("Disconnect", () => void disconnectMidFlow(), false, "data-connect-disconnect")));
     const h = holder.querySelector<HTMLElement>("[data-picker-heading]");
     h?.focus();
     status.textContent = "";
     setTimeout(() => { if (!destroyed) status.textContent = `${list.windows.length} windows found.`; }, 30);
+  }
+
+  /** "Connect again" beside a list that lacks nights or workouts: this grant ends, and the leaving notice comes back. */
+  function connectAgain() {
+    const spent = token;
+    dropToken();
+    windows = null;
+    if (spent) void endAfterImport(provider!.key, spent);
+    renderLeaving();
   }
 
   /** Disconnect with the token still held: revoke once, abort any read, back to the entry step. */

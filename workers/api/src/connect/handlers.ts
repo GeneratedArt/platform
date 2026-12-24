@@ -24,10 +24,12 @@ import { checkConsents } from "../consent/service";
 import { latestEventForAccount } from "../db/consents";
 import { checkRateLimit } from "../lib/rateLimit";
 import {
+  connectPieceIds,
   createAttempt,
   getAttempt,
   inviteFor,
   latestAttempt,
+  previousDisconnectAt,
   redeemInvite,
   transition,
   type AttemptRow,
@@ -91,6 +93,23 @@ function returnUrl(env: Env, to: ReturnTo, result: ResultParam): string {
 
 function wiring(env: Env): "ok" | "connect_unconfigured" {
   return stateKeyUsable(env.CONNECT_STATE_KEY) && !!env.CONNECT_RETURN_ORIGIN && !!env.CONNECT_CALLBACK_BASE && !!env.CONSUMER_DB ? "ok" : "connect_unconfigured";
+}
+
+/** How many of the pieces are named in the answer; the rest are a count. */
+const NAMED_PIECES = 6;
+
+/**
+ * The kept pieces a disconnect would keep or delete now: the same selection as disconnect.ts step 3.
+ * After a disconnect, what is left of that selection. Null while there is no connection to end.
+ * Never the kept number, a value or a time of the window.
+ */
+async function connectionPieces(db: D1Database, accountId: string, provider: string, a: AttemptRow, t: number) {
+  const upTo = a.disconnected_at ?? t;
+  const kept = (await connectPieceIds(db, accountId, await previousDisconnectAt(db, accountId, provider, a.id, upTo), upTo)).filter((p) => p.status === "kept");
+  return {
+    count: kept.length,
+    latest: kept.slice(-NAMED_PIECES).reverse().map((p) => ({ id: p.id, style_id: p.style_id, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small` })),
+  };
 }
 
 /** The consumer behind __Host-ga_c, without answering (the callback never answers with JSON). */
@@ -161,6 +180,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
           disconnected_at: a?.status === "revoked" ? (a.disconnected_at ?? null) : null,
           pieces_choice: a?.status === "revoked" ? (a.pieces_choice ?? null) : null,
         },
+        pieces: a && (a.status === "granted" || a.status === "revoked") ? await connectionPieces(db, consumer.accountId, p.key, a, t) : null,
       });
     }
     return c.json({ providers });

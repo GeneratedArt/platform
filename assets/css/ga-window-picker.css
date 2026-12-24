@@ -9,14 +9,22 @@
 .gk-picker-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gk-win { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; border: 1px solid var(--ga-rule, rgba(10,10,10,.12)); }
 .gk-win input[type="radio"] { width: 44px; height: 44px; margin: 0; accent-color: var(--ga-ink, #0a0a0a); }
-.gk-win label, .gk-win .gk-win-label { display: grid; gap: 2px; min-height: 44px; padding: 10px 12px 10px 0; cursor: pointer; }
+.gk-win > label, .gk-win .gk-win-label { display: grid; gap: 2px; min-height: 44px; padding: 10px 12px 10px 0; cursor: pointer; }
 .gk-win .gk-win-label { cursor: default; grid-column: 2; }
 .gk-win input:checked + label { font-weight: 600; }
-.gk-win:has(input:checked) { border-color: var(--ga-ink, #0a0a0a); }
-.gk-win:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+.gk-win:has(> input:checked) { border-color: var(--ga-ink, #0a0a0a); }
+.gk-win:has(> input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
 .gk-win-reason, .gk-win-zone { grid-column: 2; margin: 0 12px 10px 0; font-size: .875rem; }
+/* On a narrow screen the chosen window's details and Make the artwork stand inside its row. */
+.gk-win > .gk-picker-side { grid-column: 1 / -1; min-width: 0; padding: 4px 12px 16px; border-top: 1px solid var(--ga-rule, rgba(10,10,10,.12)); }
+.gk-win > .gk-picker-side > .ga-btn { width: 100%; }
+.gk-win .gk-trim-end { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.gk-win .gk-trim-end label { min-height: 44px; display: flex; align-items: center; }
+.gk-win .gk-trim-end input { grid-column: 1 / -1; }
+.gk-picker .gk-notice > .ga-btn { display: flex; margin-top: 12px; }
 .gk-pill { justify-self: start; font-size: .75rem; padding: 2px 8px; border-radius: var(--ga-radius-pill, 9999px); background: var(--ga-wash, rgba(10,10,10,.04)); }
 .gk-trace svg { display: block; width: 100%; height: 60px; }
+.gk-trace-gap { stroke-dasharray: 2 4; color: var(--ga-mute); }
 .gk-trim-end { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin-bottom: 12px; }
 .gk-trim-end label { grid-column: 1 / -1; }
 .gk-trim input[type="range"] { width: 100%; min-height: 44px; margin: 0; }
@@ -36,3 +44,5 @@
 .gk-columns select { max-width: 24rem; }
 .gk-columns fieldset { margin: 20px 0; }
 .gk-columns > .ga-btn { margin: 0 12px 12px 0; }
+/* The step's own "Choose another file" (make.ts) stands in for this one while a window is chosen. */
+[data-step="1"]:has([data-own-chosen]:not([hidden])) [data-import-again] { display: none; }

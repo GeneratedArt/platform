@@ -191,6 +191,8 @@ function syncStep1() {
   const why = continueBlocker(M);
   const next = $<HTMLButtonElement>('[data-next="2"]', root!)!;
   next.disabled = !!why;
+  // The connect screens and their window list carry their own way on.
+  next.closest<HTMLElement>(".ga-row")!.hidden = !!why && M.path === "connect";
   setText("[data-cont1]", why ?? (isExampleWindow(M) ? "An example is synthesized for this page. It cannot be kept or ordered." : COPY.beforeKeep));
   syncLabels();
   syncExample();

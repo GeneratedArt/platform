@@ -30,12 +30,15 @@ if (!playwright) {
     await page.goto("/make/");
     await waitState(page, "consent");
     assert.equal(await activeId(page), "heading");
+    const brief = await page.locator("[data-consent-brief]").innerText();
+    for (const re of [/up to 30 days/, /Withdraw in one action under Account, Privacy/, /In this browser only/, /We record\s+That you agreed: the purpose, the policy version, the time, that you confirmed your age, and a random receipt id\. No measured value\./i]) assert.match(brief, re);
     await page.keyboard.press("Tab"); // age checkbox
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab"); // Agree and continue
     await page.keyboard.press("Enter");
     await waitState(page, "leaving");
     assert.deepEqual(await page.locator("[data-leaving-scopes] li").allTextContents(), ["Heart rate (synthetic)", "Sleep (synthetic)", "Workouts (synthetic)"]);
+    assert.doesNotMatch(await page.locator("#gk-panel-wear").textContent(), /Google/, "Google is named only when it is Google");
     assert.match(await page.locator("#gk-panel-wear").textContent(), /We ask for read access to one window\. Your browser reads it directly; we do not store a token or the data\./);
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-leaving-continue")), true);
@@ -86,6 +89,12 @@ if (!playwright) {
         await waitState(page, "windows");
         assert.equal(await page.locator("[data-window^=n]").count(), 0, "no nights without sleep access");
         assert.ok((await page.locator("[data-window^=w]").count()) > 0);
+        assert.match(await page.locator("[data-missing=sleep]").innerText(), /^Workouts only\. Nights are not listed because access to sleep was not allowed\./);
+        assert.doesNotMatch(await page.locator("#gk-panel-wear").innerText(), /Partial coverage/);
+        await page.locator("[data-picker-action=reconnect]").click();
+        await waitState(page, "leaving");
+        for (let i = 0; i < 20 && rows(env)[0].status !== "revoked"; i++) await new Promise((r) => setTimeout(r, 50));
+        assert.equal(rows(env)[0].status, "revoked", "Connect again ends the grant that is left behind");
       } else if (st === "denied") {
         await page.locator("[data-import-instead]").click();
         assert.equal(await activeId(page), "make-import-card");

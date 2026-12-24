@@ -446,7 +446,52 @@ test("client page helpers: row kinds and result text", async () => {
   const r = (o) => ({ provider: "mock", provider_revoked: true, provider_action: null, choice_applied: "keep", overridden: false, pieces: { deleted: 0, deferred_live_order: 0, kept: 1, failed: 0 }, already_disconnected: false, ...o });
   assert.equal(page.resultText("X", r({})), "X is disconnected. 1 piece made from it is kept.");
   assert.equal(page.resultText("X", r({ choice_applied: "delete", overridden: true, provider_action: "manual", pieces: { deleted: 2, deferred_live_order: 0, kept: 0, failed: 1 } })),
-    "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted yet; disconnect again to finish. X's terms require deleting them, so they were deleted. X did not confirm that our access ended. If GeneratedArt still appears in X's connected apps, remove it there.");
+    "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted. If you still see it in Your pieces, delete it there. X's terms require deleting them, so they were deleted. X did not confirm that our access ended. If GeneratedArt still appears in X's connected apps, remove it there.");
+  assert.equal(page.resultText("X", r({ choice_applied: "delete", pieces: { deleted: 1, deferred_live_order: 1, kept: 0, failed: 0 } })),
+    "X is disconnected. 1 piece made from it was deleted. 1 was not deleted, because an order still needs it. It stays in Your pieces until you delete it there.");
+  // Access was over already: the answer says nothing about it.
+  assert.equal(page.resultText("X", r({ provider_action: "manual" }), true), "Your choice is recorded. 1 piece made from it is kept.");
+});
+
+test("GET /v1/connect names the pieces a disconnect acts on: the same number, this account's only, no kept number; what is left afterwards", async () => {
+  const env = dEnv();
+  const f = fake();
+  const { call, connect } = apps(env, [f.provider]);
+  const v = await visitor(env, call), other = await visitor(env, call);
+  const read = async (who) => { const r = await connect("GET", "/v1/connect", { cookie: who.cookie, origin: null }); return { text: r.text, pieces: r.json.providers[0].pieces }; };
+  assert.equal((await connect("GET", "/v1/connect", { origin: null })).status, 401, "no session, no answer");
+  assert.equal((await read(v)).pieces, null, "no connection, nothing to act on");
+  const now = Math.floor(Date.now() / 1000);
+  const put = (id, seq) => env.CONSUMER_DB.raw.prepare("UPDATE pieces SET created_at = ?, kept_at = ? WHERE id = ?").run(now - 100 + seq, now - 100 + seq, id);
+
+  // A piece from before an earlier disconnect is no longer part of the choice.
+  const first = seedGranted(env, v.acct, "fake", { at: now - 500 });
+  const old = await keepPiece(call, v.cookie, "connect", 1);
+  put(old, -100);
+  env.CONSUMER_DB.raw.prepare("UPDATE connect_attempts SET status = 'revoked', revoke_reason = 'user_disconnect', disconnected_at = ?, pieces_choice = 'keep' WHERE id = ?").run(now - 150, first);
+  seedGranted(env, v.acct, "fake", { at: now - 120 });
+  const ids = [];
+  for (let i = 0; i < 8; i++) { ids.push(await keepPiece(call, v.cookie, "connect", 10 + i)); put(ids[i], i); }
+  await keepPiece(call, v.cookie, "import", 30);
+  seedGranted(env, other.acct, "fake", { at: now - 120 });
+  const theirs = await keepPiece(call, other.cookie, "connect", 40);
+
+  const mine = await read(v);
+  assert.equal(mine.pieces.count, 8);
+  assert.deepEqual(mine.pieces.latest.map((p) => p.id), ids.slice(2).reverse(), "the newest six");
+  assert.deepEqual(Object.keys(mine.pieces.latest[0]).sort(), ["id", "kept_at", "preview_url", "style_id"]);
+  const kept = (await call("GET", `/v1/pieces/${ids[7]}`, { cookie: v.cookie, origin: null })).json.piece.kept_number;
+  assert.ok(kept && !mine.text.includes(kept), "no kept number in the answer");
+  assert.ok(!mine.text.includes(theirs) && !mine.text.includes(old));
+  assert.deepEqual((await read(other)).pieces.latest.map((p) => p.id), [theirs]);
+
+  const unregister = registerOrderHold(async (_env, id) => id === ids[0]);
+  try {
+    const r = await disconnect(connect, v.cookie, "fake", { reason: "user_disconnect", pieces: "delete" });
+    assert.equal(r.json.pieces.deleted + r.json.pieces.deferred_live_order, mine.pieces.count, "the number shown is the number acted on");
+  } finally { unregister(); }
+  assert.deepEqual((await read(v)).pieces.latest.map((p) => p.id), [ids[0]], "what could not be deleted is still named");
+  assert.equal((await read(other)).pieces.count, 1);
 });
 
 test("consent withdrawal (REL-608b #74): a live grant ends as consent_withdrawn, data calls 401, an open attempt ends; the later choice still applies", async () => {

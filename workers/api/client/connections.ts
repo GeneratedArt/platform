@@ -10,8 +10,13 @@
  * so a disconnect from here cannot revoke at the provider: the page says what to do instead.
  * Nothing about the connection is written to the URL, storage or analytics from here.
  */
-import { api, apiBase, getSession, h, focusHeading, announce } from "./consumer/api";
+import { api, getSession, h, focusHeading, announce } from "./consumer/api";
 import { resultLine } from "./consumer/result-line";
+import { consumerFetch } from "./lib/consumerApi";
+import { leavingNotice } from "./connect/leaving";
+import { connectStatement } from "./connect/statement";
+import { startUrl } from "./connect/flow";
+import { describe, viewHref } from "./pieces/model";
 
 export interface ConnectionView {
   state: "none" | "pending" | "live" | "ended" | "disconnected";
@@ -26,7 +31,10 @@ export interface ProviderView {
   access: "invite_only" | "open";
   invited: boolean;
   delete_pieces_on_disconnect: boolean;
+  scopes?: { key: string; label: string }[];
   connection: ConnectionView;
+  /** The kept pieces a disconnect acts on, newest few by name. Absent from an older server: then nothing is said about them. */
+  pieces?: { count: number; latest: { id: string; style_id: string; kept_at: number | null; preview_url: string }[] } | null;
 }
 export interface DisconnectResult {
   provider: string;
@@ -55,24 +63,34 @@ export function rowKind(c: ConnectionView): RowKind {
   return "not_connected";
 }
 
-export function resultText(name: string, r: DisconnectResult): string {
-  const parts: string[] = [r.already_disconnected ? `${name} was already disconnected.` : `${name} is disconnected.`];
+/** Why access ended, as far as the row says it, and what that means for another window. */
+export function endedText(c: ConnectionView): string {
+  const why =
+    c.revoke_reason === "consent_withdrawn" ? "You withdrew your consent to make an artwork, so this connection has ended."
+    : c.revoke_reason === "after_import" ? "This connection was for one window. It ended when your import finished or you left the page."
+    : "This connection has ended.";
+  return `${why} Another window needs a new connection.`;
+}
+
+/** "2 pieces you kept from a connected wearable": a piece does not record which provider it came from. */
+const keptPieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} you kept from a connected wearable`;
+
+/** `ended`: access was over before the choice, so the answer is about the pieces only. */
+export function resultText(name: string, r: DisconnectResult, ended = false): string {
+  const parts: string[] = ended ? ["Your choice is recorded."] : [r.already_disconnected ? `${name} was already disconnected.` : `${name} is disconnected.`];
   if (r.choice_applied === "delete") {
     parts.push(r.pieces.deleted === 1 ? "1 piece made from it was deleted." : `${r.pieces.deleted} pieces made from it were deleted.`);
-    if (r.pieces.failed) parts.push(`${r.pieces.failed} could not be deleted yet; disconnect again to finish.`);
-    if (r.pieces.deferred_live_order) parts.push(`${r.pieces.deferred_live_order} with an order in progress will be deleted after the order closes.`);
+    // Nothing deletes these later, so the words say where the visitor can.
+    if (r.pieces.failed) parts.push(`${r.pieces.failed} could not be deleted. If you still see it in Your pieces, delete it there.`);
+    if (r.pieces.deferred_live_order) parts.push(`${r.pieces.deferred_live_order} was not deleted, because an order still needs it. It stays in Your pieces until you delete it there.`);
   } else if (r.choice_applied === "keep") {
     parts.push(r.pieces.kept === 1 ? "1 piece made from it is kept." : `${r.pieces.kept} pieces made from it are kept.`);
   }
   if (r.overridden) parts.push(`${name}'s terms require deleting them, so they were deleted.`);
   // "manual" covers both a grant we no longer held and a revoke the provider refused or did not
   // answer, so the words must be true in both cases and give the one step that is left.
-  if (r.provider_action === "manual") parts.push(`${name} did not confirm that our access ended. If GeneratedArt still appears in ${name}'s connected apps, remove it there.`);
+  if (r.provider_action === "manual" && !ended) parts.push(`${name} did not confirm that our access ended. If GeneratedArt still appears in ${name}'s connected apps, remove it there.`);
   return parts.join(" ");
-}
-
-function startUrl(base: string, key: string): string {
-  return `${base}/v1/connect/${encodeURIComponent(key)}/start?return=connections`;
 }
 
 function manualNote(name: string): HTMLElement {
@@ -86,38 +104,57 @@ function dateOf(t: number): string {
 
 let dialogSeq = 0;
 
+/** How many pieces the choice is about, and which: the newest few with their pictures, the rest as a number. */
+function pieceList(p: NonNullable<ProviderView["pieces"]>): HTMLElement[] {
+  if (!p.count) return [h("p", { "data-piece-count": "0" }, "You have not kept a piece from a connected wearable, so there is nothing to delete now.")];
+  const more = p.count - p.latest.length;
+  return [
+    h("p", { "data-piece-count": String(p.count) }, `This is about ${keptPieces(p.count)}:`),
+    h("ul", { class: "ga-acct-newest", "data-piece-list": "" }, ...p.latest.map((x) => {
+      const frame = h("span", { class: "ga-acct-art" });
+      void consumerFetch(x.preview_url)
+        .then(async (res) => frame.append(h("img", { src: URL.createObjectURL(await res.blob()), alt: "" })))
+        .catch(() => frame.append(h("span", { class: "ga-meta" }, "No preview")));
+      return h("li", {}, frame, h("div", {}, h("a", { href: viewHref(x.id) }, describe(x)), x.kept_at ? h("p", { class: "ga-meta" }, `Kept on ${dateOf(x.kept_at)}`) : null));
+    })),
+    ...(more > 0 ? [h("p", {}, `And ${more} more in `, h("a", { href: "/pieces/" }, "Your pieces"), ".")] : []),
+  ];
+}
+/** What deleting does to an order (account/orderParticipant.ts, connect/disconnect.ts step 3). */
+const ORDERS_NOTE = "If one of them is in an order: an unpaid order is cancelled. A paid order goes on, and we keep the print file it needs. If a payment is in progress or the print file is not ready, the piece is not deleted; it stays in Your pieces until you delete it there.";
+
 /** The keep-or-delete dialog, inline under the row. Resolves with the choice, or null on cancel. */
-function choiceDialog(host: HTMLElement, p: ProviderView, onConfirm: (choice: "keep" | "delete" | null) => void, onCancel: () => void): HTMLElement {
+function choiceDialog(host: HTMLElement, p: ProviderView, ended: boolean, onConfirm: (choice: "keep" | "delete" | null) => void, onCancel: () => void): HTMLElement {
   const name = providerName(p.key);
   const id = `ga-dc-${++dialogSeq}`;
-  const box = h("section", { class: "ga-dialog", role: "group", "aria-labelledby": `${id}-h`, "data-disconnect-dialog": p.key });
-  const heading = h("h3", { class: "ga-h4", id: `${id}-h`, tabindex: "-1" }, `Disconnect ${name}`);
-  const confirm = h("button", { type: "button", class: "ga-btn ga-btn--accent", "data-confirm": "" }, "Disconnect");
+  const box = h("section", { class: "ga-confirm gk-box", role: "group", "aria-labelledby": `${id}-h`, "data-disconnect-dialog": p.key });
+  const heading = h("h3", { class: "ga-h4", id: `${id}-h`, tabindex: "-1" }, ended ? "Keep or delete your pieces" : `Disconnect ${name}`);
+  const confirm = h("button", { type: "button", class: "ga-btn ga-btn--accent", "data-confirm": "" }, ended ? "Save this choice" : "Disconnect");
   const cancel = h("button", { type: "button", class: "ga-btn", "data-cancel": "" }, "Cancel");
   let choice: "keep" | "delete" | null = null;
-  box.append(heading);
+  box.append(heading, ...(p.pieces ? pieceList(p.pieces) : []));
 
   if (p.delete_pieces_on_disconnect) {
-    box.append(h("p", { "data-forced-statement": "" }, `${name}'s terms require us to delete the pieces made from its data when you disconnect. They will be deleted.`));
+    box.append(h("p", { "data-forced-statement": "" }, `${name}'s terms require us to delete the pieces made from its data when you disconnect. They will be deleted.`), h("p", { class: "ga-meta" }, ORDERS_NOTE));
   } else {
     const reason = h("p", { class: "ga-meta", id: `${id}-why`, "data-confirm-reason": "" }, "Choose whether to keep or delete your pieces first.");
     const radio = (value: "keep" | "delete", label: string, hint: string) => {
-      const input = h("input", { type: "radio", name: `${id}-pieces`, value, id: `${id}-${value}` }) as HTMLInputElement;
+      const input = h("input", { type: "radio", name: `${id}-pieces`, value, id: `${id}-${value}`, "aria-describedby": `${id}-${value}-hint` }) as HTMLInputElement;
       input.addEventListener("change", () => {
         choice = value;
         confirm.removeAttribute("disabled");
         confirm.removeAttribute("aria-describedby");
         reason.textContent = "";
       });
-      return h("div", { class: "ga-radio" }, input, h("label", { for: `${id}-${value}` }, label), h("p", { class: "ga-meta" }, hint));
+      return h("div", { class: "ga-radio" }, input, h("label", { for: `${id}-${value}` }, label), h("p", { class: "ga-meta", id: `${id}-${value}-hint` }, hint));
     };
     box.append(
       h(
         "fieldset",
         {},
-        h("legend", {}, `What should happen to the pieces you made from ${name}?`),
-        radio("keep", "Keep my pieces", "They stay in your account. Nothing more is read from your wearable."),
-        radio("delete", "Delete my pieces", "Each piece, its recipe and its preview are deleted for good."),
+        h("legend", {}, "What should happen to the pieces you kept from a connected wearable?"),
+        radio("keep", "Keep my pieces", "They stay in Your pieces. Nothing more is read from your wearable."),
+        radio("delete", "Delete my pieces", `Each piece, its recipe and its preview are deleted for good. ${ORDERS_NOTE}`),
       ),
       reason,
     );
@@ -130,7 +167,7 @@ function choiceDialog(host: HTMLElement, p: ProviderView, onConfirm: (choice: "k
     onConfirm(p.delete_pieces_on_disconnect ? null : choice);
   });
   cancel.addEventListener("click", onCancel);
-  box.append(h("div", { class: "ga-actions" }, confirm, cancel));
+  box.append(h("div", { class: "ga-row" }, confirm, cancel));
   host.append(box);
   heading.focus();
   return box;
@@ -139,7 +176,6 @@ function choiceDialog(host: HTMLElement, p: ProviderView, onConfirm: (choice: "k
 export interface MountOptions {
   root: HTMLElement;
   status: HTMLElement | null;
-  apiBase: string;
 }
 
 export async function mountConnections(o: MountOptions): Promise<void> {
@@ -154,7 +190,7 @@ export async function mountConnections(o: MountOptions): Promise<void> {
 
   const render = async (announceText?: string) => {
     const r = await api<{ providers: ProviderView[] }>("GET", "/v1/connect");
-    const list = h("ul", { class: "ga-list", "data-connections": "" });
+    const list = h("ul", { class: "ga-list gk-conns", "data-connections": "" });
     const intro = h("p", { class: "ga-meta" }, "A connection reads your wearable once, for one piece, and then ends. We keep no access to your account.");
     root.replaceChildren(heading(), intro, list);
     if (!r.ok) {
@@ -168,41 +204,60 @@ export async function mountConnections(o: MountOptions): Promise<void> {
 
   const row = (p: ProviderView): HTMLElement => {
     const name = providerName(p.key);
-    const li = h("li", { class: "ga-row", "data-provider": p.key });
+    const li = h("li", { class: "gk-conn", "data-provider": p.key });
     const kind = rowKind(p.connection);
     li.dataset.kind = kind;
     li.append(h("h2", { class: "ga-h4" }, name));
-    const disconnectBtn = () => {
-      const b = h("button", { type: "button", class: "ga-btn", "data-disconnect": "" }, "Disconnect");
+    const ended = kind === "ended_choose";
+    /** Opens `box` in place of the button that asked for it: one box, and one red button, at a time. */
+    const opens = (b: HTMLElement, box: (close: () => void) => void) => {
       b.addEventListener("click", () => {
-        // One choice, and one red button, at a time.
-        root.querySelector<HTMLElement>("[data-disconnect-dialog] [data-cancel]")?.click();
+        root.querySelector<HTMLElement>(".gk-box [data-cancel]")?.click();
         const next = root.querySelector("[data-continue-make]");
         next?.classList.remove("ga-btn--accent");
         b.setAttribute("hidden", "");
-        choiceDialog(
-          li,
-          p,
-          async (choice) => {
-            const res = await api<DisconnectResult>("DELETE", `/v1/connect/${encodeURIComponent(p.key)}`, choice ? { reason: "user_disconnect", pieces: choice } : { reason: "user_disconnect" });
-            if (!res.ok) {
-              await render(`${name} could not be disconnected. Try again in a moment.`);
-              return;
-            }
-            await render(resultText(name, res.data));
-          },
-          () => {
-            li.querySelector("[data-disconnect-dialog]")?.remove();
-            next?.classList.add("ga-btn--accent");
-            b.removeAttribute("hidden");
-            b.focus();
-          },
-        );
+        box(() => {
+          li.querySelector(".gk-box")?.remove();
+          next?.classList.add("ga-btn--accent");
+          b.removeAttribute("hidden");
+          b.focus();
+        });
       });
       return b;
     };
+    const disconnectBtn = () =>
+      opens(h("button", { type: "button", class: "ga-btn", "data-disconnect": "" }, ended ? "Keep or delete these pieces" : "Disconnect"), (close) => {
+        choiceDialog(
+          li,
+          p,
+          ended,
+          async (choice) => {
+            const res = await api<DisconnectResult>("DELETE", `/v1/connect/${encodeURIComponent(p.key)}`, choice ? { reason: "user_disconnect", pieces: choice } : { reason: "user_disconnect" });
+            if (!res.ok) {
+              await render(ended ? "Your choice could not be saved. Try again in a moment." : `${name} could not be disconnected. Try again in a moment.`);
+              return;
+            }
+            await render(resultText(name, res.data, ended));
+          },
+          close,
+        );
+      });
     const canConnect = p.configured && (p.access === "open" || p.invited);
-    const reconnect = (label: string) => (canConnect ? h("a", { class: "ga-btn", href: startUrl(o.apiBase, p.key), "data-reconnect": "" }, label) : null);
+    /** Every way out to the provider goes through the leaving notice, as on /make/. */
+    const reconnect = (label: string) =>
+      canConnect
+        ? opens(h("button", { type: "button", class: "ga-btn", "data-reconnect": "" }, label), (close) => {
+            const n = leavingNotice(p, connectStatement(document), "Google sends you back to this page. Choose Continue in Make there.");
+            const id = `ga-dc-${++dialogSeq}`;
+            const title = h("h3", { class: "ga-h4", id, tabindex: "-1" }, n.heading);
+            const stay = h("button", { type: "button", class: "ga-btn", "data-cancel": "" }, "Stay here");
+            stay.addEventListener("click", close);
+            const go = h("a", { class: "ga-btn ga-btn--accent", href: startUrl(p.key, "connections"), "data-leaving-continue": "" }, `Continue to ${n.place}`);
+            li.append(h("section", { class: "ga-confirm gk-box", role: "group", "aria-labelledby": id, "data-leaving": p.key }, h("div", { class: "gk-cols" }, h("div", {}, title, ...n.body, h("div", { class: "ga-row" }, go, stay), n.hint), n.aside)));
+            title.focus();
+          })
+        : null;
+    const link = (href: string, text: string) => h("a", { class: "ga-btn", href }, text);
 
     switch (kind) {
       case "connected":
@@ -212,7 +267,11 @@ export async function mountConnections(o: MountOptions): Promise<void> {
         li.append(h("p", {}, "Waiting for you to finish at the provider."));
         break;
       case "ended_choose":
-        li.append(h("p", {}, "Your import is finished and our access has ended. Choose what happens to the pieces you made from it."), disconnectBtn());
+        li.append(
+          h("p", { "data-ended": p.connection.revoke_reason ?? "" }, endedText(p.connection)),
+          ...(p.pieces ? [h("p", {}, p.pieces.count ? `You have ${keptPieces(p.pieces.count)}. ${p.pieces.count === 1 ? "It stays" : "They stay"} in Your pieces unless you delete ${p.pieces.count === 1 ? "it" : "them"}.` : "You have not kept a piece from it.")] : []),
+          h("div", { class: "ga-row" }, link("/make/", "Make a piece"), link("/pieces/", "Your pieces"), p.pieces?.count === 0 ? null : disconnectBtn()),
+        );
         break;
       case "lost_access": {
         li.append(h("p", {}, `${name} no longer accepts our access. No piece was deleted.`));
@@ -221,10 +280,11 @@ export async function mountConnections(o: MountOptions): Promise<void> {
         break;
       }
       case "disconnected": {
-        const choice = p.connection.pieces_choice === "delete" ? "Pieces made from it were deleted." : "Pieces made from it are kept.";
+        const left = p.connection.pieces_choice === "delete" ? (p.pieces?.count ?? 0) : 0;
+        const choice = left ? `Not every piece could be deleted: ${left} ${left === 1 ? "is" : "are"} still in Your pieces.` : p.connection.pieces_choice === "delete" ? "Pieces made from it were deleted." : "Pieces made from it are kept.";
         li.append(h("p", {}, `Disconnected on ${dateOf(p.connection.disconnected_at!)}. ${choice}`), manualNote(name));
         const a = reconnect("Connect again");
-        if (a) li.append(a);
+        li.append(h("div", { class: "ga-row" }, a, left ? link("/pieces/", "Your pieces") : null));
         break;
       }
       default: {
@@ -254,5 +314,5 @@ if (main) {
   const root = main.querySelector<HTMLElement>("[data-connections-root]");
   const status = main.querySelector<HTMLElement>("[data-connections-status]");
   resultLine(main, status);
-  if (root) void mountConnections({ root, status, apiBase: apiBase() });
+  if (root) void mountConnections({ root, status });
 }

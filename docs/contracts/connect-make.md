@@ -31,6 +31,14 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
   - the list screen also has its own Cancel (`[data-list-cancel]`).
 - **`onSeries`** gets a `Series` with `source_class: "connect"`, exactly what the import path gives. Pass it to the same picker step, which then shows coverage and trim.
 
+## The leaving notice
+
+`client/connect/leaving.ts` builds it for this panel and for Connect, Reconnect and Connect again on `/account/connections/`. Its reasons, "Not requested" line and steps describe the code: the scopes the server asks for, what the browser adapter reads, and that the list of nights and workouts is fetched on return, before a window is chosen. Google is named only for `google_health`. Change it with them.
+
+## `GET /v1/connect`: `pieces`
+
+Each provider entry has `pieces`: `{ count, latest }`, or `null` while there is no connection to end. It is the kept pieces a `user_disconnect` acts on now, by the same selection. `latest` names up to six (`id`, `style_id`, `kept_at`, `preview_url`). After a disconnect it is what is left of that selection. The kept number is never in it. A piece does not record its provider, so pages say "from a connected wearable".
+
 ## What the panel guarantees
 - **The token** lives in the panel's closure only. It is dropped after the one window is read, on a 401, on `destroy()` and on `pagehide`, the last with a keepalive `DELETE /v1/connect/:provider {reason:"after_import"}`. After a read the grant is ended at the provider (REL-207 #73).
 - **Storage:** nothing is stored except `sessionStorage["ga.connect.origin"]`, the control id, which is removed as soon as it is read.
@@ -56,7 +64,7 @@ const panel = mountConnectPanel(document.getElementById("gk-panel-wear")!, {
 | consent | Agree and continue (18+ checkbox), Not now → Connect card | Agree and continue |
 | invite | Use this code, Import a file instead | Use this code |
 | leaving | Continue to the provider (real link), Stay here → Connect card | Continue |
-| windows (granted) | the picker with the account's windows, plus Disconnect | (picker) |
+| windows (granted) | the picker with the account's windows, plus Disconnect. When nights or workouts were not allowed, a notice names what is not listed and offers Connect again, which ends this grant and shows the leaving notice | (picker) |
 | partial | Continue with what was granted, Connect again | Continue with what was granted |
 | denied | Import a file instead, Try again → Connect card | Import a file instead |
 | error | Try again → Connect card, Import a file instead | Try again |
