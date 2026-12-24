@@ -2,10 +2,12 @@
  * /orders/lookup/ (REL-105 #78): order number + email → emailed code →
  * the order page. The page never says whether an order or address
  * exists; the copy after "Send" is the same for every pair. No value is
- * ever put in the URL; the order page is opened with the session grant.
+ * ever put in the URL; the order page is opened with the session grant and
+ * finds the order's id in this tab's sessionStorage.
  */
 import { api, h, focusHeading, announce } from "./consumer/api";
 import { turnstileToken } from "./consumer/turnstile";
+import { LOOKUP_KEY } from "./orders/handover";
 
 const root = document.querySelector<HTMLElement>("[data-order-lookup]");
 const status = document.querySelector<HTMLElement>("[data-lookup-status]");
@@ -66,8 +68,13 @@ function renderCode(lookupId: string, state: "default" | "wrong" | "locked" = "d
   form.querySelector("[data-restart]")!.addEventListener("click", () => renderStart());
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const r = await api("POST", "/v1/orders/lookup/verify", { lookup_id: lookupId, code: code.value });
+    const r = await api<{ order?: { id: string } }>("POST", "/v1/orders/lookup/verify", { lookup_id: lookupId, code: code.value });
     if (r.status === 200) {
+      try {
+        sessionStorage.setItem(LOOKUP_KEY, r.data.order?.id ?? "");
+      } catch {
+        return renderStart("The code was right, but this browser does not let the site open the order. Open it with the link in your receipt email, or allow site data for this site and look it up again.");
+      }
       announce(status, "Opening your order.");
       location.assign("/orders/view/");
       return;

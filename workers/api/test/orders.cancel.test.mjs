@@ -197,9 +197,8 @@ test("GET /v1/orders/:id: actions.can_cancel only for the owner while queued; ca
   assert.deepEqual(g2.json.order.cancellation, { state: "confirmed", refusal_reason: null });
 });
 
-test("an unpaid order is 409 not_paid; a missing Idempotency-Key is 400", async () => {
+test("a missing Idempotency-Key is 400", async () => {
   const t = await paidOrder({ deliver: false });
-  assert.equal((await cancel(t)).json.error, "not_paid");
   const r = await quiet(() => t.call("POST", `/v1/orders/${t.orderId}/cancel`, { cookie: t.cookie, body: {} }));
   assert.equal(r.status, 400);
 });

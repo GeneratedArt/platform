@@ -6,6 +6,7 @@
  *   GET  /v1/consents, /v1/consents/texts, POST /v1/consents   print consent
  *   POST /v1/quotes, GET /v1/quotes/:id
  *   POST /v1/orders (Idempotency-Key), POST /v1/orders/:id/checkout
+ *   GET /v1/orders/:id, POST /v1/orders/:id/cancel   an unpaid order that holds one of the prints
  * Every amount comes from the quote. The address lives in this tab only
  * (sessionStorage), so it survives a reload and an expired price; it is
  * never logged or put in a URL.
@@ -13,10 +14,11 @@
 import { consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import { sizeOf, type Cart } from "./cart/model";
+import { KEPT_KEY } from "./orders/handover";
 import {
-  EMPTY_ADDRESS, FIELDS, checkoutFailure, countryName, errorSummary, formatPrice, isProofId, localErrors, normalise,
-  orderKey, parseSavedCheckout, quoteView, savedKey,
-  type Address, type CheckoutScreen, type Failure, type FieldError, type Quote, type Saved,
+  EMPTY_ADDRESS, FIELDS, checkoutFailure, countryName, deliverTo, errorSummary, formatPrice, isProofId, localErrors, normalise,
+  orderKey, parseSavedCheckout, printsText, quoteView, savedKey,
+  type Address, type CheckoutScreen, type Failure, type FieldError, type OrderRead, type Quote, type Saved,
 } from "./checkout/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -28,7 +30,7 @@ const proofId = fromCart ? "cart" : (params.get("proof") ?? "");
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = () => Math.floor(Date.now() / 1000);
 
-let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null };
+let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
 let quote: Quote | null = null;
 let countries: string[] = [];
 let consent: { needed: boolean; purpose: string; policy_version: string; text_hash: string } | null = null;
@@ -44,7 +46,7 @@ function show(screen: CheckoutScreen, msg?: string) {
   root.dataset.screen = screen;
   for (const s of Array.from(root.querySelectorAll<HTMLElement>(":scope > [data-screen]"))) s.hidden = s.dataset.screen !== screen;
   for (const li of Array.from(root.querySelectorAll<HTMLElement>("[data-step]"))) {
-    if (li.dataset.step === screen) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    if (li.dataset.step === (screen === "earlier" ? "handoff" : screen)) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
   }
   const sec = root.querySelector<HTMLElement>(`:scope > [data-screen="${screen}"]`);
   if (msg !== undefined) sec?.querySelectorAll<HTMLElement>("[data-msg]").forEach((p) => { p.textContent = msg; });
@@ -66,6 +68,14 @@ function asFailure(e: unknown, extra: { order_id?: string; country?: string } = 
 }
 const api = consumerJson;
 const readCart = () => consumerJson<Cart>("/v1/cart");
+async function putBack(lines: NonNullable<Quote["lines"]>) {
+  for (const l of lines) await api(`/v1/cart/items/${l.proof_id}`, { method: "PUT", body: { quantity: l.quantity } });
+}
+/** The earlier order is, or is about to be, paid: its prints leave the cart again. */
+async function takeOut(orderId: string) {
+  if (saved.refill?.order_id !== orderId) return;
+  await Promise.all(saved.refill.proof_ids.map((p) => api(`/v1/cart/items/${p}`, { method: "DELETE" }).catch(() => null))); // gone already, or left in: the buyer can remove it
+}
 /** "unquotable_item" names the print and the reason a single one would have had. */
 function cartFailure(e: unknown, country?: string): Failure | null {
   if (!(e instanceof ApiError) || e.code !== "unquotable_item") return null;
@@ -215,6 +225,11 @@ async function requestQuote(a: Address, renewing: boolean) {
       await consumerJson("/v1/consents", { method: "POST", body: { purpose: consent.purpose, policy_version: consent.policy_version, text_hash: consent.text_hash, age_18: true, locale: "en" } });
       consent.needed = false;
     }
+    // Our own order emptied the cart: a new address prices the same prints again.
+    if (fromCart && saved.order_id && quote?.lines && !(await readCart()).items.length) {
+      saved.refill = { order_id: saved.order_id, proof_ids: quote.lines.map((l) => l.proof_id) }; store();
+      await putBack(quote.lines);
+    }
     const body = fromCart ? { items: (cart = await readCart()).items.map((i) => ({ proof_id: i.proof_id, quantity: i.quantity })), ship_to: a } : { proof_id: proofId, ship_to: a };
     if (!cart.items.length && fromCart) return location.replace("/cart/");
     const r = await consumerJson<{ quote: Quote }>("/v1/quotes", { method: "POST", body });
@@ -232,6 +247,10 @@ async function requestQuote(a: Address, renewing: boolean) {
   }
 }
 // ── quote ────────────────────────────────────────────────────────────────
+function newDestination(): string {
+  const a = saved.address;
+  return a ? [a.name, a.line1, a.line2, `${a.postal_code} ${a.city}`.trim(), a.region, countryName(a.country)].filter(Boolean).join(", ") : countryName(quote!.ship_to.country);
+}
 function renderQuote(forceExpired: boolean, message?: string, renewed = false) {
   if (!quote) return show("details");
   if (expiryTimer) clearTimeout(expiryTimer);
@@ -247,8 +266,7 @@ function renderQuote(forceExpired: boolean, message?: string, renewed = false) {
   $("ga-co-total-side")!.textContent = v.total;
   $("ga-co-delivery")!.textContent = v.delivery;
   $("ga-co-valid")!.textContent = v.validUntil;
-  const a = saved.address;
-  $("ga-co-to")!.textContent = a ? [a.name, a.line1, a.line2, `${a.postal_code} ${a.city}`.trim(), a.region, countryName(a.country)].filter(Boolean).join(", ") : countryName(quote.ship_to.country);
+  $("ga-co-to")!.textContent = newDestination();
   const exp = $("ga-co-expired")!, renewedBox = $("ga-co-renewed")!;
   exp.hidden = !expired;
   if (expired) exp.querySelector("[data-msg]")!.textContent = message ?? "This price has expired";
@@ -283,7 +301,7 @@ let duplicateConfirmed = false;
 
 function handoffNote(f: Failure) {
   if (root.dataset.screen !== "handoff") show("handoff");
-  if (f.orderId) { saved.order_id = f.orderId; store(); }
+  if (f.orderId && f.retry) { saved.order_id = f.orderId; store(); } // our order, whose page did not open
   const box = $("ga-co-handoff-note")!;
   box.querySelector("[data-msg]")!.textContent = f.message;
   box.hidden = false;
@@ -300,7 +318,8 @@ function leave(url: string) {
   location.assign(u.href);
 }
 
-async function goToPayment() {
+/** `done` says what has already happened, in front of whatever comes next. */
+async function goToPayment(done = "") {
   if (busy || !quote) return;
   const dupBox = $<HTMLInputElement>("ga-co-dup-box")!;
   if (!$("ga-co-dup")!.hidden) {
@@ -308,10 +327,10 @@ async function goToPayment() {
     duplicateConfirmed = true;
   }
   busy = true;
-  const go = $("ga-co-go")!;
+  const go = $(root.dataset.screen === "earlier" ? "ga-co-replace" : "ga-co-go")!;
   go.setAttribute("aria-busy", "true");
   try {
-    // An unpaid order for this proof already exists in this tab: reopen its page.
+    // This price is already an order made in this tab: reopen its page.
     if (saved.order_id && !duplicateConfirmed) {
       const r = await api<{ checkout: { url: string } }>(`/v1/orders/${saved.order_id}/checkout`, { method: "POST" });
       return leave(r.checkout.url);
@@ -320,16 +339,16 @@ async function goToPayment() {
     const r = await api<OrderReply>("/v1/orders", { method: "POST", headers: { "Idempotency-Key": key }, body: duplicateConfirmed ? { quote_id: quote.id, confirm_duplicate: true } : { quote_id: quote.id } });
     saved.order_id = r.order.id; store();
     $("ga-co-h-number")!.textContent = r.order.public_number;
+    if (done) show("handoff"); // what a Back finds: the choice is made
     if (r.checkout?.url) return leave(r.checkout.url);
     // No open session (already paid or no longer payable): the return page reads the state.
     location.assign(`/checkout/return/?o=${encodeURIComponent(r.order.id)}`);
   } catch (e) {
-    const f = asFailure(e);
-    if (e instanceof ApiError && e.code === "open_order_exists" && f.orderId) {
-      saved.order_id = f.orderId; store();
-      busy = false; go.removeAttribute("aria-busy");
-      return goToPayment();
+    let f = asFailure(e);
+    if (e instanceof ApiError && e.code === "open_order_exists") {
+      try { return await showEarlier(String(e.detail?.order_id), done && `${done}Another unpaid order has one of these prints.`); } catch { /* the words of `f` */ }
     }
+    f = { ...f, message: done + f.message };
     if (e instanceof ApiError && e.code === "already_paid" && saved.order_id) return location.assign(`/checkout/return/?o=${encodeURIComponent(saved.order_id)}`);
     if (e instanceof ApiError && e.code === "consent_required") {
       // Withdrawn or out of date since the details step: ask again there.
@@ -343,6 +362,74 @@ async function goToPayment() {
   } finally {
     busy = false; go.removeAttribute("aria-busy");
   }
+}
+
+// ── an unpaid order already holds one of the prints ──────────────────────
+let earlier: OrderRead | null = null;
+
+function earlierNote(message: string) {
+  const box = $("ga-co-earlier-note")!;
+  box.querySelector("p")!.textContent = message;
+  box.hidden = !message;
+  if (message) box.focus();
+}
+
+async function showEarlier(id: string, note: string) {
+  const { order: o } = await api<{ order: OrderRead }>(`/v1/orders/${id}`);
+  if (o.status !== "awaiting_payment") throw new Error("order_changed");
+  earlier = o;
+  $("ga-co-earlier-why")!.textContent = `It has ${fromCart ? "a print from your cart" : "this print"}, and we keep one unpaid order for each print. Choose which one to go on with.`;
+  $("ga-co-old-number")!.textContent = o.public_number;
+  $("ga-co-old-prints")!.textContent = printsText(o.items.map((i) => ({ size: i.size_label, qty: i.qty })));
+  $("ga-co-old-total")!.textContent = formatPrice(o.total_minor, o.currency);
+  $("ga-co-old-to")!.textContent = deliverTo(o);
+  $("ga-co-new-prints")!.textContent = printsText((quote!.cart_hash && quote!.lines ? quote!.lines : [{ variant: quote!.variant, quantity: 1 }]).map((l) => ({ size: l.variant.size_label, qty: l.quantity })));
+  $("ga-co-new-total")!.textContent = formatPrice(quote!.total.amount_minor, quote!.currency);
+  $("ga-co-new-to")!.textContent = newDestination();
+  $("ga-co-pay-old")!.hidden = !o.can_resume;
+  show("earlier");
+  earlierNote(note);
+}
+
+/** Runs one of the two choices; a refusal stays on this screen, with both still open. */
+async function onEarlier(buttonId: string, run: (id: string) => Promise<void>, refused: (e: ApiError) => string | null) {
+  if (busy || !earlier) return;
+  const btn = $(buttonId)!, id = earlier.id;
+  busy = true; btn.setAttribute("aria-busy", "true");
+  try { await run(id); } catch (e) {
+    const f = asFailure(e);
+    const words = e instanceof ApiError && e.kind === "http" ? refused(e) : null;
+    if (words === null && e instanceof ApiError && (e.code === "already_paid" || e.code === "payment_pending")) { await takeOut(id); location.assign(`/checkout/return/?o=${encodeURIComponent(id)}`); }
+    else if (words !== null || f.retry) earlierNote(words ?? f.message);
+    else fail(f);
+  } finally { busy = false; btn.removeAttribute("aria-busy"); }
+}
+
+const payEarlier = () => onEarlier("ga-co-pay-old",
+  async (id) => {
+    const r = await api<{ checkout: { url: string } }>(`/v1/orders/${id}/checkout`, { method: "POST" });
+    await takeOut(id);
+    leave(r.checkout.url);
+  },
+  (e) => (e.code === "not_payable" ? "That order can no longer be paid. Cancel it to use the new details." : null));
+
+async function replaceEarlier() {
+  if (busy || !quote || !earlier) return;
+  if (quote.expires_at <= now()) return renderQuote(true); // nothing is cancelled for a price that is gone
+  let cancelled = false;
+  await onEarlier("ga-co-replace", async (id) => {
+    await api(`/v1/orders/${id}/cancel`, { method: "POST", headers: { "Idempotency-Key": randomKey() }, body: { unpaid_only: true } });
+    cancelled = true;
+    // Back from its payment page: the prints of this price had left the cart.
+    if (saved.refill?.order_id === id && quote!.lines) await putBack(quote!.lines).catch(() => null);
+  }, (e) => {
+    if (e.code === "already_paid" || e.code === "payment_pending") {
+      try { sessionStorage.setItem(KEPT_KEY, earlier!.id); } catch { /* the return page still shows that order */ }
+      return null;
+    }
+    return e.status === 401 ? null : "We could not cancel the earlier order just now. Nothing was changed. Try again in a moment, or pay the earlier order.";
+  });
+  if (cancelled) await goToPayment(`Order ${earlier.public_number} is cancelled. `);
 }
 
 // ── start and re-entry ───────────────────────────────────────────────────
@@ -373,11 +460,14 @@ async function start() {
     try {
       quote = (await consumerJson<{ quote: Quote }>(`/v1/quotes/${saved.quote_id}`)).quote;
       if ((fromCart ? !!quote.cart_hash : quote.proof_id === proofId) && quote.state !== "superseded") {
-        if (quote.state === "redeemed" && saved.order_id) return location.replace(`/checkout/return/?o=${encodeURIComponent(saved.order_id)}`);
-        return renderQuote(quote.state !== "open");
+        const made = quote.state === "redeemed" ? saved.order_id : null;
+        // Cancelled since, in another tab: this tab starts over with the address it has.
+        const o = made ? await api<{ order: OrderRead }>(`/v1/orders/${made}`).catch(() => null) : null;
+        if (made && o?.order.status !== "cancelled") return location.replace(`/checkout/return/?o=${encodeURIComponent(made)}`);
+        if (!made) return renderQuote(quote.state !== "open");
       }
     } catch { /* fall back to the details */ }
-    quote = null; saved.quote_id = null; store();
+    quote = null; saved.quote_id = null; saved.order_id = null; store();
   }
   if (fromCart) {
     try { cart = await readCart(); } catch (e) { return fail(asFailure(e)); }
@@ -392,6 +482,9 @@ $("ga-co-change")!.addEventListener("click", () => { buildFields(saved.address ?
 $("ga-co-renew")!.addEventListener("click", () => { if (saved.address) void requestQuote(saved.address, true); else show("details"); });
 $("ga-co-continue")!.addEventListener("click", continueToHandoff);
 $("ga-co-go")!.addEventListener("click", () => void goToPayment());
+$("ga-co-replace")!.addEventListener("click", () => void replaceEarlier());
+$("ga-co-pay-old")!.addEventListener("click", () => void payEarlier());
+$("ga-co-earlier-back")!.addEventListener("click", () => { if (quote) renderQuote(false); });
 $("ga-co-stay")!.addEventListener("click", () => { if (quote) renderQuote(false); });
 root.querySelector<HTMLButtonElement>("[data-retry]")!.addEventListener("click", () => { const f = retryFn; retryFn = null; void (f ? f() : start()); });
 void start();

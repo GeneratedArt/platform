@@ -141,6 +141,40 @@ scripts: [/assets/js/ga-checkout.js]
     </div>
   </section>
 
+  <!-- 06 · an unpaid order already holds one of these prints: the buyer chooses -->
+  <section data-screen="earlier" aria-labelledby="ga-co-earlier-h" hidden>
+    <h1 id="ga-co-earlier-h" class="ga-h1" tabindex="-1">You already have an unpaid order.</h1>
+    <div id="ga-co-earlier-note" class="ga-notice ga-notice--warn" tabindex="-1" hidden><span class="ga-label">Note</span><p></p></div>
+    <p id="ga-co-earlier-why" class="ga-lede"></p>
+    <div class="ga-co-cells">
+      <div>
+        <h2 class="ga-h3">Earlier order</h2>
+        <dl class="ga-co-dl">
+          <dt>Order number</dt><dd id="ga-co-old-number"></dd>
+          <dt>Prints</dt><dd id="ga-co-old-prints"></dd>
+          <dt>Total</dt><dd id="ga-co-old-total"></dd>
+          <dt>Deliver to</dt><dd id="ga-co-old-to"></dd>
+        </dl>
+        <p class="ga-co-help">It keeps the full address you gave for it. The street is not shown here.</p>
+      </div>
+      <div>
+        <h2 class="ga-h3">New details</h2>
+        <dl class="ga-co-dl">
+          <dt>Order number</dt><dd>Not made yet</dd>
+          <dt>Prints</dt><dd id="ga-co-new-prints"></dd>
+          <dt>Total</dt><dd id="ga-co-new-total"></dd>
+          <dt>Deliver to</dt><dd id="ga-co-new-to"></dd>
+        </dl>
+      </div>
+    </div>
+    <p class="ga-co-help">Cancelling closes the whole earlier order and its payment page.</p>
+    <div class="ga-co-actions">
+      <button type="button" class="ga-btn ga-btn--ink" id="ga-co-replace">Cancel it and use the new details</button>
+      <button type="button" class="ga-btn" id="ga-co-pay-old">Pay the earlier order</button>
+      <button type="button" class="ga-btn" id="ga-co-earlier-back">Back to the summary</button>
+    </div>
+  </section>
+
   <!-- 06 · handoff -->
   <section data-screen="handoff" aria-labelledby="ga-co-handoff-h" hidden>
     <h1 id="ga-co-handoff-h" class="ga-h1" tabindex="-1">You are leaving for our payment provider's secure page.</h1>

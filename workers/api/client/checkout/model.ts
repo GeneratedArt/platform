@@ -157,6 +157,12 @@ export function quoteView(q: Quote, now: number, timeZone?: string): QuoteView {
   };
 }
 
+/** "3 prints · 30 × 40 cm, 45 × 60 cm": an order or a price in one line. */
+export function printsText(items: Array<{ size: string | null; qty: number }>): string {
+  const n = items.reduce((s, i) => s + i.qty, 0);
+  return [`${n} ${n === 1 ? "print" : "prints"}`, [...new Set(items.map((i) => i.size).filter(Boolean))].join(", ")].filter(Boolean).join(" · ");
+}
+
 // ── idempotency and re-entry ─────────────────────────────────────────────
 export interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
@@ -171,10 +177,12 @@ export function orderKey(store: KV, quoteId: string, random: () => string): stri
 }
 
 /** What survives a reload or an expired price in this tab: never amounts. */
-export interface Saved { proof_id: string; address: Address | null; quote_id: string | null; order_id: string | null }
+export interface Saved { proof_id: string; address: Address | null; quote_id: string | null; order_id: string | null; refill: Refill | null }
+/** The prints put back in the cart to price order `order_id` again: they leave it if that order is paid after all. */
+export interface Refill { order_id: string; proof_ids: string[] }
 export const savedKey = (proofId: string) => `ga.checkout.${proofId}`;
 export function parseSavedCheckout(raw: string | null, proofId: string): Saved {
-  const empty: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null };
+  const empty: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
   if (!raw) return empty;
   try {
     const o = JSON.parse(raw);
@@ -182,12 +190,13 @@ export function parseSavedCheckout(raw: string | null, proofId: string): Saved {
     const address = o.address && typeof o.address === "object"
       ? normalise(Object.fromEntries(FIELDS.map((f) => [f.field, typeof o.address[f.field] === "string" ? o.address[f.field] : ""])) as unknown as Address)
       : null;
-    return { proof_id: proofId, address, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
+    const refill = isOrderId(o.refill?.order_id) && Array.isArray(o.refill.proof_ids) ? { order_id: o.refill.order_id, proof_ids: o.refill.proof_ids.filter(isProofId) } : null;
+    return { proof_id: proofId, address, refill, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
   } catch { return empty; }
 }
 
 // ── API failures on /checkout/ ───────────────────────────────────────────
-export type CheckoutScreen = "details" | "quote" | "handoff" | "closed" | "sample" | "notfound" | "signin" | "email" | "proof" | "failed";
+export type CheckoutScreen = "details" | "quote" | "earlier" | "handoff" | "closed" | "sample" | "notfound" | "signin" | "email" | "proof" | "failed";
 export interface Failure { screen: CheckoutScreen; message: string; retry?: boolean; quoteExpired?: boolean; unshippable?: boolean; orderId?: string; duplicate?: boolean }
 
 /** One place that turns a quote or order failure into the step and sentence the page shows. */
@@ -206,11 +215,12 @@ export function checkoutFailure(status: number, code: string, extra: { order_id?
   if (code === "quote_expired") return { screen: "quote", quoteExpired: true, message: "This price has expired" };
   if (code === "quote_already_used") return { screen: "quote", quoteExpired: true, message: "This price was already used for an order. Get a new price to order again." };
   if (code === "cart_changed") return { screen: "quote", quoteExpired: true, message: "Your cart has changed since this price was made. Get a new price." };
-  if (code === "open_order_exists") return { screen: "handoff", orderId: extra.order_id, message: "You already have an unpaid order for this proof. We reopen its payment page instead of making a second order." };
+  // The page shows that order beside the new price; these words are for when it cannot be read.
+  if (code === "open_order_exists") return { screen: "handoff", message: "You already have an unpaid order with this print. We could not read it just now. Nothing was changed. Try again." };
   if (code === "paid_order_exists") return { screen: "handoff", orderId: extra.order_id, duplicate: true, message: "You have already paid for a print of this proof. Order a second copy only if you mean to." };
   if (code === "payment_provider_unavailable") return { screen: "handoff", orderId: extra.order_id, retry: true, message: "The payment page could not be opened. Your order is saved and nothing was charged. Try again." };
   if (code === "already_paid") return { screen: "handoff", orderId: extra.order_id, message: "This order is already paid." };
-  if (code === "not_payable") return { screen: "handoff", orderId: extra.order_id, message: "This order can no longer be paid. Start again from the proof." };
+  if (code === "not_payable") return { screen: "quote", quoteExpired: true, message: "That order can no longer be paid. Get a new price to order again." };
   if (code === "checkout_closed") return { screen: "closed", message: "Ordering is not open yet." };
   if (status === 429) return { screen: "failed", retry: true, message: "Too many requests. Wait a minute, then try again." };
   return { screen: "failed", retry: true, message: "Something went wrong on our side. Nothing was charged. Try again." };
@@ -271,7 +281,9 @@ export function returnView(o: OrderRead): ReturnView {
     case "declined": return { tone: "error", heading: "The payment did not go through.", body: "Nothing was charged. Try again with the same or another card; there is only ever one open payment page for this order.", actions: o.can_resume ? ["retry"] : ["track"], poll: false };
     case "expired": return { tone: "warn", heading: "The payment page timed out.", body: "Nothing was charged. Your order is saved; a new payment page opens for the same order.", actions: o.can_resume ? ["newpage"] : ["track"], poll: false };
     case "abandoned": return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged. Resume when you are ready; the same payment page opens again while it is valid.", actions: o.can_resume ? ["resume"] : ["track"], poll: false };
-    default: return { tone: "info", heading: o.status === "paid_unfulfillable" ? "Payment received. We need to look at this order." : "This order can no longer be paid here.", body: "Open the order page for its current state.", actions: ["track"], poll: false };
+    default:
+      if (o.status === "cancelled") return { tone: "info", heading: "This order is cancelled. Nothing was charged.", body: "Its payment page is closed. You can order the print again from its proof.", actions: ["track"], poll: false };
+      return { tone: "info", heading: o.status === "paid_unfulfillable" ? "Payment received. We need to look at this order." : "This order can no longer be paid here.", body: "Open the order page for its current state.", actions: ["track"], poll: false };
   }
 }
 

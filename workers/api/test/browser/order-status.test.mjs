@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
 import { makeCtx, ORIGIN, caller } from "../helpers/app.mjs";
-import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
+import { makeEnv, seedAccount, seedMember, seedSession } from "../helpers/env.mjs";
 import { commerceDb, seedOrderableProof, loadCommerceWorker, paidOrder, seedOrder, ADDRESSES } from "../fixtures/commerce/builders.mjs";
 import { deliver } from "../fixtures/payments/events.mjs";
 
@@ -195,6 +195,90 @@ for (const name of BROWSERS) {
     delete pay.script.retrieveSession;
     await c.page.waitForFunction((h) => document.getElementById("ga-ret-heading").textContent === h, PENDING, { timeout: 15000 });
     await c.ctx.close();
+  });
+
+  test(`${name}: return page: an earlier order that was already paid says why no new one was made; an order cancelled unpaid never says paid`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await unpaidOrder();
+    pay.complete(s.sid());
+    let { page: p, ctx } = await open(l.browser, s, "/x");
+    await p.evaluate((id) => sessionStorage.setItem("ga.checkout.kept", id), s.orderId);
+    await p.goto(`${ORIGIN}/checkout/return/?o=${s.orderId}`);
+    await p.waitForSelector('[data-view="result"]');
+    assert.equal(await p.textContent("#ga-ret-heading"), "Payment received. Your print is ordered.");
+    assert.match(await p.textContent("#ga-ret-body"), /^This is your earlier order\. You had already paid for it, so it was not cancelled and no new order was made\./);
+    await ctx.close();
+
+    const u = await unpaidOrder();
+    const r = await caller(W.default, u.env)("POST", `/v1/orders/${u.orderId}/cancel`, { cookie: u.cookie, body: {}, headers: { "Idempotency-Key": "cancel-0123456789abcdef" } });
+    assert.equal(r.status, 200, r.text);
+    ({ page: p, ctx } = await open(l.browser, u, `/checkout/return/?o=${u.orderId}`));
+    await p.waitForSelector('[data-view="result"]');
+    assert.equal(await p.textContent("#ga-ret-heading"), "This order is cancelled. Nothing was charged.");
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => e.textContent)), ["Track this order"]);
+    await p.goto(`${ORIGIN}/orders/view/?o=${u.orderId}`);
+    await p.waitForSelector('[data-view="order"]');
+    assert.equal(await p.isVisible("#ga-ord-cancel"), false);
+    assert.doesNotMatch(await p.innerText("main"), /refund|paid/i);
+    await ctx.close();
+  });
+
+  test(`${name}: after a lookup: the order opens from this tab with a bare address, also after a reload; ?o= or a mailed link wins and ends it; a lost grant clears it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder();
+    const visitor = seedSession(s.db, seedAccount(s.db, "guest")).cookie;
+    s.db.raw.prepare("INSERT INTO order_grants (account_id, order_id, source, created_at, expires_at) SELECT account_id, ?, 'lookup', 1, 9999999999 FROM sessions WHERE id_hash = (SELECT id_hash FROM sessions ORDER BY rowid DESC LIMIT 1)").run(s.orderId);
+    const { page: p, ctx, requests } = await open(l.browser, { ...s, cookie: visitor }, "/x");
+    const keep = (id) => p.evaluate((v) => sessionStorage.setItem("ga.order.lookup", v), id);
+    const kept = () => p.evaluate(() => sessionStorage.getItem("ga.order.lookup"));
+    const at = async (path, view) => { await p.goto(ORIGIN + path); await p.waitForSelector(`#ga-order[data-view="${view}"]`); };
+    await keep(s.orderId);
+    await at("/orders/view/", "order");
+    assert.match(await p.textContent("#ga-ord-h"), /^Order GA-/);
+    assert.equal(await p.textContent("#ga-ord-band-text"), "Opened with the code from your email. This page shows this one order only.");
+    assert.equal(await p.isVisible("#ga-ord-band"), true);
+    assert.equal(await p.isVisible("#ga-ord-end"), false);
+    await p.reload();
+    await p.waitForSelector('#ga-order[data-view="order"]');
+    assert.equal(p.url(), `${ORIGIN}/orders/view/`);
+    assert.ok(requests.filter((r) => r.kind === "page").every((r) => !r.url.includes(s.orderId)));
+
+    // An address or a mailed link that names an order is the one that opens.
+    const other = `ord_${"a".repeat(32)}`;
+    await at(`/orders/view/?o=${other}`, "notfound");
+    assert.equal(await kept(), null);
+    await at("/orders/view/", "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "Which order?");
+    await keep(other);
+    const link = new URL(await W.mintStatusLink(s.env, s.orderId));
+    await p.goto(ORIGIN + "/x");
+    await at(link.pathname + link.hash, "order");
+    assert.match(await p.textContent("#ga-ord-band-text"), /link from your email/);
+    assert.equal(await p.isVisible("#ga-ord-end"), true);
+    assert.equal(await kept(), null);
+    await p.click("#ga-ord-end");
+    await p.waitForSelector('#ga-order[data-view="ended"]');
+
+    // Also when that address or link opens nothing: a reload must not show the other order.
+    await keep(s.orderId);
+    await at("/orders/view/?o=ord_bad", "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "Which order?");
+    assert.equal(await kept(), null);
+    await keep(s.orderId);
+    await p.goto(ORIGIN + "/x");
+    await at(`/orders/view/#t=${"A".repeat(43)}`, "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "This link no longer works.");
+    await p.reload();
+    await p.waitForSelector('#ga-order[data-view="notfound"]');
+    assert.equal(await p.textContent("#ga-ord-h"), "Which order?");
+
+    // Signed out, or the grant ran out.
+    s.db.raw.exec("DELETE FROM order_grants");
+    await keep(s.orderId);
+    await at("/orders/view/", "notfound");
+    assert.equal(await p.textContent("#ga-ord-h"), "We could not open this order.");
+    assert.equal(await kept(), null);
+    await ctx.close();
   });
 
   test(`${name}: a forged or unknown order id shows nothing of any order`, async (t) => {

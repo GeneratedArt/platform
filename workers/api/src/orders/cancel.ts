@@ -27,6 +27,7 @@ import { hasOpenDispute } from "./disputes";
 import { orderMailer } from "./mailer";
 import { mintStatusLink } from "./links";
 import { orderCancelled } from "./templates/order_cancelled";
+import { cancelUnpaidOrder, type UnpaidOutcome } from "./unpaid";
 
 export type RequestedBy = "customer" | "system" | "ops";
 export type CancelReasonCode = "changed_mind" | "mistake" | "other" | "account_deleted" | "consent_withdrawn" | "ops";
@@ -36,6 +37,7 @@ export type CancelOutcome =
   | { outcome: "cancel_pending" }
   | { outcome: "refused"; reason: RefusalReason }
   | { outcome: "not_paid" }
+  | { outcome: Exclude<UnpaidOutcome, "cancelled" | "not_found"> }
   | { outcome: "not_found" };
 
 export interface CancellationRow {
@@ -135,6 +137,12 @@ async function moveOrder(
 const orderAt = (db: D1Database, orderId: string, status: OrderStatus, version: number) =>
   ({ sql: `EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = ? AND version = ?)`, args: [orderId, status, version] as unknown[] });
 
+// No cancellation row, refund or mail: nothing was captured.
+async function cancelBeforePayment(env: Env, orderId: string, reasonCode: CancelReasonCode | null, now = nowS()): Promise<CancelOutcome> {
+  const outcome = await cancelUnpaidOrder(env, orderId, reasonCode, now);
+  return outcome === "cancelled" ? { outcome, refund: null } : { outcome };
+}
+
 // ── entry point ─────────────────────────────────────────────────────────────
 export async function requestCancel(
   env: Env,
@@ -149,6 +157,8 @@ export async function requestCancel(
   if (prior) return prior.order_id === orderId ? settleCancellation(env, prior.id, now) : { outcome: "not_found" };
   const o = await findOrder(db, orderId);
   if (!o) return { outcome: "not_found" };
+  // Only the buyer closes an unpaid order here, and a second press gets the same answer.
+  if (requestedBy === "customer" && (o.status === "awaiting_payment" || (o.status === "cancelled" && o.paid_at === null))) return cancelBeforePayment(env, orderId, reasonCode, now);
   if (o.status === "awaiting_payment") return { outcome: "not_paid" };
   if (await hasOpenDispute(db, orderId)) return { outcome: "refused", reason: "dispute_open" };
   const open = await db.prepare(`SELECT * FROM order_cancellations WHERE order_id = ? AND state IN ('requested', 'supplier_cancel_pending')`).bind(orderId).first<CancellationRow>();
@@ -417,7 +427,7 @@ export async function cancelOrderHandler(c: Ctx) {
   if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429);
   const key = c.req.header("idempotency-key") ?? "";
   if (!KEY_RE.test(key)) return c.json({ error: "idempotency_key_required" }, 400);
-  let body: { reason_code?: unknown } = {};
+  let body: { reason_code?: unknown; unpaid_only?: unknown } = {};
   try {
     const raw = await c.req.text();
     body = raw ? JSON.parse(raw) : {};
@@ -425,7 +435,10 @@ export async function cancelOrderHandler(c: Ctx) {
     return c.json({ error: "invalid_body" }, 400);
   }
   if (body.reason_code !== undefined && !REASONS.has(String(body.reason_code))) return c.json({ error: "invalid_reason_code" }, 400);
-  const r = await requestCancel(env, id, "customer", `cust:${consumer.accountId}:${key}`, (body.reason_code as CancelReasonCode) ?? null);
+  if (body.unpaid_only !== undefined && typeof body.unpaid_only !== "boolean") return c.json({ error: "invalid_body" }, 400);
+  const reason = (body.reason_code as CancelReasonCode) ?? null;
+  // `unpaid_only`: checkout replaces an unpaid order. One paid a moment ago must stay.
+  const r = body.unpaid_only ? await cancelBeforePayment(env, id, reason) : await requestCancel(env, id, "customer", `cust:${consumer.accountId}:${key}`, reason);
   switch (r.outcome) {
     case "cancelled":
       return c.json({ outcome: "cancelled", refund: r.refund }, 200, NO_STORE);
@@ -434,7 +447,11 @@ export async function cancelOrderHandler(c: Ctx) {
     case "refused":
       return c.json({ error: "cancel_refused", reason: r.reason, next: "report_problem" }, 409, NO_STORE);
     case "not_paid":
-      return c.json({ error: "not_paid" }, 409, NO_STORE);
+    case "already_paid":
+    case "payment_pending":
+      return c.json({ error: r.outcome }, 409, NO_STORE);
+    case "provider_unavailable":
+      return c.json({ error: "payment_provider_unavailable", order_id: id }, 502, NO_STORE);
     default:
       return notFound();
   }

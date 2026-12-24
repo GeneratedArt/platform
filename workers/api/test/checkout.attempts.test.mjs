@@ -81,14 +81,15 @@ test("read-back shows complete: no attempt 2, 409 already_paid", async () => {
   assert.equal(pay.count("createCheckoutSession"), 1);
 });
 
-test("not payable: paid order, payable window over, other owner 404", async () => {
+test("payable window over: not_payable; an order already paid: already_paid; other owner 404", async () => {
   let t = await withOrder({ ORDER_PAYABLE_HOURS: "1" });
   t.db.raw.prepare("UPDATE orders SET created_at = created_at - 7200 WHERE id = ?").run(t.id);
   let r = await t.resume();
   assert.deepEqual([r.status, r.json.error], [409, "not_payable"]);
   t = await withOrder();
   t.db.raw.prepare("UPDATE orders SET captured_minor = 1, status = 'paid' WHERE id = ?").run(t.id);
-  assert.equal((await t.resume()).json.error, "not_payable");
+  r = await t.resume();
+  assert.deepEqual([r.status, r.json.error], [409, "already_paid"]);
   const other = seedSession(t.db, seedAccount(t.db));
   r = await t.call("POST", `/v1/orders/${t.id}/checkout`, { cookie: other.cookie });
   assert.equal(r.status, 404);

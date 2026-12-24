@@ -73,7 +73,7 @@ test("orderKey: one Idempotency-Key per quote, reused after a reload", () => {
 });
 
 test("parseSavedCheckout: tolerant, bound to the proof, no amounts", () => {
-  assert.deepEqual(M.parseSavedCheckout(null, "pf_1"), { proof_id: "pf_1", address: null, quote_id: null, order_id: null });
+  assert.deepEqual(M.parseSavedCheckout(null, "pf_1"), { proof_id: "pf_1", address: null, quote_id: null, order_id: null, refill: null });
   assert.equal(M.parseSavedCheckout("{nope", "pf_1").quote_id, null);
   assert.equal(M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_2", quote_id: "qt_" + "a".repeat(32) }), "pf_1").quote_id, null);
   const s = M.parseSavedCheckout(JSON.stringify({ proof_id: "pf_1", quote_id: "qt_" + "a".repeat(32), order_id: "evil", address: { name: "A", line1: 5, country: "de", total_minor: 1 } }), "pf_1");
@@ -81,6 +81,9 @@ test("parseSavedCheckout: tolerant, bound to the proof, no amounts", () => {
   assert.equal(s.address.line1, "");
   assert.equal(s.address.country, "DE");
   assert.ok(!("total_minor" in s.address));
+  assert.equal(s.refill, null);
+  const refill = { order_id: "ord_" + "b".repeat(32), proof_ids: ["pf_1", "../x", 5] };
+  assert.deepEqual(M.parseSavedCheckout(JSON.stringify({ proof_id: "cart", refill }), "cart").refill, { ...refill, proof_ids: ["pf_1"] });
 });
 
 test("checkoutFailure: each server code has one screen and one next action", () => {
@@ -92,13 +95,23 @@ test("checkoutFailure: each server code has one screen and one next action", () 
   assert.equal(f(409, "master_unavailable").screen, "proof");
   assert.deepEqual([f(422, "unshippable_country", { country: "JP" }).unshippable, f(422, "unshippable_country", { country: "JP" }).message], [true, "We do not deliver to Japan yet."]);
   assert.equal(f(409, "quote_expired").quoteExpired, true);
-  assert.equal(f(409, "open_order_exists", { order_id: "ord_x" }).orderId, "ord_x");
+  assert.equal(f(409, "open_order_exists", { order_id: "ord_x" }).orderId, undefined, "never the order a press then pays");
+  assert.deepEqual([f(409, "not_payable").screen, f(409, "not_payable").quoteExpired], ["quote", true]);
   assert.equal(f(409, "paid_order_exists", { order_id: "ord_x" }).duplicate, true);
   assert.equal(f(502, "payment_provider_unavailable", { order_id: "ord_x" }).retry, true);
   assert.equal(f(503, "checkout_closed").screen, "closed");
   assert.equal(f(401, "unauthenticated").screen, "signin");
   assert.equal(f(0, "offline").retry, true);
   for (const c of ["no_shipping_rate", "variant_unavailable"]) assert.match(f(409, c).message, /cannot/i);
+});
+
+test("printsText, and a cancelled unpaid order on the return page: never \"paid\", no way to pay it", () => {
+  assert.equal(M.printsText([{ size: "30 × 40 cm", qty: 1 }]), "1 print · 30 × 40 cm");
+  assert.equal(M.printsText([{ size: "30 × 40 cm", qty: 2 }, { size: "45 × 60 cm", qty: 1 }, { size: "30 × 40 cm", qty: 1 }]), "4 prints · 30 × 40 cm, 45 × 60 cm");
+  assert.equal(M.printsText([{ size: null, qty: 1 }]), "1 print");
+  const v = M.returnView(order({ status: "cancelled", display_state: null }));
+  assert.equal(v.heading, "This order is cancelled. Nothing was charged.");
+  assert.deepEqual(v.actions, ["track"]);
 });
 
 test("returnView: the result comes from display_state; pending polls and offers no pay button", () => {
