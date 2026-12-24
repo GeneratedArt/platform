@@ -354,7 +354,10 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       if (refused) (boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age)?.focus();
       // The visitor went back, or has still to type an address.
       else if (keep?.state.kind === "idle") {
-        (addressMissing() ? email : btn).focus();
+        const next = addressMissing() ? email : btn;
+        // In WebKit focus() alone left the button off screen, so both are brought into view here.
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: "nearest" });
         if (!note.hidden) note.scrollIntoView({ block: "nearest" });
       }
     }
