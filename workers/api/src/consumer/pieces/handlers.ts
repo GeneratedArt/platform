@@ -3,7 +3,7 @@
  *
  *   POST   /v1/pieces              keep (REL-303 derivation, encrypted recipe, cleaned preview)
  *   GET    /v1/pieces              the caller's kept pieces
- *   GET    /v1/pieces/:id          one piece with its recipe (owner only)
+ *   GET    /v1/pieces/:id          one piece with its recipe and its orders (owner only)
  *   GET    /v1/pieces/:id/preview  preview PNG (owner only); ?size=small is the
  *                                  library's small JPEG, which the list links to
  *   DELETE /v1/pieces/:id          delete (owner only)
@@ -22,7 +22,7 @@ import { deriveAtKeep, DerivationUnconfigured, type Derived } from "../derive";
 import { KeepError, MAX_KEEP_BYTES } from "../recipe";
 import { encryptRecipe, decryptRecipe, pieceKeys as keys, PieceCryptoError } from "./crypto";
 import { cleanPreviewPng, decodeBase64, PreviewError } from "./png";
-import { keptForPiece, orderEffectOfPiece } from "../../account/orderParticipant";
+import { keptForPiece, orderEffectOfPiece, ordersOfPiece } from "../../account/orderParticipant";
 import { smallPreview } from "./thumb";
 import { removePiece, removePieces } from "../../account/pieceRemoval";
 import { PaymentError } from "../../payments/types";
@@ -62,6 +62,8 @@ function storageReady(env: Env): boolean {
 /** New recipes use the newest key; older objects name the key that opens them. */
 function writeVersion(env: Env): 1 | 2 { return env.PIECE_KEY_V2 ? 2 : 1; }
 
+const provenanceOf = (p: PieceWithInputs) => ({ source_class: p.source_class, signal_kind: p.signal_kind, duration_band: p.duration_band, coverage_band: p.coverage_band });
+
 function publicPiece(p: PieceWithInputs, withNumber: boolean) {
   return {
     id: p.id,
@@ -71,7 +73,7 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
     style_id: p.style_id,
     engine_version: p.engine_version,
     ...(withNumber ? { kept_number: p.kept_number } : {}),
-    provenance: { source_class: p.source_class, signal_kind: p.signal_kind, duration_band: p.duration_band, coverage_band: p.coverage_band },
+    provenance: provenanceOf(p),
     kept_at: p.kept_at,
     preview_url: `/v1/pieces/${p.id}/preview`,
   };
@@ -183,7 +185,7 @@ export async function listPiecesHandler(c: Ctx) {
   return c.json({
     pieces: page.map((p) => ({
       id: p.id, is_sample: !!p.is_sample, orderable: !p.is_sample, style_id: p.style_id,
-      engine_version: p.engine_version, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small`,
+      engine_version: p.engine_version, provenance: provenanceOf(p), kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small`,
     })),
     next_cursor: rows.length > PAGE_SIZE && last ? `${last.created_at}.${last.id}` : null,
   });
@@ -201,7 +203,8 @@ export async function getPieceHandler(c: Ctx) {
   let plain;
   try { plain = await decryptRecipe(keys(c.env), p.id, new Uint8Array(await obj.arrayBuffer())); }
   catch (e) { if (e instanceof PieceCryptoError) return err(c, 503, "storage_unavailable"); throw e; }
-  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 }, on_delete: await orderEffectOfPiece(c.env, consumer.accountId, id) } });
+  const [on_delete, orders] = await Promise.all([orderEffectOfPiece(c.env, consumer.accountId, id), ordersOfPiece(c.env, consumer.accountId, id)]);
+  return c.json({ piece: { ...publicPiece(p, true), schema_version: plain.schema_version, capture_t_ms: plain.capture_t_ms, recipe: { points_q16: plain.points_q16 }, on_delete, orders } });
 }
 
 export async function getPiecePreviewHandler(c: Ctx) {

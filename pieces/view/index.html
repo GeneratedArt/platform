@@ -7,44 +7,81 @@ surface: consumer
 styles: [/assets/css/ga-pieces.css]
 scripts: [/assets/js/ga-pieces.js]
 ---
-<main id="ga-piece-view" class="ga-pieces" data-view="loading">
-  <div data-state="loading"><p>Loading your piece…</p></div>
+<main id="ga-piece-view" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}">
+  <div data-state="loading"><h1 class="ga-h1" tabindex="-1">Loading your piece…</h1></div>
 
   <article data-state="piece" class="ga-piece" hidden>
-    <p id="ga-piece-kept" class="ga-piece-kept" hidden>Kept. Your piece is saved and listed in <a href="/pieces/">your pieces</a>.</p>
-    <h1 id="ga-piece-heading" class="ga-h1" tabindex="-1">Your piece</h1>
-    <figure class="ga-piece-figure">
-      <div id="ga-piece-art" class="ga-piece-art" data-preview-match="pending"></div>
-      <figcaption id="ga-piece-description" class="ga-piece-caption"></figcaption>
-    </figure>
-    <p id="ga-piece-engine-notice" class="ga-piece-notice" role="status" hidden></p>
+    <header class="ga-piece-head">
+      <p id="ga-piece-back" class="ga-piece-back"><a href="/pieces/">Back to your pieces</a></p>
+      <h1 id="ga-piece-heading" class="ga-h1" tabindex="-1">Your piece</h1>
+      <p id="ga-piece-kept" class="ga-lede" hidden>It is stored in your account under its own number. You can open it again from any browser where you sign in. A print is optional.</p>
+    </header>
 
-    <section class="ga-piece-section" aria-labelledby="ga-number-heading">
-      <h2 id="ga-number-heading" class="ga-h3">Kept number</h2>
-      <p id="ga-piece-number" class="ga-piece-number"></p>
-    </section>
+    <div class="ga-piece-picture">
+      <figure class="ga-piece-figure">
+        <div id="ga-piece-art" class="ga-piece-art" data-preview-match="pending"></div>
+        <figcaption id="ga-piece-description" class="ga-piece-caption"></figcaption>
+      </figure>
+      <p id="ga-piece-engine-notice" class="ga-piece-notice" role="status" hidden></p>
+    </div>
 
-    <section class="ga-piece-section" aria-labelledby="ga-prov-heading">
-      <h2 id="ga-prov-heading" class="ga-h3">Where it came from</h2>
-      <dl id="ga-piece-provenance" class="ga-piece-provenance"></dl>
-      <p id="ga-piece-nodates"></p>
-    </section>
+    <div class="ga-piece-side">
+      <div class="ga-panel ga-piece-panel">
+        <section class="ga-panel-pad" aria-labelledby="ga-number-heading">
+          <h2 id="ga-number-heading" class="ga-label">Kept number</h2>
+          <p id="ga-piece-number" class="ga-piece-number"></p>
+          <p class="ga-piece-note">Our server issued this number when you kept the piece. You find it on this page, and never in a link, a file name, a receipt or an email.</p>
+        </section>
 
-    <section class="ga-piece-section ga-piece-actions" aria-label="Actions">
-      <a id="ga-piece-print" class="ga-btn ga-btn--accent">Make a print</a>
-      <p id="ga-piece-print-note" class="ga-piece-note"></p>
-      <button type="button" id="ga-piece-delete" class="ga-btn" aria-expanded="false" aria-controls="ga-delete-panel">Delete</button>
-    </section>
+        <section class="ga-panel-pad" aria-labelledby="ga-prov-heading">
+          <h2 id="ga-prov-heading" class="ga-label">Where it came from</h2>
+          <dl id="ga-piece-provenance" class="ga-piece-rows"></dl>
+          <p class="ga-piece-note"><span id="ga-piece-nodates"></span> Only when you kept the piece.</p>
+        </section>
 
-    <section id="ga-delete-panel" class="ga-piece-section ga-delete-panel" aria-labelledby="ga-delete-heading" hidden>
-      <h2 id="ga-delete-heading" class="ga-h3" tabindex="-1">Delete this piece?</h2>
-      <ul id="ga-delete-consequences"></ul>
-      <div class="ga-piece-actions">
-        <button type="button" id="ga-delete-confirm" class="ga-btn ga-btn--danger">Delete piece</button>
-        <button type="button" id="ga-delete-cancel" class="ga-btn">Cancel</button>
+        <section class="ga-panel-pad" aria-labelledby="ga-stored-heading">
+          <h2 id="ga-stored-heading" class="ga-label">Stored</h2>
+          <dl id="ga-piece-stored" class="ga-piece-rows">
+            <dt>Recipe</dt><dd>Up to 600 points without units, encrypted</dd>
+            <dt>Preview</dt><dd>An image of the piece</dd>
+            <dt>Kept on</dt><dd id="ga-piece-keptat"></dd>
+            <dt>Consent</dt><dd>Your agreement to keep the recipe</dd>
+          </dl>
+          <p class="ga-piece-note">The receipt for that agreement is under <a href="/account/privacy/">Account, Privacy</a>. Withdrawing the agreement there deletes every piece you have kept.</p>
+        </section>
+
+        <section id="ga-piece-prints" class="ga-panel-pad" aria-labelledby="ga-prints-heading" hidden>
+          <h2 id="ga-prints-heading" class="ga-label">Prints</h2>
+          <p id="ga-piece-noorders" class="ga-piece-note">No print has been ordered from this piece.</p>
+          <ul id="ga-piece-orders" class="ga-piece-orders"></ul>
+        </section>
       </div>
-      <p id="ga-delete-status" role="status"></p>
-    </section>
+
+      <section class="ga-piece-actions" aria-label="Actions">
+        <a id="ga-piece-print" class="ga-btn ga-btn--accent">Make a print</a>
+        <a id="ga-piece-all" class="ga-btn" href="/pieces/" hidden>Your pieces</a>
+        <button type="button" id="ga-piece-delete" class="ga-btn" aria-expanded="false" aria-controls="ga-delete-panel">Delete this piece</button>
+        <p id="ga-piece-print-note" class="ga-piece-note"></p>
+        <p class="ga-piece-note">Deleting shows you what goes and what stays before anything is removed.</p>
+      </section>
+
+      <section id="ga-delete-panel" class="ga-panel ga-piece-panel ga-delete-panel" aria-labelledby="ga-delete-heading" hidden>
+        <div class="ga-panel-pad">
+          <h2 id="ga-delete-heading" class="ga-h4" tabindex="-1">Delete this piece?</h2>
+          <p class="ga-piece-note">This removes it from your account for good. Read what goes and what stays, then confirm.</p>
+        </div>
+        <div id="ga-delete-consequences"></div>
+        <div class="ga-panel-pad">
+          <label class="ga-delete-ack"><input type="checkbox" id="ga-delete-ack"> I understand that this cannot be undone.</label>
+          <div class="ga-piece-actions">
+            <button type="button" id="ga-delete-confirm" class="ga-btn ga-btn--danger" aria-describedby="ga-delete-why" disabled>Delete piece</button>
+            <button type="button" id="ga-delete-cancel" class="ga-btn">Keep the piece</button>
+          </div>
+          <p id="ga-delete-why" class="ga-piece-note">Delete piece works once the box is ticked.</p>
+          <p id="ga-delete-status" role="status"></p>
+        </div>
+      </section>
+    </div>
   </article>
 
   <div data-state="notfound" hidden>
@@ -54,16 +91,19 @@ scripts: [/assets/js/ga-pieces.js]
   </div>
 
   <div data-state="signin" hidden>
-    <p>Sign in to see this piece.</p>
+    <h1 class="ga-h1" tabindex="-1">Sign in to see this piece</h1>
+    <p>Kept pieces belong to an account. After you sign in, you come back to this page.</p>
     <a class="ga-btn ga-btn--accent" href="/account/?next=/pieces/">Sign in</a>
   </div>
 
-  <div data-state="offline" role="status" hidden>
+  <div data-state="offline" hidden>
+    <h1 class="ga-h1" tabindex="-1">This piece could not be loaded</h1>
     <p data-msg>You are offline.</p>
     <button type="button" class="ga-btn" data-retry>Retry</button>
   </div>
 
   <div data-state="error" hidden>
+    <h1 class="ga-h1" tabindex="-1">This piece could not be loaded</h1>
     <p data-msg>Something went wrong.</p>
     <button type="button" class="ga-btn" data-retry>Retry</button>
   </div>

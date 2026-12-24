@@ -130,7 +130,7 @@ test("red button: ink text stays at 4.5:1 or more on hover and focus; focus has 
 
 test("Delete piece is in the error colour with readable text, and dashed when it is off", async () => {
   const { page, context } = await open("/pieces/view/", { script: false });
-  await page.evaluate(() => { document.querySelectorAll("main [data-state]").forEach((n) => { n.hidden = n.dataset.state !== "piece"; }); document.getElementById("ga-delete-panel").hidden = false; });
+  await page.evaluate(() => { document.querySelectorAll("main [data-state]").forEach((n) => { n.hidden = n.dataset.state !== "piece"; }); document.getElementById("ga-delete-panel").hidden = false; document.getElementById("ga-delete-confirm").disabled = false; });
   assert.deepEqual(await css(page, "#ga-delete-confirm", "color", "borderTopColor", "backgroundColor"), { color: ERR, borderTopColor: ERR, backgroundColor: CLEAR });
   assert.ok(await contrast(page, "#ga-delete-confirm") >= 4.5);
   await page.evaluate(() => { document.getElementById("ga-delete-confirm").disabled = true; });
@@ -290,7 +290,7 @@ test("text links in page content are underlined at rest; menus, step bar, footer
     ["/orders/", "main p > a:not(.ga-btn)", "main .ga-btn"],
     ["/support/", "main p > a:not(.ga-btn)", "main .ga-btn"],
     ["/verify/", "main p > a", ".ga-nav a"],
-    ["/pieces/view/", ".ga-piece-kept a", "main .ga-btn"],
+    ["/pieces/view/", ".ga-piece-back a, .ga-piece-note a", "main .ga-btn"],
     ["/terms/", "main p > a", ".ga-footer a, .ga-nav a, .ga-drawer a"],
     ["/privacy/", "main p > a:not(.ga-btn)", "main .ga-btn"],
     ["/", "p.ga-meta > a:not([class])", ".gl-hudnav a, .gm-card, main .ga-btn, .gl-brand, .gl-chip, .ga-footer a"],
