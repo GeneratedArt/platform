@@ -172,7 +172,14 @@ test("a draft id this browser does not hold shows S06's other-device state, not 
   const { context, page } = await openMake(browser, site, { query: "?d=00000000-0000-4000-8000-000000000000#step-3" });
   await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "other_device");
   assert.match(await page.textContent("[data-draft-notice]"), /Return to your original tab/);
+  // A screen of its own: no step is shown with it. "Start a new piece here" opens a clean step 1.
+  assert.equal(await page.locator("[data-step]:visible").count(), 0);
+  assert.deepEqual(await page.$$eval("h1", (e) => e.filter((x) => x.checkVisibility()).length), 1);
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), "H1");
+  await page.getByRole("link", { name: "Start a new piece here" }).click();
+  await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "fresh");
   assert.equal(await stepShown(page), 1);
+  assert.equal(new URL(page.url()).search, "");
   await context.close();
 });
 
@@ -183,6 +190,8 @@ test("own piece started on someone else's ?d= link: the notice goes, the address
   page.on("request", (r) => { if (r.method() === "PUT") puts.push(r.postData() ?? ""); });
   const state = (s) => page.waitForFunction((s) => document.querySelector("[data-ga-make]")?.dataset.draftState === s, s);
   await state("other_device");
+  await page.click('[data-go="1"]'); // the step bar leaves the notice
+  assert.equal(await page.isVisible("[data-draft-notice]"), false);
   await chooseExample(page);
   await page.click('[data-next="2"]');
   await page.waitForTimeout(300);

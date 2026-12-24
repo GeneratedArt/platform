@@ -101,11 +101,16 @@ export type KeepState =
   | { kind: "idle" }
   | { kind: "saving" }
   | { kind: "kept"; pieceId: string; sample: boolean }
-  | { kind: "failed"; message: string; retry: boolean; signIn?: boolean; consent?: boolean; newKey?: boolean }
+  | { kind: "failed"; message: string; retry: boolean; signIn?: boolean; consent?: boolean; newKey?: boolean; /** No answer came, so the server may have kept it. */ unsure?: boolean }
   | { kind: "offline"; message: string };
 
 export const NOTHING_LOST = "Your piece is still here in this browser; nothing was lost.";
-export const OFFLINE = `You are offline, so the piece was not kept yet. ${NOTHING_LOST} Keep it again when you are back online.`;
+export const OFFLINE = `You are offline, so the piece was not kept yet. ${NOTHING_LOST} Nothing is sent while you are offline. Keep it again when you are back online; until then the draft stays in this browser, for up to 30 days.`;
+/** The heading of the Keep view for a state that did not end in a kept piece. */
+export const keepHeading = (s: KeepState): string =>
+  s.kind === "offline" ? "You are offline. The piece is not kept yet."
+    : s.kind === "failed" ? (s.unsure ? "We do not know yet whether the piece was kept." : "The piece was not kept.")
+      : s.kind === "kept" ? "Your piece is kept." : "Keeping your piece";
 export const EXAMPLE_GUARD = "An example cannot be kept or ordered. If one were sent to us anyway, our server would refuse it.";
 
 /** What can stop the consent step other than an unticked box. None of these blames the visitor's agreement. */
@@ -118,7 +123,7 @@ export const CONSENT_CHANGED: KeepState = { kind: "failed", retry: false, consen
 /** One HTTP answer (or a transport failure: status 0) → one state. */
 export function keepFailure(status: number, code: string, retryAfter: number | null = null): KeepState {
   if (status === 0 && code === "offline") return { kind: "offline", message: OFFLINE };
-  if (status === 0) return { kind: "failed", retry: true, message: `The connection dropped before we answered. ${NOTHING_LOST} Keep it again; it will not be kept twice.` };
+  if (status === 0) return { kind: "failed", retry: true, unsure: true, message: `The connection dropped before we answered. ${NOTHING_LOST} Keep it again; it will not be kept twice.` };
   if (status === 401) return { kind: "failed", retry: false, signIn: true, message: `Your sign-in has ended. ${NOTHING_LOST} Sign in again, then keep it.` };
   if (status === 403 && code === "member_required") return { kind: "failed", retry: false, signIn: true, message: `Keeping a piece needs an account. ${NOTHING_LOST} Sign in with your email, then keep it.` };
   if (status === 403) return { kind: "failed", retry: false, consent: true, message: `Keeping a piece needs your agreement to keep its recipe. ${NOTHING_LOST} Tick the box, then keep it.` };

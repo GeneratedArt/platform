@@ -157,6 +157,9 @@ async function signInByCode(page, env, email) {
   await page.fill("#ga-signin-email", email);
   const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/start") && r.request().method() === "POST"), page.click('button:has-text("Send the code")')]);
   const { challenge_id } = await answer.json();
+  await enterCode(page, env, challenge_id);
+}
+async function enterCode(page, env, challenge_id) {
   await page.waitForSelector("#ga-signin-code");
   const box = await caller(worker, env)("GET", `/v1/internal/mail-mock?idempotency_key=code:${challenge_id}`);
   await page.fill("#ga-signin-code", /\b(\d{6})\b/.exec(box.json.messages[0].text)[1]);
@@ -387,7 +390,7 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name} 320: own piece on someone else's ?d= link, no session: Keep asks for an account, not for a tick; signing in returns to the piece and Keep keeps it`, async (t) => {
+  test(`${name} 320: own piece on someone else's ?d= link, no session: Keep asks for an address, and the code keeps the piece right there`, async (t) => {
     if (!built) return t.skip("no _site: run bundle exec jekyll build");
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const foreign = "00000000-0000-4000-8000-000000000000";
@@ -395,24 +398,124 @@ for (const name of BROWSERS) {
     Object.assign(m.env, { TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
     const { page, ctx, sent } = await open(l.browser, { env: m.env, cookie: "", jar: true }, "320", `/make/?d=${foreign}#step-3`);
     await page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "other_device");
+    // A screen of its own: one h1, no way in beside it, and no scrolling to find it.
+    assert.deepEqual(await page.$$eval("h1", (e) => e.filter((x) => x.checkVisibility()).map((x) => x.textContent)), ["Return to your original tab"]);
+    assert.equal(await page.isVisible('button[data-path="import"]'), false);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.click('[data-go="1"]');
+    assert.equal(await page.isVisible("[data-draft-notice]"), false);
     await toKeep(page);
     const d = new URL(page.url()).searchParams.get("d");
     assert.notEqual(d, foreign);
     await tickPrompt(page);
-    await press(page, "[data-keep-own]");
-    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
-    assert.match(await page.textContent("#ga-keep-status"), /needs an account/);
-    assert.equal(await active(page), "ga-keep-signin", "focus on Sign in");
-    await press(page, "#ga-keep-signin");
-    await page.waitForURL(/\/account\//);
-    await signInByCode(page, m.env, `kj${randomBytes(4).toString("hex")}@example.com`);
-    await page.waitForURL((u) => u.pathname === "/make/" && u.searchParams.get("d") === d);
-    await page.waitForFunction(() => { const b = document.querySelector("[data-keep-own-host]:not([hidden]) [data-keep-own]"); return !!b && !b.disabled; }, null, { timeout: 20000 });
-    assert.equal(await page.isHidden("[data-keep-consent]"), true, "the consent given before signing in counts");
-    await press(page, "[data-keep-own]");
+    await page.fill("[data-keep-email]", `kj${randomBytes(4).toString("hex")}@example.com`);
+    const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/start")), press(page, "[data-keep-own]")]);
+    await enterCode(page, m.env, (await answer.json()).challenge_id);
     await keptUrl(page);
     assert.equal(m.pieces().length, 1);
     assert.ok(!sent.some((r) => r.method !== "GET" && (r.raw ?? "").includes(foreign)), "the id in the link was never sent");
+    await ctx.close();
+  });
+
+  // Keep pressed with everything ticked, the session ended, "Sign in" to /account/ and back.
+  const mailEnv = { TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) };
+  async function toAccount(l, change = async () => {}) {
+    const m = await member({ consent: true });
+    Object.assign(m.env, mailEnv);
+    const email = `kj${randomBytes(4).toString("hex")}@example.com`; // the mock mailer sends to test domains only
+    m.env.CONSUMER_DB.raw.prepare("UPDATE identities SET subject = ? WHERE type = 'email'").run(email);
+    const s = { env: m.env, cookie: m.cookie, jar: true };
+    const o = await open(l.browser, s, "320");
+    await toKeep(o.page);
+    o.fault("POST /v1/pieces", [401, { error: "unauthorized" }]);
+    await press(o.page, "[data-keep-own]");
+    await o.page.waitForSelector("#ga-keep-signin:not([hidden])", { timeout: 20000 });
+    s.cookie = ""; // the session has ended
+    await change(o.page);
+    await press(o.page, "#ga-keep-signin");
+    await o.page.waitForURL(/\/account\//);
+    return { ...o, m, s, email };
+  }
+  const home = (page) => page.waitForFunction(() => document.querySelector("[data-ga-make]")?.dataset.draftState === "restored", null, { timeout: 20000 });
+  const keeps = (sent) => sent.filter((r) => r.method === "POST" && r.path === "/v1/pieces");
+
+  test(`${name} 320: the same member signs in on /account/: the piece is kept without a second press, once; Back does not keep it again`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const { page, ctx, sent, m, email } = await toAccount(l);
+    await signInByCode(page, m.env, email);
+    await keptUrl(page);
+    assert.equal(m.pieces().length, 1);
+    assert.equal(keeps(sent).length, 2, "the refused one and the kept one");
+    await page.goBack();
+    await page.waitForTimeout(1500);
+    assert.equal(m.pieces().length, 1);
+    assert.equal(keeps(sent).length, 2);
+    await ctx.close();
+  });
+
+  for (const [what, who] of [["another account signs in", "other"], ["Back without signing in", "back"], ["the consent wording changed", "wording"]]) {
+    test(`${name} 320: ${what} after Keep: nothing is kept, and the form says that it is not kept yet`, async (t) => {
+      if (!built) return t.skip("no _site: run bundle exec jekyll build");
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const { page, ctx, sent, m, email } = await toAccount(l);
+      const before = keeps(sent).length;
+      if (who === "back") await page.goBack();
+      else {
+        if (who === "wording") await page.evaluate(() => { const k = "ga.keep-signin", i = JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify({ ...i, policy_version: "an older one" })); });
+        await signInByCode(page, m.env, who === "other" ? `kj${randomBytes(4).toString("hex")}@example.com` : email);
+      }
+      await home(page);
+      await page.waitForFunction(() => /not kept yet/.test(document.querySelector("[data-keep-note]:not([hidden])")?.textContent ?? ""), null, { timeout: 20000 });
+      await page.reload();
+      await home(page);
+      await page.waitForTimeout(1000);
+      assert.equal(keeps(sent).length, before, "nothing was sent, nor after a reload");
+      assert.equal(m.pieces().length, 0);
+      await ctx.close();
+    });
+  }
+
+  test(`${name} 320: Clear this device on /make/: it asks first; then the piece, its draft and its address are gone`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member();
+    const { page, ctx, sent } = await open(l.browser, s, "320");
+    await toKeep(page);
+    await page.waitForFunction(() => new URL(location.href).searchParams.has("d"));
+    const drafts = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open("ga-make"); r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").count(); g.onsuccess = () => { r.result.close(); res(g.result); }; }; }));
+    assert.match(await page.textContent(".gk-keep-draft"), /30 days after your last change/);
+    await press(page, "[data-clear-device]");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Clear the draft?");
+    assert.equal(await drafts(), 1);
+    assert.ok(await noSideScroll(page));
+    await page.click('button:has-text("Clear the draft")');
+    await page.waitForSelector("[data-cleared]");
+    assert.equal(await drafts(), 0);
+    assert.equal(new URL(page.url()).searchParams.has("d"), false);
+    assert.equal(sent.filter((r) => r.method === "DELETE" && r.path === "/v1/drafts/current").length, 1);
+    assert.equal(await page.isVisible('[data-step="1"]'), true);
+    assert.equal(await page.isDisabled('[data-next="2"]'), true, "nothing is chosen");
+    await toKeep(page); // a new piece starts as usual
+    assert.equal(await page.locator(".gk-cap").count(), 1);
+    await ctx.close();
+  });
+
+  test(`${name} phone: the library is full: the heading and the reason are on screen together, in a red notice`, async (t) => {
+    if (!built) return t.skip("no _site: run bundle exec jekyll build");
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: true });
+    const { page, ctx, fault } = await open(l.browser, s, "phone");
+    await toKeep(page);
+    fault("POST /v1/pieces", [409, { error: "piece_limit" }]);
+    await press(page, "[data-keep-own]");
+    await page.waitForSelector('[data-keep="failed"]', { timeout: 20000 });
+    await page.waitForTimeout(200);
+    assert.equal(await page.textContent("#ga-keep-h"), "The piece was not kept.");
+    assert.match(await page.textContent("#ga-keep-status"), /Your library is full/);
+    assert.match(await page.getAttribute("#ga-keep-status", "class"), /ga-notice--err/);
+    const seen = await page.evaluate(() => ["ga-keep-h", "ga-keep-status"].map((id) => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return b.bottom <= innerHeight && e.contains(document.elementFromPoint(b.left + 8, b.top + 4)) ; }));
+    assert.deepEqual(seen, [true, true], "neither is below the screen or behind the bars");
     await ctx.close();
   });
 

@@ -84,15 +84,20 @@ async function open(browser, s, { turnstile = false, faults = {} } = {}) {
 /** A visitor with no session, as on a shared /make/?d= link or on a build without a bot-check key. */
 async function visitor() {
   const s = await member({ consent: false });
-  s.env.TURNSTILE_MOCK = "1";
+  Object.assign(s.env, { TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
   s.cookie = null;
   return s;
 }
+const ADDRESS = "visitor@example.com";
+/** The code step, once the emailed code has been asked for. */
+const codeStep = (page) => page.waitForSelector("[data-keep-code] #ga-signin-code");
+const mailed = (env) => /\b(\d{6})\b/.exec(env.CONSUMER_DB.q("SELECT text FROM mail_mock_outbox ORDER BY rowid DESC LIMIT 1")[0].text)[1];
 const BLAME = /Tick the box|your agreement to keep/;
 async function pressKeep(page) {
   await page.waitForSelector("[data-keep-consent-age]");
   await page.evaluate(() => window.__set("own"));
   for (const b of await page.$$("[data-keep-consent] input[type=checkbox]")) await b.check();
+  if (await page.isVisible("[data-keep-email]")) await page.fill("[data-keep-email]", ADDRESS);
   await page.focus("[data-keep-own]"); await page.keyboard.press("Enter");
 }
 /** The failed state once it has settled (the prompt may be redrawn after it). */
@@ -215,17 +220,24 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name}: no session, bot check works (a shared link): a guest is made, both consents are recorded, then an account is asked for`, async (t) => {
+  test(`${name}: no session, bot check works (a shared link): a guest is made, both consents are recorded, then the code goes to the address and keeps the piece`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await visitor();
-    const { page, ctx } = await open(l.browser, s, { turnstile: true });
+    const { page, ctx, sent } = await open(l.browser, s, { turnstile: true });
     await mount(page);
     await pressKeep(page);
-    const v = await failed(page);
-    assert.match(v.text, /needs an account/);
-    assert.deepEqual([v.retry, v.signIn, v.main], [false, true, ["ga-keep-signin"]]);
-    assert.deepEqual(v.steps, ["done", "not done", "not done", "not done"]);
+    await codeStep(page);
+    assert.match(await page.textContent("[data-keep-code]"), /If visitor@example\.com can receive mail/);
     assert.equal(s.env.CONSUMER_DB.q("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'given'")[0].n, 2);
+    assert.equal(posts(sent, "/v1/pieces").length, 0, "nothing is sent before the code");
+    assert.doesNotMatch(await page.innerText("main"), /is kept\.(?! Until)|Kept/, "nothing claims it is kept");
+    await page.fill("#ga-signin-code", mailed(s.env)); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__kept);
+    assert.match(await page.textContent("#ga-keep-status"), /Signed in\. Your piece is kept\./);
+    assert.equal(posts(sent, "/v1/pieces").length, 1);
+    assert.equal(s.env.CONSUMER_DB.q("SELECT COUNT(*) n FROM pieces WHERE status = 'kept'")[0].n, 1);
+    assert.ok(!page.url().includes("visitor") && !sent.some((r) => r.path.includes("visitor")), "the address is in no URL");
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage })), /visitor@/, "nor stored in the browser");
     await ctx.close();
   });
 
@@ -240,7 +252,56 @@ for (const name of BROWSERS) {
     assert.doesNotMatch(v.text, BLAME);
     assert.deepEqual([v.retry, v.signIn, v.main, v.ticks], [true, true, ["ga-keep-retry"], [true, true, true]]);
     await page.click("#ga-keep-retry");
-    await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+    await codeStep(page);
+    await ctx.close();
+  });
+
+  test(`${name}: a guest: what is stored and never sent is listed, and Keep waits for an address`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx, sent } = await open(l.browser, s, { turnstile: true });
+    await mount(page);
+    await page.waitForSelector("[data-keep-consent-age]");
+    await page.evaluate(() => window.__set("own"));
+    const stored = await page.innerText("[data-keep-stored]");
+    for (const words of [/preview image/, /How far into the drawing/, /Four labels/, /email address/, /The readings themselves/, /date or time of the window/]) assert.match(stored, words);
+    for (const b of await page.$$("[data-keep-consent] input[type=checkbox]")) await b.check();
+    assert.deepEqual([await disabled(page), await why(page)], [true, "Enter your email address to continue."]);
+    await page.fill("[data-keep-email]", "visitor@"); assert.equal(await disabled(page), true);
+    await page.fill("[data-keep-email]", ADDRESS);
+    assert.equal(await disabled(page), false);
+    assert.match(await why(page), /we email you a 6-digit code/);
+    assert.equal(sent.filter((r) => r.method === "POST").length, 0, "nothing is sent before Keep");
+    await ctx.close();
+  });
+
+  test(`${name}: "Back to the piece" from the code: the form is back, says that the piece is not kept, and nothing was sent`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx, sent } = await open(l.browser, s, { turnstile: true });
+    await mount(page);
+    await pressKeep(page);
+    await codeStep(page);
+    await page.click("[data-signin-cancel]");
+    await page.waitForSelector("[data-keep-form]:not([hidden])");
+    assert.match(await page.textContent("[data-keep-note]"), /not kept yet/);
+    assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-keep-own")), true, "focus on Keep");
+    assert.equal(posts(sent, "/v1/pieces").length, 0);
+    assert.equal(await page.locator("[data-keep]").count(), 0, "no progress is shown");
+    await ctx.close();
+  });
+
+  test(`${name}: a capture chosen while the code is open does not change what is kept`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx, sent } = await open(l.browser, s, { turnstile: true });
+    await mount(page);
+    await pressKeep(page);
+    await codeStep(page);
+    await page.evaluate(() => window.__set("example"));
+    await page.fill("#ga-signin-code", mailed(s.env)); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.__kept);
+    assert.deepEqual(posts(sent, "/v1/pieces").map((r) => JSON.parse(r.body).provenance.source_class), ["import"]);
     await ctx.close();
   });
 
@@ -320,7 +381,7 @@ for (const name of BROWSERS) {
         await page.click("#ga-keep-retry");
         await page.waitForFunction(() => window.__widgets.length === 2);
         await page.evaluate(() => window.__widgets[1].o.callback("mock-pass"));
-        await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+        await codeStep(page);
       }
       await ctx.close();
     });
@@ -343,7 +404,7 @@ for (const name of BROWSERS) {
     await page.clock.fastForward(60_000);
     assert.equal(await page.getAttribute("[data-keep]", "data-keep"), "saving");
     await page.evaluate(() => window.__widgets[1].o.callback("mock-pass"));
-    await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
+    await codeStep(page);
     assert.equal(s.env.CONSUMER_DB.count("accounts"), 2, "one guest (the other row is the seeded member)");
     await ctx.close();
   });

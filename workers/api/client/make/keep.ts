@@ -14,13 +14,19 @@ import { consumerFetch, ApiError } from "../lib/consumerApi";
 import { announce } from "../lib/a11y";
 import { clearLocalDraft } from "../consumer/draft-store";
 import {
-  EXAMPLE_GUARD, OFFLINE, STEP_LABELS, STEP_WORDS, forgetKey, keepBody, keepFailure, keyFor,
+  EXAMPLE_GUARD, OFFLINE, STEP_LABELS, STEP_WORDS, forgetKey, keepBody, keepFailure, keepHeading, keyFor,
   type KeepInput, type KeepState, type StepState, KeepInputError,
 } from "./keep-model";
 
 export interface KeepHooks {
   /** Record (or confirm) make_artwork and keep_recipe; false when a box is not ticked, a state when something else stopped it. */
   ensureConsent?: () => Promise<boolean | KeepState>;
+  /** After consent: true when there is a member to keep the piece for (it may ask for an emailed code first), false when the visitor went back. */
+  signIn?: () => Promise<boolean>;
+  /** The visitor signed in to keep this piece: the last message says so. */
+  signedIn?: () => boolean;
+  /** "Sign in" was pressed after a refusal. */
+  onSignIn?: () => void;
   /** The consent control to return focus to after a 403. */
   consentControl?: () => HTMLElement | null;
   /** Where to go once kept; default: the piece page. */
@@ -65,7 +71,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   let key = "";
 
   const box = el("section", { class: "ga-keep", "aria-labelledby": "ga-keep-h", "data-keep": "idle" });
-  const h = el("h3", { id: "ga-keep-h", class: "ga-label", tabindex: "-1" }, "Keeping your piece");
+  const h = el("h3", { id: "ga-keep-h", class: "ga-h3", tabindex: "-1" }, "Keeping your piece");
   const ol = el("ol", { class: "ga-keep-steps" });
   const items = STEP_LABELS.map((label) => {
     const li = el("li");
@@ -80,7 +86,9 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   const retry = el("button", { type: "button", class: "ga-btn ga-btn--accent", id: "ga-keep-retry", hidden: "" }, "Keep it again");
   const signIn = el("a", { class: "ga-btn", id: "ga-keep-signin", href: SIGN_IN, hidden: "" }, "Sign in");
   actions.append(retry, signIn);
-  box.append(h, ol, status, actions);
+  // The reason comes before the list, so on a phone it is on screen with the heading.
+  box.append(h, status, ol, actions);
+  signIn.addEventListener("click", () => hooks.onSignIn?.());
   container.replaceChildren(box);
 
   const steps = (s: StepState[]) => s.forEach((x, i) => { items[i].textContent = STEP_WORDS[x]; items[i].dataset.state = x; });
@@ -89,6 +97,8 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   function show(s: KeepState, focus = true) {
     state = s;
     box.dataset.keep = s.kind;
+    h.textContent = keepHeading(s);
+    status.className = `ga-keep-status ga-notice${s.kind === "failed" ? " ga-notice--err" : s.kind === "offline" ? " ga-notice--warn" : s.kind === "kept" ? " ga-notice--ok" : ""}`;
     retry.hidden = !((s.kind === "failed" && s.retry) || s.kind === "offline");
     signIn.hidden = !(s.kind === "failed" && s.signIn);
     signIn.classList.toggle("ga-btn--accent", retry.hidden); // the main action unless "Keep it again" is offered too
@@ -96,7 +106,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
     if (s.kind === "saving") { status.textContent = "Keeping your piece…"; return; }
     if (s.kind === "kept") {
       steps(["done", "done", "done", "done"]);
-      status.textContent = s.sample ? "Kept as an example. It is in your library and cannot be ordered." : "Kept. Opening your piece.";
+      status.textContent = s.sample ? "Kept as an example. It is in your library and cannot be ordered." : `${hooks.signedIn?.() ? "Signed in. Your piece is kept." : "Kept."} Opening your piece.`;
       announce(status.textContent);
       return;
     }
@@ -108,6 +118,8 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
       if (!retry.hidden) retry.focus();
       else if (!signIn.hidden) signIn.focus();
       else h.focus();
+      // The control that has focus is under the reason: show both, from the heading down.
+      h.scrollIntoView({ block: "nearest" });
     }
   }
 
@@ -130,6 +142,13 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
         steps(["done", "not_done", "not_done", "not_done"]);
         show({ kind: "offline", message: OFFLINE });
         return state;
+      }
+      if (hooks.signIn) {
+        box.hidden = true;
+        const ready = await hooks.signIn();
+        box.hidden = false;
+        if (!ready) { state = { kind: "idle" }; container.replaceChildren(); return state; }
+        if (hooks.signedIn?.()) h.focus(); // the code field that had focus is gone
       }
       try { await hooks.bindKeys?.(); } catch { /* binding is best effort; the server scopes keys per account */ }
       key = keyFor(store, identity, () => crypto.randomUUID());
