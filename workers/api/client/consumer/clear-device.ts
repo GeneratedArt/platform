@@ -21,11 +21,14 @@ export function clearedText(c: Cleared): string {
     : "No draft is left in this browser. The step it was at could not be removed from our side. It runs out 30 days after your last change.";
 }
 
-/** The control, with its question. `run` does the clearing; the caller says what came of it. */
-export function clearControl(run: () => Promise<void>): HTMLElement & { off(v: boolean): void } {
+/** The control, with its question. `run` does the clearing and says what came of it; a text it returns is shown here instead, as what went wrong. */
+export function clearControl(run: () => Promise<string | void>): HTMLElement & { off(v: boolean): void } {
   const open = h("button", { type: "button", class: "ga-btn", "data-clear-device": true }, "Clear this device");
   const box = h("div", { "data-clear": true }, open);
+  const wrong = h("p", { class: "ga-notice ga-notice--warn", role: "alert", tabindex: "-1", hidden: true, "data-clear-failed": true });
+  box.append(wrong);
   open.addEventListener("click", () => {
+    wrong.hidden = true;
     const heading = h("h3", { class: "ga-h4", id: "ga-clear-h", tabindex: "-1" }, "Clear the draft?");
     const yes = h("button", { type: "button", class: "ga-btn ga-btn--danger" }, "Clear the draft");
     const no = h("button", { type: "button", class: "ga-btn" }, "Keep the draft");
@@ -46,8 +49,12 @@ export function clearControl(run: () => Promise<void>): HTMLElement & { off(v: b
     });
     yes.addEventListener("click", async () => {
       yes.disabled = no.disabled = true;
-      await run();
+      const text = await run();
       back();
+      if (!text) return;
+      wrong.hidden = false;
+      wrong.textContent = text;
+      wrong.focus();
     });
     open.hidden = true;
     box.append(ask);

@@ -14,7 +14,7 @@ import { consumerFetch, ApiError } from "../lib/consumerApi";
 import { announce } from "../lib/a11y";
 import { clearLocalDraft } from "../consumer/draft-store";
 import {
-  EXAMPLE_GUARD, OFFLINE, STEP_LABELS, STEP_WORDS, forgetKey, keepBody, keepFailure, keepHeading, keyFor,
+  EXAMPLE_GUARD, OFFLINE, OFFLINE_UNSURE, STEP_LABELS, STEP_WORDS, forgetKey, isUnanswered, keepBody, keepFailure, keepHeading, keyFor, markUnanswered,
   type KeepInput, type KeepState, type StepState, KeepInputError,
 } from "./keep-model";
 
@@ -25,6 +25,8 @@ export interface KeepHooks {
   signIn?: () => Promise<boolean>;
   /** The visitor signed in to keep this piece: the last message says so. */
   signedIn?: () => boolean;
+  /** Right before the piece is sent: from here on, something made from the data has left the browser. */
+  onSend?: () => void;
   /** "Sign in" was pressed after a refusal. */
   onSignIn?: () => void;
   /** The consent control to return focus to after a 403. */
@@ -95,6 +97,9 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   steps(["waiting", "waiting", "waiting", "waiting"]);
 
   function show(s: KeepState, focus = true) {
+    // An earlier send may have kept the piece, whatever stopped this one.
+    if ((s.kind === "failed" || s.kind === "offline") && isUnanswered(store, identity)) s = { ...s, unsure: true, ...(s.kind === "offline" ? { message: OFFLINE_UNSURE } : {}) };
+    if ("unsure" in s && s.unsure) steps([items[0].dataset.state as StepState, "unknown", "unknown", "unknown"]);
     state = s;
     box.dataset.keep = s.kind;
     h.textContent = keepHeading(s);
@@ -118,8 +123,8 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
       if (!retry.hidden) retry.focus();
       else if (!signIn.hidden) signIn.focus();
       else h.focus();
-      // The control that has focus is under the reason: show both, from the heading down.
-      h.scrollIntoView({ block: "nearest" });
+      // The reason and the control are under the heading: with it at the top, they are on screen too.
+      h.scrollIntoView({ block: "start" });
     }
   }
 
@@ -159,6 +164,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
         show(e instanceof KeepInputError && e.code === "example" ? { kind: "failed", retry: false, message: EXAMPLE_GUARD } : keepFailure(400, e instanceof KeepInputError && e.code === "engine" ? "unsupported_engine" : "invalid_body"));
         return state;
       }
+      hooks.onSend?.();
       try {
         const r = await consumerFetch("/v1/pieces", { method: "POST", body, headers: { "Idempotency-Key": key }, timeoutMs: 60_000 });
         const j = (await r.json()) as { piece: { id: string; is_sample?: boolean } };
@@ -170,10 +176,11 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
         (hooks.onKept ?? ((id: string) => location.assign(`/pieces/view/?id=${encodeURIComponent(id)}`)))(j.piece.id);
       } catch (e) {
         const a = e instanceof ApiError ? e : new ApiError("offline", 0, "offline");
-        steps(["done", "not_done", "not_done", "not_done"]);
         // consumerFetch reports any transport failure as "offline"; only a browser that says so is offline.
         const dropped = a.kind === "timeout" || (a.kind === "offline" && navigator.onLine !== false);
-        const s = dropped ? keepFailure(0, "dropped") : keepFailure(a.status, a.code, a.retryAfter);
+        steps(["done", "not_done", "not_done", "not_done"]);
+        if (dropped) markUnanswered(store, identity);
+        const s = dropped ? { ...keepFailure(0, "dropped"), unsure: true } as KeepState : keepFailure(a.status, a.code, a.retryAfter);
         if (s.kind === "failed" && s.newKey) { forgetKey(store, identity); key = keyFor(store, identity, () => crypto.randomUUID()); }
         show(s);
       }
@@ -182,7 +189,11 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   }
 
   retry.addEventListener("click", () => void (hooks.onRetry ? hooks.onRetry(start) : start()));
-  const online = () => { if (state.kind === "offline") status.textContent = "You are back online. Keep it again to save the piece."; };
+  const online = () => {
+    if (state.kind !== "offline") return;
+    if (!state.unsure) h.textContent = "The piece is not kept yet.";
+    status.textContent = `You are back online. Keep it again to save the piece${state.unsure ? "; it will not be kept twice" : ""}.`;
+  };
   addEventListener("online", online);
 
   return { start, get state() { return state; }, destroy() { removeEventListener("online", online); container.replaceChildren(); } };

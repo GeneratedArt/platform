@@ -42,6 +42,8 @@ test("failures: every state says nothing was lost; retry only where a retry can 
     assert.match(r.message, /nothing was lost/, `${s} ${c}`);
   }
   assert.equal(M.keepFailure(401, "x").signIn, true);
+  assert.equal(M.keepHeading(M.keepFailure(0, "dropped")), "The piece was not kept.", "only a lost answer to the piece itself is unsure (keep.ts)");
+  assert.equal(M.keepHeading({ kind: "offline", message: "", unsure: true }), "We do not know yet whether the piece was kept.");
   assert.equal(M.keepFailure(403, "consent_required").consent, true);
   assert.match(M.keepFailure(429, "rate_limited", 120).message, /about 2 minutes/);
   assert.equal(M.keepFailure(409, "idempotency_conflict").newKey, true);

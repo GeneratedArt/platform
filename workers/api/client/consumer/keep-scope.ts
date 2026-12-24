@@ -91,11 +91,11 @@ export async function bindKeepKeys(session: KeepSession, store: Store | null = t
 
 /**
  * A Keep that was pressed, with every box ticked, and then stopped because an account is needed.
- * It lives in this tab only and names what was agreed to: the capture, the consent version and,
- * when the tab had one, the member (`from`). /account/ adds who signed in (`to`); /make/ takes it
+ * It lives in this tab only and names what was agreed to: the capture, the consent version, the
+ * boxes that were ticked but not recorded yet and, when the tab had one, the member (`from`). /account/ adds who signed in (`to`); /make/ takes it
  * once and keeps the piece only when all of it still holds (keep-step.ts resume).
  */
-export interface KeepIntent { capture_id: string; policy_version: string; from: string | null; to?: string }
+export interface KeepIntent { capture_id: string; policy_version: string; ticked: string[]; from: string | null; to?: string }
 
 export function currentOwner(store: Store | null = tabStore()): string | null {
   try { return store?.getItem(KEEP_OWNER_KEY) ?? null; } catch { return null; }
@@ -112,7 +112,7 @@ export function takeKeepIntent(store: Store | null = tabStore()): KeepIntent | n
     if (!raw) return null;
     store!.removeItem(KEEP_INTENT_KEY);
     const i = JSON.parse(raw) as KeepIntent;
-    return typeof i?.capture_id === "string" && typeof i.policy_version === "string" ? i : null;
+    return typeof i?.capture_id === "string" && typeof i.policy_version === "string" && Array.isArray(i.ticked) ? i : null;
   } catch {
     return null;
   }
@@ -124,5 +124,5 @@ export async function signKeepIntent(session: KeepSession, store: Store | null =
   if (!intent) return;
   const to = session?.account.kind === "member" ? await ownerTag(session.account.id) : null;
   const same = to !== null && (intent.from === null || intent.from === to);
-  saveKeepIntent({ capture_id: intent.capture_id, policy_version: intent.policy_version, from: intent.from, ...(same ? { to } : {}) }, store);
+  saveKeepIntent({ capture_id: intent.capture_id, policy_version: intent.policy_version, ticked: intent.ticked, from: intent.from, ...(same ? { to } : {}) }, store);
 }

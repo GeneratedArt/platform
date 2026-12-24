@@ -201,22 +201,19 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name}: no session and no bot check: keeping is not available yet, the ticks stay, no blame and no useless sign-in link`, async (t) => {
+  test(`${name}: no session and no bot check: Keep is off, says that it is not available yet, asks for nothing and sends nothing`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await visitor();
     const { page, ctx, sent } = await open(l.browser, s);
     await mount(page);
-    for (let i = 0; i < 2; i++) { // a second try says the same
-      await pressKeep(page);
-      const v = await failed(page);
-      assert.match(v.text, /Keeping a piece is not available yet\. .*still here in this browser/);
-      assert.doesNotMatch(v.text, BLAME);
-      assert.deepEqual([v.retry, v.signIn], [false, false]);
-      assert.deepEqual(v.ticks, [true, true, true], "the ticks stay");
-      assert.deepEqual(v.steps, ["not done", "waiting", "waiting", "waiting"]);
-    }
-    assert.equal(posts(sent, "/v1/consents").length, 0);
-    assert.equal(s.env.CONSUMER_DB.count("accounts"), 1, "no guest was made (the one row is the seeded member)");
+    await page.waitForSelector("[data-keep-note]:not([hidden])");
+    await page.evaluate(() => window.__set("own"));
+    assert.deepEqual([await disabled(page), await why(page)], [true, "Keeping a piece is not available yet."]);
+    assert.equal(await page.isVisible("[data-keep-consent]"), false, "no box to tick");
+    assert.equal(await page.isVisible("[data-keep-email]"), false);
+    await page.$eval("[data-keep-own]", (x) => x.click());
+    assert.match(await page.textContent("[data-keep-note]"), /a new visitor cannot keep a piece yet/);
+    assert.equal(sent.filter((r) => r.method === "POST").length, 0);
     await ctx.close();
   });
 
@@ -286,8 +283,90 @@ for (const name of BROWSERS) {
     await page.waitForSelector("[data-keep-form]:not([hidden])");
     assert.match(await page.textContent("[data-keep-note]"), /not kept yet/);
     assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-keep-own")), true, "focus on Keep");
+    assert.deepEqual(await page.$$eval("[data-keep-note], [data-keep-own]", (e) => e.map((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), [true, true], "with the sentence on screen beside it");
+    await page.waitForFunction(() => /not kept yet/.test(document.getElementById("ga-status").textContent));
     assert.equal(posts(sent, "/v1/pieces").length, 0);
     assert.equal(await page.locator("[data-keep]").count(), 0, "no progress is shown");
+    await ctx.close();
+  });
+
+  test(`${name}: the code goes out: said while it is sent, with no second form; a second Verify changes nothing`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx, sent } = await open(l.browser, s, { turnstile: true });
+    const wait = [1500, 0, 1200]; // the start, the first verify, and any second one
+    await ctx.route(/\/v1\/auth\/email\//, async (r) => { if (r.request().method() === "POST") await new Promise((f) => setTimeout(f, wait.shift())); await r.fallback(); });
+    await mount(page);
+    await pressKeep(page);
+    await page.waitForSelector("[data-signin-sending]");
+    assert.equal(await page.textContent("[data-signin-sending]"), `Sending a code to ${ADDRESS}…`);
+    assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-signin-sending")), true);
+    assert.equal(await page.locator("#ga-signin-email").count(), 0);
+    await codeStep(page);
+    await page.fill("#ga-signin-code", mailed(s.env));
+    await page.evaluate(() => { const f = document.querySelector("[data-keep-code] form"); f.requestSubmit(); f.requestSubmit(); });
+    await page.waitForFunction(() => window.__kept);
+    await page.waitForTimeout(1500);
+    assert.equal(posts(sent, "/v1/auth/email/verify").length, 1);
+    assert.equal(await page.locator("#ga-signin-code").count(), 0, "no code form beside a kept piece");
+    await ctx.close();
+  });
+
+  test(`${name}: the bot check's script cannot load while the code is asked for: said so, and the address can be sent again`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx } = await open(l.browser, s, { turnstile: true });
+    await mount(page);
+    await page.evaluate(() => window.__ensureGuest());
+    await ctx.route("https://challenges.cloudflare.com/**", (r) => r.abort());
+    await page.evaluate(() => { delete document.body.dataset.gaTurnstileMock; document.body.dataset.gaTurnstileSitekey = "synthetic"; });
+    await ctx.route(/\/v1\/auth\/email\/start/, (r) => (r.request().method() === "POST" ? r.fulfill({ status: 403, headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "content-type": "application/json" }, body: '{"error":"turnstile_failed"}' }) : r.fallback()));
+    await pressKeep(page);
+    await page.waitForSelector("#ga-signin-email-err");
+    assert.match(await page.textContent("#ga-signin-email-err"), /could not be sent/);
+    assert.equal(await page.inputValue("#ga-signin-email"), ADDRESS);
+    await ctx.close();
+  });
+
+  for (const [what, fault] of [["no answer", "drop"], ["a server error", [500, { error: "internal" }]]]) {
+    test(`${name}: the code cannot be checked (${what}): the code is not called wrong, the digits stay, and the next try keeps the piece`, async (t) => {
+      const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+      const s = await visitor();
+      const { page, ctx } = await open(l.browser, s, { turnstile: true, faults: { "POST /v1/auth/email/verify": fault } });
+      await mount(page);
+      await pressKeep(page);
+      await codeStep(page);
+      await page.fill("#ga-signin-code", mailed(s.env)); await page.keyboard.press("Enter");
+      await page.waitForSelector("#ga-signin-code-sent");
+      assert.match(await page.textContent("#ga-signin-code-sent"), /could not check the code just now/);
+      assert.doesNotMatch(await page.textContent("[data-keep-code]"), /not right/);
+      assert.deepEqual(await page.$eval("#ga-signin-code", (i) => [i.value.length, document.activeElement === i]), [6, true]);
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => window.__kept);
+      await ctx.close();
+    });
+  }
+
+  test(`${name}: a new code: the countdown is not a live region, the end of it is said once, and the pressed button keeps the focus while it is sent`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await visitor();
+    const { page, ctx } = await open(l.browser, s, { turnstile: true });
+    await page.clock.install();
+    await mount(page);
+    await pressKeep(page);
+    await codeStep(page);
+    const live = () => page.$$eval("[data-keep-code] :is([role=status], [aria-live])", (e) => e.map((x) => x.textContent).join(""));
+    assert.match(await page.textContent("[data-keep-code]"), /You can ask for a new code in \d+ s\./);
+    assert.equal(await live(), "");
+    await page.clock.runFor(61_000);
+    assert.equal(await live(), "You can ask for a new code now.");
+    let go; const held = new Promise((f) => { go = f; });
+    await ctx.route(/\/v1\/auth\/email\/start/, async (r) => { if (r.request().method() === "POST") await held; await r.fallback(); });
+    await page.focus('button:has-text("Send a new code")'); await page.keyboard.press("Enter");
+    assert.equal(await live(), "Sending a new code…");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Send a new code");
+    go();
+    await page.waitForSelector("#ga-signin-code-sent");
     await ctx.close();
   });
 
@@ -320,6 +399,7 @@ for (const name of BROWSERS) {
       assert.match(v.text, words);
       assert.doesNotMatch(v.text, BLAME);
       assert.deepEqual([v.steps[0], v.ticks], ["not done", [true, true, true]]);
+      assert.equal(await page.textContent("#ga-keep-h"), "The piece was not kept.", "no piece was sent, so there is no doubt");
       await page.click("[data-keep-own]");
       await page.waitForFunction(() => window.__kept);
       assert.equal(s.pieces().length, 1);

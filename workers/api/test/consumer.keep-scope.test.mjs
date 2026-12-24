@@ -145,7 +145,7 @@ test("LocalDraft: raw source readings can never be stored: no series field, no r
 test("a Keep waiting for a sign-in: taken once; finished only for the member it was pressed by; sign-out forgets it", async () => {
   const A = { account: { id: "member-a", kind: "member" } }, B = { account: { id: "member-b", kind: "member" } };
   const s = new MemStore(), a = await K.ownerTag("member-a");
-  const intent = { capture_id: "c1", policy_version: "1", from: null };
+  const intent = { capture_id: "c1", policy_version: "1", ticked: ["keep_recipe"], from: null };
   K.saveKeepIntent(intent, s);
   assert.doesNotMatch(s.getItem(K.KEEP_INTENT_KEY), /member|@/);
   await K.signKeepIntent(A, s);
@@ -157,6 +157,8 @@ test("a Keep waiting for a sign-in: taken once; finished only for the member it 
   K.saveKeepIntent({ ...intent, from: a, to: "forged" }, s);
   await K.signKeepIntent(null, s);
   assert.equal(K.takeKeepIntent(s).to, undefined, "no session, no name");
+  s.setItem(K.KEEP_INTENT_KEY, JSON.stringify({ ...intent, ticked: undefined }));
+  assert.equal(K.takeKeepIntent(s), null, "without the boxes that were ticked it stands for nothing");
   K.saveKeepIntent(intent, s);
   K.forgetKeepKeys(s);
   assert.equal(K.takeKeepIntent(s), null);

@@ -75,6 +75,8 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
   let state: MakeDraft["state"] = "fresh";
   /** The local record for `id` exists, so the address may name it. */
   let saved = false;
+  /** "Clear this device" is under way: the page still holds the piece, and no step may save it again. */
+  let clearing = false;
 
   if (param && /^[0-9a-f-]{36}$/i.test(param)) {
     const rec = await loadDraft(param).catch(() => null);
@@ -120,7 +122,7 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
   let writing: Promise<unknown> = Promise.resolve();
 
   function onStep(step: number): Promise<void> {
-    const snap = hooks.snapshot();
+    const snap = clearing ? null : hooks.snapshot();
     if (!snap) return Promise.resolve();
     if (state === "other_device") {
       if (snap.is_sample) return Promise.resolve();
@@ -153,11 +155,15 @@ export async function attachMakeDraft(hooks: MakeDraftHooks): Promise<MakeDraft>
 
   async function clear(): Promise<Cleared> {
     // First, so a save still waiting its turn does not write the draft back.
+    const had = { id, saved };
+    clearing = true;
     id = null;
     saved = false;
     await writing; // a write already under way would bring the draft back
     const cleared = await clearDevice();
-    history.replaceState(null, "", urlWith(null, null));
+    clearing = false;
+    if (cleared.browser) history.replaceState(null, "", urlWith(null, null));
+    else ({ id, saved } = had); // the draft is still here, and so is its address
     return cleared;
   }
 

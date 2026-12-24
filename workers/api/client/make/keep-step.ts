@@ -33,7 +33,7 @@ import { ensureGuest } from "../consumer/session";
 import { turnstileAvailable, turnstileToken } from "../consumer/turnstile";
 import { announce } from "../lib/a11y";
 import { sessionRead } from "../lib/sessionRead";
-import { CONSENT_CHANGED, CONSENT_NOT_RECORDED, CONSENT_TEXT_DOWN, KEEP_NOT_OPEN, NO_SESSION, keepFailure, keyFor, type KeepState } from "./keep-model";
+import { CONSENT_CHANGED, CONSENT_NOT_RECORDED, CONSENT_TEXT_DOWN, KEEP_NOT_OPEN, NO_SESSION, hasKey, keepFailure, keyFor, type KeepState } from "./keep-model";
 
 export interface KeepSource {
   /** The capture in use, or undefined before the first capture. */
@@ -71,6 +71,8 @@ export const NOT_KEPT = "This piece is not kept yet. It is still a draft in this
 export const SIGNED_IN_NOT_KEPT = "You are signed in, but this piece is not kept yet. Check it below, then press Keep this piece.";
 export const ENTER_EMAIL = "Enter your email address to continue.";
 export const CODE_NEXT = "Next, we email you a 6-digit code. The piece is kept once you have entered it.";
+const NO_SIGN_IN = "Email sign-in is not available yet, so a new visitor cannot keep a piece yet. Your piece stays in this browser.";
+export const CLOSED = "Keeping a piece is not available yet.";
 export const TICK_FIRST = "Tick both boxes and confirm your age to keep this piece.";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] {
@@ -116,7 +118,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   const id = `gk-keep-${Math.random().toString(36).slice(2, 8)}`;
   const box = el("section", { class: "gk-keep-step", "data-keep-step": "", "aria-labelledby": `${id}-h` });
   const lede = el("p", { class: "ga-lede" });
-  const note = el("p", { class: "ga-notice ga-notice--warn", "data-keep-note": "", hidden: "" });
+  const note = el("p", { class: "ga-notice ga-notice--warn", id: `${id}-note`, "data-keep-note": "", tabindex: "-1", hidden: "" });
   const form = el("div", { "data-keep-form": "" });
   const list = (title: string, lines: string[]) => {
     const cell = el("div", { class: "ga-cell" });
@@ -138,7 +140,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     el("label", { for: `${id}-email`, class: "ga-label" }, "Email address"), email,
     el("p", { class: "ga-small ga-muted", id: `${id}-mail` }, "Keeping needs an account, so we send a 6-digit code to this address to sign you in. The code works for 10 minutes. There is no password."),
   );
-  const btn = el("button", { type: "button", class: "ga-btn ga-btn--accent", "data-keep-own": "", "aria-describedby": `${id}-why` }, "Keep this piece") as HTMLButtonElement;
+  const btn = el("button", { type: "button", class: "ga-btn ga-btn--accent", "data-keep-own": "", "aria-describedby": `${id}-note ${id}-why` }, "Keep this piece") as HTMLButtonElement;
   const why = el("p", { class: "ga-small", id: `${id}-why`, "data-keep-why": "" });
   const press = el("div", { class: "ga-row" });
   press.append(btn, why);
@@ -150,10 +152,18 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   main.append(note, form, check, code, view);
   const split = el("div", { class: "ga-split" });
   split.append(main);
+  const before = el("p", { class: "ga-small", "data-keep-before": "" }, opts.beforeKeep ?? "");
   const clear = opts.clear ? clearControl(async () => {
-    const c = await opts.clear!();
-    if (!c.browser) say(clearedText(c)); // cleared: the page has started again, and says so there
-    announce(clearedText(c));
+    if (busy) return;
+    busy = true; sync(); // the piece cannot be kept while it is being cleared
+    try {
+      const c = await opts.clear!();
+      if (!c.browser) return clearedText(c);
+      // The page has started again, and says so there. "Keep it again" would still hold the cleared piece.
+      keep?.destroy(); keep = null; sent = false;
+      if (!closed) say("");
+      announce(clearedText(c));
+    } finally { busy = false; sync(); }
   }) : null;
   if (clear) {
     const side = el("aside", { class: "ga-split-side ga-panel gk-keep-draft", "aria-label": "Draft on this device" });
@@ -161,7 +171,8 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     side.append(pad);
     pad.append(
       el("p", { class: "ga-label" }, "Draft on this device"),
-      el("p", { class: "ga-small" }, `${opts.beforeKeep ?? ""} A piece you do not keep stays in this browser for 30 days after your last change. After that it is removed the next time this page opens.`.trim()),
+      before,
+      el("p", { class: "ga-small" }, `A piece you do not keep stays in this browser for 30 days after your last change. After that it is removed the next time this page opens.`),
       clear,
     );
     split.append(side);
@@ -170,7 +181,9 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   host.replaceChildren(box);
 
   /** A sentence above the form, until Keep is pressed. */
-  function say(text: string) { note.textContent = text; note.hidden = !text; }
+  function say(text: string) { note.textContent = text; note.hidden = !text; main.prepend(note); }
+  /** The same, for a visitor who has just come back to the page: they are taken to it. */
+  function tell(text: string) { say(text); announce(text); note.focus(); note.scrollIntoView({ block: "start" }); }
 
   let texts: Texts | null = null;
   let given = new Set<string>();
@@ -178,6 +191,10 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   let age: HTMLInputElement | null = null;
   let keep: KeepView | null = null;
   let busy = false;
+  /** Something made from the data may have been sent for the piece on this page. */
+  let sent = false;
+  /** No session, and no way to make one on this build. */
+  let closed = false;
   /** Who is here, as far as this page knows. "unknown": the read failed, so nothing is claimed. */
   let who: "member" | "visitor" | "unknown" = "unknown";
   let signedInHere = false;
@@ -189,9 +206,10 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     const kind = (r.body as { account?: { kind?: string } } | null)?.account?.kind;
     who = kind === "member" ? "member" : kind === "guest" || r.status === 401 ? "visitor" : "unknown";
     if (who === "visitor" && r.status === 401 && !turnstileAvailable()) {
-      // No session and no way to make one on this build: no address is asked for.
+      // Nothing is asked for: no address and no agreement.
       who = "unknown";
-      say("Email sign-in is not available yet, so a new visitor cannot keep a piece yet. Your piece stays in this browser.");
+      closed = true;
+      say(NO_SIGN_IN);
     }
   }
 
@@ -242,12 +260,18 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   function sync() {
     const blocker = keepBlocker(src.capture(), src.recipe(), src.provenance());
     const unticked = boxes.size > 0 && !ticked();
+    const c = src.capture();
+    if (c && hasKey(store(), c.capture_id)) sent = true;
+    before.hidden = sent || !opts.beforeKeep;
     mail.hidden = who !== "visitor";
-    lede.textContent = `Until now your data has stayed in this browser. Keeping is the first step that sends us anything made from it, so it needs your agreement${who === "visitor" ? " and an email address" : ""}.`;
-    btn.disabled = !!blocker || busy || unticked || addressMissing();
+    if (closed) consent.hidden = true;
+    lede.textContent = `${sent ? "Keeping sends us a recipe and a picture made from your data" : "Until now your data has stayed in this browser. Keeping is the first step that sends us anything made from it"}, so it needs your agreement${who === "visitor" ? " and an email address" : ""}.`;
+    btn.disabled = !!blocker || closed || busy || unticked || addressMissing();
     clear?.off(busy);
-    why.textContent = blocker ?? (busy ? "" : unticked ? TICK_FIRST : addressMissing() ? ENTER_EMAIL : who === "visitor" ? CODE_NEXT : "");
+    why.textContent = blocker ?? (closed ? CLOSED : busy ? "" : unticked ? TICK_FIRST : addressMissing() ? ENTER_EMAIL : who === "visitor" ? CODE_NEXT : "");
   }
+
+  const store = () => (opts.storage !== undefined ? opts.storage : tabStore());
 
   /** No answer from the server: offline, or a dropped connection. */
   const noAnswer = () => keepFailure(0, navigator.onLine === false ? "offline" : "dropped");
@@ -302,13 +326,12 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
         turnstile: () => turnstileToken("email_start", check),
         note: "Keep this tab open. When the code is accepted, this piece is kept. Until then it is still a draft in this browser.",
         cancel: { label: "Back to the piece", run: () => done(false) },
-        onVerified: () => done(true),
+        onVerified: () => { who = "member"; signedInHere = true; sync(); done(true); }, // also when the visitor went back while it was checked
       });
     });
     code.replaceChildren();
     form.hidden = false;
-    if (ok) { who = "member"; signedInHere = true; }
-    else say(NOT_KEPT);
+    if (!ok) { say(NOT_KEPT); press.before(note); announce(NOT_KEPT); } // beside the button that gets the focus
     return ok;
   }
 
@@ -330,7 +353,10 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
       // to the first box of the prompt that has just reappeared.
       if (refused) (boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age)?.focus();
       // The visitor went back, or has still to type an address.
-      else if (keep?.state.kind === "idle") (addressMissing() ? email : btn).focus();
+      else if (keep?.state.kind === "idle") {
+        (addressMissing() ? email : btn).focus();
+        if (!note.hidden) note.scrollIntoView({ block: "nearest" });
+      }
     }
   }
 
@@ -350,12 +376,13 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
         ensureConsent,
         signIn,
         signedIn: () => signedInHere,
+        onSend: () => { sent = true; sync(); },
         // Pressed with everything ticked, then sent to sign in: /make/ may finish this one Keep on return.
         onSignIn: () => {
           if (!texts || !ticked()) return;
-          saveKeepIntent({ capture_id: c!.capture_id, policy_version: texts.policy_version, from: owner });
+          saveKeepIntent({ capture_id: c!.capture_id, policy_version: texts.policy_version, ticked: [...boxes.keys()].filter((p) => !given.has(p)), from: owner });
           // Made now, so a copy of this tab sends the same key.
-          keyFor(opts.storage !== undefined ? opts.storage : tabStore(), c!.capture_id, () => crypto.randomUUID());
+          keyFor(store(), c!.capture_id, () => crypto.randomUUID());
         },
         consentControl: () => boxes.get("keep_recipe") ?? boxes.get("make_artwork") ?? age ?? btn,
         signInHref: opts.signInHref,
@@ -372,7 +399,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
   email.addEventListener("input", sync);
   email.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } });
   // Back from /account/ to a page the browser kept alive: that Keep is over.
-  const shown = (e: PageTransitionEvent) => { if (e.persisted && takeKeepIntent()) say(NOT_KEPT); };
+  const shown = (e: PageTransitionEvent) => { if (e.persisted && takeKeepIntent()) tell(NOT_KEPT); };
   window.addEventListener("pageshow", shown);
 
   const loaded = Promise.allSettled([loadConsent(), loadSession()]).then(sync);
@@ -387,9 +414,9 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     const same = member && !!intent.to && intent.to === (await ownerTag(s!.account.id)) && texts?.policy_version === intent.policy_version
       && src.capture()?.capture_id === intent.capture_id && !keepBlocker(src.capture(), src.recipe(), src.provenance());
     if (busy) return;
-    if (!same) {
-      say(member ? SIGNED_IN_NOT_KEPT : NOT_KEPT);
-      announce(note.textContent!);
+    // A box that is shown now but was not waiting then stands for an agreement that was withdrawn since, or never asked for.
+    if (!same || [...boxes.keys()].some((p) => !intent.ticked.includes(p))) {
+      tell(closed ? NO_SIGN_IN : member ? SIGNED_IN_NOT_KEPT : NOT_KEPT);
       return;
     }
     who = "member";
