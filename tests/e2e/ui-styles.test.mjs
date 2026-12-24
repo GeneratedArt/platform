@@ -71,19 +71,35 @@ test("each state of the pieces, proof, cart, checkout, order and support pages h
   await context.close();
 });
 
-test("order page: address correction, report, certificate title and the cancel dialog never show two red buttons", async () => {
+test("order page: only the state's own action is red: the address, resume payment or the parcel, and the cancel dialog before them; never the report", async () => {
   const { page, context } = await open("/orders/view/", { script: false });
   const show = (...ids) => page.evaluate((ids) => {
     document.querySelectorAll("main [data-view-only]").forEach((n) => { n.hidden = n.dataset.viewOnly !== "order"; });
-    for (const id of ["ga-ord-fix", "ga-ord-report", "ga-ord-cert", "ga-ord-cert-form", "ga-ord-cancel"]) document.getElementById(id).hidden = !ids.includes(id);
+    for (const id of ["ga-ord-fix", "ga-ord-report", "ga-ord-cert", "ga-ord-cert-form", "ga-ord-cancel", "ga-ord-pay"]) document.getElementById(id).hidden = !ids.includes(id);
   }, ids);
   await show("ga-ord-report", "ga-ord-cert", "ga-ord-cert-form");
-  assert.deepEqual(await reds(page), ["Send the report"]);
+  assert.deepEqual(await reds(page), [], "a report is not what a paid order asks for");
+  await show("ga-ord-pay", "ga-ord-cancel");
+  assert.deepEqual(await reds(page), ["Resume payment"]);
   await show("ga-ord-report", "ga-ord-cert", "ga-ord-cert-form", "ga-ord-fix", "ga-ord-cancel");
-  assert.deepEqual(await reds(page), ["Save the address"], "correcting the address comes first");
-  await page.evaluate(() => document.getElementById("ga-ord-cx-dlg").showModal());
+  assert.deepEqual(await reds(page), ["Save the address"]);
+  await page.evaluate(() => { document.getElementById("ga-ord-pay").hidden = false; document.getElementById("ga-ord-cx-dlg").showModal(); });
   assert.deepEqual(await reds(page), ["Cancel the order"], "the open dialog has the only one");
   await context.close();
+});
+
+test("a shipped order: Track the parcel is the one red button, 44 px and inside the screen; once delivered it is a text link", async () => {
+  const id = `ord_${"1b".repeat(16)}`, parcel = (n) => ({ carrier: `Carrier ${n}`, tracking_number: "EXAMPLE-TRACK", tracking_url: `https://carrier.example.test/${n}`, shipped_at: 1 });
+  const order = (status) => ({ id, public_number: "GA-EXAMPLE-0001", status, display_state: "paid", total_minor: 1, currency: "CHF", created_at: 1, items: [{ title: "Print", size_label: null, qty: 1, unit_minor: 1 }], shipping_minor: 0, destination_masked: { country: "CH", postal_code: "80••" }, attempt: null, can_resume: false, actions: { can_report: true }, shipments: [parcel(1), parcel(2)] });
+  for (const [status, want] of [["shipped", ["Track the parcel with Carrier 1 (opens in a new tab)"]], ["delivered", []]]) for (const width of WIDTHS) {
+    const { page, context } = await open(`/orders/view/?o=${id}`, { width, routes: { [`GET /v1/orders/${id}`]: { status: 200, json: { order: order(status) } }, [`GET /v1/orders/${id}/issues`]: { status: 200, json: { issues: [] } } } });
+    await page.waitForSelector("#ga-ord-ship a");
+    assert.deepEqual(await reds(page), want, `${status} at ${width}`);
+    if (want.length) assert.ok((await page.locator("#ga-ord-ship a").first().boundingBox()).height >= 44);
+    assert.equal((await css(page, "#ga-ord-ship p:last-of-type a", "textDecorationLine")).textDecorationLine, "underline");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${status} at ${width}`);
+    await context.close();
+  }
 });
 
 test("red button: ink text stays at 4.5:1 or more on hover and focus; focus has the 2 px ink ring; disabled is dashed with mute text, as a button and as a link", async () => {
@@ -166,6 +182,18 @@ test("/make/ step 3: Capture, then See it on things until the boxes are ticked, 
   await context.close();
 });
 
+test("/make/ step 3, sign-in ended while keeping: Sign in comes first and is the one red button", async () => {
+  const { page, context } = await openMake(browser, site, { routes: keepRoutes({ given: ["make_artwork", "keep_recipe"], pieces: { status: 401, json: { error: "unauthenticated" } } }) });
+  await importOwn(page, CSV());
+  await toStep3(page);
+  await capture(page);
+  await ownKeep(page).click();
+  await page.waitForSelector("#ga-keep-signin:not([hidden])");
+  await page.waitForFunction(() => !document.querySelector("[data-keep-own]").disabled);
+  assert.deepEqual(await reds(page), ["Sign in"]);
+  await context.close();
+});
+
 test("the header's own button stays ink", async () => {
   const { page, context } = await open("/orders/", { script: false });
   assert.equal((await css(page, ".ga-header [data-ga-account]", "backgroundColor")).backgroundColor, INK);
@@ -221,6 +249,36 @@ test("sign-in and order lookup: every field is 44 px with an ink border; a refus
   await search.context.close();
 });
 
+test("sign-in, code and lookup: the ring of a focused field stays clear of the label above it", async () => {
+  const gap = (page, id) => page.evaluate((id) => {
+    const f = document.getElementById(id), s = getComputedStyle(f);
+    f.focus();
+    return f.getBoundingClientRect().top - parseFloat(getComputedStyle(f).outlineWidth) - parseFloat(s.outlineOffset) - document.querySelector(`label[for="${id}"]`).getBoundingClientRect().bottom;
+  }, id);
+  for (const width of [1440, 320]) {
+    const a = await open("/account/", { width, routes: {
+      "GET /v1/session": { status: 200, json: { account: { id: "a", kind: "guest" }, session: {}, has_email: false } },
+      "POST /v1/auth/email/start": { status: 202, json: { challenge_id: "c", resend_after: 60 } },
+    } });
+    await a.page.waitForSelector("#ga-signin-email");
+    assert.ok(await gap(a.page, "ga-signin-email") >= 1, `email at ${width}`);
+    await a.page.fill("#ga-signin-email", "visitor@example.com");
+    await a.page.click("form .ga-btn--accent");
+    await a.page.waitForSelector("#ga-signin-code");
+    assert.ok(await gap(a.page, "ga-signin-code") >= 1, `code at ${width}`);
+    await a.context.close();
+    const l = await open("/orders/lookup/", { width, routes: { "POST /v1/orders/lookup": { status: 202, json: { lookup_id: "l" } } } });
+    for (const id of ["lookup-number", "lookup-email"]) assert.ok(await gap(l.page, id) >= 1, `${id} at ${width}`);
+    await l.page.fill("#lookup-number", "GA-EXAMPLE-0001");
+    await l.page.fill("#lookup-email", "visitor@example.com");
+    await l.page.evaluate(() => { document.body.dataset.gaTurnstileMock = "1"; });
+    await l.page.click("form .ga-btn--accent");
+    await l.page.waitForSelector("#lookup-code");
+    assert.ok(await gap(l.page, "lookup-code") >= 1, `lookup code at ${width}`);
+    await l.context.close();
+  }
+});
+
 // ── Links ───────────────────────────────────────────────────────────────
 
 test("text links in page content are underlined at rest; menus, step bar, footer, buttons, chips and cards are not", async () => {
@@ -242,6 +300,18 @@ test("text links in page content are underlined at rest; menus, step bar, footer
     const { page, context } = await open(path, { script: false });
     every(await line(page, text), "underline", `${path} text links`);
     every(await line(page, plain), "none", `${path} the rest`);
+    await context.close();
+  }
+});
+
+test("links written on the briefs and galleries pages have one line under them, not two", async () => {
+  for (const [path, html] of [
+    ["/briefs/", '<p class="ga-brief-meta">'], ["/briefs/show/", '<p class="ga-brief-meta">'], ["/briefs/show/", '<div class="ga-brief-body"><p>'], ["/briefs/show/", '<div class="ga-brief-body"><ul><li>'],
+    ["/galleries/", '<p class="ga-gallery-meta">'], ["/galleries/show/", '<p class="ga-gallery-meta">'],
+  ]) {
+    const { page, context } = await open(path, { script: false });
+    await page.evaluate((html) => { document.getElementById("ga-content").insertAdjacentHTML("beforeend", `${html}<a id="probe" href="#">@curator</a>`); }, html);
+    assert.deepEqual(await css(page, "#probe", "textDecorationLine", "borderBottomWidth"), { textDecorationLine: "underline", borderBottomWidth: "0px" }, `${path} ${html}`);
     await context.close();
   }
 });

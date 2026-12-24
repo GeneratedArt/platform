@@ -14,7 +14,7 @@ const status = document.querySelector<HTMLElement>("[data-lookup-status]");
 
 function field(id: string, label: string, attrs: Record<string, string>): [HTMLElement, HTMLInputElement] {
   const input = h("input", { id, class: "ga-input", required: true, ...attrs });
-  return [h("p", {}, h("label", { for: id, class: "ga-label" }, label), h("br"), input), input];
+  return [h("p", {}, h("label", { for: id, class: "ga-label" }, label), input), input];
 }
 
 function alert(text: string): HTMLElement {

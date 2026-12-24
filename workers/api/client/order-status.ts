@@ -273,6 +273,8 @@ async function orderPage(root: HTMLElement) {
       if (url) {
         const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noreferrer noopener";
         a.textContent = `Track the parcel with ${s.carrier} (opens in a new tab)`;
+        // On its way: following the (first) parcel is the page's main action.
+        if (o.status === "shipped" && !ship.querySelector("a")) a.className = "ga-btn ga-btn--accent";
         p.append(a);
       } else p.textContent = `${s.carrier}${s.tracking_number ? ` · tracking number ${s.tracking_number}` : ""}`;
       ship.append(p);

@@ -189,7 +189,8 @@ html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
 
 /* ── Forms ─────────────────────────────────────────────────────────── */
 .ga-field { display: block; margin-bottom: 16px; }
-.ga-field > .ga-label { display: block; margin-bottom: 6px; }
+.ga-field > .ga-label, .ga-label:has(+ .ga-input) { display: block; margin-bottom: 6px; }
+.ga-form > .ga-label { margin-top: 12px; } /* first in its form, right under the heading */
 .ga-input { width: 100%; border: 1px solid var(--ga-ink); background: var(--ga-paper); color: var(--ga-ink); padding: 10px 12px; font: inherit; font-size: 14px; border-radius: 0; }
 select.ga-input, input.ga-input { min-height: var(--ga-target); }
 .ga-input[aria-invalid="true"] { border-color: var(--ga-err); border-width: 2px; }

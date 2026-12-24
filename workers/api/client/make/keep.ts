@@ -91,6 +91,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
     box.dataset.keep = s.kind;
     retry.hidden = !((s.kind === "failed" && s.retry) || s.kind === "offline");
     signIn.hidden = !(s.kind === "failed" && s.signIn);
+    signIn.classList.toggle("ga-btn--accent", retry.hidden); // the main action unless "Keep it again" is offered too
     if (!signIn.hidden) signIn.href = (typeof hooks.signInHref === "function" ? hooks.signInHref() : hooks.signInHref) ?? SIGN_IN;
     if (s.kind === "saving") { status.textContent = "Keeping your piece…"; return; }
     if (s.kind === "kept") {
