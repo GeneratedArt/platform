@@ -140,9 +140,10 @@ if (skip) {
     const k = await kept(page);
     for (const v of values) assert.ok(!k.includes(v), `${where}: a grant-derived value is still in the browser`);
   };
-  /** Connect / Connect again → mock provider page → "granted" → back on /account/connections/?connect=returned. */
+  /** Connect / Connect again → the leaving notice → mock provider page → "granted" → back on /account/connections/?connect=returned. */
   async function connectThroughProvider(page) {
     await mockRow(page).locator("[data-reconnect]").click();
+    await mockRow(page).locator("[data-leaving-continue]").click();
     await page.waitForURL((u) => u.origin === API_ORIGIN && u.pathname === "/v1/connect/mock/provider/authorize");
     await page.getByRole("link", { name: "granted", exact: true }).click();
     await page.waitForURL((u) => u.origin === SITE_ORIGIN && u.pathname === "/account/connections/" && u.searchParams.get("connect") === "returned");
