@@ -238,15 +238,23 @@ export interface OrderRead {
   /** Owner only: until when an unpaid order can be paid; the piece of an order of one print, while it is kept. */
   pay_until?: number | null; piece_id?: string | null;
   refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number }>;
+  /** What a failed refund leaves owed. 0: nothing. null: open, and the server does not know how much. */
+  owed_minor?: number | null;
+  /** The latest print is a free reprint. `reported`: the owner reported a problem before it. */
+  reprint?: { reported: boolean } | null;
+  /** Whether the print partner was given the file, the name and the address. */
+  partner_has?: "nothing" | "sent" | "unknown";
   under_review?: boolean;
   timeline?: TimelineEntry[];
   shipments?: Array<{ carrier: string; tracking_url: string | null; tracking_number?: string | null; shipped_at: number }>;
   delivery?: { estimate: { from: number; to: number } | null; delivered_at: number | null; basis: "carrier" | "supplier" | "estimate" | null } | null;
   /** #200: the latest #67 address revision; name and postal_code are null unless the owner reads. */
   destination?: { name: string | null; city: string | null; postal_code: string | null; country: string } | null;
+  /** The whole address, for the owner while can_fix_address. */
+  fix_address?: Partial<Address> | null;
   /** #198: every flag is false for a grant or status-link reader. */
   actions?: { can_cancel?: boolean; cancel_until?: number | null; can_fix_address?: boolean; can_report?: boolean };
-  attention?: { reason: "address" | "supplier_hold" | "asset" | "master_unavailable" | "other"; deadline_at: number | null } | null;
+  attention?: { reason: "address" | "supplier_hold" | "asset" | "master_unavailable" | "other"; cause?: "refused" | "mismatch" | null; deadline_at: number | null } | null;
   cancellation?: { state: string; refusal_reason: string | null } | null;
   /** #68: words for every reader; the picture only for the owner of a kept piece. */
   artwork?: { description: string; preview_url: string | null } | null;
@@ -319,9 +327,17 @@ const STATUS_WORDS: Record<string, string> = {
   needs_attention: "Needs attention.",
   cancel_requested: "Cancellation requested.",
   refund_pending: "Refund pending.",
-  refund_failed: "Refund delayed.",
+  refund_failed: "Refund failed.",
 };
 export const statusWords = (s: string) => STATUS_WORDS[s] ?? "In progress";
+
+const PILL: Record<string, string> = { paid: "Paid", in_hold: "Paid", submitting: "In production", in_production: "In production", shipped: "Shipped", paid_unfulfillable: "Paid" };
+/** The status in a word or two, beside the order number: the heading has the sentence. */
+export function statusPill(o: OrderRead): string {
+  if (reprinting(o)) return "Reprint";
+  if (o.status === "delivered" && o.delivery?.basis === "estimate") return "Estimated delivered";
+  return PILL[o.status] ?? statusWords(o.status).replace(/\.$/, "");
+}
 
 const RANK = ["placed", "paid", "production", "shipped", "delivered"];
 const STATUS_STEP: Record<string, number> = { awaiting_payment: 0, paid: 1, in_hold: 1, submitting: 2, in_production: 2, shipped: 3, delivered: 4 };
@@ -349,25 +365,98 @@ export function timelineOf(o: OrderRead): TimelineEntry[] {
 
 export const STEP_WORDS: Record<TimelineEntry["state"], string> = { done: "Done", current: "Now", upcoming: "Next", problem: "Needs attention" };
 
-export interface Notice { tone: "ok" | "info" | "warn" | "error"; heading: string; body: string }
+/** `heading` is the page's own heading; `label` and `body` are the notice under it. */
+export interface Notice { tone: "ok" | "info" | "warn" | "error"; label: string; heading: string; body: string }
 
-/** The one state notice on /orders/view/: refunds and review first, then the status. */
+/** Only the owner's read carries the recipient's name. */
+export const readByOwner = (o: OrderRead) => o.destination?.name != null;
+const BEFORE_SHIPPING = ["paid", "in_hold", "submitting", "in_production"];
+const ENDED = ["cancelled", "refund_pending", "refunded", "refund_failed", "paid_unfulfillable"];
+/** A free reprint that has not left yet. */
+export const reprinting = (o: OrderRead) => !!o.reprint && BEFORE_SHIPPING.includes(o.status);
+/** Ordered again only once this order is over, and while its piece is kept. */
+export const canOrderAgain = (o: OrderRead) => !!o.piece_id && ["cancelled", "refund_pending", "refunded"].includes(o.status);
+const sum = (o: OrderRead, state: string) => (o.refunds ?? []).filter((r) => r.state === state).reduce((n, r) => n + r.amount_minor, 0);
+/** A failed refund that is still open: a failed row stays after the money went back another way. */
+export const refundOpen = (o: OrderRead) => (o.refunds ?? []).some((r) => r.state === "failed") && o.owed_minor !== 0;
+
+/** What the server knows of an ended order: nothing went to print, the piece is still there. */
+function afterwards(o: OrderRead): string {
+  if (!ENDED.includes(o.status)) return "";
+  return (o.partner_has === "nothing" ? " Nothing was printed, and no file, name or address was sent to our print partner." : "")
+    + (canOrderAgain(o) ? " Your piece is still kept, and you can order a print of it again." : "");
+}
+
+/** The heading and the one state notice on /orders/view/: refunds and review first, then the status. */
 export function orderNotice(o: OrderRead, tz?: string): Notice {
   const refunds = o.refunds ?? [];
-  if (refunds.some((r) => r.state === "failed")) return { tone: "error", heading: "The refund did not go through.", body: "This is ours to fix. You do not need to pay again or order again." };
-  if (refunds.some((r) => r.state === "pending")) return { tone: "info", heading: "Your refund is on its way.", body: `${formatPrice(refunds.filter((r) => r.state === "pending").reduce((s, r) => s + r.amount_minor, 0), o.currency)} is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it.` };
-  if (o.under_review) return { tone: "warn", heading: "This order is under review.", body: "Your bank has asked about this payment. Nothing is needed from you on this page; we write to you if anything changes." };
-  const att = attentionNotice(o);
+  if (refundOpen(o)) {
+    return o.owed_minor
+      ? { tone: "error", label: `Refund failed · we still owe you ${formatPrice(o.owed_minor, o.currency)}`, heading: "The refund did not go through.", body: "Our payment provider could not return the money to the card you paid with. This is ours to fix. You do not need to pay again or order again. A person on our team now handles this refund and will send it another way." }
+      : { tone: "error", label: "Refund failed", heading: "The refund did not go through.", body: "This is ours to fix. You do not need to pay again or order again. A person on our team now handles this refund." };
+  }
+  if (sum(o, "pending")) return { tone: "info", label: "Refund pending", heading: "Your refund is on its way.", body: `${formatPrice(sum(o, "pending"), o.currency)} is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it.${afterwards(o)}` };
+  if (o.under_review) return { tone: "warn", label: "Under review", heading: "This order is under review.", body: "Your bank has asked about this payment. Nothing is needed from you on this page; we write to you if anything changes." };
+  const att = attentionNotice(o, tz);
   if (att) return att;
-  if (refunds.length && refunds.every((r) => r.state === "done")) {
-    const sum = refunds.reduce((s, r) => s + r.amount_minor, 0);
-    return { tone: "ok", heading: sum >= o.total_minor ? "Refunded in full." : "Partly refunded.", body: `${formatPrice(sum, o.currency)} was returned to the card you paid with.` };
+  const done = sum(o, "done");
+  if (done && (done >= o.total_minor || !reprinting(o))) {
+    const all = done >= o.total_minor;
+    return { tone: "ok", label: all ? "Refund complete" : "Part refunded", heading: all ? "Refunded in full." : "Partly refunded.", body: `${formatPrice(done, o.currency)} was returned to the card you paid with.${afterwards(o)}` };
   }
-  if (o.status === "awaiting_payment") {
-    if (paymentWaits(o)) return { tone: "info", heading: returnView(o).heading, body: "Your order is saved. Wait for the result before you pay again. It can take a few minutes; “Refresh status” checks again." };
-    return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged." + payUntil(o, tz) };
+  if (reprinting(o)) return { tone: "info", label: "Reprint · no charge", heading: "A reprint is being made.", body: `${o.reprint!.reported ? "You reported a problem with this order. " : ""}We are printing ${o.items.length > 1 ? "from this order" : "this one"} again for you, at no cost to you.` };
+  switch (o.status) {
+    case "awaiting_payment":
+      if (paymentWaits(o)) return { tone: "info", label: "Payment", heading: returnView(o).heading, body: "Your order is saved. Wait for the result before you pay again. It can take a few minutes; “Refresh status” checks again." };
+      return { tone: "warn", label: "Not paid yet", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged." + payUntil(o, tz) };
+    case "cancelled":
+      // Closed before any payment: nothing to return, so nothing is said about money going back.
+      if (o.display_state !== "paid") { const v = returnView(o); return { tone: "info", label: "Cancelled", heading: v.heading, body: v.body }; }
+      return { tone: "info", label: "Cancelled", heading: "This order is cancelled.", body: afterwards(o).trim() };
+    case "paid": case "in_hold":
+      if (o.actions?.can_cancel) return { tone: "info", label: "You can still cancel", heading: "Paid. Production starts shortly.", body: "We hold every order for a short time before it goes to our print partner, so that you can still cancel." };
+      return { tone: "info", label: "Before production", heading: "Paid. Production starts shortly.", body: readByOwner(o) ? "" : "Until production starts, the person who placed the order can sign in and cancel it for a full refund." };
+    case "submitting": case "in_production": {
+      const at = o.timeline?.find((t) => t.key === "production")?.at;
+      return { tone: "info", label: "Production has started", heading: "Your print is being made.", body: `${at ? `The order went to our print partner on ${dateWithZone(at, tz)}.` : "The order has gone to our print partner."} From that moment it can no longer be cancelled on this page. The carrier link is emailed when the parcel leaves.` };
+    }
+    case "shipped": {
+      const n = o.shipments?.map((s) => s.tracking_number).filter(Boolean).join(", ");
+      return { tone: "info", label: "With the carrier", heading: "Your print is on its way.", body: [o.reprint && "This is the reprint, at no cost to you.", n && `Tracking number ${n}.`, o.shipments?.some((s) => safeTrackingUrl(s.tracking_url)) && "The tracking page is the carrier's, not ours.", deliveryText(o, tz)].filter(Boolean).join(" ") };
+    }
+    case "delivered": {
+      const guess = o.delivery?.basis === "estimate";
+      return { tone: guess ? "info" : "ok", label: guess ? "Estimated delivered" : "Delivered", heading: guess ? "Your print should have arrived." : "Delivered.", body: deliveryText(o, tz) ?? "" };
+    }
+    default: return { tone: "info", label: "Status", heading: statusWords(o.status), body: "" };
   }
-  return { tone: o.status === "delivered" ? "ok" : "info", heading: statusWords(o.status), body: o.status === "paid" ? "Until production starts you can cancel and get a full refund." : "" };
+}
+
+/** Why the order can no longer be cancelled here, from its status alone: `can_cancel` is false for other reasons too. */
+export function cancelGone(o: OrderRead): string | null {
+  if (o.reprint) return null;
+  return o.status === "submitting" ? "The order is already with our print partner, so it can no longer be cancelled." : o.status === "in_production" || o.status === "shipped" ? REFUSED[o.status] : null;
+}
+
+/** What went back, is on its way back or is still owed, for the order panel and the receipt. */
+export function refundRows(o: OrderRead): string[] {
+  const money = (m: number) => formatPrice(m, o.currency);
+  return [
+    sum(o, "done") ? `${money(sum(o, "done"))} · returned` : "",
+    sum(o, "pending") ? `${money(sum(o, "pending"))} · on its way` : "",
+    refundOpen(o) ? (o.owed_minor ? `${money(o.owed_minor)} · failed, still owed to you` : "Did not go through") : "",
+  ].filter(Boolean);
+}
+
+const PARTNER_GETS = "the image file, the print size, your name and delivery address, and nothing else.";
+/** What the print partner has, from the server's record of what was sent. */
+export function partnerText(o: OrderRead): string {
+  switch (o.partner_has) {
+    case "nothing": return ENDED.includes(o.status) ? "No file, name or address was sent to it." : `Not sent yet. When production starts, it receives ${PARTNER_GETS}`;
+    case "sent": return `T${PARTNER_GETS.slice(1)}`;
+    case "unknown": return `We had begun to send this order when it was stopped. It may have ${PARTNER_GETS}`;
+    default: return `It receives ${PARTNER_GETS}`;
+  }
 }
 
 /** A carrier link is a link only when it is https (#68); otherwise text. */
@@ -382,6 +471,11 @@ export function destinationText(d: OrderRead["destination_masked"]): string {
   return [d.postal_code, countryName(d.country)].filter(Boolean).join(" · ");
 }
 
+const ADDRESS_CAUSE: Record<string, string> = {
+  refused: "Our print partner could not use the address on this order. Correct it below and we send the order again.",
+  mismatch: "A different address was typed on the payment page, so we have not sent the order to our print partner yet. Check the address below, correct it if it is wrong, and save it.",
+  "": "We could not use the address on this order as it is. Check it below, and we send the order once it is saved.",
+};
 /** #67 attention: only `address` asks the buyer for anything, and only the owner sees the form. */
 export function attentionNotice(o: OrderRead, tz?: string): Notice | null {
   const a = o.attention;
@@ -389,10 +483,10 @@ export function attentionNotice(o: OrderRead, tz?: string): Notice | null {
   const by = a.deadline_at ? ` We decide by ${dateWithZone(a.deadline_at, tz)}; if it cannot be printed, you get ${(o.items?.length ?? 1) > 1 ? "your money back for it" : "a full refund"}.` : "";
   if (a.reason === "address") {
     return o.actions?.can_fix_address
-      ? { tone: "warn", heading: "Please check your delivery address.", body: `Our print partner could not use the address on this order. Correct it below and we send the order again.${by}` }
-      : { tone: "warn", heading: "We need a corrected delivery address.", body: `The person who placed the order can correct it after signing in.${by}` };
+      ? { tone: "warn", label: "Action needed", heading: "Please check your delivery address.", body: `${ADDRESS_CAUSE[a.cause ?? ""]}${by}` }
+      : { tone: "warn", label: "Action needed", heading: "We need a corrected delivery address.", body: `The person who placed the order can correct it after signing in.${by}` };
   }
-  return { tone: "info", heading: "We are looking into this order.", body: `Nothing is needed from you.${by}` };
+  return { tone: "info", label: "Paused", heading: "We are looking into this order.", body: `Nothing is needed from you.${by}` };
 }
 
 /** Delivery evidence (#68): what the delivery line rests on, said plainly. */

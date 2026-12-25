@@ -214,3 +214,28 @@ test("address fix refusals in words; a country change points to a refund", () =>
   assert.match(M.addressFixFailure(409, "no_action_needed"), /no longer needs/);
   assert.match(M.addressFixFailure(429, "rate_limited"), /Too many tries/);
 });
+
+test("order page wording: owed amounts, the print partner and why cancel is gone follow the server's fields, never the other flags", () => {
+  const own = { destination: { name: "A", city: "B", postal_code: "1", country: "DE" }, display_state: "paid" };
+  const failed = [{ amount_minor: 100, state: "failed", created_at: 1 }];
+  const n = (o) => M.orderNotice(order({ ...own, ...o }));
+  assert.match(n({ status: "refund_failed", refunds: failed, owed_minor: 300 }).label, /we still owe you €3\.00/);
+  assert.doesNotMatch(JSON.stringify(n({ status: "delivered", refunds: failed, owed_minor: null })), /€|owe/, "not on record: no amount");
+  assert.equal(n({ status: "refunded", refunds: [...failed, { amount_minor: 10000, state: "done", created_at: 2 }], owed_minor: 0 }).heading, "Refunded in full.");
+  assert.deepEqual(M.refundRows(order({ refunds: failed, owed_minor: null })), ["Did not go through"]);
+  assert.deepEqual(M.refundRows(order({ refunds: failed, owed_minor: 0 })), []);
+  // sent before it was cancelled, or not known: nothing is claimed about printing
+  for (const partner_has of ["sent", "unknown", undefined]) assert.doesNotMatch(n({ status: "cancelled", partner_has }).body, /Nothing was printed/);
+  assert.match(n({ status: "cancelled", partner_has: "nothing" }).body, /^Nothing was printed/);
+  assert.match(M.partnerText(order({ status: "cancelled", partner_has: "sent" })), /^The image file/);
+  assert.match(M.partnerText(order({ status: "cancelled", partner_has: "unknown" })), /It may have/);
+  // cancel: from the status
+  for (const status of ["paid", "in_hold", "needs_attention", "disputed", "cancel_requested", "delivered"]) assert.equal(M.cancelGone(order({ status, actions: { can_cancel: false } })), null, status);
+  for (const status of ["submitting", "in_production", "shipped"]) assert.match(M.cancelGone(order({ status })), /can no longer be cancelled/, status);
+  assert.equal(M.cancelGone(order({ status: "in_production", reprint: { reported: false } })), null);
+  // an estimate is not a delivery
+  const guess = n({ status: "delivered", delivery: { estimate: null, delivered_at: 5, basis: "estimate" } });
+  assert.deepEqual([guess.heading, guess.tone], ["Your print should have arrived.", "info"]);
+  // closed before payment
+  assert.doesNotMatch(JSON.stringify(n({ status: "cancelled", display_state: null, piece_id: "p", partner_has: "nothing" })), /refund|paid/i);
+});

@@ -18,9 +18,9 @@
 import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import {
-  EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, countryName, dateWithZone, deliverTo, deliveryText,
-  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, paymentWaits, returnView,
-  safeTrackingUrl, statusWords, timelineOf, unpaidCancelText,
+  EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, canOrderAgain, countryName, dateWithZone, deliverTo, deliveryText,
+  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, partnerText, paymentWaits, readByOwner, refundOpen, refundRows, returnView,
+  safeTrackingUrl, statusPill, timelineOf, unpaidCancelText,
   type Action, type Address, type CancelOutcome, type FieldError, type OrderRead,
 } from "./checkout/model";
 import { proofHref, viewHref } from "./pieces/model";
@@ -67,6 +67,8 @@ async function openPaymentPage(orderId: string, onError: (e: unknown) => void) {
     location.assign(u.href);
   } catch (e) { onError(e); }
 }
+
+const trackText = (carrier: string | null) => `Track the parcel${carrier ? ` with ${carrier}` : ""} (opens in a new tab)`;
 
 /** After a cancel that did not go through: the state the server gave as its reason wins over an older read of the payment. */
 function afterCancel(o: OrderRead, r?: CancelOutcome): string {
@@ -215,7 +217,8 @@ async function orderPage(root: HTMLElement) {
   let orderId: string | null = null;
   // A link or an address that names an order ends an earlier lookup, also when it does not open.
   if (q !== null || location.hash.startsWith("#t=")) store.del(LOOKUP_KEY);
-  if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  // #receipt stays: it is the receipt's own address, also after a reload.
+  if (location.hash && !wantReceipt) history.replaceState(history.state, "", location.pathname + location.search);
   if (token) {
     try {
       const r = await consumerJson<{ order: { id: string } }>("/v1/orders/link/exchange", { method: "POST", body: { token } });
@@ -246,6 +249,20 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-end")!.hidden = true; // it ends a link session, and there is none
   }
   let lastStatus: string | null = null;
+  let headings = { order: "Your order", receipt: "Receipt" };
+  /** With #receipt the page is the receipt alone. */
+  const showReceipt = () => {
+    const on = location.hash === "#receipt" && !$("ga-ord-receipt")!.hidden;
+    root.toggleAttribute("data-receipt", on);
+    h.textContent = on ? headings.receipt : headings.order;
+  };
+  addEventListener("hashchange", () => {
+    if (root.dataset.view !== "order") return;
+    const was = root.hasAttribute("data-receipt");
+    showReceipt();
+    // What the address names was not shown until now.
+    if (was !== root.hasAttribute("data-receipt")) focusHeading($(location.hash.slice(1)) ?? h);
+  });
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.kind === "http" && (e.status === 404 || e.status === 401)) {
@@ -257,6 +274,7 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-retry")!.focus();
   };
 
+  const showActions = () => { const p = $("ga-ord-actions")!; p.hidden = Array.from(p.children).every((x) => (x as HTMLElement).hidden); };
   const cancel = cancelSection(id, tz, store, () => load(false));
   const paintArtwork = artworkPainter("ga-ord-art");
 
@@ -264,20 +282,38 @@ async function orderPage(root: HTMLElement) {
     let o: OrderRead;
     // `refresh`: an unpaid order is asked about at the provider, so a payment the bank is confirming is not offered to be paid again or cancelled.
     try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}?refresh=1`)).order; } catch (e) { return fail(e); }
-    h.textContent = `Order ${o.public_number}`;
     // The owner who opened a mailed link reads as the owner: the band's "you see this through a link" is not true for them.
-    if (o.destination?.name != null) $("ga-ord-band")!.hidden = true;
-    $("ga-ord-pill")!.textContent = statusWords(o.status).replace(/\.$/, "");
+    if (readByOwner(o)) $("ga-ord-band")!.hidden = true;
+    $("ga-ord-pill")!.textContent = statusPill(o);
     $("ga-ord-number")!.textContent = o.public_number;
     $("ga-ord-checked")!.textContent = `Checked ${dateWithZone(nowS(), tz)}`;
     const notCancelled = afterCancel(o, tried);
     const n = orderNotice(o, tz);
+    headings = { order: n.heading, receipt: `Receipt for order ${o.public_number}` };
+    showReceipt();
     tone($("ga-ord-notice")!, $("ga-ord-tone")!, n.tone);
-    $("ga-ord-notice-h")!.textContent = n.heading;
+    $("ga-ord-tone")!.textContent = n.label;
     $("ga-ord-notice-b")!.textContent = notCancelled + n.body;
     const pay = $<HTMLAnchorElement>("ga-ord-pay")!;
     pay.hidden = !o.can_resume || paymentWaits(o);
     $("ga-ord-unpaid-cancel")!.hidden = pay.hidden;
+    const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
+    // On its way: following the (first) parcel is the page's main action.
+    const parcel = o.status === "shipped" ? o.shipments?.find((s) => safeTrackingUrl(s.tracking_url)) : undefined;
+    const track = $<HTMLAnchorElement>("ga-ord-track")!;
+    track.hidden = !parcel;
+    if (parcel) { track.href = safeTrackingUrl(parcel.tracking_url)!; track.textContent = trackText(parcel.carrier); }
+    const again = $<HTMLAnchorElement>("ga-ord-again")!;
+    again.hidden = !canOrderAgain(o);
+    if (!again.hidden) again.href = proofHref(o.piece_id!);
+    const contact = $<HTMLAnchorElement>("ga-ord-contact")!;
+    contact.hidden = !refundOpen(o);
+    contact.href = "/support/?o=" + encodeURIComponent(id);
+    contact.classList.toggle("ga-btn--accent", !parcel && !fixing && pay.hidden);
+    $("ga-ord-problem")!.hidden = o.status !== "delivered" || !o.actions?.can_report;
+    $("ga-ord-toproblem")!.hidden = !o.actions?.can_report;
+    $("ga-ord-tolist")!.hidden = !readByOwner(o);
+    $("ga-ord-partner")!.textContent = $("ga-ord-rc-partner")!.textContent = partnerText(o);
 
     // timeline: an ordered list; the current step carries aria-current and a written status
     const ol = $("ga-ord-timeline")!;
@@ -301,13 +337,11 @@ async function orderPage(root: HTMLElement) {
     for (const s of o.shipments ?? []) {
       const p = document.createElement("p");
       const url = safeTrackingUrl(s.tracking_url);
-      if (url) {
+      if (url && s !== parcel) { // the first one is in the notice
         const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noreferrer noopener";
-        a.textContent = `Track the parcel with ${s.carrier} (opens in a new tab)`;
-        // On its way: following the (first) parcel is the page's main action.
-        if (o.status === "shipped" && !ship.querySelector("a")) a.className = "ga-btn ga-btn--accent";
+        a.textContent = trackText(s.carrier);
         p.append(a);
-      } else p.textContent = `${s.carrier}${s.tracking_number ? ` · tracking number ${s.tracking_number}` : ""}`;
+      } else p.textContent = [s.carrier, s.tracking_number && `tracking number ${s.tracking_number}`].filter(Boolean).join(" · ");
       ship.append(p);
     }
     const dv = deliveryText(o, tz);
@@ -326,6 +360,7 @@ async function orderPage(root: HTMLElement) {
       ["Shipping · tracked", money(o.shipping_minor)],
       ["Tax", "Included"],
       ["Total", money(o.total_minor)],
+      ...refundRows(o).map((r) => ["Refund", r]),
       ["Deliver to", deliverTo(o)],
       ["Placed", dateWithZone(o.created_at, tz)],
     ]) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
@@ -334,9 +369,9 @@ async function orderPage(root: HTMLElement) {
     void paintArtwork(o.artwork); // #68
 
     // #67: the correction form only for the owner of an order held for its address
-    const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
     $("ga-ord-fix")!.hidden = !fixing;
-    if (fixing && !fixBuilt) { buildFix(o.destination?.country ?? o.destination_masked?.country ?? ""); fixBuilt = true; }
+    if (fixing && !fixBuilt) { buildFix({ country: o.destination?.country ?? "", ...o.fix_address }); fixBuilt = true; }
+    $("ga-ord-fix-refund")!.hidden = !o.actions?.can_report;
     // #68: report a problem, with the reports already made
     const sec = $("ga-ord-report")!;
     sec.hidden = !o.actions?.can_report && !(o.timeline ?? []).some((t) => t.key === "issue" && t.label === "Problem reported");
@@ -345,18 +380,25 @@ async function orderPage(root: HTMLElement) {
     $<HTMLAnchorElement>("ga-ord-support")!.href = "/support/?o=" + encodeURIComponent(id);
     if (!sec.hidden) await loadIssues();
 
-    views(root, "order");
-    // Only the owner's read carries the recipient's name; a grant reader cannot set the title.
-    certOwner = o.destination?.name != null;
+    $("ga-ord-seecert")!.hidden = o.status !== "delivered" || !cert;
+    showActions();
+    const first = initial && wantReceipt; // the receipt alone, not the order page first
+    if (!first) views(root, "order");
+    certOwner = readByOwner(o); // a grant reader cannot set the title
     await loadCert(initial);
-    if (o.status !== "awaiting_payment") await loadReceipt();
+    $("ga-ord-seecert")!.hidden = o.status !== "delivered" || !cert;
+    showActions();
+    // Closed or not paid: there is no receipt.
+    if (o.display_state === "paid" || o.status === "paid_unfulfillable") await loadReceipt(o);
     else $("ga-ord-receipt")!.hidden = true;
+    $("ga-ord-toreceipt")!.hidden = $("ga-ord-receipt")!.hidden;
+    showReceipt();
+    if (first) views(root, "order");
     if (initial) {
       // The certificate and receipt were read after the order was shown: do not
       // take the focus from a reader who has already moved on.
       const at = document.activeElement;
       if (at && at !== document.body && root.contains(at)) { /* keep it */ }
-      else if (wantReceipt && !$("ga-ord-receipt")!.hidden) $("ga-ord-rc-h")!.focus();
       else focusHeading(h);
     } else {
       const changed = lastStatus !== null && lastStatus !== `${o.status}:${n.heading}`;
@@ -445,7 +487,7 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-cert-remove")!.addEventListener("click", () => void saveTitle(null));
   }
 
-  async function loadReceipt() {
+  async function loadReceipt(o: OrderRead) {
     const sec = $("ga-ord-receipt")!;
     let r: Receipt;
     try { r = (await consumerJson<{ receipt: Receipt }>(`/v1/orders/${id}/receipt`)).receipt; } catch { sec.hidden = true; return; }
@@ -455,18 +497,22 @@ async function orderPage(root: HTMLElement) {
       ["Order", r.order.number],
       ["Placed", dateWithZone(r.order.placed_at, tz)],
       ["Paid", dateWithZone(r.order.paid_at, tz)],
+      ["Status", $("ga-ord-pill")!.textContent!],
       ["Seller", [r.seller.name, r.seller.address, r.seller.tax_id ? `Tax id ${r.seller.tax_id}` : null].filter(Boolean).join(" · ") || "GeneratedArt (details at launch)"],
     ];
     if (r.cancel_until) rows.push(["Cancel until", dateWithZone(r.cancel_until, tz)]);
     for (const [k, v] of rows) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; head.append(dt, dd); }
     const tb = $("ga-ord-rc-rows")!; tb.textContent = "";
-    const line = (k: string, v: string) => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.scope = "row"; th.textContent = k; const td = document.createElement("td"); td.textContent = v; tr.append(th, td); tb.append(tr); };
+    const line = (k: string, v: string, to = tb) => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.scope = "row"; th.textContent = k; const td = document.createElement("td"); td.textContent = v; tr.append(th, td); to.append(tr); };
     for (const it of r.items) line([it.name, it.size_label].filter(Boolean).join(" · ") + (it.quantity > 1 ? ` × ${it.quantity}` : ""), money(it.amount_minor));
     line(`Shipping · ${r.shipping.method}`, money(r.shipping.amount_minor));
     line("Tax", r.tax.amount_minor !== null ? `${money(r.tax.amount_minor)} included` : "Included in the amounts above");
     $("ga-ord-rc-total")!.textContent = money(r.total.amount_minor);
+    const foot = $("ga-ord-rc-foot")!;
+    while (foot.children.length > 1) foot.lastElementChild!.remove();
+    for (const t of refundRows(o)) line("Refund", t, foot);
     const to = $("ga-ord-rc-to")!; to.textContent = "";
-    for (const [k, v] of [["Deliver to", [r.ship_to.name, `${r.ship_to.postal_code} ${r.ship_to.city}`.trim(), r.ship_to.country].filter(Boolean).join(", ")], ["Print partner receives", r.printer_receives.join(", ")]] as const) {
+    for (const [k, v] of [["Deliver to", [r.ship_to.name, [r.ship_to.postal_code, r.ship_to.city].filter(Boolean).join(" "), countryName(r.ship_to.country)].filter(Boolean).join(", ")]] as const) {
       const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; to.append(dt, dd);
     }
     sec.hidden = false;
@@ -474,7 +520,7 @@ async function orderPage(root: HTMLElement) {
 
   // ── #67 address correction ─────────────────────────────────────────────
   let fixBuilt = false;
-  function buildFix(country: string) {
+  function buildFix(known: Partial<Address>) {
     const box = $("ga-ord-fix-fields")!;
     box.textContent = "";
     for (const f of FIELDS) {
@@ -487,7 +533,8 @@ async function orderPage(root: HTMLElement) {
       input.autocomplete = `shipping ${f.autocomplete}` as AutoFill;
       if (!f.optional) input.required = true;
       const describe: string[] = [];
-      if (f.field === "country") { input.value = countryName(country); input.dataset.code = country; input.readOnly = true; }
+      if (f.field === "country") { input.value = countryName(known.country!); input.dataset.code = known.country; input.readOnly = true; }
+      else input.value = known[f.field] ?? "";
       if (f.help) { const hp = document.createElement("p"); hp.className = "ga-co-help"; hp.id = `${id}-help`; hp.textContent = f.field === "country" ? "The country cannot change on a paid order." : f.help; describe.push(hp.id); wrap.append(label, input, hp); }
       else wrap.append(label, input);
       const err = document.createElement("p"); err.className = "ga-co-error"; err.id = `${id}-error`; err.hidden = true; wrap.append(err);
@@ -517,6 +564,14 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-fix-msg")!.textContent = message;
     box.hidden = false; box.focus();
   }
+  // There is no refund to ask for by itself: it is a report, ready to be read and sent.
+  $("ga-ord-fix-refund")!.addEventListener("click", () => {
+    $<HTMLInputElement>("ga-ord-rp-address")!.checked = true;
+    if (!text.value.trim()) { text.value = "I would like a refund instead of correcting the delivery address."; count(); }
+    $("ga-ord-rp-refund")!.hidden = false;
+    text.focus();
+    announce("The report is filled in. Check it, then send it.");
+  });
   $<HTMLFormElement>("ga-ord-fix-form")!.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const a: Address = { ...EMPTY_ADDRESS };
@@ -593,7 +648,7 @@ async function orderPage(root: HTMLElement) {
     try {
       await consumerJson(`/v1/orders/${id}/issues`, { method: "POST", body: { type, description }, headers: { "Idempotency-Key": key } });
       store.del(keyName);
-      err.hidden = true; text.value = ""; count();
+      err.hidden = true; text.value = ""; count(); $("ga-ord-rp-refund")!.hidden = true;
       for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ga-ord-rp-type"]'))) r.checked = false;
       announce("Report sent. We reply by email.");
       await load(false);

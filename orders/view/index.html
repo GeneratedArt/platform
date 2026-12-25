@@ -33,17 +33,44 @@ scripts: [/assets/js/ga-order-status.js]
     </div>
     <div id="ga-ord-notice" class="ga-notice" tabindex="-1">
       <span class="ga-label" id="ga-ord-tone"></span>
-      <p id="ga-ord-notice-h" class="ga-co-strong"></p>
       <p id="ga-ord-notice-b"></p>
+      <p id="ga-ord-cx-text" hidden></p>
+      <p class="ga-co-actions" id="ga-ord-actions">
+        <a class="ga-btn ga-btn--accent" id="ga-ord-pay" hidden href="#">Resume payment</a>
+        <button type="button" class="ga-btn" id="ga-ord-unpaid-cancel" hidden>Cancel this order</button>
+        <a class="ga-btn ga-btn--accent" id="ga-ord-track" target="_blank" rel="noreferrer noopener" hidden></a>
+        <button type="button" class="ga-btn" id="ga-ord-cx-open" aria-haspopup="dialog" hidden>Cancel this order</button>
+        <button type="button" class="ga-btn" id="ga-ord-cx-off" aria-disabled="true" aria-describedby="ga-ord-cx-offwhy" hidden>Cancel this order</button>
+        <span class="ga-co-help" id="ga-ord-cx-offwhy" hidden>Not available: the print is already being made.</span>
+        <a class="ga-btn" id="ga-ord-cx-more" href="#ga-ord-cx-h" hidden>What you can do instead</a>
+        <a class="ga-btn" id="ga-ord-again" hidden>Order this print again</a>
+        <a class="ga-btn" id="ga-ord-contact" hidden>Contact support</a>
+        <a class="ga-btn" id="ga-ord-problem" href="#ga-ord-rp-h" hidden>Report a problem</a>
+        <a class="ga-btn" id="ga-ord-seecert" href="#ga-ord-cert-h" hidden>See the certificate</a>
+      </p>
     </div>
-    <p class="ga-co-actions">
-      <button type="button" class="ga-btn" id="ga-ord-refresh">Refresh status</button>
-      <a class="ga-btn ga-btn--accent" id="ga-ord-pay" hidden href="#">Resume payment</a>
-      <button type="button" class="ga-btn" id="ga-ord-unpaid-cancel" hidden>Cancel this order</button>
-    </p>
+
+    <section id="ga-ord-fix" aria-labelledby="ga-ord-fix-h" hidden>
+      <h2 id="ga-ord-fix-h" class="ga-h3" tabindex="-1">Correct the delivery address</h2>
+      <p class="ga-co-help">The country stays the same. We send the order to our print partner once it is saved.</p>
+      <div id="ga-ord-fix-summary" class="ga-notice ga-notice--err" tabindex="-1" hidden>
+        <span class="ga-label">Check the address</span>
+        <p id="ga-ord-fix-msg"></p>
+        <ul id="ga-ord-fix-list"></ul>
+      </div>
+      <form id="ga-ord-fix-form" novalidate>
+        <div id="ga-ord-fix-fields"></div>
+        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--accent" id="ga-ord-fix-send">Save the address</button><button type="button" class="ga-btn" id="ga-ord-fix-refund">Ask for a refund instead</button></p>
+      </form>
+    </section>
+    <p class="ga-co-actions"><button type="button" class="ga-btn" id="ga-ord-refresh">Refresh status</button></p>
     <p id="ga-ord-live" class="ga-co-help" role="status"></p>
 
-    <div class="ga-co-layout">
+    <div class="ga-co-layout ga-ord-layout">
+      <figure id="ga-ord-art" class="ga-ord-art" hidden>
+        <img id="ga-ord-art-img" alt="" hidden>
+        <figcaption id="ga-ord-art-text" class="ga-co-help"></figcaption>
+      </figure>
       <section aria-labelledby="ga-ord-tl-h">
         <h2 id="ga-ord-tl-h" class="ga-h3">Status</h2>
         <ol class="ga-ord-timeline" id="ga-ord-timeline"></ol>
@@ -52,35 +79,43 @@ scripts: [/assets/js/ga-order-status.js]
       </section>
       <aside class="ga-co-side" aria-labelledby="ga-ord-panel-h">
         <h2 id="ga-ord-panel-h" class="ga-h3">Order</h2>
-        <figure id="ga-ord-art" class="ga-ord-art" hidden>
-          <img id="ga-ord-art-img" alt="" hidden>
-          <figcaption id="ga-ord-art-text" class="ga-co-help"></figcaption>
-        </figure>
         <dl class="ga-co-dl" id="ga-ord-panel"></dl>
         <h3 class="ga-label">What our print partner has</h3>
-        <p class="ga-co-help">The image file, the print size, your name and delivery address. Nothing else.</p>
+        <p class="ga-co-help" id="ga-ord-partner"></p>
+        <ul class="ga-co-links">
+          <li id="ga-ord-toreceipt" hidden><a href="#receipt">Open the receipt</a></li>
+          <li id="ga-ord-toproblem" hidden><a href="#ga-ord-rp-h">Report a problem</a></li>
+          <li id="ga-ord-tolist" hidden><a href="/orders/">All your orders</a></li>
+        </ul>
       </aside>
     </div>
 
     <section id="ga-ord-cancel" aria-labelledby="ga-ord-cx-h" hidden>
-      <h2 id="ga-ord-cx-h" class="ga-h3">Cancel</h2>
-      <p id="ga-ord-cx-text"></p>
-      <p class="ga-co-actions"><button type="button" class="ga-btn" id="ga-ord-cx-open" aria-haspopup="dialog">Cancel this order</button></p>
+      <h2 id="ga-ord-cx-h" class="ga-h3" tabindex="-1">Cancelling this order</h2>
+      <p id="ga-ord-cx-why"></p>
       <div id="ga-ord-cx-refused" class="ga-notice ga-notice--warn" tabindex="-1" hidden>
         <span class="ga-label">Not cancelled</span>
         <p id="ga-ord-cx-reason"></p>
         <p>If something is wrong with it, <a href="#ga-ord-rp-h">report a problem</a>.</p>
       </div>
-      <dialog id="ga-ord-cx-dlg" class="ga-ord-dlg" aria-labelledby="ga-ord-cx-dh" aria-describedby="ga-ord-cx-sum">
-        <h3 id="ga-ord-cx-dh" class="ga-h3" tabindex="-1">Cancel this order?</h3>
-        <p id="ga-ord-cx-sum"></p>
-        <div id="ga-ord-cx-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not cancelled</span><p id="ga-ord-cx-msg"></p></div>
-        <p class="ga-co-actions">
-          <button type="button" class="ga-btn ga-btn--accent" id="ga-ord-cx-yes">Cancel the order</button>
-          <button type="button" class="ga-btn" id="ga-ord-cx-no">Keep the order</button>
-        </p>
-      </dialog>
+      <div id="ga-ord-cx-instead" hidden>
+        <h3 class="ga-label">What you can do</h3>
+        <ul class="ga-sp-next">
+          <li>Let it arrive. This page shows when the parcel leaves.</li>
+          <li>Read what the <a href="/terms/">terms of sale</a> say about returns before you send anything back.</li>
+          <li><a href="#ga-ord-rp-h">Report a problem</a> if something is wrong. A person on our team answers.</li>
+        </ul>
+      </div>
     </section>
+    <dialog id="ga-ord-cx-dlg" class="ga-ord-dlg" aria-labelledby="ga-ord-cx-dh" aria-describedby="ga-ord-cx-sum">
+      <h3 id="ga-ord-cx-dh" class="ga-h3" tabindex="-1">Cancel this order?</h3>
+      <p id="ga-ord-cx-sum"></p>
+      <div id="ga-ord-cx-err" class="ga-notice ga-notice--err" tabindex="-1" hidden><span class="ga-label">Not cancelled</span><p id="ga-ord-cx-msg"></p></div>
+      <p class="ga-co-actions">
+        <button type="button" class="ga-btn ga-btn--accent" id="ga-ord-cx-yes">Cancel the order</button>
+        <button type="button" class="ga-btn" id="ga-ord-cx-no">Keep the order</button>
+      </p>
+    </dialog>
 
     <section id="ga-ord-cert" aria-labelledby="ga-ord-cert-h" hidden>
       <h2 id="ga-ord-cert-h" class="ga-h3" tabindex="-1">Certificate</h2>
@@ -107,20 +142,6 @@ scripts: [/assets/js/ga-order-status.js]
       </form>
     </section>
 
-    <section id="ga-ord-fix" aria-labelledby="ga-ord-fix-h" hidden>
-      <h2 id="ga-ord-fix-h" class="ga-h3" tabindex="-1">Correct the delivery address</h2>
-      <p class="ga-co-help">The country stays the same. We send the order to our print partner again once it is saved.</p>
-      <div id="ga-ord-fix-summary" class="ga-notice ga-notice--err" tabindex="-1" hidden>
-        <span class="ga-label">Check the address</span>
-        <p id="ga-ord-fix-msg"></p>
-        <ul id="ga-ord-fix-list"></ul>
-      </div>
-      <form id="ga-ord-fix-form" novalidate>
-        <div id="ga-ord-fix-fields"></div>
-        <p class="ga-co-actions"><button type="submit" class="ga-btn ga-btn--accent" id="ga-ord-fix-send">Save the address</button></p>
-      </form>
-    </section>
-
     <section id="ga-ord-report" aria-labelledby="ga-ord-rp-h" hidden>
       <h2 id="ga-ord-rp-h" class="ga-h3" tabindex="-1">Report a problem</h2>
       <div id="ga-ord-rp-done" class="ga-notice ga-notice--ok" hidden>
@@ -137,6 +158,7 @@ scripts: [/assets/js/ga-order-status.js]
         <div class="ga-field">
           <label class="ga-label" for="ga-ord-rp-text">What happened</label>
           <textarea id="ga-ord-rp-text" class="ga-input" rows="5" maxlength="1000" aria-describedby="ga-ord-rp-help ga-ord-rp-count"></textarea>
+          <p id="ga-ord-rp-refund" class="ga-co-help" hidden>This is a report to our team. Sending it does not cancel the order by itself.</p>
           <p id="ga-ord-rp-help" class="ga-co-help">Up to 1000 characters. Do not include card details. Only you and our support team see this text.</p>
           <p id="ga-ord-rp-count" class="ga-co-help" aria-live="polite"></p>
         </div>
@@ -151,14 +173,16 @@ scripts: [/assets/js/ga-order-status.js]
       <table class="ga-table ga-co-price">
         <caption class="ga-label">Amounts · from the order record</caption>
         <tbody id="ga-ord-rc-rows"></tbody>
-        <tfoot><tr><th scope="row">Total paid</th><td id="ga-ord-rc-total"></td></tr></tfoot>
+        <tfoot id="ga-ord-rc-foot"><tr><th scope="row">Total paid</th><td id="ga-ord-rc-total"></td></tr></tfoot>
       </table>
       <dl class="ga-co-dl" id="ga-ord-rc-to"></dl>
-      <p class="ga-co-help">The print partner receives the image file, the print size, your name and delivery address. Nothing else.</p>
+      <h3 class="ga-label">What our print partner has</h3>
+      <p class="ga-co-help" id="ga-ord-rc-partner"></p>
       <p class="ga-co-help">Our print partner (named here at launch) prints and ships the order. It does not receive your email address, the data the piece was made from, or the recipe that redraws it.</p>
       <p class="ga-co-actions">
+        <a class="ga-btn" id="ga-ord-rc-back" href="#ga-ord-h">Track this order</a>
         <button type="button" class="ga-btn" id="ga-ord-rc-text">Download the receipt (text)</button>
-        <button type="button" class="ga-btn" id="ga-ord-print">Print this page</button>
+        <button type="button" class="ga-btn" id="ga-ord-print">Print the receipt</button>
       </p>
     </section>
   </div>
