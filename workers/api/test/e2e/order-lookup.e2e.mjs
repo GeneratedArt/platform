@@ -24,7 +24,7 @@ if (!pw) {
     makeEnv({ ORDER_LOOKUP_ENABLED: "1", TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48), ...o });
   const code = (env) => /\b(\d{6})\b/.exec(env.CONSUMER_DB.q("SELECT text FROM mail_mock_outbox WHERE template = 'order_lookup_code' ORDER BY rowid DESC LIMIT 1")[0].text)[1];
 
-  test("match → code step (focused) → wrong code alert → right code → /orders/view/ with a grant; nothing in the URL", async () => {
+  test("match → check your email → code step (focused) → wrong code → right code → /orders/view/ with a grant; nothing in the URL", async () => {
     const env = envFor();
     mod.fixtures.grants.length = 0;
     const { ctx, stray } = await routedContext(browser, { worker: mod.default, env });
@@ -32,17 +32,19 @@ if (!pw) {
     await page.goto("/orders/lookup/");
     assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
     await page.getByLabel("Order number").fill("ga7k-2qx9");
-    await page.getByLabel("Email used for the order").fill("Buyer@Example.com");
-    await page.getByRole("button", { name: "Send the code" }).click();
+    await page.getByLabel("Email address").fill("Buyer@Example.com");
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("button", { name: "Enter the code" }).click();
     await page.getByLabel("6-digit code").waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.id), "lookup-code");
     const c = code(env);
     await page.getByLabel("6-digit code").fill(String((Number(c) + 1) % 1e6).padStart(6, "0"));
-    await page.getByRole("button", { name: "Open the order" }).click();
-    await page.getByRole("alert").filter({ hasText: "not right" }).waitFor();
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("role")), "alert");
+    await page.getByRole("button", { name: "Open my order" }).click();
+    await page.locator("#lookup-code-error").filter({ hasText: "not right" }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "lookup-code", "ready for another try");
+    assert.equal(await page.getAttribute("#lookup-code", "aria-describedby"), "lookup-code-error lookup-code-help");
     await page.getByLabel("6-digit code").fill(c);
-    await Promise.all([page.waitForURL(`${ORIGIN}/orders/view/`), page.getByRole("button", { name: "Open the order" }).click()]);
+    await Promise.all([page.waitForURL(`${ORIGIN}/orders/view/`), page.getByRole("button", { name: "Open my order" }).click()]);
     assert.equal(mod.fixtures.grants.length, 1);
     const cookie = (await ctx.cookies("https://api.generatedart.com")).find((x) => x.name === "__Host-ga_c");
     assert.ok(cookie?.httpOnly, "guest session cookie carries the grant");
@@ -59,22 +61,25 @@ if (!pw) {
     const enter = async (page) => {
       await page.goto("/orders/lookup/");
       await page.getByLabel("Order number").fill(number);
-      await page.getByLabel("Email used for the order").fill(t.email);
-      await page.getByRole("button", { name: "Send the code" }).click();
-      await page.getByLabel("6-digit code").waitFor(); // the mail has gone
+      await page.getByLabel("Email address").fill(t.email);
+      await page.getByRole("button", { name: "Send me a code" }).click();
+      await page.getByRole("button", { name: "Enter the code" }).click(); // the mail has gone
       await page.getByLabel("6-digit code").fill(code(t.env));
-      await page.getByRole("button", { name: "Open the order" }).click();
+      await page.getByRole("button", { name: "Open my order" }).click();
     };
     const { ctx, calls } = await routedContext(browser, { worker: W.default, env: t.env });
     const page = await ctx.newPage();
     const urls = [];
     page.on("framenavigated", (f) => urls.push(f.url()));
     await enter(page);
-    await page.getByRole("heading", { level: 1, name: `Order ${number}` }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Paid. Production starts shortly." }).waitFor();
+    assert.equal(await page.textContent("#ga-ord-number"), number);
     await page.reload();
-    await page.getByRole("heading", { level: 1, name: `Order ${number}` }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Paid. Production starts shortly." }).waitFor();
+    assert.equal(await page.textContent("#ga-ord-number"), number);
     assert.deepEqual([...new Set(urls)], [`${ORIGIN}/orders/lookup/`, `${ORIGIN}/orders/view/`]);
-    assert.doesNotMatch(await page.innerText("main"), /Musterstra/, "a visitor never sees the street");
+    assert.doesNotMatch(await page.innerText("main"), /Musterstra|Käufer|10115/, "a visitor never sees the street, the full name or the postal code");
+    assert.match(await page.innerText("#ga-ord-rc-to"), /T\. K\., 10••• Berlin, Germany/);
     assert.ok(calls.some((c) => c.path === `/v1/orders/${t.orderId}`));
     await ctx.close();
 
@@ -106,6 +111,10 @@ if (!pw) {
       await tabTo("lookup-email");
       await page.keyboard.type("buyer@example.com");
       await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /check your email/.test(document.querySelector("[data-lookup-status]")?.textContent ?? ""));
+      assert.equal(await id(), "Check your email.");
+      await tabTo("Enter the code");
+      await page.keyboard.press("Enter");
       await page.getByLabel("6-digit code").waitFor();
       await page.waitForFunction(() => /enter the 6-digit code/.test(document.querySelector("[data-lookup-status]")?.textContent ?? ""));
       assert.equal(await id(), "lookup-code", "typing can start at once");
@@ -123,26 +132,119 @@ if (!pw) {
     });
   }
 
+  test("a wrong format: the error is at its field, what was typed stays, nothing is asked of the server; the same for the code", async () => {
+    const { ctx, calls } = await routedContext(browser, { worker: mod.default, env: envFor(), viewport: { width: 320, height: 640 } });
+    const page = await ctx.newPage();
+    await page.goto("/orders/lookup/");
+    const number = page.getByLabel("Order number"), email = page.getByLabel("Email address"), send = page.getByRole("button", { name: "Send me a code" });
+    const id = () => page.evaluate(() => document.activeElement?.id);
+    await number.fill("GA!"); await email.fill("buyer@example.com"); await send.click();
+    assert.match(await page.textContent("#lookup-number-error"), /^Check the order number/);
+    assert.deepEqual([await id(), await number.inputValue(), await email.inputValue()], ["lookup-number", "GA!", "buyer@example.com"]);
+    assert.deepEqual([await number.getAttribute("aria-invalid"), await number.getAttribute("aria-describedby"), await email.getAttribute("aria-invalid")], ["true", "lookup-number-error lookup-number-help", null]);
+    await number.fill("GA-7K2QX9"); await email.fill("buyer"); await send.click();
+    assert.deepEqual([await id(), await page.isVisible("#lookup-number-error"), await page.isVisible("#lookup-email-error")], ["lookup-email", false, true]);
+    assert.equal(calls.filter((c) => c.path.startsWith("/v1/orders")).length, 0);
+    await email.fill("buyer@example.com"); await send.click();
+    await page.getByRole("button", { name: "Enter the code" }).click();
+    await page.getByLabel("6-digit code").fill("12");
+    await page.getByRole("button", { name: "Open my order" }).click();
+    assert.equal(await page.textContent("#lookup-code-error"), "Enter the 6 digits from the email.");
+    assert.equal(calls.filter((c) => c.path.endsWith("/verify")).length, 0, "no try is spent");
+    await ctx.close();
+  });
+
+  test("Check your email: the details entered, help and the real limits; Send again says no more than that; past the hourly limit an earlier code still opens the order", async () => {
+    const env = envFor();
+    mod.fixtures.grants.length = 0;
+    const { ctx } = await routedContext(browser, { worker: mod.default, env });
+    const page = await ctx.newPage();
+    const sent = () => env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox")[0].n;
+    const seen = [];
+    for (const [n, e] of [["GA7K2QX9", "buyer@example.com"], ["ZZ99ZZ99", "nobody@example.com"]]) {
+      await page.goto("/orders/lookup/");
+      await page.getByLabel("Order number").fill(n);
+      await page.getByLabel("Email address").fill(e);
+      await page.getByRole("button", { name: "Send me a code" }).click();
+      await page.getByRole("heading", { level: 1, name: "Check your email." }).waitFor();
+      assert.deepEqual(await page.locator("[data-order-lookup] dd").allTextContents(), [n, e]);
+      seen.push((await page.innerText("[data-order-lookup]")).replace(n, "N").replace(e, "E"));
+    }
+    assert.equal(seen[0], seen[1], "one page for a match and a non-match");
+    assert.match(seen[0], /At most 3 codes an hour go out for one order or one email address\./);
+    assert.doesNotMatch(seen[0], /once a minute|has been sent|We sent/);
+
+    await page.goto("/orders/lookup/");
+    await page.getByLabel("Order number").fill("GA7K2QX9");
+    await page.getByLabel("Email address").fill("buyer@example.com");
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("button", { name: "Send again" }).waitFor();
+    env.CONSUMER_DB.raw.prepare("INSERT INTO order_lookups (id_hash, order_id, email_hmac, code_hmac, created_at, expires_at, ip_trunc) SELECT id_hash || value, order_id, email_hmac, NULL, created_at, expires_at, ip_trunc FROM order_lookups, json_each('[1,2]') WHERE order_id IS NOT NULL").run();
+    const c = code(env), before = sent();
+    await page.getByRole("button", { name: "Send again" }).click();
+    await page.getByRole("status").filter({ hasText: "If the details match, a new code is on its way." }).waitFor();
+    assert.equal(sent(), before, "over the limit: no mail, the same answer");
+    await page.getByRole("button", { name: "Enter the code" }).click();
+    await page.getByLabel("6-digit code").fill(c);
+    await Promise.all([page.waitForURL(`${ORIGIN}/orders/view/`), page.getByRole("button", { name: "Open my order" }).click()]);
+    assert.equal(mod.fixtures.grants.length, 1);
+    await ctx.close();
+  });
+
+  test("five wrong codes, a throttled network and a lost connection: each says what to do, and what was entered stays", async () => {
+    const env = envFor();
+    const { ctx } = await routedContext(browser, { worker: mod.default, env });
+    const page = await ctx.newPage();
+    await page.goto("/orders/lookup/");
+    await page.getByLabel("Order number").fill("GA7K2QX9");
+    await page.getByLabel("Email address").fill("buyer@example.com");
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("button", { name: "Enter the code" }).click();
+    const bad = String((Number(code(env)) + 1) % 1e6).padStart(6, "0");
+    for (let i = 0; i < 5; i++) {
+      await page.getByLabel("6-digit code").fill(bad);
+      const done = page.waitForResponse((r) => r.url().endsWith("/verify") && r.request().method() === "POST");
+      await page.getByRole("button", { name: "Open my order" }).click();
+      await done;
+      await page.waitForFunction(() => !document.querySelector("[data-order-lookup] form button").disabled);
+    }
+    await page.getByRole("alert").filter({ hasText: "This code no longer works after 5 tries." }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("role")), "alert");
+    assert.deepEqual(await page.locator("[data-order-lookup] .ga-btn--accent:visible").allTextContents(), ["Send a new code"]);
+    let answer = (r) => r.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: '{"error":"rate_limited"}' });
+    await ctx.route("**/v1/orders/lookup", (r) => (r.request().method() === "OPTIONS" ? r.fallback() : answer(r)));
+    await page.getByRole("button", { name: "Send a new code" }).click();
+    await page.getByRole("alert").filter({ hasText: "Too many lookups from this network. Wait 10 minutes and try again." }).waitFor();
+    await page.getByRole("button", { name: "Use different details" }).click();
+    assert.deepEqual([await page.getByLabel("Order number").inputValue(), await page.getByLabel("Email address").inputValue()], ["GA7K2QX9", "buyer@example.com"]);
+    answer = (r) => r.abort();
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("alert").filter({ hasText: "We could not reach our server." }).waitFor();
+    assert.equal(await page.getByLabel("Order number").inputValue(), "GA7K2QX9");
+    await ctx.close();
+  });
+
   test("non-match shows the same code step; any code is refused with the same alert; flag off shows NOT OPEN YET", async () => {
     const env = envFor();
     const { ctx } = await routedContext(browser, { worker: mod.default, env });
     const page = await ctx.newPage();
     await page.goto("/orders/lookup/");
     await page.getByLabel("Order number").fill("ZZ99ZZ99");
-    await page.getByLabel("Email used for the order").fill("nobody@example.com");
-    await page.getByRole("button", { name: "Send the code" }).click();
+    await page.getByLabel("Email address").fill("nobody@example.com");
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("button", { name: "Enter the code" }).click();
     await page.getByLabel("6-digit code").waitFor();
     await page.getByLabel("6-digit code").fill("123456");
-    await page.getByRole("button", { name: "Open the order" }).click();
-    await page.getByRole("alert").filter({ hasText: "not right" }).waitFor();
+    await page.getByRole("button", { name: "Open my order" }).click();
+    await page.locator("#lookup-code-error").filter({ hasText: "not right" }).waitFor();
     await ctx.close();
 
     const off = await routedContext(browser, { worker: mod.default, env: envFor({ ORDER_LOOKUP_ENABLED: undefined }) });
     const p2 = await off.ctx.newPage();
     await p2.goto("/orders/lookup/");
     await p2.getByLabel("Order number").fill("GA7K2QX9");
-    await p2.getByLabel("Email used for the order").fill("buyer@example.com");
-    await p2.getByRole("button", { name: "Send the code" }).click();
+    await p2.getByLabel("Email address").fill("buyer@example.com");
+    await p2.getByRole("button", { name: "Send me a code" }).click();
     await p2.getByText("NOT OPEN YET", { exact: true }).waitFor();
     await off.ctx.close();
   });
