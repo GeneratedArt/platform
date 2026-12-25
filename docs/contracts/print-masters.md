@@ -49,7 +49,8 @@ cut-down catalogue stand-in.
 
 `src/masters/browser.ts` opens `/engine/ref/` in Browser Run and draws the piece there with engine
 1.0.0. It exists only when `BROWSER`, `SITE_ORIGIN`, `CONSUMER_BUCKET` and `PIECE_KEY_V1` are all
-set; otherwise requests return 503. **No environment binds `BROWSER` yet.**
+set; otherwise requests return 503. The staging config binds
+them except the key, which is a secret; staging itself is not created yet. Production binds none.
 
 - The recipe goes in and the file comes out over the browser connection. Neither is in a URL, and
   the page sends nothing. So there is no `/v1/render/input` route, render token or upload route;
@@ -68,8 +69,10 @@ set; otherwise requests return 503. **No environment binds `BROWSER` yet.**
 Local Chromium, 3600 × 4800: flow 9 s, pigment 9 s, geo 7 s, type 17 s, diffuse 39 s, light 60 s;
 files 0.3 to 14.5 MB. Browser Run's own times are not measured (REL-005 #29).
 
-To turn it on in staging, after #29's run and D10: add `[env.staging.browser]` with
-`binding = "BROWSER"`, set `SITE_ORIGIN`, and leave `MASTER_RENDER_MOCK` unset.
+On staging it works once staging exists (`docs/release/environments.md`), `PIECE_KEY_V1` is set as
+a secret and `MASTER_RENDER_MOCK` is unset. The page is opened without credentials, so
+`/engine/ref/` must stay reachable if staging goes behind Cloudflare Access. The owner approved 20
+full-size renders there (#29, 2026-12-23). Production needs decision D10 first.
 
 Tests: `test/masters.renderer.test.mjs` (fake browser) and
 `test/browser/masters.render.test.mjs` (real browser; `MASTER_FULL=1` adds full size).
