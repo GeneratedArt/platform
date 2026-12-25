@@ -55,6 +55,7 @@ if (!pw) {
       const confirm = page.getByRole("button", { name: "Delete my account", exact: true });
       assert.equal(await confirm.isDisabled(), true);
       await press(page, page.getByLabel("I understand that this cannot be undone."), "Space");
+      assert.equal(await confirm.evaluate((n) => getComputedStyle(n).color), "rgb(140, 29, 24)", "the error colour, once it is on");
       await press(page, confirm);
       await page.getByRole("heading", { level: 1, name: "Your account is deleted" }).waitFor();
       assert.equal(await focused(page), "Your account is deleted");

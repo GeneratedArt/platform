@@ -99,7 +99,7 @@ export function dismissPrompt(): void {
  * the rest of this browser session.
  */
 export function renderPasskeyPrompt(host: HTMLElement, returnFocus: () => void, status: HTMLElement | null, onAdded: () => void): void {
-  const add = h("button", { type: "button", class: "ga-btn ga-btn--ink" }, "Add a passkey");
+  const add = h("button", { type: "button", class: "ga-btn ga-btn--accent" }, "Add a passkey");
   const later = h("button", { type: "button", class: "ga-btn" }, "Not now");
   const box = h(
     "section",

@@ -181,7 +181,7 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     await (await chooser).setFiles(FIXTURE); // the system's own file dialog
     await step("window", "[data-picker-heading]", /Choose one window/);
     if (!(await page.locator('[data-picker-host] input[type="radio"]:checked').count())) await use('[data-picker-host] input[type="radio"]', "Space");
-    await use("[data-picker-host] .ga-btn--primary");
+    await use("[data-picker-host] .ga-btn--accent");
     // 02 style, 03 capture
     await step("style", "#gk-h2", /Choose a painter/);
     await use('[data-next="3"]');

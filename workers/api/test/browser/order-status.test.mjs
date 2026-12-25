@@ -154,6 +154,7 @@ for (const name of BROWSERS) {
     await p.waitForSelector('[data-view="result"]');
     assert.equal(await p.textContent("#ga-ret-heading"), "We are confirming with the bank. You do not need to pay again.");
     assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (els) => els.map((e) => e.textContent)), ["Check now"]);
+    assert.equal(await p.locator("#ga-ret-actions .ga-btn--accent").count(), 0, "waiting is not an action: no red button");
     assert.match(await p.textContent("#ga-ret-poll"), /Checking again/);
     // the bank confirms: the next poll shows paid and announces it
     pay.complete(s.sid(), { paymentStatus: "paid" });

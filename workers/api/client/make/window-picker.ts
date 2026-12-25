@@ -144,7 +144,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   trim.append(rs.wrap, re.wrap, reset);
 
   const status = h("p", { role: "status", class: "gk-picker-status", "aria-live": "polite" });
-  const cont = h("button", { type: "button", class: "ga-btn ga-btn--primary", "aria-describedby": `${groupName}-why` }, "Make the artwork");
+  const cont = h("button", { type: "button", class: "ga-btn ga-btn--accent", "aria-describedby": `${groupName}-why` }, "Make the artwork");
   const why = h("p", { id: `${groupName}-why`, class: "gk-picker-why" }, "Choose a window first.");
   const after = h("p", { class: "gk-picker-after" }, ["Your browser reads this window when you continue.", beforeKeepCopy()].filter(Boolean).join(" "));
   cont.disabled = true;

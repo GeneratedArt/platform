@@ -40,6 +40,10 @@
 .ga-page img, .ga-page canvas, .ga-page svg { max-width: 100%; }
 .ga-page a { color: var(--ga-ink); text-decoration: none; }
 .ga-page a:hover { color: var(--ga-ink); text-decoration: underline; text-decoration-color: rgba(10,10,10,0.25); text-underline-offset: 3px; }
+/* A link without a class of its own in <main> or in a paragraph is a text link: underlined at rest.
+   Menus and the step bar keep their own marks; buttons, cards, chips and the rest carry a class. */
+.ga-page :is(main, p) a:not([class], nav a, .ga-checkout-steps a) { text-decoration: underline; text-underline-offset: 3px; }
+.ga-page :is(main, p) a:not([class], nav a, .ga-checkout-steps a):hover { text-decoration: underline 2px; }
 .ga-page h1, .ga-page h2, .ga-page h3, .ga-page h4 { color: var(--ga-ink); font-family: var(--ga-font-sans); }
 .ga-page :focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
 /* Headings and regions that receive focus programmatically (tabindex=-1)
@@ -106,11 +110,13 @@
 .ga-page a.ga-btn:hover { text-decoration: none; }
 .ga-btn--accent, .ga-page a.ga-btn--accent { background: var(--ga-accent); border-color: var(--ga-accent); color: var(--ga-ink); font-weight: 700; } /* ink on accent 4.75:1 */
 .ga-btn--ink, .ga-page a.ga-btn--ink { background: var(--ga-ink); border-color: var(--ga-ink); color: var(--ga-paper); }
-.ga-btn--accent:hover { opacity: 0.9; color: var(--ga-ink); }
+.ga-btn--danger, .ga-page a.ga-btn--danger { border-color: var(--ga-err); color: var(--ga-err); font-weight: 700; }
+/* Only the fill fades: fading the ink with it brought the text to 4.24:1. */
+.ga-btn--accent:hover, .ga-page a.ga-btn--accent:hover { background: rgba(var(--ga-accent-rgb), 0.9); color: var(--ga-ink); }
 .ga-btn--ink:hover { opacity: 0.9; color: var(--ga-paper); }
 .ga-btn--sm { padding: 8px 14px; font-size: 11px; letter-spacing: 0.06em; }
 .ga-btn--block { width: 100%; }
-.ga-btn[disabled], .ga-btn[aria-disabled="true"] { background: transparent; border: 1px dashed var(--ga-mute); color: var(--ga-mute); cursor: not-allowed; opacity: 1; font-weight: 400; }
+.ga-page a.ga-btn[aria-disabled="true"], .ga-btn[disabled], .ga-btn[aria-disabled="true"] { background: transparent; border: 1px dashed var(--ga-mute); color: var(--ga-mute); cursor: not-allowed; opacity: 1; font-weight: 400; }
 .ga-btn--quiet[disabled], .ga-btn--quiet[aria-disabled="true"] { background: transparent; border-color: var(--ga-rule); color: var(--ga-mute); }
 .ga-link-btn { background: none; border: 0; padding: 0; min-height: var(--ga-target); font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-ink); text-decoration: underline; text-decoration-color: var(--ga-mute-2); text-underline-offset: 4px; cursor: pointer; }
 .ga-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -142,7 +148,8 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-kv { display: grid; grid-template-columns: 1fr minmax(0, max-content); gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
 /* A 64-character hash or an id must wrap inside a 320px screen, not widen the page. */
 .ga-kv > * { min-width: 0; overflow-wrap: anywhere; }
-.ga-kv > :nth-child(odd) { color: var(--ga-mute); }
+/* The label column is never narrower than its longest word; the value beside it wraps instead. */
+.ga-kv > :nth-child(odd) { color: var(--ga-mute); min-width: auto; overflow-wrap: break-word; }
 /* A consent receipt holds sentences: size the labels first, or the values take the whole row and the labels are 0px wide. */
 .ga-receipt .ga-kv { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
 .ga-receipt .ga-kv dd { margin: 0; }
@@ -182,9 +189,12 @@ html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
 
 /* ── Forms ─────────────────────────────────────────────────────────── */
 .ga-field { display: block; margin-bottom: 16px; }
-.ga-field > .ga-label { display: block; margin-bottom: 6px; }
-.ga-input { width: 100%; border: 1px solid var(--ga-rule); background: var(--ga-paper); color: var(--ga-ink); padding: 10px 12px; font: inherit; font-size: 14px; border-radius: 0; }
-.ga-input:focus { outline: none; border-color: var(--ga-ink); }
+.ga-field > .ga-label, .ga-label:has(+ .ga-input) { display: block; margin-bottom: 6px; }
+.ga-form > .ga-label { margin-top: 12px; } /* first in its form, right under the heading */
+.ga-input { width: 100%; border: 1px solid var(--ga-ink); background: var(--ga-paper); color: var(--ga-ink); padding: 10px 12px; font: inherit; font-size: 14px; border-radius: 0; }
+select.ga-input, input.ga-input { min-height: var(--ga-target); }
+.ga-input[aria-invalid="true"] { border-color: var(--ga-err); border-width: 2px; }
+.ga-input[disabled] { border: 1px dashed var(--ga-mute); color: var(--ga-mute); opacity: 1; cursor: not-allowed; }
 .ga-drop { display: block; border: 1px dashed var(--ga-mute-2); padding: 28px; text-align: center; color: var(--ga-mute); cursor: pointer; }
 .ga-drop.is-over { border-color: var(--ga-accent); color: var(--ga-ink); }
 input[type="range"].ga-range { accent-color: var(--ga-accent); }

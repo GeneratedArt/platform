@@ -138,13 +138,14 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   const appleClient = () => (apple ??= new AppleClient(APPLE_WORKER_URL));
   const focusHead = () => head.focus();
 
-  function showDefault(message = "") {
+  /** `main`: choosing a file is the main action here; beside an error it is the error's own button. */
+  function showDefault(message = "", main = true) {
     body.textContent = "";
     file = null;
     scan = null;
     const zone = h("div", { class: "gk-drop", "data-drop": "" });
     const input = h("input", { type: "file", id: "gk-import-file", accept: ".csv,.json,.gpx,.tcx,.zip,text/csv,application/json,application/zip", class: "gk-file" });
-    const label = h("label", { for: "gk-import-file", class: "ga-btn ga-btn--primary gk-file-label" }, opts.phone ? "Choose a file from this phone" : "Choose a file");
+    const label = h("label", { for: "gk-import-file", class: `ga-btn${main ? " ga-btn--accent" : ""} gk-file-label` }, opts.phone ? "Choose a file from this phone" : "Choose a file");
     zone.append(h("p", {}, opts.phone ? "" : "Drop a file here, or"), input, label);
     input.addEventListener("change", () => { if (input.files?.[0]) start(input.files[0]); });
     zone.addEventListener("dragover", (e) => { e.preventDefault(); });
@@ -158,7 +159,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     opts.reportError?.(code, row);
     const copy = errorCopy(code, opts.phone, file ? (kindOf(file.name) as FileKind | null) : null);
     const hadColumns = !!scan && copy.columns;
-    const input = showDefault("");
+    const input = showDefault("", false);
     alertEl.textContent = "";
     alertEl.append(h("strong", {}, copy.title + " "), document.createTextNode(copy.body + (row !== undefined ? ` (row ${row + 1})` : "")));
     if (copy.tries.length) {
@@ -166,7 +167,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       for (const t of copy.tries) ul.append(h("li", {}, t));
       alertEl.append(ul);
     }
-    const again = h("button", { type: "button", class: "ga-btn ga-btn--primary" }, "Choose another file");
+    const again = h("button", { type: "button", class: "ga-btn ga-btn--accent" }, "Choose another file");
     again.addEventListener("click", () => input.click());
     alertEl.append(again);
     if (hadColumns && scan) {
@@ -242,7 +243,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     if (timeCols.length) {
       const tid = "gk-time-col";
       form.append(h("label", { for: tid }, "Time column"));
-      timeSel = h("select", { id: tid });
+      timeSel = h("select", { id: tid, class: "ga-input" });
       for (const c of timeCols) { const o = h("option", { value: String(c.index) }, `${c.name} · ${c.looksLike}`); if (c.index === s.suggestedTime) o.selected = true; timeSel.append(o); }
       timeSel.append(h("option", { value: "" }, "None: draw in row order"));
       form.append(timeSel);
@@ -264,7 +265,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       fs.append(row);
     }
     form.append(fs);
-    const use = h("button", { type: "submit", class: "ga-btn ga-btn--primary" }, "Use this column");
+    const use = h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Use this column");
     const other = h("button", { type: "button", class: "ga-btn" }, "Choose a different file");
     other.addEventListener("click", () => showDefault("").focus());
     form.append(use, other);
@@ -311,7 +312,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     // stays set, so if the tab itself goes down, the next load offers the low-memory fallback.
     if (code === "worker_failed") { showError("worker_failed"); return; }
     const kind = code;
-    const input = showDefault("");
+    const input = showDefault("", false);
     opts.reportError?.(kind === "applelarge" ? "too_large" : kind === "nosignal" ? "no_numeric_column" : "not_xml");
     const c = APPLE_COPY[kind];
     // The low-memory fallback is phone wording in #203's copy; on a computer the heading says "here".
@@ -323,7 +324,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     const ul = h("ul", { class: "gk-import-tries", "aria-label": "What to try" });
     for (const t of c.actions) ul.append(h("li", {}, t));
     alertEl.append(ul);
-    const again = h("button", { type: "button", class: "ga-btn ga-btn--primary" }, "Choose another file");
+    const again = h("button", { type: "button", class: "ga-btn ga-btn--accent" }, "Choose another file");
     again.addEventListener("click", () => input.click());
     alertEl.append(again);
     focusHead();
@@ -370,7 +371,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
       fs.append(row);
     });
     form.append(fs);
-    const use = h("button", { type: "submit", class: "ga-btn ga-btn--primary" }, "Read this one");
+    const use = h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Read this one");
     const other = h("button", { type: "button", class: "ga-btn" }, "Choose a different file");
     other.addEventListener("click", () => { appleIndex = null; showDefault("").focus(); });
     form.append(use, other);

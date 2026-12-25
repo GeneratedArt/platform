@@ -332,7 +332,11 @@ for (const name of BROWSERS) {
     await pay1(same.page);
     for (let i = 0; i < 250 && !went; i++) await same.page.waitForTimeout(20);
     await hook(b);
-    await Promise.all([same.page.waitForURL(`${ORIGIN}/checkout/return/?o=${orders(b)[0].id}`), same.page.click("#ga-co-go")]);
+    // Not waitForURL: the 204 above aborts the first visit, and a late abort would be taken for this one's.
+    const back = `${ORIGIN}/checkout/return/?o=${orders(b)[0].id}`;
+    await same.page.click("#ga-co-go");
+    for (let i = 0; i < 250 && same.page.url() !== back; i++) await same.page.waitForTimeout(20);
+    assert.equal(same.page.url(), back);
     await same.ctx.close();
   });
 

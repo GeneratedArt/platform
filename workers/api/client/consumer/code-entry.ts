@@ -101,7 +101,7 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
         "We show the same message for every address, so this page cannot be used to find out who has an account.",
       ),
       error ? h("p", { id: "ga-signin-email-err", role: "alert", class: "ga-notice ga-notice--warn" }, error) : null,
-      h("button", { type: "submit", class: "ga-btn ga-btn--ink", disabled: opts.closed }, "Send the code"),
+      h("button", { type: "submit", class: "ga-btn ga-btn--accent", disabled: opts.closed }, "Send the code"),
     );
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -181,8 +181,8 @@ export function mountCodeEntry(root: HTMLElement, opts: CodeEntryOptions): { res
       input,
       h("p", { id: "ga-signin-code-help", class: "ga-meta" }, "If this address can receive mail, a code is on its way. 6 digits · 10 minutes · once · 5 tries per code. You can paste it."),
       state !== "default" ? h("p", { id: "ga-signin-code-err", role: "alert", class: "ga-notice ga-notice--warn" }, messages[state]) : null,
-      h("div", { class: "ga-row" }, blocked ? null : h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Verify"), resend, wait),
-      h("button", { type: "button", class: "ga-link", "data-change-email": true }, "Use a different email address"),
+      h("div", { class: "ga-row" }, blocked ? null : h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Verify"), resend, wait),
+      h("button", { type: "button", class: "ga-link-btn", "data-change-email": true }, "Use a different email address"),
     );
     const tick = () => {
       const left = Math.ceil((resendAt - Date.now()) / 1000);

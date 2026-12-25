@@ -59,6 +59,14 @@
 .gk-order { position: sticky; top: 132px; }
 .gk-total { font-weight: 700; border-top: 1px solid var(--ga-rule); padding-top: 8px; color: var(--ga-ink) !important; }
 
+/* One red action per step, as on the boards; any other that is open at the same time is outlined.
+   Step 1: an open picker comes before the panel above it, and either before Continue. Step 3: capture, then keep (or sign in, or keep again), else go on. */
+[data-step="1"]:has(.gk-panel:not([hidden]) .ga-btn--accent:not([disabled], [aria-disabled="true"])) [data-next="2"]:not([disabled]),
+.gk-panel:has(:is([data-picker-host], [data-connect-picker-host]) .ga-btn--accent:not([disabled])) :is([data-import-host], #gk-panel-wear) .ga-btn--accent:not([disabled]),
+[data-step="3"]:has([data-next="4"]:not([disabled])) [data-capture],
+[data-step="3"]:has([data-keep-own-host]:not([hidden]) :is(.ga-btn--accent:not([disabled], [hidden]), [data-keep="saving"])) [data-next="4"]:not([disabled]),
+[data-keep-step]:has(:is(#ga-keep-retry, #ga-keep-signin):not([hidden])) [data-keep-own]:not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
+
 /* /make/how/ (moved from an inline <style> so the consumer CSP needs no 'unsafe-inline' for style-src) */
 .gh-row { display: grid; grid-template-columns: 40px minmax(140px, 0.6fr) minmax(0, 1.6fr) auto; gap: 20px; align-items: baseline; padding: 18px 0; }
 .gk-verdict.is-pending { border-color: var(--ga-warn); color: var(--ga-warn); }

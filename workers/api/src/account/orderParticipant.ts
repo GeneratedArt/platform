@@ -36,6 +36,7 @@ import { orderLines } from "../db/orderLines";
 import type { Env } from "../types";
 import { logEvent } from "../lib/log";
 import { requestCancel } from "../orders/cancel";
+import { STATUS_LABELS } from "../orders/list";
 import { eraseContactStatements, UNLINKED_ACCOUNT, unlinkErasedOrders } from "../orders/contact";
 import { TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
@@ -324,6 +325,18 @@ export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: s
   const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
   const k = await keptForPiece(env, accountId, pieceId);
   return { unpaid_checkout: unpaid !== null, kept: k?.kept ?? null, kept_until: k?.kept_until ?? null };
+}
+
+/** The account's orders of a piece, newest first, for the piece page. Unpaid and cancelled ones too; `paid` tells them apart. */
+export async function ordersOfPiece(env: Env, accountId: string, pieceId: string): Promise<{ id: string; public_number: string; status_label: string; paid: boolean }[]> {
+  const r = await env
+    .CONSUMER_DB!.prepare(
+      `SELECT id, public_number, status, paid_at FROM orders
+        WHERE account_id = ? AND id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) ORDER BY created_at DESC, id DESC`,
+    )
+    .bind(accountId, pieceId)
+    .all<Pick<OrderLite, "id" | "public_number" | "status" | "paid_at">>();
+  return (r.results ?? []).map((o) => ({ id: o.id, public_number: o.public_number, status_label: STATUS_LABELS[o.status] ?? o.status, paid: o.paid_at !== null }));
 }
 
 // ------------------------------------------------------ master safety

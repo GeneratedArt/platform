@@ -127,7 +127,7 @@ export function mountConsentPanel(host: HTMLElement, purposes: Purpose[], opts: 
       if (texts.age_statement.note) form.append(h("p", { class: "ga-meta" }, texts.age_statement.note));
 
       const reason = h("span", { id: `${id}-reason`, class: "ga-meta", "data-consent-reason": "" });
-      const go = h("button", { type: "submit", class: "ga-btn ga-btn--ink", "aria-disabled": "true", "aria-describedby": reason.id, "data-consent-continue": "" }, "Continue");
+      const go = h("button", { type: "submit", class: "ga-btn ga-btn--accent", "aria-disabled": "true", "aria-describedby": reason.id, "data-consent-continue": "" }, "Continue");
       const no = h("button", { type: "button", class: "ga-btn", "data-consent-decline": "" }, "Not now");
       form.append(h("div", { class: "ga-row" }, go, reason), h("div", { class: "ga-row" }, no));
       host.append(form);
@@ -178,7 +178,7 @@ export function mountConsentPanel(host: HTMLElement, purposes: Purpose[], opts: 
         host.replaceChildren(
           h("h2", { class: "ga-h3", tabindex: "-1", "data-consent-declined": "" }, "Nothing was recorded"),
           h("p", {}, "Without this consent we cannot use your file or connection. You can still see how it works with an example."),
-          h("a", { class: "ga-btn ga-btn--ink", href: opts.exampleHref ?? "/make/" }, "Try an example"),
+          h("a", { class: "ga-btn ga-btn--accent", href: opts.exampleHref ?? "/make/" }, "Try an example"),
         );
         host.querySelector<HTMLElement>("h2")?.focus();
         resolve({ outcome: "declined" });

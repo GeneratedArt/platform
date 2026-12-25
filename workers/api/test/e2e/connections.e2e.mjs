@@ -181,6 +181,22 @@ if (!chromium) {
     });
   }
 
+  test("back from the provider: Continue in Make is the red button, until the disconnect choice is open", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    const { ctx } = await newContext(env, 1440, s.token);
+    const page = await ctx.newPage();
+    const reds = () => page.locator("main .ga-btn--accent").allTextContents();
+    await page.goto("/account/connections/?connect=returned");
+    await page.getByRole("link", { name: "Continue in Make" }).waitFor();
+    assert.deepEqual(await reds(), ["Continue in Make"]);
+    await page.locator("[data-disconnect]").click();
+    assert.deepEqual(await reds(), ["Disconnect"]);
+    await page.locator("[data-cancel]").click();
+    assert.deepEqual(await reds(), ["Continue in Make"]);
+    await ctx.close();
+  });
+
   test("cancel returns focus to Disconnect and changes nothing", async () => {
     const env = envFor();
     const s = await seed(env);

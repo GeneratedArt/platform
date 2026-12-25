@@ -133,8 +133,10 @@ if (!pw) {
       await withAuthenticator(page);
       await emailSignIn(page, env, `narrow${width}@example.com`);
       await page.locator("[data-passkey-prompt]").waitFor();
+      assert.deepEqual(await page.locator("main .ga-btn--accent").allTextContents(), ["Add a passkey"], "one red button: the prompt's");
       await press(page, page.getByRole("button", { name: "Not now" }));
       await page.locator("[data-passkey-prompt]").waitFor({ state: "detached" });
+      assert.deepEqual(await page.locator("main .ga-btn--accent").allTextContents(), ["Make a piece"]);
       assert.equal(await focused(page), "Your account");
       await press(page, page.getByRole("button", { name: "Sign out" }));
       await emailSignIn(page, env, `narrow${width}@example.com`);

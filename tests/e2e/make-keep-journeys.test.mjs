@@ -44,7 +44,7 @@ for (const engine of ["chromium", "webkit"]) {
       const { context, page, log } = await open({ ...connectRoutes([night]), ...keepRoutes({ given: BOTH, member: true }) }, { query: "?connect=granted" });
       await page.waitForFunction(() => document.querySelector("#gk-panel-wear")?.dataset.connectState === "windows");
       await page.check('#gk-panel-wear input[type=radio][value="night-switch"]');
-      await page.click("#gk-panel-wear button.ga-btn--primary");
+      await page.click("#gk-panel-wear button.ga-btn--accent");
       await page.waitForSelector('[data-step="2"]:not([hidden])');
       await toStep3(page);
       await capture(page);

@@ -103,6 +103,7 @@ async function failed(page) {
     text: document.getElementById("ga-keep-status").textContent,
     retry: !document.getElementById("ga-keep-retry").hidden,
     signIn: !document.getElementById("ga-keep-signin").hidden,
+    main: [...document.querySelectorAll(".ga-keep-actions .ga-btn--accent:not([hidden])")].map((x) => x.id),
     steps: [...document.querySelectorAll(".ga-keep-state")].map((x) => x.textContent),
     ticks: [...document.querySelectorAll("[data-keep-consent] input[type=checkbox]")].map((x) => x.checked),
   }));
@@ -222,7 +223,7 @@ for (const name of BROWSERS) {
     await pressKeep(page);
     const v = await failed(page);
     assert.match(v.text, /needs an account/);
-    assert.deepEqual([v.retry, v.signIn], [false, true]);
+    assert.deepEqual([v.retry, v.signIn, v.main], [false, true, ["ga-keep-signin"]]);
     assert.deepEqual(v.steps, ["done", "not done", "not done", "not done"]);
     assert.equal(s.env.CONSUMER_DB.q("SELECT COUNT(*) n FROM consent_events WHERE event_type = 'given'")[0].n, 2);
     await ctx.close();
@@ -237,7 +238,7 @@ for (const name of BROWSERS) {
     const v = await failed(page);
     assert.match(v.text, /Keep it again, or sign in/);
     assert.doesNotMatch(v.text, BLAME);
-    assert.deepEqual([v.retry, v.signIn, v.ticks], [true, true, [true, true, true]]);
+    assert.deepEqual([v.retry, v.signIn, v.main, v.ticks], [true, true, ["ga-keep-retry"], [true, true, true]]);
     await page.click("#ga-keep-retry");
     await page.waitForFunction(() => /needs an account/.test(document.getElementById("ga-keep-status").textContent));
     await ctx.close();
