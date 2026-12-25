@@ -32,6 +32,14 @@ test("staging declares every binding the release needs", () => {
   assert.ok(!s.vars.UPTIME_PUBLIC_BASE && !s.vars.UPTIME_PROJECT_PROBE_URL);
 });
 
+test("print masters (REL-307 #53): staging binds Browser Run and opens its own site; production does not", () => {
+  const s = envs.staging;
+  assert.equal(s.browser?.binding, "BROWSER");
+  assert.ok(s.vars.ALLOWED_ORIGINS.split(",").includes(s.vars.SITE_ORIGIN), "the page opened is the staging site");
+  assert.ok(!("MASTER_RENDER_MOCK" in s.vars), "the mock would replace the real renderer");
+  assert.ok(!envs.production.browser, "production waits for decision D10");
+});
+
 test("backup (REL-605 #80): staging binds an EU CONSUMER_BACKUPS bucket and the BackupWorkflow; production not before a green drill", () => {
   const s = envs.staging;
   const b = s.r2_buckets.find((x) => x.binding === "CONSUMER_BACKUPS");

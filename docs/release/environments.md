@@ -57,6 +57,7 @@ Rules (enforced by `workers/api/test/config.wrangler.test.mjs`):
 | `COOKIE_DOMAIN` | `.staging.generatedart.com` | `.generatedart.com` |
 | `ALLOWED_ORIGINS` | `https://staging.generatedart.com` | `https://generatedart.com,https://www.generatedart.com` |
 | `CAPTURES_PUBLIC_BASE` | `https://api.staging.generatedart.com` | `https://api.generatedart.com` |
+| `SITE_ORIGIN` | `https://staging.generatedart.com` | not set |
 | `SENTRY_ENVIRONMENT` | `staging` | `production` |
 | `UPTIME_*`, Slack | unset (drills never page production channels) | set |
 | Mock flags | `RENDER_MOCK`, `TRAINING_MOCK`, `AI_MOCK`, `GITHUB_MOCK`, `PINNING_MOCK` = `1` | never |
