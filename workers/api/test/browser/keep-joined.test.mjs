@@ -588,7 +588,7 @@ for (const name of BROWSERS) {
       assert.doesNotMatch(await page.innerText("[data-keep]"), /not kept yet|not done/);
     }
     await ctx.setOffline(false);
-    await page.waitForFunction(() => /back online/.test(document.getElementById("ga-keep-status").textContent));
+    await page.waitForFunction(() => /You are back online/.test(document.getElementById("ga-keep-status").textContent));
     assert.equal(await page.textContent("#ga-keep-h"), "We do not know yet whether the piece was kept.");
     await press(page, "#ga-keep-retry");
     await keptUrl(page);
@@ -647,7 +647,7 @@ for (const name of BROWSERS) {
     assert.match(await page.textContent("#ga-keep-status"), /offline[\s\S]*nothing was lost/);
     assert.equal(s.pieces().length, 0);
     await ctx.setOffline(false);
-    await page.waitForFunction(() => /back online/.test(document.getElementById("ga-keep-status")?.textContent || ""), null, { timeout: 20000 });
+    await page.waitForFunction(() => /You are back online/.test(document.getElementById("ga-keep-status")?.textContent || ""), null, { timeout: 20000 });
     assert.equal(await page.textContent("#ga-keep-h"), "The piece is not kept yet.");
     await press(page, "#ga-keep-retry");
     await keptUrl(page);
