@@ -94,25 +94,32 @@ export function keepBody(input: KeepInput, size: { width: number; height: number
 
 // ── the progress list ──────────────────────────────────────────────────
 export const STEP_LABELS = ["Consent recorded", "Recipe encrypted", "Number issued", "Preview stored"] as const;
-export type StepState = "waiting" | "working" | "done" | "not_done";
-export const STEP_WORDS: Record<StepState, string> = { waiting: "waiting", working: "in progress", done: "done", not_done: "not done" };
+export type StepState = "waiting" | "working" | "done" | "not_done" | "unknown";
+export const STEP_WORDS: Record<StepState, string> = { waiting: "waiting", working: "in progress", done: "done", not_done: "not done", unknown: "not known" };
 
 export type KeepState =
   | { kind: "idle" }
   | { kind: "saving" }
   | { kind: "kept"; pieceId: string; sample: boolean }
-  | { kind: "failed"; message: string; retry: boolean; signIn?: boolean; consent?: boolean; newKey?: boolean }
-  | { kind: "offline"; message: string };
+  | { kind: "failed"; message: string; retry: boolean; signIn?: boolean; consent?: boolean; newKey?: boolean; /** A send got no answer, so the server may have kept it. */ unsure?: boolean }
+  | { kind: "offline"; message: string; unsure?: boolean };
 
 export const NOTHING_LOST = "Your piece is still here in this browser; nothing was lost.";
-export const OFFLINE = `You are offline, so the piece was not kept yet. ${NOTHING_LOST} Keep it again when you are back online.`;
+export const OFFLINE = `You are offline, so the piece was not kept yet. ${NOTHING_LOST} Nothing is sent while you are offline. Keep it again when you are back online; until then the draft stays in this browser, for up to 30 days.`;
+export const OFFLINE_UNSURE = `You are offline, and an earlier try got no answer. ${NOTHING_LOST} Nothing is sent while you are offline. Keep it again when you are back online; it will not be kept twice.`;
+/** The heading of the Keep view for a state that did not end in a kept piece. */
+export const keepHeading = (s: KeepState): string =>
+  (s.kind === "offline" || s.kind === "failed") && s.unsure ? "We do not know yet whether the piece was kept."
+    : s.kind === "offline" ? "You are offline. The piece is not kept yet."
+    : s.kind === "failed" ? "The piece was not kept."
+      : s.kind === "kept" ? "Your piece is kept." : "Keeping your piece";
 export const EXAMPLE_GUARD = "An example cannot be kept or ordered. If one were sent to us anyway, our server would refuse it.";
 
 /** What can stop the consent step other than an unticked box. None of these blames the visitor's agreement. */
 export const KEEP_NOT_OPEN: KeepState = { kind: "failed", retry: false, message: `Keeping a piece is not available yet. ${NOTHING_LOST}` };
 export const NO_SESSION: KeepState = { kind: "failed", retry: true, signIn: true, message: `The piece could not be kept just now. ${NOTHING_LOST} Keep it again, or sign in with your email first.` };
-export const CONSENT_TEXT_DOWN: KeepState = { kind: "failed", retry: true, message: `The consent text could not be loaded, so the piece was not kept. ${NOTHING_LOST} Keep it again in a moment.` };
-export const CONSENT_NOT_RECORDED: KeepState = { kind: "failed", retry: true, message: `We could not record your consent just now, so the piece was not kept. ${NOTHING_LOST} Keep it again in a moment.` };
+export const CONSENT_TEXT_DOWN: KeepState = { kind: "failed", retry: true, message: `The consent text could not be loaded. ${NOTHING_LOST} Keep it again in a moment.` };
+export const CONSENT_NOT_RECORDED: KeepState = { kind: "failed", retry: true, message: `We could not record your consent just now. ${NOTHING_LOST} Keep it again in a moment.` };
 export const CONSENT_CHANGED: KeepState = { kind: "failed", retry: false, consent: true, message: `The consent wording changed while this page was open. ${NOTHING_LOST} Read it again and tick the boxes, then keep it.` };
 
 /** One HTTP answer (or a transport failure: status 0) → one state. */
@@ -148,6 +155,18 @@ export function keyFor(store: Store | null, identity: string, fresh: () => strin
     return v;
   } catch { return fresh(); }
 }
+/** A Keep of this capture was started in this tab and not confirmed, so its recipe may have been sent. */
+export function hasKey(store: Store | null, identity: string): boolean {
+  try { return !!store?.getItem(KEY_PREFIX + identity); } catch { return false; }
+}
+// Beside the key and forgotten with it: a send got no answer. Until the piece is kept, the page does not say that it is not.
+const NO_ANSWER = ".no-answer";
+export function markUnanswered(store: Store | null, identity: string): void {
+  try { store?.setItem(KEY_PREFIX + identity + NO_ANSWER, "1"); } catch { /* private mode */ }
+}
+export function isUnanswered(store: Store | null, identity: string): boolean {
+  try { return store?.getItem(KEY_PREFIX + identity + NO_ANSWER) === "1"; } catch { return false; }
+}
 export function forgetKey(store: Store | null, identity: string): void {
-  try { store?.removeItem(KEY_PREFIX + identity); } catch { /* private mode */ }
+  try { store?.removeItem(KEY_PREFIX + identity); store?.removeItem(KEY_PREFIX + identity + NO_ANSWER); } catch { /* private mode */ }
 }

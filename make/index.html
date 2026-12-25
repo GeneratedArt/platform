@@ -43,6 +43,9 @@ surface: consumer
 
   <noscript><div class="ga-wrap ga-main"><div class="ga-notice ga-notice--warn"><span class="ga-label">JavaScript is off</span><p>Making a piece runs in your browser, so it needs JavaScript. {{ site.data.ga_copy.stage.before_keep }}</p></div></div></noscript>
 
+  <!-- A link to a draft that this browser does not hold (consumer/other-device.ts): shown instead of step 1. -->
+  <section class="ga-wrap ga-main" data-draft-notice hidden></section>
+
   <!-- 01 · Bring the moment: three ways in, nothing chosen (REL-106 #48, board B1) -->
   <section class="ga-wrap ga-main" data-step="1" aria-labelledby="gk-h1">
     <p class="ga-eyebrow"><b>01</b> · Start</p>
@@ -93,8 +96,6 @@ surface: consumer
       <button type="button" class="ga-btn ga-btn--accent" data-next="2" aria-describedby="gk-cont1">Continue with <span data-win-label>a window</span></button>
       <span class="ga-meta" id="gk-cont1" data-cont1>Choose one of the three ways in first.</span>
     </div>
-
-    <div data-draft-notice></div>
 
     <div class="ga-panel ga-panel-pad gk-before-keep">
       <p class="ga-label">Before you keep anything</p>
@@ -149,8 +150,6 @@ surface: consumer
           <div data-captures></div>
           <div class="ga-meta" data-no-captures>none yet — the piece keeps moving until you take one</div>
         </div>
-        <!-- Keep for the visitor's own capture mounts here (S05 #232 mountKeep, via keep-step). Hidden for an example. -->
-        <div class="ga-panel-pad" data-keep-own-host></div>
         <div class="ga-panel-pad gk-guard" data-example-guard hidden>
           <div class="ga-row ga-row--tight">
             <button type="button" class="ga-btn ga-btn--sm" aria-disabled="true" aria-describedby="gk-example-why" data-guarded="keep">Keep this piece</button>
@@ -162,6 +161,8 @@ surface: consumer
         </div>
       </aside>
     </div>
+    <!-- Keep for the visitor's own capture mounts here (S05 #232 mountKeep, via keep-step). Hidden for an example. -->
+    <div data-keep-own-host></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="4" disabled>See it on things</button>
       <span class="ga-meta" data-cont3 role="status">Take at least one capture first.</span>

@@ -109,6 +109,13 @@ if (!pw) {
     await link.waitFor();
     assert.equal(await link.getAttribute("href"), `/pieces/view/?id=${pieceId}`);
     assert.doesNotMatch(await pieces.innerText(), /GA-SYN-0001/, "no kept number on the home");
+    await pieces.getByText("1 piece", { exact: true }).waitFor();
+    assert.equal(await pieces.getByRole("link", { name: "Open your pieces" }).getAttribute("href"), "/pieces/");
+    assert.equal(await pieces.getByRole("link", { name: "Make a print" }).count(), 0, "not offered while ordering is closed");
+    const privacy = page.getByRole("region", { name: "Privacy" });
+    await privacy.getByText("0 consents").waitFor();
+    assert.equal(await privacy.getByRole("link", { name: "Privacy and consents" }).getAttribute("href"), "/account/privacy/");
+    for (const box of await page.locator(".ga-notopen").all()) assert.equal(await box.evaluate((n) => getComputedStyle(n).borderTopStyle), "dashed");
 
     await page.route(`${API}/v1/pieces`, (r) => r.fulfill({ status: 500, contentType: "application/json", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: '{"error":"internal"}' }));
     await page.reload();
@@ -137,7 +144,7 @@ if (!pw) {
       [ids[3], ids[2], ids[1]].map((id) => `/orders/view/?o=${id}`),
     );
     assert.match(await orders.locator("li").first().innerText(), /Shipped · placed \d{4}-\d{2}-\d{2}/);
-    assert.equal(await orders.getByRole("link", { name: "All your orders" }).getAttribute("href"), "/orders/");
+    assert.equal(await orders.getByRole("link", { name: "Open your orders" }).getAttribute("href"), "/orders/");
     await ctx.close();
   });
 
