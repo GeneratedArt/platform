@@ -173,7 +173,7 @@ registerDeletionParticipant({
   6. Identities and pending codes. Consent principals are unlinked, and their events stay.
   7. The account row is deleted, or kept as `pending_orders` while `keepsAccount` is true.
 - **Re-verification.** A member needs a code verified in the last 10 minutes (`sessions.reauth_at`, set by `POST /v1/auth/email/verify`). While signed in, a member may start a code only for their own address. Guests need no code.
-- **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is unset until the owner decides; while unset, the deferred phase deletes nothing and logs an `alert` line.
+- **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is 60 (owner, 2026-12-23); if it is ever unset, the deferred phase deletes nothing and logs an `alert` line.
 - **Retention rules (daily).**
   - Resume unfinished deletions. One that fails does not stop the next; the rule reports the failure at the end.
   - Finish pieces left `deleting` for more than an hour.
@@ -232,7 +232,7 @@ registerDeletionParticipant({
     - Every pending account is unlinked on every run.
     - So a run cut short at any point is finished by the next.
   - **Policy left open.**
-    - `REPRINT_WINDOW_DAYS` (owner): unset raises an alert and erases nothing.
+    - `REPRINT_WINDOW_DAYS`: 60 (owner, 2026-12-23). Unset raises an alert and erases nothing.
     - `ERASED_RETAINS = ["country"]` (counsel, #27).
     - How long the order and tax records themselves are kept (counsel).
 - **Reserved account `acc_unlinked`** (S07's, created by the first unlink):

@@ -79,6 +79,13 @@ test("production carries no mock flag and reports its environment", () => {
   assert.ok(!/staging/.test(JSON.stringify(p.routes)));
 });
 
+test("the 60-day reprint window (owner, #77) is set everywhere; the jobs that use it stay off", () => {
+  for (const [name, c] of Object.entries(envs)) {
+    assert.equal(c.vars.REPRINT_WINDOW_DAYS, "60", name);
+    for (const v of ["RETENTION_ENABLED", "ACCOUNT_DELETE_ENABLED"]) assert.ok(!(v in c.vars), `${v} in ${name}`);
+  }
+});
+
 test("staging origins and cookie domain stay on staging hosts", () => {
   const v = envs.staging.vars;
   for (const o of v.ALLOWED_ORIGINS.split(",")) assert.match(o.trim(), /^https:\/\/([a-z0-9-]+\.)*staging\.generatedart\.com$/);

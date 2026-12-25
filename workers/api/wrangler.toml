@@ -80,6 +80,9 @@ jurisdiction = "eu"
 
 [vars]
 ENVIRONMENT = "dev"
+# Owner, 2026-12-23 (#77): days an order's print file, address and email stay
+# after it finishes, once the account or piece is deleted. Same everywhere.
+REPRINT_WINDOW_DAYS = "60"
 
 # Render-token service: image-model provider (Task: render-token
 # service). Deliberately NOT bound here — Workers AI has no local
@@ -246,6 +249,9 @@ UPTIME_PUBLIC_BASE   = "https://api.generatedart.com"
 # probe skips an empty value), never the old URL.
 UPTIME_PROJECT_PROBE_URL = "https://generatedart.com/make/"
 SENTRY_ENVIRONMENT   = "production"
+# Owner, 2026-12-23 (#77). Read only once RETENTION_ENABLED or
+# ACCOUNT_DELETE_ENABLED is on; neither is.
+REPRINT_WINDOW_DAYS  = "60"
 
 # --- External log drain (deployment note) ---------------------------------
 # Workers' structured access lines (logAccess in lib/log.ts) and any
@@ -388,6 +394,7 @@ GA_CHAIN_ID          = "84532"
 GA_RPC_URL           = "https://sepolia.base.org"
 ADMIN_USER_IDS       = ""
 SENTRY_ENVIRONMENT   = "staging"
+REPRINT_WINDOW_DAYS  = "60"
 # Uptime and Slack stay unset in staging so drills never page production
 # channels; REL-604b (#81) adds a staging-only alert destination.
 # Staging uses the local mocks for providers it cannot reach.

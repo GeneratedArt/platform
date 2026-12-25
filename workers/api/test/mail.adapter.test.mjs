@@ -230,7 +230,7 @@ test("check_prod_config: the runbook's test-only switches fail in production; sa
   }
   for (const ok of ['PAYMENT_PROVIDER = "stripe"', 'SUPPLIER = "prodigi"', 'SUPPLIER_MODE = "sandbox"', 'MAKER_ORIGIN_CHECK = "enforce"']) assert.deepEqual(errs(ok), [], ok);
   // The real file carries none of them (it still fails on MAIL_TRANSPORT
-  // until the owner picks a provider, which keeps deploy:prod closed).
+  // until the sending domain exists, which keeps deploy:prod closed).
   const real = prodcheck.parseTableVars(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"), "env.production.vars");
   assert.deepEqual(prodcheck.checkProductionVars(real).filter((e) => !e.startsWith("MAIL_TRANSPORT")), []);
 });

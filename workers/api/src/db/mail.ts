@@ -91,17 +91,12 @@ export function setStatusStmt(db: D1Database, id: string, status: MailStatus): D
   return db.prepare("UPDATE mail_messages SET status = ? WHERE id = ?").bind(status, id);
 }
 
-// Returns true when the event is new.
-export async function recordEvent(
-  db: D1Database,
-  transport: string,
-  eventId: string,
-  kind: string,
-  now: number,
-): Promise<boolean> {
-  const res = await db
+export async function hasEvent(db: D1Database, transport: string, eventId: string): Promise<boolean> {
+  return !!(await db.prepare("SELECT 1 AS x FROM mail_events WHERE transport = ? AND event_id = ?").bind(transport, eventId).first());
+}
+
+export function recordEventStmt(db: D1Database, transport: string, eventId: string, kind: string, now: number): D1PreparedStatement {
+  return db
     .prepare("INSERT INTO mail_events (transport, event_id, kind, received_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
-    .bind(transport, eventId, kind, now)
-    .run();
-  return (res.meta?.changes ?? 0) > 0;
+    .bind(transport, eventId, kind, now);
 }

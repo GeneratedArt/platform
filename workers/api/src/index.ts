@@ -126,6 +126,7 @@ import {
 import { requireConsumer, requireAllowedOrigin, requireMember } from "./consumer/middleware";
 import { getSessionHandler, deleteSessionHandler } from "./consumer/handlers";
 import { mailWebhookHandler } from "./mail/events";
+import { handleMailQueue } from "./mail/queue";
 import { createGuestSessionHandler } from "./consumer/guest";
 import {
   registerOptionsHandler,
@@ -616,4 +617,6 @@ export default {
     // failure raises an alert (REL-604a #41); see src/cron.ts.
     await runScheduled(event.cron, env, ctx);
   },
+  // The only queue this Worker consumes: mail events (#33, docs/release/mail-dns.md).
+  queue: handleMailQueue,
 };
