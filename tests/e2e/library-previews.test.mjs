@@ -50,10 +50,10 @@ test("only previews near the screen are downloaded; scrolling loads the rest, ea
   await page.waitForSelector("#ga-pieces-grid li:nth-child(1) img");
   await page.waitForTimeout(500);
   assert.ok(asked.length < 8, `${asked.length} of ${N} previews were asked for before scrolling`);
-  const last = page.locator("#ga-pieces-grid li a").last();
+  const last = page.locator("#ga-pieces-grid a.ga-piece-link").last();
   assert.equal(await last.locator("img").count(), 0);
-  const names = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => [x.querySelector("a").getAttribute("aria-label"), x.querySelector(".ga-piece-caption").textContent]));
-  names.forEach(([name, caption], i) => assert.equal(name, i === 1 ? `Example. ${caption}` : caption));
+  const names = await page.$$eval("#ga-pieces-grid li", (li) => li.map((x) => [x.querySelector("a").getAttribute("aria-label"), x.querySelector(".ga-piece-caption").textContent, x.querySelector(".ga-piece-fact").textContent]));
+  names.forEach(([name, caption, kept], i) => assert.equal(name, `${i === 1 ? "Example. " : ""}${kept}. ${caption} Open`));
   // keyboard: focus alone brings the last one in
   await last.focus();
   await last.locator("img").waitFor();

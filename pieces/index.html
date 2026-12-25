@@ -7,11 +7,16 @@ surface: consumer
 styles: [/assets/css/ga-pieces.css]
 scripts: [/assets/js/ga-pieces.js]
 ---
-<main id="ga-pieces-library" class="ga-pieces" data-view="loading">
+<main id="ga-pieces-library" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}">
   <header class="ga-pieces-head">
     <p class="ga-eyebrow">Your pieces</p>
     <h1 id="ga-pieces-heading" class="ga-h1" tabindex="-1">Your pieces</h1>
   </header>
+
+  <section id="ga-pieces-deleted" class="ga-notice ga-notice--ok ga-pieces-deleted" aria-labelledby="ga-deleted-heading" hidden>
+    <h2 id="ga-deleted-heading" class="ga-h4" tabindex="-1">Piece deleted.</h2>
+    <ul></ul>
+  </section>
 
   <div data-state="loading"><p>Loading your pieces…</p></div>
 
@@ -21,7 +26,7 @@ scripts: [/assets/js/ga-pieces.js]
   </div>
 
   <div data-state="empty" hidden>
-    <p>You have not kept a piece yet.</p>
+    <p>No kept pieces. A piece appears here when you keep it.</p>
     <a class="ga-btn ga-btn--accent" href="/make/">Make a piece</a>
   </div>
 

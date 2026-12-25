@@ -110,7 +110,7 @@ if (!ready) {
       const dialog = page.getByRole("dialog");
       await dialog.waitFor();
       assert.equal((await focused(page)).id, "action-reason");
-      await tabTo(page, "Refund");
+      await tabTo(page, "Refund €13.45");
       await page.keyboard.press("Enter");
       await dialog.getByRole("alert").filter({ hasText: "at least 10 characters" }).waitFor();
       assert.equal((await focused(page)).role, "alert");
@@ -297,7 +297,7 @@ if (!ready) {
         f.requestSubmit();
       });
       await dialog.waitFor({ state: "detached" });
-      await page.getByRole("status").filter({ hasText: "Retry the supplier order" }).waitFor();
+      await page.getByRole("status").filter({ hasText: "sent to the supplier again" }).waitFor();
       assert.equal((await focused(page)).text, "Retry the supplier order", "focus back on the opener");
       assert.equal(posts, 1, "the dialog sent one request");
       const revs = revisions(t);
@@ -333,13 +333,13 @@ if (!ready) {
     await dialog.waitFor();
     await page.locator("#action-amount").fill("99999");
     await page.locator("#action-reason").fill("Partial refund for a scuffed frame");
-    await dialog.getByRole("button", { name: "Refund" }).press("Enter");
+    await dialog.getByRole("button", { name: /^Refund/ }).press("Enter");
     await dialog.getByRole("alert").filter({ hasText: "Check the values" }).waitFor();
     assert.equal((await focused(page)).role, "alert");
     assert.equal(refunds(t).length, 0);
     assert.equal(W.fakePayments().count("createRefund"), 0);
     await page.locator("#action-amount").fill("5.00");
-    await dialog.getByRole("button", { name: "Refund" }).press("Enter");
+    await dialog.getByRole("button", { name: /^Refund/ }).press("Enter");
     await dialog.waitFor({ state: "detached" });
     assert.deepEqual(refunds(t).map((r) => r.amount_minor), [500]);
     await ctx.close();
