@@ -140,9 +140,10 @@ if (skip) {
     const k = await kept(page);
     for (const v of values) assert.ok(!k.includes(v), `${where}: a grant-derived value is still in the browser`);
   };
-  /** Connect / Connect again → mock provider page → "granted" → back on /account/connections/?connect=returned. */
+  /** Connect / Connect again → the leaving notice → mock provider page → "granted" → back on /account/connections/?connect=returned. */
   async function connectThroughProvider(page) {
     await mockRow(page).locator("[data-reconnect]").click();
+    await mockRow(page).locator("[data-leaving-continue]").click();
     await page.waitForURL((u) => u.origin === API_ORIGIN && u.pathname === "/v1/connect/mock/provider/authorize");
     await page.getByRole("link", { name: "granted", exact: true }).click();
     await page.waitForURL((u) => u.origin === SITE_ORIGIN && u.pathname === "/account/connections/" && u.searchParams.get("connect") === "returned");
@@ -207,7 +208,7 @@ if (skip) {
     // Disconnect through the page (keep), then repeat it from the page: no second event.
     await mockRow(page).locator("[data-disconnect]").click();
     const dialog = page.locator('[data-disconnect-dialog="mock"]');
-    await dialog.locator('input[type=radio][value="keep"]').check();
+    assert.equal(await dialog.locator("input").count(), 0, "a guest with no piece has nothing to choose");
     await dialog.locator("[data-confirm]").click();
     await page.locator('[data-provider="mock"][data-kind="disconnected"]').waitFor();
     await holdsNone(page, [firstToken], "after disconnect");
@@ -255,6 +256,33 @@ if (skip) {
     assert.equal(replay.status, 401, "a replayed session cookie is refused");
     assert.deepEqual(attempts(acct).map((r) => r.status), ["revoked", "granted"]);
     await a.close();
+  });
+
+  test(`[${BROWSER}] Connect again on the window list: Stay here keeps the grant, Continue ends it as the page is left`, async () => {
+    freshEnv();
+    const ctx = await context();
+    const page = await ctx.newPage();
+    await page.goto(`${SITE_ORIGIN}/account/connections/`);
+    await signInAsGuest(page);
+    const acct = accountOf((await sessionCookie(ctx)).value);
+    await page.goto(`${SITE_ORIGIN}/make/`);
+    await page.click('button[data-path="connect"]');
+    const atProvider = () => page.waitForURL((u) => u.origin === API_ORIGIN && u.pathname === "/v1/connect/mock/provider/authorize");
+    await page.locator("[data-leaving-continue]").click();
+    await atProvider();
+    await page.getByRole("link", { name: "partial", exact: true }).click();
+    await page.locator("[data-partial-continue]").click();
+    const again = page.locator("[data-picker-action=reconnect]");
+    await again.click();
+    await page.locator("[data-leaving-stay]").click();
+    await again.waitFor();
+    assert.deepEqual(attempts(acct).map((r) => r.status), ["granted"]);
+    await again.click();
+    await page.locator("[data-leaving-continue]").click();
+    await atProvider();
+    for (let i = 0; i < 40 && attempts(acct)[0].status !== "revoked"; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(attempts(acct).map((r) => [r.status, r.revoke_reason]), [["revoked", "after_import"], ["started", null]]);
+    await ctx.close();
   });
 }
 

@@ -6,13 +6,14 @@
  * plus Earlier/Later buttons for trimming by keyboard or touch, a debounced role=status
  * region, and a Continue button that states why it is disabled. No role=listbox/option.
  * The trace drawing is aria-hidden; the same information is in the text summary.
+ * Beside the list on a wide screen; on a narrow one the detail opens inside the chosen row.
  *
  * Window times stay in this page. The only event emitted is `window_selected` with exactly
  * `{ source_class, coverage_band }`.
  */
 import type { WindowSummary } from "../../src/signals/schema";
 import { durationWords, offsetWords, summarise, coverageWords } from "./window-segment";
-import { selectionStats, selectionSummary, stepTrim, tracePoints, trimBounds, trimToRecipe, TRIM_STEP_S } from "./window-recipe";
+import { selectionStats, selectionSummary, stepTrim, traceRuns, trimBounds, trimToRecipe, TRIM_STEP_S } from "./window-recipe";
 import type { PickerInput, Series, WindowCandidate, WindowSelection } from "./window-types";
 
 export interface PickerOptions {
@@ -36,6 +37,15 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 const STATE_PILL: Record<WindowCandidate["state"], string> = { ok: "Ready", partial: "Partial", stale: "Not synced", empty: "No data" };
+
+/** Two columns from here up (ga-window-picker.css). */
+const NARROW = "(max-width: 899.98px)";
+
+/** What is absent from a connected list, by what was not allowed at the provider. */
+export const MISSING = {
+  exercise: ["Nights only. ", "Workouts are not listed because access to them was not allowed. To include them, connect again and allow activity and workouts."],
+  sleep: ["Workouts only. ", "Nights are not listed because access to sleep was not allowed. To include them, connect again and allow sleep."],
+} as const;
 
 /** Stage statement from /make/'s data-copy-before-keep (ga_copy.yml). Not copied here. */
 function beforeKeepCopy(): string {
@@ -79,9 +89,11 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   const source = h("p", { class: "gk-picker-source" }, input.source_line);
   root.append(head, lede, source);
 
-  if (input.status === "partial") {
-    const n = h("div", { class: "gk-notice", role: "note" });
-    n.append(h("strong", {}, "Partial coverage. "), document.createTextNode("Gaps stay gaps; nothing is filled in."));
+  for (const m of input.missing ?? []) {
+    const n = h("div", { class: "gk-notice", role: "note", "data-missing": m });
+    const again = h("button", { type: "button", class: "ga-btn", "data-picker-action": "reconnect" }, "Connect again");
+    again.addEventListener("click", () => opts.onAction?.("reconnect"));
+    n.append(h("strong", {}, MISSING[m][0]), document.createTextNode(MISSING[m][1]), again);
     root.append(n);
   }
   if (input.dropped_runs) root.append(h("p", { class: "gk-picker-note" }, `${input.dropped_runs === 1 ? "One stretch" : `${input.dropped_runs} stretches`} with fewer than 8 readings ${input.dropped_runs === 1 ? "was" : "were"} left out.`));
@@ -95,6 +107,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   fs.append(foot);
 
   const groupName = `ga-window-${Math.random().toString(36).slice(2, 8)}`;
+  const rows = new Map<string, HTMLElement>();
   for (const c of input.candidates) {
     const s = summarise(c, locale, deviceZone);
     const li = h("li", { class: `gk-win gk-win--${c.state}`, "data-window": c.id });
@@ -102,7 +115,12 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
     const id = `${groupName}-${c.id}`;
     if (selectable) {
       const r = h("input", { type: "radio", name: groupName, id, value: c.id });
-      r.addEventListener("change", () => choose(c));
+      r.addEventListener("change", () => {
+        // On a narrow screen the detail leaves the row it was in: the row just chosen stays where it is on screen.
+        const top = li.getBoundingClientRect().top;
+        choose(c);
+        window.scrollBy(0, li.getBoundingClientRect().top - top);
+      });
       li.append(r);
     }
     const label = h(selectable ? "label" : "div", selectable ? { for: id } : { class: "gk-win-label" });
@@ -116,6 +134,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
     if (!selectable && c.reason) li.append(h("p", { class: "gk-win-reason" }, c.reason));
     if (s.zoneNote && c.zone_source === "device") li.append(h("p", { class: "gk-win-zone" }, s.zoneNote));
     ul.append(li);
+    rows.set(c.id, li);
   }
 
   const detail = h("section", { class: "gk-picker-detail", "aria-labelledby": `${groupName}-dh` });
@@ -143,18 +162,32 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   const reset = h("button", { type: "button", class: "ga-btn ga-btn--ghost" }, "Reset trim");
   trim.append(rs.wrap, re.wrap, reset);
 
-  const status = h("p", { role: "status", class: "gk-picker-status", "aria-live": "polite" });
+  // Announced from one place that never moves; the same words are shown above the button.
+  const status = h("p", { role: "status", class: "gk-picker-status ga-sr-only", "aria-live": "polite" });
+  const readout = h("p", { class: "gk-picker-readout", "aria-hidden": "true" });
   const cont = h("button", { type: "button", class: "ga-btn ga-btn--accent", "aria-describedby": `${groupName}-why` }, "Make the artwork");
   const why = h("p", { id: `${groupName}-why`, class: "gk-picker-why" }, "Choose a window first.");
   const after = h("p", { class: "gk-picker-after" }, ["Your browser reads this window when you continue.", beforeKeepCopy()].filter(Boolean).join(" "));
   cont.disabled = true;
   const side = h("div", { class: "gk-picker-side" });
-  side.append(detail, trim, status, cont, why, after);
+  side.append(detail, trim, readout, cont, why, after);
   detail.hidden = true;
   trim.hidden = true;
   layout.append(fs, side);
-  root.append(layout);
+  root.append(layout, status);
   head.focus();
+
+  const narrow = window.matchMedia(NARROW);
+  /** Beside the list, or inside the chosen row; focus stays on the control that had it. */
+  function place() {
+    if (!root.contains(layout)) { narrow.removeEventListener("change", place); return; }
+    const host = (narrow.matches && selected && rows.get(selected.id)) || layout;
+    if (side.parentElement === host) return;
+    const had = document.activeElement;
+    host.append(side);
+    if (had instanceof HTMLElement && side.contains(had)) had.focus({ preventScroll: true });
+  }
+  narrow.addEventListener("change", place);
 
   const localTime = (t: number, off: number) =>
     new Intl.DateTimeFormat(locale, { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date((t + off) * 1000));
@@ -172,7 +205,8 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
 
   function announce(now = false) {
     if (statusTimer) clearTimeout(statusTimer);
-    const run = () => { status.textContent = describeSelection(); };
+    readout.textContent = describeSelection();
+    const run = () => { status.textContent = readout.textContent; };
     if (now) run(); else statusTimer = setTimeout(run, delay);
   }
 
@@ -208,21 +242,26 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
     if (s.coverage) row("Coverage", s.coverage);
     row("Signal", s.quality);
     trace.textContent = "";
+    let drawn = "";
     if (series) {
-      const pts = tracePoints(series, c);
+      const runs = traceRuns(series, c);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 300 60");
       svg.setAttribute("preserveAspectRatio", "none");
       svg.setAttribute("focusable", "false");
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", "currentColor");
-      path.setAttribute("vector-effect", "non-scaling-stroke");
-      path.setAttribute("points", pts.map((y, i) => `${(i / Math.max(1, pts.length - 1)) * 300},${58 - y * 56}`).join(" "));
-      svg.append(path);
+      const line = (cls: string, d: string) => {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        for (const [k, v] of Object.entries({ class: cls, d, fill: "none", stroke: "currentColor", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke" })) path.setAttribute(k, v);
+        svg.append(path);
+      };
+      const at = (x: number) => (x * 300).toFixed(2);
+      // `h0`: a single reading between two gaps is a dot.
+      for (const r of runs) line("gk-trace-run", "M" + r.map((p) => `${at(p.x)},${(54 - p.y * 52).toFixed(2)}`).join("L") + "h0");
+      runs.slice(1).forEach((r, i) => line("gk-trace-gap", `M${at(runs[i].at(-1)!.x)},59H${at(r[0].x)}`));
       trace.append(svg);
+      if (runs.length) drawn = " Drawn as a line with no scale and no numbers." + (runs.length > 1 ? " Dashed stretches on the baseline are gaps with no readings." : "");
     }
-    alt.textContent = `${s.sentence} Drawn as a line with no scale and no numbers.`;
+    alt.textContent = s.sentence + drawn;
     detail.hidden = false;
     trim.hidden = !c.timed || !series;
   }
@@ -235,6 +274,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
       sel = { ...sel, trim_start_s: b.start, trim_end_s: b.end };
     }
     renderDetail(c);
+    place();
     syncRanges();
     cont.disabled = false;
     why.textContent = "";
@@ -280,7 +320,7 @@ export function mountPicker(root: HTMLElement, input: PickerInput, opts: PickerO
   }
 
   return {
-    destroy() { if (statusTimer) clearTimeout(statusTimer); root.textContent = ""; },
+    destroy() { if (statusTimer) clearTimeout(statusTimer); narrow.removeEventListener("change", place); root.textContent = ""; },
     getSelection: () => sel,
   };
 }

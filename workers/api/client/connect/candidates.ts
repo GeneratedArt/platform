@@ -45,7 +45,7 @@ export function toCandidate(w: ConnectWindow, index: number): WindowCandidate {
     gap_count: 0,
     gap_seconds_total: 0,
     expected_interval_s: 0,
-    quality: w.end_s - w.start_s < 15 * 60 ? "short" : "steady",
+    quality: w.end_s - w.start_s < 15 * 60 ? "short" : "unread",
     state: "ok",
     i0: 0,
     i1: 0,
@@ -63,6 +63,7 @@ export function windowListToPicker(list: WindowList, providerName: string, now_s
     source_line: `${providerName} · read in this browser`,
     candidates,
     status: state === "stale_all" ? "stale" : state,
+    missing: list.missing,
   };
 }
 

@@ -153,6 +153,53 @@ if (!chromium) {
     await ctx.close();
   });
 
+  test("Send a new code sends one to the same address, which the page shows; a reload forgets the address; the header follows the sign-in", async () => {
+    const env = envFor();
+    const { ctx } = await newContext(env);
+    const page = await ctx.newPage();
+    await page.clock.install();
+    const first = await signIn(page, env, "typo.check@example.com");
+    const sent = () => env.CONSUMER_DB.q("SELECT COUNT(*) n FROM mail_mock_outbox WHERE to_address = 'typo.check@example.com'")[0].n;
+    await page.getByText("typo.check@example.com", { exact: true }).waitFor();
+    const resend = page.getByRole("button", { name: "Send a new code" });
+    assert.equal(await resend.isDisabled(), true, "not within the minute");
+    await page.clock.runFor(61_000);
+    await page.getByLabel("6-digit code").fill("12");
+    // Refused: said so, the step stays with what was typed.
+    await page.route(`${API}/v1/auth/email/start`, (r) => r.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-expose-headers": "retry-after", "retry-after": "40" }, body: '{"error":"rate_limited"}' }), { times: 1 });
+    await resend.click();
+    await page.getByRole("alert").filter({ hasText: "Too many requests. Wait 40 seconds" }).waitFor();
+    assert.equal(await page.getByLabel("6-digit code").inputValue(), "12");
+    assert.equal(await resend.isDisabled(), true);
+    assert.equal(sent(), 1);
+    await page.clock.runFor(41_000);
+    await resend.click();
+    await page.getByRole("status").filter({ hasText: "a new code is on its way" }).waitFor();
+    assert.equal(sent(), 2, "one more code, to the same address");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "ga-signin-code");
+    assert.ok(!page.url().includes("typo"));
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage })), /typo/, "the address is not stored");
+    const second = await latestCode(env, "typo.check@example.com");
+    if (first !== second) {
+      await page.getByLabel("6-digit code").fill(first);
+      await page.getByRole("button", { name: "Verify" }).click();
+      await page.getByRole("alert").filter({ hasText: "not right" }).waitFor();
+    }
+    await page.reload();
+    await page.getByLabel("6-digit code").waitFor();
+    assert.equal(await resend.count(), 0, "no resend without an address");
+    await page.getByRole("button", { name: "Enter your email address again" }).waitFor();
+    await page.getByLabel("6-digit code").fill(second);
+    const header = page.locator("[data-ga-header]");
+    await header.getByRole("link", { name: "Sign in" }).waitFor();
+    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
+    await header.getByRole("link", { name: "Account", exact: true }).waitFor();
+    assert.equal(await header.getByRole("link", { name: "Sign in" }).count(), 0, "no reload needed");
+    await header.getByRole("link", { name: "Your pieces" }).waitFor();
+    await ctx.close();
+  });
+
   test("five wrong codes: the locked state says so, offers no Verify, focus moves to the message; nothing signs in", async () => {
     const env = envFor();
     const { ctx } = await newContext(env);
@@ -220,7 +267,19 @@ if (!chromium) {
     await page.getByRole("region", { name: "Delete account, not open yet" }).waitFor();
     await page.getByRole("region", { name: "Export, not open yet" }).waitFor();
 
-    await page.getByRole("button", { name: "Clear this device" }).click();
+    // Clearing asks first, says what goes, and can be left with nothing done.
+    await page.evaluate(() => sessionStorage.setItem("ga.keep.x", "1"));
+    const clear = page.getByRole("button", { name: "Clear this device" });
+    await clear.click();
+    const ask = page.getByRole("group", { name: "Clear the draft?" });
+    await ask.getByText("It cannot be brought back").waitFor();
+    assert.equal(await focusedText(page), "Clear the draft?");
+    assert.notEqual(await ask.evaluate((n) => getComputedStyle(n).borderTopWidth), "0px", "the question has a frame");
+    await ask.getByRole("button", { name: "Keep the draft" }).click();
+    assert.equal(await focusedText(page), "Clear this device");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("ga.keep.x")), "1", "nothing cleared yet");
+    await clear.click();
+    await ask.getByRole("button", { name: "Clear the draft" }).click();
     await status.filter({ hasText: "This device is cleared" }).waitFor({ state: "attached" });
     await ctx.close();
   });

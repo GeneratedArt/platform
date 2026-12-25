@@ -155,6 +155,7 @@ if (!pw) {
       };
       for (const act of ["Clear this device", "Withdraw", "Withdraw"]) {
         await page.getByRole("button", { name: act, exact: true }).first().click({ timeout: 5000 });
+        if (act === "Clear this device") await page.getByRole("button", { name: "Clear the draft" }).click({ timeout: 5000 });
         await inView(act === "Withdraw" ? "Consent withdrawn" : "This device is cleared.");
         for (let i = 0; i < 6; i++) {
           await page.keyboard.press("Shift+Tab");
@@ -186,6 +187,7 @@ if (!pw) {
       await assertQuiet(page, STATUS);
 
       await page.getByRole("button", { name: "Clear this device" }).click();
+      await page.getByRole("button", { name: "Clear the draft" }).click();
       await assertSeen(page, STATUS, "This device is cleared.");
       assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-account-status")), true);
 

@@ -141,3 +141,25 @@ test("LocalDraft: raw source readings can never be stored: no series field, no r
     assert.throws(() => D.validateDraft(base({ provenance: { source_class: "import", [k]: "x" } })), new RegExp(`draft_unknown_provenance:${k}`), k);
   }
 });
+
+test("a Keep waiting for a sign-in: taken once; finished only for the member it was pressed by; sign-out forgets it", async () => {
+  const A = { account: { id: "member-a", kind: "member" } }, B = { account: { id: "member-b", kind: "member" } };
+  const s = new MemStore(), a = await K.ownerTag("member-a");
+  const intent = { capture_id: "c1", policy_version: "1", ticked: ["keep_recipe"], from: null };
+  K.saveKeepIntent(intent, s);
+  assert.doesNotMatch(s.getItem(K.KEEP_INTENT_KEY), /member|@/);
+  await K.signKeepIntent(A, s);
+  assert.deepEqual(K.takeKeepIntent(s), { ...intent, to: a });
+  assert.equal(K.takeKeepIntent(s), null, "once");
+  K.saveKeepIntent({ ...intent, from: a }, s);
+  await K.signKeepIntent(B, s);
+  assert.equal(K.takeKeepIntent(s).to, undefined, "another member is never named");
+  K.saveKeepIntent({ ...intent, from: a, to: "forged" }, s);
+  await K.signKeepIntent(null, s);
+  assert.equal(K.takeKeepIntent(s).to, undefined, "no session, no name");
+  s.setItem(K.KEEP_INTENT_KEY, JSON.stringify({ ...intent, ticked: undefined }));
+  assert.equal(K.takeKeepIntent(s), null, "without the boxes that were ticked it stands for nothing");
+  K.saveKeepIntent(intent, s);
+  K.forgetKeepKeys(s);
+  assert.equal(K.takeKeepIntent(s), null);
+});

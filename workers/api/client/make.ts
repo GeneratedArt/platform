@@ -34,6 +34,7 @@ import { mountEntry, type Entry } from "./make/entry";
 import { continueBlocker, draftSnapshot, type DraftFields, fromDraftPath, initialState, isExampleWindow, reduce, sameRecipe, type Action, type MakeState, type Path } from "./make/state";
 import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/make-draft";
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
+import { clearDevice, clearedText, type Cleared } from "./consumer/clear-device";
 import { track, type BrowserEvent } from "./lib/events";
 import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
 import { renderKeepCapture, renderKeepCaptureInSlices } from "./make/keep-capture";
@@ -190,6 +191,8 @@ function syncStep1() {
   const why = continueBlocker(M);
   const next = $<HTMLButtonElement>('[data-next="2"]', root!)!;
   next.disabled = !!why;
+  // The connect screens and their window list carry their own way on.
+  next.closest<HTMLElement>(".ga-row")!.hidden = !!why && M.path === "connect";
   setText("[data-cont1]", why ?? (isExampleWindow(M) ? "An example is synthesized for this page. It cannot be kept or ordered." : COPY.beforeKeep));
   syncLabels();
   syncExample();
@@ -215,6 +218,7 @@ function mountImport() {
     client,
     phone: phoneFromDevice(),
     onSeries: (series: Series, sourceLine: string) => showPicker(pickHost, series, sourceLine),
+    onReopen: () => pickHost.replaceChildren(),
   });
 }
 /** Provenance of the visitor's own window, for the draft (bands only, REL-301 D4). */
@@ -401,7 +405,26 @@ function mountKeepSite() {
     recipe: () => { const c = using(); return c && keepable(c) && c.own ? c.own.recipe : null; },
     provenance: () => using()?.own?.bands ?? {},
     draftId: () => draft?.draftId() ?? null,
-  }, { signInHref: () => signInHref(location.pathname + location.search + location.hash) });
+  }, {
+    signInHref: () => signInHref(location.pathname + location.search + location.hash),
+    beforeKeep: COPY.beforeKeep,
+    clear: clearAll,
+  });
+}
+/** "Clear this device": the stored drafts, then the piece this tab still holds, so nothing brings it back. */
+async function clearAll(): Promise<Cleared> {
+  const c = await (draft ? draft.clear() : clearDevice());
+  if (!c.browser) return c;
+  importPanel?.destroy(); importPanel = null;
+  connectPanel?.destroy(); connectPanel = null;
+  for (const host of ["[data-picker-host]", "[data-connect-picker-host]"]) $(host, root!)!.replaceChildren();
+  S.own = []; ownSource = null; ownProvenance = {};
+  M = initialState("", []);
+  entry?.set(null);
+  renderWindows(); renderCaptures(); syncStep1();
+  go(1, { history: true });
+  $("[data-nosignal]", root!)!.innerHTML = `<p class="ga-notice ga-notice--ok" data-cleared>${esc(clearedText(c))}</p>`;
+  return c;
 }
 /** "Use your own data": back to the three ways in, nothing chosen, focus on the step heading. */
 function useOwnData() {
@@ -676,6 +699,7 @@ function go(step: number, opts: { focus?: boolean; history?: boolean } = {}) {
   if (why && S.step === step) { announce(why, "alert"); return; }
   dispatch({ type: "step", step });
   $$<HTMLElement>("[data-step]", root!).forEach((m) => (m.hidden = Number(m.dataset.step) !== step));
+  $("[data-draft-notice]", root!)!.hidden = true;
   $$<HTMLButtonElement>("[data-go]", root!).forEach((b) => { if (Number(b.dataset.go) === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   if (step !== 3) stopGen();
   if (step === 2) renderStyles(); else previewGen++; // unfinished style previews stop
@@ -809,5 +833,14 @@ if (root) {
   renderWindows(); renderCaptures(); syncStep1();
   // Back from the provider (?connect=…): the panel reads the outcome itself (never from the query).
   if (hasReturnParam()) { dispatch({ type: "path", path: "connect" }); (entry as Entry | null)?.set("connect"); mountConnect(); syncStep1(); }
-  void attachMakeDraft(draftHooks()).then((d) => { draft = d; root!.dataset.draftState = d.state; }).catch(() => undefined);
+  void attachMakeDraft(draftHooks()).then((d) => {
+    draft = d; root!.dataset.draftState = d.state;
+    // A link to a draft that is not here is a screen of its own; "Start a new piece here" or a step leaves it.
+    if (d.state === "other_device") {
+      $<HTMLElement>('[data-step="1"]', root!)!.hidden = true;
+      document.title = `Return to your original tab — ${BASE_TITLE}`;
+      window.scrollTo(0, 0);
+    }
+    return keepStep?.resume();
+  }).catch(() => undefined);
 }

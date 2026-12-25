@@ -6,7 +6,7 @@ import { mulberry32, T0 } from "./fixtures/import/generate.mjs";
 
 const M = await bundleClient({
   "client/make/window-segment": ["fromColumns", "segmentWindows", "exactMedianDelta"],
-  "client/make/window-recipe": ["trimToRecipe", "normalise", "trimBounds", "stepTrim", "minSpan", "selectionToSignal", "selectionStats", "TRIM_STEP_S", "normaliseRange", "selectionSummary"],
+  "client/make/window-recipe": ["trimToRecipe", "normalise", "trimBounds", "stepTrim", "minSpan", "selectionToSignal", "selectionStats", "TRIM_STEP_S", "normaliseRange", "selectionSummary", "traceRuns"],
 });
 
 function big(n = 100_000, every = 1) {
@@ -36,6 +36,32 @@ test("normalise is unchanged from make.ts (flat input gives no points)", () => {
   assert.deepEqual(M.normalise([1]), []);
   const out = M.normalise(Array.from({ length: 1200 }, (_, i) => i));
   assert.equal(out.length, 600);
+});
+
+test("trace: a gap is an open space at its own place in time, a lone reading is a run of its own, and the recipe does not change", () => {
+  const t = [], hole = (i) => (i >= 100 && i < 160) || (i > 160 && i < 220);
+  for (let i = 0; i < 400; i++) if (!hole(i)) t.push(T0 + i * 60);
+  const n = t.length, s = M.fromColumns({ t: Float64Array.from(t), v: Float64Array.from(t, (_, i) => 60 + 9 * Math.sin(i / 20)), offset: new Float64Array(n).fill(0), n, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone: "UTC" });
+  // 60 minutes missing is more than the 15 that split a file, so the whole file is the candidate with gaps.
+  const c = M.segmentWindows(s).candidates.at(-1);
+  assert.equal(c.title, "Whole file");
+  const runs = M.traceRuns(s, c);
+  assert.equal(runs.length, c.gap_count + 1);
+  assert.equal(runs[1].length, 1, "the lone reading at 160");
+  const at = (i) => i / 399;
+  for (const [got, want] of [[runs[0][0].x, 0], [runs[0].at(-1).x, at(99)], [runs[1][0].x, at(160)], [runs[2][0].x, at(220)], [runs[2].at(-1).x, 1]]) assert.ok(Math.abs(got - want) < 1e-9, `${got} ${want}`);
+  assert.ok(runs.flat().every((p) => p.y >= 0 && p.y <= 1));
+  assert.deepEqual(M.trimToRecipe(s, c, { candidate_id: c.id, trim_start_s: c.start_s, trim_end_s: c.end_s }).points, M.normalise([...s.v]));
+});
+
+test("trace: no gap is one line over the whole window, also with many readings; a flat one draws nothing", () => {
+  const s = big();
+  const [c] = M.segmentWindows(s).candidates;
+  const runs = M.traceRuns(s, c);
+  assert.equal(runs.length, 1);
+  assert.deepEqual([runs[0][0].x, runs[0].at(-1).x], [0, 1]);
+  assert.ok(runs[0].length > 250 && runs[0].length <= 302);
+  assert.deepEqual(M.traceRuns({ ...s, v: new Float64Array(s.v.length).fill(5) }, c), []);
 });
 
 test("trim: one-minute steps, End never closer to Start than the 8-sample floor", () => {
