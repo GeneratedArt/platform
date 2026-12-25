@@ -112,6 +112,8 @@ test("printsText, and a cancelled unpaid order on the return page: never \"paid\
   const v = M.returnView(order({ status: "cancelled", display_state: null }));
   assert.equal(v.heading, "This order is cancelled. Nothing was charged.");
   assert.deepEqual(v.actions, ["track"]);
+  assert.doesNotMatch(v.body, /kept|order the print again/, "a deleted piece or several: nothing to go back to");
+  assert.deepEqual(M.returnView(order({ status: "cancelled", display_state: null, piece_id: "p" })).actions, ["piece", "again"]);
 });
 
 test("returnView: the result comes from display_state; pending polls and offers no pay button", () => {
@@ -126,7 +128,10 @@ test("returnView: the result comes from display_state; pending polls and offers 
   assert.deepEqual(M.returnView(order({ display_state: "declined" })).actions, ["retry"]);
   assert.match(M.returnView(order({ display_state: "declined" })).body, /only ever one open payment page/);
   assert.deepEqual(M.returnView(order({ display_state: "expired" })).actions, ["newpage"]);
-  assert.deepEqual(M.returnView(order({ display_state: "abandoned" })).actions, ["resume"]);
+  assert.deepEqual(M.returnView(order({ display_state: "abandoned" })).actions, ["resume", "cancel"]);
+  for (const st of ["pending", "checking"]) assert.ok(!M.returnView(order({ display_state: st, pay_until: 90000 })).actions.includes("cancel"), st);
+  assert.match(M.returnView(order({ display_state: "abandoned", pay_until: 86400 }), "UTC").body, /You can pay until 2 January 1970, 00:00 UTC \(UTC\+00:00\)\. After that the order closes by itself\.$/);
+  assert.doesNotMatch(M.returnView(order({ display_state: "abandoned" })).body, /pay until|day/, "no time from the server, no time on the page");
   assert.deepEqual(M.returnView(order({ display_state: "abandoned", can_resume: false })).actions, ["track"], "not payable: no pay button");
   assert.deepEqual(M.returnView(order({ display_state: null, status: "paid_unfulfillable" })).actions, ["track"]);
 });

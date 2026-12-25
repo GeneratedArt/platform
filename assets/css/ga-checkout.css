@@ -1,7 +1,5 @@
 /* /checkout/, /checkout/return/, /orders/view/ (REL-403 #59, REL-405 #65, REL-504 #68).
    Built for 320 px first: one column, full-width buttons, 44 px targets. */
-.ga-checkout-steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0 0 1.5rem; padding: 0; font-size: .875rem; }
-.ga-checkout-steps [aria-current="step"] { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 .ga-co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: start; }
 @media (min-width: 900px) { .ga-co-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); } }
 .ga-co-side { border: 1px solid var(--ga-rule); padding: 1rem 1.25rem; }
@@ -57,9 +55,14 @@
 .ga-ord-step-detail { grid-column: 2; font-size: 13px; color: var(--ga-mute); font-weight: 400; margin: 0; }
 .ga-ord-band { border: 1px solid var(--ga-ink); padding: .5rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; }
 @media print {
-  .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps { display: none !important; }
+  .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps, .ga-checkout-step { display: none !important; }
 }
 .ga-co-strong { font-weight: 700; }
+/* the print being ordered: a small picture beside its words */
+.ga-co-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 1rem; align-items: start; margin: 0 0 1.25rem; }
+.ga-co-item img { display: block; width: 72px; height: auto; border: 1px solid var(--ga-rule); }
+.ga-co-item > :only-child, .ga-co-item > img[hidden] + * { grid-column: 1 / -1; }
+.ga-co-item p { margin: 0; overflow-wrap: anywhere; }
 /* /orders/view/ #67 address correction and #68 report a problem */
 .ga-radio { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: start; margin: 0 0 .5rem; }
 .ga-radio input { width: 24px; height: 24px; margin: 0; }

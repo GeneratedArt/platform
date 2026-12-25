@@ -53,7 +53,7 @@ function setup({ consent = false, sample = false, guest = false, env = {} } = {}
   return { db, env: e, cookie, ctx: makeCtx(), proof, account };
 }
 
-async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasTouch = false, clock = false, seed = null } = {}) {
+async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasTouch = false, clock = false, seed = null, piece = false } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch });
   if (seed) await ctx.addInitScript((kv) => { if (!sessionStorage.length) for (const [k, v] of JSON.parse(kv)) sessionStorage.setItem(k, v); }, seed);
   await ctx.addInitScript(() => {
@@ -78,7 +78,7 @@ async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasT
   });
   const page = await ctx.newPage();
   if (clock) await page.clock.install();
-  await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+  await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}${piece ? `&piece=${piece === true ? s.proof.pieceId : piece}` : ""}`);
   return { page, ctx, requests };
 }
 const active = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim());
@@ -459,6 +459,94 @@ for (const name of BROWSERS) {
     await page.click("#ga-co-continue");
     await page.waitForSelector('[data-screen="handoff"]:not([hidden])');
     assert.deepEqual(await axe(page), [], "handoff");
+    await ctx.close();
+  });
+}
+
+// ── the print beside the order, and the steps back to its proof ──
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64");
+const picture = (ctx) => ctx.route(/\/v1\/pieces\/[^/]+\/preview\?size=small$/, (r) => r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: PIXEL }));
+const steps = (page) => page.$$eval(".ga-checkout-steps a", (as) => as.map((a) => [a.textContent, a.getAttribute("href")]));
+
+for (const name of BROWSERS) {
+  test(`${name}: delivery, summary and payment show the artwork, its words and the paper; delivery shows the catalogue's price; steps 01 to 04 lead back; never the kept number`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    const { page, ctx } = await open(l.browser, s, { piece: true });
+    await picture(ctx);
+    await page.reload();
+    const shown = (screen) => page.waitForSelector(`main > [data-screen="${screen}"]:not([hidden]) [data-co-item]:not([hidden]) img`);
+    await shown("details");
+    const cat = await (await caller(W.default, s.env)("GET", "/v1/catalog")).json.products[0];
+    const v = cat.variants[0], money = new Intl.NumberFormat("en", { style: "currency", currency: v.price.currency }).format(v.price.amount_minor / 100);
+    const rows = await page.$$eval("#ga-co-sofar dt", (d) => Object.fromEntries(d.map((x) => [x.textContent, x.nextElementSibling.textContent])));
+    assert.deepEqual(rows, { Paper: v.paper, Proof: "Proof 1 · approved", Print: money, Shipping: "Worked out from your address", Tax: "Included in every price" });
+    assert.match(await page.innerText('main > [data-screen="details"] [data-co-item]'), /^Giclée print · 30 × 40 cm[^\n]*\n+Long flowing strokes/);
+    const to = (step) => `/pieces/proof/?id=${s.proof.pieceId}&proof=${s.proof.proofId}&step=${step}`;
+    const back = [["01 · Print", to("option")], ["02 · Placement", to("placement")], ["03 · Proof", to("proof")]];
+    assert.deepEqual(await steps(page), back);
+    assert.equal(await page.getAttribute("#ga-co-to-proof", "href"), to("proof"));
+
+    // to the proof and forward again: what was typed is still there
+    await page.fill("#ga-co-name", "Half Typed");
+    await page.click("#ga-co-to-proof");
+    await page.waitForURL(ORIGIN + to("proof"));
+    await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}&piece=${s.proof.pieceId}`);
+    await shown("details");
+    assert.equal(await page.inputValue("#ga-co-name"), "Half Typed");
+
+    await typeAddress(page, ADDRESSES.DE);
+    await page.click("#ga-co-price");
+    await shown("quote");
+    assert.match(await page.innerText('main > [data-screen="quote"] [data-co-item]'), /Cotton rag, matte\n+Proof 1 · approved · printed from exactly that file/);
+    assert.deepEqual((await steps(page)).map(([x]) => x), ["01 · Print", "02 · Placement", "03 · Proof", "04 · Delivery"]);
+    await page.focus('.ga-checkout-steps [data-step="details"] a'); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-co-details-h");
+    assert.equal(await page.inputValue("#ga-co-line1"), ADDRESSES.DE.line1);
+    // Not beside a price: that one stays the price of the address it was made with.
+    await page.fill("#ga-co-line1", "Other street 9");
+    await page.reload();
+    await shown("quote");
+    assert.match(await page.textContent("#ga-co-to"), /Musterstraße 1/);
+    await page.click("#ga-co-continue");
+    await shown("handoff");
+    if (AXE) assert.deepEqual(await axe(page), []);
+    await page.click('.ga-checkout-steps [data-step="quote"] a');
+    assert.equal(await active(page), "ga-co-quote-h");
+    assert.doesNotMatch(await page.content(), /GA-SYN-0001/, "the kept number stays on the piece page");
+    await page.setViewportSize({ width: 320, height: 640 });
+    assert.equal(await page.isVisible(".ga-checkout-steps"), false);
+    assert.equal(await page.innerText("[data-step-line]"), "STEP 5 OF 6 · SUMMARY");
+    assert.ok(await noSideScroll(page));
+    await ctx.close();
+  });
+
+  test(`${name}: an address without the piece, or with one that is not this proof's: plain steps and a page that works; the price then brings the right one`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true }), other = seedOrderableProof(s.db, s.account);
+    for (const piece of [false, other.pieceId]) {
+      const { page, ctx } = await open(l.browser, s, { piece });
+      await picture(ctx);
+      await page.waitForSelector('[data-screen="details"]:not([hidden])');
+      await page.waitForLoadState("networkidle");
+      assert.deepEqual(await steps(page), []);
+      assert.equal(await page.isVisible("#ga-co-to-proof"), false);
+      assert.match(await page.textContent("#ga-co-sofar"), /Shown after you give the address/);
+      await typeAddress(page, ADDRESSES.DE);
+      await page.click("#ga-co-price");
+      await page.waitForSelector('main > [data-screen="quote"]:not([hidden]) [data-co-item] img');
+      assert.ok((await steps(page))[2][1].includes(`id=${s.proof.pieceId}&`));
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: a price that differs by country says so on the delivery page`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    s.db.raw.prepare("UPDATE variant_regions SET unit_amount_minor = 2000 WHERE region = 'UK'").run();
+    const { page, ctx } = await open(l.browser, s, { piece: true });
+    await page.waitForSelector("#ga-co-to-proof:not([hidden])");
+    assert.match(await page.textContent("#ga-co-sofar"), /12\.34 · depends on the country/);
     await ctx.close();
   });
 }
