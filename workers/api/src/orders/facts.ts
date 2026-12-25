@@ -1,7 +1,7 @@
 // What the order page may state about an order, read from our own records.
 // Read-only: nothing here changes a row or calls a provider or supplier.
 
-import type { OrderRow } from "../db/orders";
+import { REFUND_FAILED_OPEN_SQL, type OrderRow } from "../db/orders";
 
 /**
  * Whether the print partner was given this order: the image file, the name
@@ -23,9 +23,32 @@ export async function partnerHas(db: D1Database, orderId: string): Promise<Partn
 }
 
 // Statuses in which everything the order's payment captured goes back.
-const ALL_OWED: ReadonlySet<string> = new Set(["cancelled", "paid_unfulfillable", "refund_pending", "refunded", "refund_failed"]);
+const ALL_OWED: ReadonlySet<string> = new Set(["cancelled", "paid_unfulfillable", "refund_pending", "refund_failed"]);
 // A refund row closed because the provider had already returned money.
 const RETURNED_FIRST = new Set(["unrecorded_provider_refund", "provider_refunded_first"]);
+
+interface Row { pi: string; captured: number; amount: number; line: string | null; reason: string; state: string; code: string | null; by_whom: string }
+/**
+ * Refunds of parts: whether each failed one has a refund of its own in its
+ * place, of at least its amount and not of another print. One refund settles
+ * one failed row. The latest failed row has the fewest to choose from, so it
+ * goes first and takes the smallest that is enough.
+ */
+function eachMadeAgain(rows: Row[], stands: (r: Row) => boolean): boolean {
+  const free = new Set(rows.filter(stands));
+  return rows.every((_, n) => {
+    const i = rows.length - 1 - n, r = rows[i];
+    if (r.state !== "failed") return true;
+    const [best] = [...free]
+      .filter((x) => x.amount >= r.amount && (!x.line || !r.line || x.line === r.line) && (rows.indexOf(x) > i || (RETURNED_FIRST.has(r.code ?? "") && x.by_whom === "provider_dashboard")))
+      .sort((a, b) => Number(b.line === r.line) - Number(a.line === r.line) || a.amount - b.amount);
+    return !!best && free.delete(best);
+  });
+}
+
+/** Whether a failed refund is in the queue a person works through: the rule of the workbench and its alert. */
+export const refundWithTeam = async (db: D1Database, orderId: string): Promise<boolean> =>
+  !!(await db.prepare(`SELECT 1 AS x FROM orders o WHERE o.id = ? AND ${REFUND_FAILED_OPEN_SQL}`).bind(orderId).first());
 
 /**
  * What is still owed after a refund failed. 0: nothing, for example because
@@ -36,9 +59,9 @@ export async function owedMinor(db: D1Database, o: Pick<OrderRow, "id" | "status
   const rows =
     (
       await db
-        .prepare(`SELECT payment_intent_id AS pi, payment_captured_minor AS captured, amount_minor AS amount, reason, state, failure_code AS code, requested_by AS by_whom FROM refunds WHERE order_id = ? ORDER BY created_at, rowid`)
+        .prepare(`SELECT payment_intent_id AS pi, payment_captured_minor AS captured, amount_minor AS amount, order_line_id AS line, reason, state, failure_code AS code, requested_by AS by_whom FROM refunds WHERE order_id = ? ORDER BY created_at, rowid`)
         .bind(o.id)
-        .all<{ pi: string; captured: number; amount: number; reason: string; state: string; code: string | null; by_whom: string }>()
+        .all<Row>()
     ).results ?? [];
   if (!rows.some((r) => r.state === "failed")) return 0;
   const unsure = await db
@@ -53,13 +76,14 @@ export async function owedMinor(db: D1Database, o: Pick<OrderRow, "id" | "status
   for (const pi of new Set(rows.filter((r) => r.state === "failed").map((r) => r.pi))) {
     const mine = rows.filter((r) => r.pi === pi);
     const own = pi === o.payment_intent_id;
-    const stands = (r: (typeof rows)[number]) => ["created", "pending", "succeeded"].includes(r.state);
+    // An operator recorded that it went back another way.
+    if (own && o.status === "refunded") continue;
+    const stands = (r: Row) => ["created", "pending", "succeeded"].includes(r.state);
     const left = (own ? o.captured_minor : mine[0].captured) - mine.filter(stands).reduce((n, r) => n + r.amount, 0);
     if (left <= 0) continue;
     // All of it goes back: the order has ended, or it is a second payment.
     if (own ? ALL_OWED.has(o.status) : mine.some((r) => r.reason === "duplicate_payment")) owed += left;
-    // A part: settled once a refund of at least that amount stands in its place.
-    else if (mine.some((r, i) => r.state === "failed" && !mine.some((x, k) => stands(x) && x.amount >= r.amount && (k > i || (RETURNED_FIRST.has(r.code ?? "") && x.by_whom === "provider_dashboard"))))) return null;
+    else if (!eachMadeAgain(mine, stands)) return null;
   }
   return owed;
 }

@@ -41,6 +41,7 @@ export function cancelSection(id: string, tz: string, store: CancelStore, reload
     $("ga-ord-cx-why").hidden = !gone || showRefused;
     $("ga-ord-cx-why").textContent = gone ?? "";
     $("ga-ord-cx-instead").hidden = !gone;
+    $("ga-ord-cx-leaves").hidden = o.status === "shipped";
     $("ga-ord-cx-off").hidden = $("ga-ord-cx-offwhy").hidden = $("ga-ord-cx-more").hidden = !gone || o.status === "shipped" || !readByOwner(o);
     open.hidden = !can;
     const until = o.actions?.cancel_until;

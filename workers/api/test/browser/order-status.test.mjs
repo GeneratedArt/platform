@@ -783,7 +783,7 @@ for (const name of BROWSERS) {
       await p.click(btn);
       await says(p, "^We could not cancel just now\\. The order is unchanged\\. Try again\\.");
       delete pay.script.expireSession;
-      assert.equal(await p.isEnabled(btn), true);
+      await p.locator(btn).click({ trial: true }); // enabled again once the page has been read
       await p.click(btn);
       await p.waitForFunction(([b]) => !/could not cancel/.test(document.querySelector(b).textContent), [body]);
       assert.equal(status(s), "cancelled");
@@ -937,6 +937,81 @@ for (const name of BROWSERS) {
     await p.emulateMedia({ media: "print" });
     assert.equal(await p.isVisible("#ga-ord-notice"), true, "an unpaid order prints as it is");
     await ctx.close();
+  });
+
+  test(`${name}: a receipt that cannot be read says so, is announced and can be asked for again; the order prints as it is meanwhile; a failed refresh prints its message`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const { page: p, ctx } = await open(l.browser, s, "/x", { viewport: { width: 320, height: 700 } });
+    const UNREAD = "We could not read the receipt just now.";
+    let down = true;
+    const no = (r) => (down ? r.fulfill({ status: 500, headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: "{}" }) : r.fallback());
+    await ctx.route("**/v1/orders/*/receipt", no);
+    await p.goto(`${ORIGIN}/orders/view/?o=${s.orderId}#receipt`);
+    await p.waitForSelector("#ga-ord-rc-failed:visible");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
+    assert.match(await text(p, "ga-ord-h"), /^Receipt for order GA-/);
+    assert.equal(await text(p, "ga-ord-rc-unread"), UNREAD);
+    await p.waitForFunction((x) => document.getElementById("ga-alert").textContent === x, UNREAD);
+    assert.deepEqual(await p.$$eval("#ga-ord-receipt .ga-btn", (x) => x.filter((e) => e.checkVisibility()).map((e) => e.textContent)), ["Try again", "Track this order"]);
+    if (AXE) assert.deepEqual(await axe(p), []);
+    assert.ok(await noSideScroll(p));
+    await p.focus("#ga-ord-rc-retry");
+    await p.evaluate(() => { window.__said = []; });
+    await p.keyboard.press("Enter");
+    await p.waitForFunction((x) => window.__said.includes(x), UNREAD);
+    assert.equal(await active(p), "ga-ord-rc-retry", "the button keeps the focus");
+    await p.click("#ga-ord-rc-back");
+    assert.equal(await p.isVisible("#ga-ord-toreceipt a"), true, "the way to the receipt stays");
+    await p.emulateMedia({ media: "print" });
+    assert.equal(await p.isVisible("#ga-ord-notice"), true, "no receipt to print: the order prints");
+    await p.emulateMedia({ media: "screen" });
+    await p.click("#ga-ord-toreceipt a");
+    down = false;
+    await p.focus("#ga-ord-rc-retry"); await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-rc-body:visible");
+    assert.equal(await active(p), "ga-ord-h");
+    assert.deepEqual([await p.isVisible("#ga-ord-rc-failed"), await p.isVisible("#ga-ord-rc-retry"), await p.isVisible("#ga-ord-print")], [false, false, true]);
+    await p.click("#ga-ord-rc-back");
+    await ctx.route("**/v1/orders/**", (r) => r.abort());
+    await p.click("#ga-ord-refresh");
+    await p.waitForSelector('#ga-order[data-view="failed"]');
+    await p.emulateMedia({ media: "print" });
+    assert.equal(await p.isVisible("#ga-ord-error"), true, "never a blank sheet");
+    await ctx.close();
+  });
+
+  test(`${name}: one print of a parcel on its way refunded: the parcel stays the heading and the action; nothing to say is no empty box; a sent print is not said to leave`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const at = holdUntil(s) + 1;
+    await quietly(() => W.tick(s.env, PJ(s), at));
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+    await p.waitForSelector('#ga-order[data-view="order"]');
+    assert.match(await text(p, "ga-ord-cx-instead"), /Let it arrive\. This page shows when the parcel leaves\./);
+    sup.advance(jobOf(s), "shipped", { id: "shp_part", tracking_url: "https://track.example.test/SYN" });
+    await quietly(() => W.tick(s.env, PJ(s), at + 60));
+    s.db.raw.prepare(`INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, created_at, updated_at)
+      SELECT 'rf_part', id, payment_intent_id, captured_minor, 100, currency, 'ops', 'succeeded', 'refund:rf_part', 'ops:x', 1, 1 FROM orders`).run();
+    await refresh(p, "Your print is on its way.");
+    assert.match(await text(p, "ga-ord-notice-b"), /^Tracking number .*€1\.00 of what you paid was returned to the card you paid with\.$/);
+    assert.match((await reds(p)).join(), /^Track the parcel/);
+    assert.equal(await p.isVisible("#ga-ord-cx-leaves"), false);
+    assert.equal(await p.isVisible("#ga-ord-cx-instead"), true);
+    await ctx.close();
+
+    // an operator closed it as refunded another way, after it was sent to print
+    const o = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    await quietly(() => o.call("POST", `/v1/orders/${o.orderId}/cancel`, { cookie: o.cookie, body: {}, headers: { "Idempotency-Key": "cancel-0123456789abcdef" } }));
+    const id = o.db.raw.prepare("SELECT provider_refund_id x FROM refunds").get().x;
+    pay.setRefund(id, "failed", "expired_card");
+    await quietly(() => deliver(o, "refund.failed", id));
+    o.db.raw.exec("UPDATE orders SET status = 'refunded', version = version + 1; UPDATE pieces SET status = 'deleting'; UPDATE production_jobs SET supplier_order_id = 'SYN-1'");
+    const b = await open(l.browser, o, `/orders/view/?o=${o.orderId}`);
+    await b.page.waitForSelector('#ga-order[data-view="order"]');
+    assert.equal(await text(b.page, "ga-ord-h"), "Refunded in full.");
+    assert.equal(await b.page.isVisible("#ga-ord-notice"), false);
+    await b.ctx.close();
   });
 
   test(`${name}: an address to correct: the form is right under the notice with the known address; a refund is asked for by the problem report, which the buyer sends; an address in doubt was not refused by anyone`, async (t) => {

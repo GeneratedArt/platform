@@ -137,7 +137,8 @@ order {
   attempt {state, expires_at} | null, can_resume,
   refunds [{amount_minor, state: pending|done|failed, created_at}],
   owed_minor,                         // left owed by a failed refund; 0 nothing; null not on record
-  reprint { reported } | null,        // the latest print is a free reprint; reported: owner only
+  refund_with_team,                   // a failed refund is in the operators' queue (same rule as the workbench)
+  reprint { reported } | null,        // the latest print is a free reprint; reported: owner only, their own report
   partner_has: nothing|sent|unknown,  // whether the print partner was given the file, name and address
   under_review,                       // dispute open: neutral copy only
   actions { can_cancel, cancel_until, can_fix_address },
@@ -163,6 +164,8 @@ order {
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
 - **`owed_minor`** comes from the order and all its refund rows. Never add up the `failed` rows of `refunds`:
   one can fail because the money had already gone back. Show an amount only when it is a number above 0.
+  One later refund settles one failed part of at most its amount, never one of another print.
+- **`refund_with_team`**: say that a person handles the refund only when it is true.
 - **`partner_has`** is `sent` from the moment a job is being submitted, also for an order that was cancelled
   later. `unknown`: a submit began and was taken back. Say "nothing was printed" only for `nothing`.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.

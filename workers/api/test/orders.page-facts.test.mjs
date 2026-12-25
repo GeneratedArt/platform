@@ -26,8 +26,8 @@ const ops = (t, action, params) =>
 const cancel = (t) => quiet(() => t.call("POST", `/v1/orders/${t.orderId}/cancel`, { cookie: t.cookie, headers: { "Idempotency-Key": `cancel-${++n}-0123456789abcdef` }, body: {} }));
 const report = (t) => t.call("POST", `/v1/orders/${t.orderId}/issues`, { cookie: t.cookie, headers: { "Idempotency-Key": `issue-${++n}-0123456789abcdef` }, body: { type: "damage", description: "Bent corner." } });
 const read = async (t, cookie = t.cookie) => (await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie, origin: null }))).json.order;
-const refund = (t, o) => t.db.raw.prepare(`INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, failure_code, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'EUR', ?, ?, ?, ?, ?, ?, ?)`)
-  .run(`rf_${++n}`, t.orderId, o.pi ?? own(t).payment_intent_id, own(t).captured_minor, o.amount, o.reason ?? "ops", o.state, `refund:rf_${n}`, o.by ?? "ops:x", o.code ?? null, o.at ?? n, n);
+const refund = (t, o) => t.db.raw.prepare(`INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, failure_code, order_line_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'EUR', ?, ?, ?, ?, ?, ?, ?, ?)`)
+  .run(`rf_${++n}`, t.orderId, o.pi ?? own(t).payment_intent_id, own(t).captured_minor, o.amount, o.reason ?? "ops", o.state, `refund:rf_${n}`, o.by ?? "ops:x", o.code ?? null, o.line ?? null, o.at ?? n, n);
 const own = (t) => t.db.q("SELECT * FROM orders WHERE id = ?", t.orderId)[0];
 
 /** The other two readers of one order, and a stranger. */
@@ -128,6 +128,21 @@ test("reprint: null for a first print; the owner is told of their own report, ne
   }
 });
 
+test("reprint: a report by someone with only the link or a code is not the owner's; one the owner sent on the support page is", async () => {
+  for (const from of ["link", "code", "support"]) {
+    const t = await paidOrder({ env: { ...ENV, SUPPORT_INTAKE_ENABLED: "1" } });
+    await tick(t, hold(t) + 1);
+    sup.advance(supplierId(t), "delivered");
+    await tick(t, hold(t) + 99);
+    const r = from === "support"
+      ? await quiet(() => t.call("POST", "/v1/support/requests", { cookie: t.cookie, body: { order_ref: t.orderId, category: "damaged", description: "Bent corner.", photo_ids: [], idempotency_key: "support-0123456789abcdef" } }))
+      : await report({ ...t, cookie: (await readers(t))[from] });
+    assert.equal(r.status, 201, `${from}: ${r.text}`);
+    assert.equal((await ops(t, "reprint")).status, 200);
+    assert.deepEqual((await read(t)).reprint, { reported: from === "support" }, from);
+  }
+});
+
 test("owed_minor: what a failed refund leaves owed, from the order and all its refunds; 0 once the money went back another way; null when our records do not say", async () => {
   const t = await paidOrder({ env: ENV });
   const all = own(t).captured_minor;
@@ -164,4 +179,52 @@ test("owed_minor: what a failed refund leaves owed, from the order and all its r
   // a bank that decided, or decides
   s.db.raw.prepare("INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, status, outcome, opened_at, closed_at, updated_at) VALUES ('dp_1', ?, 'pi_second', 1, 'EUR', 'lost', 'lost', 1, 2, 2)").run(s.orderId);
   assert.equal((await read(s)).owed_minor, null);
+});
+
+test("owed_minor: a later refund settles one failed part, of its own print; null while another is still missing", async () => {
+  const owed = async (...rows) => {
+    const t = await paidOrder({ env: ENV });
+    rows.forEach(([amount, state, line], i) => refund(t, { amount, state, line, at: 5 + i }));
+    return (await read(t)).owed_minor;
+  };
+  const F = "failed", S = "succeeded";
+  assert.equal(await owed([300, F], [200, F], [300, S]), null, "200 is missing");
+  assert.equal(await owed([300, F], [200, F], [300, S], [200, "pending"]), 0);
+  assert.equal(await owed([200, F], [300, F], [300, S], [200, S]), 0, "in any order");
+  assert.equal(await owed([300, F], [300, S], [300, F]), null, "a refund before the failure does not make it good");
+  assert.equal(await owed([300, F, "l1"], [300, S, "l2"]), null, "another print");
+  assert.equal(await owed([300, F, "l1"], [300, F, "l2"], [300, S, "l2"], [300, S, "l1"]), 0);
+  assert.equal(await owed([300, F, "l1"], [300, S]), 0, "made again without naming the print");
+});
+
+test("refund_with_team follows the operators' queue; an order an operator closed as refunded owes nothing", async () => {
+  const t = await paidOrder({ env: ENV });
+  assert.equal((await read(t)).refund_with_team, false);
+  refund(t, { amount: 300, state: "failed", at: 5 });
+  assert.deepEqual([(await read(t)).owed_minor, (await read(t)).refund_with_team], [null, true]);
+  refund(t, { amount: 250, state: "succeeded", at: 6 });
+  let o = await read(t);
+  assert.deepEqual([o.owed_minor, o.refund_with_team], [null, false], "less than failed: out of the queue, and not settled on record");
+  assert.deepEqual(o.timeline.filter((x) => x.key === "refund").map((x) => x.label), ["Refund failed"]);
+
+  const c = await paidOrder({ env: ENV });
+  await cancel(c);
+  const id = c.db.q("SELECT provider_refund_id p FROM refunds")[0].p;
+  pay.setRefund(id, "failed", "expired_card");
+  await quiet(() => deliver(c, "refund.failed", id));
+  assert.equal((await read(c)).refund_with_team, true);
+  c.db.raw.prepare("UPDATE orders SET status = 'refunded', version = version + 1").run();
+  o = await read(c);
+  assert.deepEqual([o.owed_minor, o.refund_with_team], [0, false]);
+});
+
+test("timeline: a failed refund that is settled is not shown as failed, whichever row was written last", async () => {
+  for (const at of [[5, 6], [6, 5], [5, 5]]) {
+    const t = await paidOrder({ env: ENV });
+    refund(t, { amount: 100, state: "succeeded", by: "provider_dashboard", at: at[0] });
+    refund(t, { amount: 100, state: "failed", code: "unrecorded_provider_refund", at: at[1] });
+    const o = await read(t);
+    assert.equal(o.owed_minor, 0);
+    assert.deepEqual(o.timeline.filter((x) => x.key === "refund").map((x) => x.label), ["Refunded"], String(at));
+  }
 });

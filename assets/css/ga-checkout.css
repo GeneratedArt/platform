@@ -61,9 +61,9 @@
 #ga-order:not([data-receipt]) #ga-ord-rc-back { display: none; }
 @media print {
   .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps, .ga-checkout-step { display: none !important; }
-  /* A paid order prints as its receipt. */
-  #ga-order:has(#ga-ord-receipt:not([hidden])) > :not([data-view-only="order"]),
-  #ga-order:has(#ga-ord-receipt:not([hidden])) > [data-view-only="order"] > :not(#ga-ord-receipt) { display: none !important; }
+  /* A paid order prints as its receipt, once both have been read. */
+  #ga-order[data-view="order"]:has(#ga-ord-receipt:not([hidden], [data-failed])) > :not([data-view-only="order"]),
+  #ga-order[data-view="order"]:has(#ga-ord-receipt:not([hidden], [data-failed])) > [data-view-only="order"] > :not(#ga-ord-receipt) { display: none !important; }
   #ga-ord-receipt { margin: 0; break-inside: avoid; }
 }
 .ga-co-strong { font-weight: 700; }

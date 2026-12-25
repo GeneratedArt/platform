@@ -79,6 +79,7 @@ if (!pw) {
     assert.equal(await page.textContent("#ga-ord-number"), number);
     assert.deepEqual([...new Set(urls)], [`${ORIGIN}/orders/lookup/`, `${ORIGIN}/orders/view/`]);
     assert.doesNotMatch(await page.innerText("main"), /Musterstra|Käufer|10115/, "a visitor never sees the street, the full name or the postal code");
+    await page.locator("#ga-ord-rc-to dd").waitFor(); // read after the order is shown
     assert.match(await page.innerText("#ga-ord-rc-to"), /T\. K\., 10••• Berlin, Germany/);
     assert.ok(calls.some((c) => c.path === `/v1/orders/${t.orderId}`));
     await ctx.close();
@@ -188,6 +189,36 @@ if (!pw) {
     await page.getByLabel("6-digit code").fill(c);
     await Promise.all([page.waitForURL(`${ORIGIN}/orders/view/`), page.getByRole("button", { name: "Open my order" }).click()]);
     assert.equal(mod.fixtures.grants.length, 1);
+    await ctx.close();
+  });
+
+  test("while a code is asked for, no other button works; afterwards the pressed one has the focus again", async () => {
+    const { ctx } = await routedContext(browser, { worker: mod.default, env: envFor() });
+    const page = await ctx.newPage();
+    await page.goto("/orders/lookup/");
+    await page.getByLabel("Order number").fill("GA7K2QX9");
+    await page.getByLabel("Email address").fill("buyer@example.com");
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await page.getByRole("button", { name: "Send again" }).waitFor();
+    let go;
+    await ctx.route("**/v1/orders/lookup", async (r) => { if (r.request().method() === "POST") await new Promise((f) => (go = f)); await r.fallback(); });
+    const waiting = async () => { while (!go) await page.waitForTimeout(20); const f = go; go = null; return f; };
+    const usable = () => page.locator("[data-order-lookup] button:enabled").allTextContents();
+    await page.getByRole("button", { name: "Send again" }).focus();
+    await page.keyboard.press("Enter");
+    let answer = await waiting();
+    assert.deepEqual(await usable(), []);
+    answer();
+    await page.getByRole("status").filter({ hasText: "a new code is on its way" }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.textContent === "Send again");
+    assert.deepEqual(await usable(), ["Enter the code", "Send again", "Change these details"]);
+    await page.getByRole("button", { name: "Enter the code" }).click();
+    await page.getByRole("button", { name: "Send a new code" }).click();
+    answer = await waiting();
+    assert.deepEqual(await usable(), [], "the details cannot be changed under an answer that is still to come");
+    answer();
+    await page.getByRole("heading", { level: 1, name: "Check your email." }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Check your email.");
     await ctx.close();
   });
 

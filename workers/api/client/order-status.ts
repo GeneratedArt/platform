@@ -256,12 +256,14 @@ async function orderPage(root: HTMLElement) {
     root.toggleAttribute("data-receipt", on);
     h.textContent = on ? headings.receipt : headings.order;
   };
+  const receiptUnread = () => root.hasAttribute("data-receipt") && $("ga-ord-receipt")!.hasAttribute("data-failed");
   addEventListener("hashchange", () => {
     if (root.dataset.view !== "order") return;
     const was = root.hasAttribute("data-receipt");
     showReceipt();
     // What the address names was not shown until now.
     if (was !== root.hasAttribute("data-receipt")) focusHeading($(location.hash.slice(1)) ?? h);
+    if (receiptUnread()) announce(UNREAD, "alert");
   });
 
   const fail = (e: unknown) => {
@@ -274,7 +276,12 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-retry")!.focus();
   };
 
-  const showActions = () => { const p = $("ga-ord-actions")!; p.hidden = Array.from(p.children).every((x) => (x as HTMLElement).hidden); };
+  const showActions = () => {
+    const p = $("ga-ord-actions")!;
+    p.hidden = Array.from(p.children).every((x) => (x as HTMLElement).hidden);
+    // The heading may say it all: no empty box under it.
+    $("ga-ord-notice")!.hidden = p.hidden && !$("ga-ord-notice-b")!.textContent && $("ga-ord-cx-text")!.hidden;
+  };
   const cancel = cancelSection(id, tz, store, () => load(false));
   const paintArtwork = artworkPainter("ga-ord-art");
 
@@ -406,6 +413,7 @@ async function orderPage(root: HTMLElement) {
       $("ga-ord-live")!.textContent = msg;
       announce(msg);
     }
+    if (receiptUnread()) announce(UNREAD, "alert");
     lastStatus = `${o.status}:${n.heading}`;
   }
 
@@ -487,10 +495,24 @@ async function orderPage(root: HTMLElement) {
     $("ga-ord-cert-remove")!.addEventListener("click", () => void saveTitle(null));
   }
 
+  const UNREAD = $("ga-ord-rc-unread")!.textContent!;
+  let retryReceipt: (() => Promise<void>) | null = null;
+  /** A paid order has a receipt: one that could not be read says so and can be asked for again. */
+  function receiptRead(ok: boolean) {
+    $("ga-ord-receipt")!.hidden = false;
+    $("ga-ord-receipt")!.toggleAttribute("data-failed", !ok);
+    $("ga-ord-rc-failed")!.hidden = $("ga-ord-rc-retry")!.hidden = ok;
+    $("ga-ord-rc-body")!.hidden = $("ga-ord-rc-text")!.hidden = $("ga-ord-print")!.hidden = !ok;
+  }
   async function loadReceipt(o: OrderRead) {
     const sec = $("ga-ord-receipt")!;
+    retryReceipt = () => loadReceipt(o);
     let r: Receipt;
-    try { r = (await consumerJson<{ receipt: Receipt }>(`/v1/orders/${id}/receipt`)).receipt; } catch { sec.hidden = true; return; }
+    try { r = (await consumerJson<{ receipt: Receipt }>(`/v1/orders/${id}/receipt`)).receipt; } catch (e) {
+      if (e instanceof ApiError && e.status === 409) sec.hidden = true; // no receipt for this order
+      else receiptRead(false);
+      return;
+    }
     const money = (m: number) => formatPrice(m, r.total.currency);
     const head = $("ga-ord-rc-head")!; head.textContent = "";
     const rows: Array<[string, string]> = [
@@ -515,7 +537,7 @@ async function orderPage(root: HTMLElement) {
     for (const [k, v] of [["Deliver to", [r.ship_to.name, [r.ship_to.postal_code, r.ship_to.city].filter(Boolean).join(" "), countryName(r.ship_to.country)].filter(Boolean).join(", ")]] as const) {
       const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; to.append(dt, dd);
     }
-    sec.hidden = false;
+    receiptRead(true);
   }
 
   // ── #67 address correction ─────────────────────────────────────────────
@@ -662,6 +684,15 @@ async function orderPage(root: HTMLElement) {
 
   $("ga-ord-refresh")!.addEventListener("click", () => void load(false));
   $("ga-ord-retry")!.addEventListener("click", () => void load(true));
+  let rcBusy = false; // not `disabled`: the button keeps the focus while it waits
+  $("ga-ord-rc-retry")!.addEventListener("click", async () => {
+    if (rcBusy) return;
+    rcBusy = true;
+    try { await retryReceipt?.(); } finally { rcBusy = false; }
+    if (!$("ga-ord-rc-failed")!.hidden) return announce(UNREAD, "alert");
+    focusHeading(root.hasAttribute("data-receipt") ? h : $("ga-ord-rc-h"));
+    announce("The receipt is shown.");
+  });
   $("ga-ord-print")!.addEventListener("click", () => window.print());
   $("ga-ord-pay")!.addEventListener("click", (ev) => { ev.preventDefault(); void openPaymentPage(id, fail); });
   $("ga-ord-unpaid-cancel")!.addEventListener("click", async (ev) => {

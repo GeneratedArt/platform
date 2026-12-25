@@ -101,7 +101,7 @@ scripts: [/assets/js/ga-order-status.js]
       <div id="ga-ord-cx-instead" hidden>
         <h3 class="ga-label">What you can do</h3>
         <ul class="ga-sp-next">
-          <li>Let it arrive. This page shows when the parcel leaves.</li>
+          <li>Let it arrive.<span id="ga-ord-cx-leaves"> This page shows when the parcel leaves.</span></li>
           <li>Read what the <a href="/terms/">terms of sale</a> say about returns before you send anything back.</li>
           <li><a href="#ga-ord-rp-h">Report a problem</a> if something is wrong. A person on our team answers.</li>
         </ul>
@@ -169,6 +169,8 @@ scripts: [/assets/js/ga-order-status.js]
 
     <section id="ga-ord-receipt" aria-labelledby="ga-ord-rc-h" hidden>
       <h2 id="ga-ord-rc-h" class="ga-h3">Receipt</h2>
+      <div id="ga-ord-rc-failed" class="ga-notice ga-notice--warn" hidden><span class="ga-label">Not loaded</span><p id="ga-ord-rc-unread">We could not read the receipt just now.</p></div>
+      <div id="ga-ord-rc-body">
       <dl class="ga-co-dl" id="ga-ord-rc-head"></dl>
       <table class="ga-table ga-co-price">
         <caption class="ga-label">Amounts · from the order record</caption>
@@ -179,7 +181,9 @@ scripts: [/assets/js/ga-order-status.js]
       <h3 class="ga-label">What our print partner has</h3>
       <p class="ga-co-help" id="ga-ord-rc-partner"></p>
       <p class="ga-co-help">Our print partner (named here at launch) prints and ships the order. It does not receive your email address, the data the piece was made from, or the recipe that redraws it.</p>
+      </div>
       <p class="ga-co-actions">
+        <button type="button" class="ga-btn" id="ga-ord-rc-retry" hidden>Try again</button>
         <a class="ga-btn" id="ga-ord-rc-back" href="#ga-ord-h">Track this order</a>
         <button type="button" class="ga-btn" id="ga-ord-rc-text">Download the receipt (text)</button>
         <button type="button" class="ga-btn" id="ga-ord-print">Print the receipt</button>

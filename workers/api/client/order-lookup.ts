@@ -46,11 +46,16 @@ function alertBox(): [HTMLElement, (text: string) => void] {
   return [box, (text) => { box.textContent = text; box.hidden = !text; if (text) box.focus(); }];
 }
 
-/** Runs `act` once at a time, with the button greyed out meanwhile. */
+/** Runs `act` once at a time. No other button of the step works meanwhile, and the pressed one keeps the focus. */
 async function whileBusy(button: HTMLButtonElement, act: () => Promise<void>): Promise<void> {
   if (button.disabled) return;
-  button.disabled = true;
-  try { await act(); } finally { button.disabled = false; }
+  const all = Array.from(root!.querySelectorAll("button")).filter((b) => !b.disabled);
+  const had = document.activeElement === button;
+  for (const b of all) b.disabled = true;
+  try { await act(); } finally {
+    for (const b of all) b.disabled = false;
+    if (had && document.activeElement === document.body) button.focus();
+  }
 }
 
 /** Asks for a code. Null when the answer is the one every pair gets; else what went wrong. */

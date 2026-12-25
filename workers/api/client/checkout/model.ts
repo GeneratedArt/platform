@@ -240,6 +240,8 @@ export interface OrderRead {
   refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number }>;
   /** What a failed refund leaves owed. 0: nothing. null: open, and the server does not know how much. */
   owed_minor?: number | null;
+  /** A failed refund is in the queue our team works through. */
+  refund_with_team?: boolean;
   /** The latest print is a free reprint. `reported`: the owner reported a problem before it. */
   reprint?: { reported: boolean } | null;
   /** Whether the print partner was given the file, the name and the address. */
@@ -380,6 +382,8 @@ const sum = (o: OrderRead, state: string) => (o.refunds ?? []).filter((r) => r.s
 /** A failed refund that is still open: a failed row stays after the money went back another way. */
 export const refundOpen = (o: OrderRead) => (o.refunds ?? []).some((r) => r.state === "failed") && o.owed_minor !== 0;
 
+const HEARD = "Contact support if the money has not reached you.";
+
 /** What the server knows of an ended order: nothing went to print, the piece is still there. */
 function afterwards(o: OrderRead): string {
   if (!ENDED.includes(o.status)) return "";
@@ -387,20 +391,31 @@ function afterwards(o: OrderRead): string {
     + (canOrderAgain(o) ? " Your piece is still kept, and you can order a print of it again." : "");
 }
 
-/** The heading and the one state notice on /orders/view/: refunds and review first, then the status. */
+/** The heading and the one state notice on /orders/view/. A part that goes back is a sentence in it: the order goes on. */
 export function orderNotice(o: OrderRead, tz?: string): Notice {
-  const refunds = o.refunds ?? [];
+  const n = stateNotice(o, tz);
+  if (refundOpen(o) || allBack(o)) return n;
+  const money = (m: number) => `${formatPrice(m, o.currency)} of what you paid`;
+  const pending = sum(o, "pending"), done = sum(o, "done");
+  return { ...n, body: [n.body, pending && `${money(pending)} is being returned to the card you paid with. ${BANKS}`, done && `${money(done)} was returned to the card you paid with.`].filter(Boolean).join(" ") };
+}
+const BANKS = "Banks usually take 5 to 10 working days to show it.";
+/** The order is over, or all of it goes back. */
+const allBack = (o: OrderRead) => ENDED.includes(o.status) || sum(o, "pending") + sum(o, "done") >= o.total_minor;
+
+/** Refunds and review first, then the status. */
+function stateNotice(o: OrderRead, tz?: string): Notice {
   if (refundOpen(o)) {
     return o.owed_minor
-      ? { tone: "error", label: `Refund failed · we still owe you ${formatPrice(o.owed_minor, o.currency)}`, heading: "The refund did not go through.", body: "Our payment provider could not return the money to the card you paid with. This is ours to fix. You do not need to pay again or order again. A person on our team now handles this refund and will send it another way." }
-      : { tone: "error", label: "Refund failed", heading: "The refund did not go through.", body: "This is ours to fix. You do not need to pay again or order again. A person on our team now handles this refund." };
+      ? { tone: "error", label: `Refund failed · we still owe you ${formatPrice(o.owed_minor, o.currency)}`, heading: "The refund did not go through.", body: `Our payment provider could not return the money to the card you paid with. This is ours to fix. You do not need to pay again or order again. ${o.refund_with_team ? "A person on our team now handles this refund and will send it another way." : HEARD}` }
+      : { tone: "error", label: "Refund failed", heading: "The refund did not go through.", body: `This is ours to fix. You do not need to pay again or order again. ${o.refund_with_team ? "A person on our team now handles this refund." : HEARD}` };
   }
-  if (sum(o, "pending")) return { tone: "info", label: "Refund pending", heading: "Your refund is on its way.", body: `${formatPrice(sum(o, "pending"), o.currency)} is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it.${afterwards(o)}` };
+  if (sum(o, "pending") && allBack(o)) return { tone: "info", label: "Refund pending", heading: "Your refund is on its way.", body: `${formatPrice(sum(o, "pending"), o.currency)} is being returned to the card you paid with. ${BANKS}${afterwards(o)}` };
   if (o.under_review) return { tone: "warn", label: "Under review", heading: "This order is under review.", body: "Your bank has asked about this payment. Nothing is needed from you on this page; we write to you if anything changes." };
   const att = attentionNotice(o, tz);
   if (att) return att;
   const done = sum(o, "done");
-  if (done && (done >= o.total_minor || !reprinting(o))) {
+  if (done && allBack(o)) {
     const all = done >= o.total_minor;
     return { tone: "ok", label: all ? "Refund complete" : "Part refunded", heading: all ? "Refunded in full." : "Partly refunded.", body: `${formatPrice(done, o.currency)} was returned to the card you paid with.${afterwards(o)}` };
   }
@@ -415,7 +430,7 @@ export function orderNotice(o: OrderRead, tz?: string): Notice {
       return { tone: "info", label: "Cancelled", heading: "This order is cancelled.", body: afterwards(o).trim() };
     case "paid": case "in_hold":
       if (o.actions?.can_cancel) return { tone: "info", label: "You can still cancel", heading: "Paid. Production starts shortly.", body: "We hold every order for a short time before it goes to our print partner, so that you can still cancel." };
-      return { tone: "info", label: "Before production", heading: "Paid. Production starts shortly.", body: readByOwner(o) ? "" : "Until production starts, the person who placed the order can sign in and cancel it for a full refund." };
+      return { tone: "info", label: "Before production", heading: "Paid. Production starts shortly.", body: readByOwner(o) ? "Production is the next step. This page shows when it starts." : "Until production starts, the person who placed the order can sign in and cancel it for a full refund." };
     case "submitting": case "in_production": {
       const at = o.timeline?.find((t) => t.key === "production")?.at;
       return { tone: "info", label: "Production has started", heading: "Your print is being made.", body: `${at ? `The order went to our print partner on ${dateWithZone(at, tz)}.` : "The order has gone to our print partner."} From that moment it can no longer be cancelled on this page. The carrier link is emailed when the parcel leaves.` };
@@ -428,7 +443,7 @@ export function orderNotice(o: OrderRead, tz?: string): Notice {
       const guess = o.delivery?.basis === "estimate";
       return { tone: guess ? "info" : "ok", label: guess ? "Estimated delivered" : "Delivered", heading: guess ? "Your print should have arrived." : "Delivered.", body: deliveryText(o, tz) ?? "" };
     }
-    default: return { tone: "info", label: "Status", heading: statusWords(o.status), body: "" };
+    default: return { tone: "info", label: "Status", heading: statusWords(o.status), body: ((o.status === "paid_unfulfillable" ? "We could not start your print. A refund follows." : "") + afterwards(o)).trim() };
   }
 }
 

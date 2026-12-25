@@ -155,11 +155,29 @@ test("timelineOf: server timeline wins; fallback has exactly one current step an
 test("orderNotice: refund failed, then pending, then under review; refunded in full; text for every state", () => {
   assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 10000, state: "failed", created_at: 1 }] })).heading, "The refund did not go through.");
   assert.match(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 10000, state: "failed", created_at: 1 }] })).body, /You do not need to pay again or order again/);
-  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 2500, state: "pending", created_at: 1 }] })).heading, "Your refund is on its way.");
+  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 10000, state: "pending", created_at: 1 }] })).heading, "Your refund is on its way.");
   assert.equal(M.orderNotice(order({ status: "disputed", under_review: true })).heading, "This order is under review.");
   assert.equal(M.orderNotice(order({ status: "refunded", refunds: [{ amount_minor: 10000, state: "done", created_at: 1 }] })).heading, "Refunded in full.");
-  assert.equal(M.orderNotice(order({ status: "paid", refunds: [{ amount_minor: 100, state: "done", created_at: 1 }] })).heading, "Partly refunded.");
+  assert.equal(M.orderNotice(order({ status: "cancelled", refunds: [{ amount_minor: 100, state: "done", created_at: 1 }] })).heading, "Partly refunded.");
   for (const st of ["paid", "in_production", "shipped", "delivered", "awaiting_payment", "cancelled"]) assert.ok(M.orderNotice(order({ status: st })).heading, st);
+});
+
+test("a part that goes back leaves the order's own heading, label and text, and is a sentence after them", () => {
+  const part = (state) => [{ amount_minor: 2500, state, created_at: 1 }];
+  const more = { in_production: {}, shipped: { shipments: [{ carrier: "SynthPost", tracking_number: "SYN1", tracking_url: null, shipped_at: 1 }] }, delivered: { delivery: { estimate: null, delivered_at: 5, basis: "carrier" } }, needs_attention: { attention: { reason: "other", deadline_at: null } }, disputed: { under_review: true }, in_hold: { reprint: { reported: false } } };
+  for (const [status, x] of Object.entries(more)) {
+    const own = M.orderNotice(order({ status, ...x }));
+    for (const [state, words] of [["pending", "€25.00 of what you paid is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it."], ["done", "€25.00 of what you paid was returned to the card you paid with."]]) {
+      assert.deepEqual(M.orderNotice(order({ status, ...x, refunds: part(state) })), { ...own, body: `${own.body} ${words}` }, `${status} ${state}`);
+    }
+  }
+  assert.match(M.orderNotice(order({ status: "shipped", ...more.shipped, refunds: part("done") })).body, /^Tracking number SYN1\./);
+});
+
+test("a state with something to say never has an empty text", () => {
+  const own = { destination: { name: "A", city: "B", postal_code: "1", country: "DE" }, display_state: "paid", actions: { can_cancel: false } };
+  assert.equal(M.orderNotice(order({ ...own, status: "paid_unfulfillable", partner_has: "sent" })).body, "We could not start your print. A refund follows.");
+  assert.equal(M.orderNotice(order({ ...own, status: "in_hold" })).body, "Production is the next step. This page shows when it starts.");
 });
 
 test("safeTrackingUrl: https only", () => {
@@ -223,6 +241,13 @@ test("order page wording: owed amounts, the print partner and why cancel is gone
   assert.doesNotMatch(JSON.stringify(n({ status: "delivered", refunds: failed, owed_minor: null })), /€|owe/, "not on record: no amount");
   assert.equal(n({ status: "refunded", refunds: [...failed, { amount_minor: 10000, state: "done", created_at: 2 }], owed_minor: 0 }).heading, "Refunded in full.");
   assert.deepEqual(M.refundRows(order({ refunds: failed, owed_minor: null })), ["Did not go through"]);
+  // a person handles it only while it is in their queue
+  for (const owed_minor of [300, null]) {
+    assert.match(n({ status: "delivered", refunds: failed, owed_minor, refund_with_team: true }).body, /A person on our team now handles this refund/);
+    const alone = n({ status: "delivered", refunds: failed, owed_minor, refund_with_team: false }).body;
+    assert.doesNotMatch(alone, /person|team/);
+    assert.match(alone, /Contact support if the money has not reached you\.$/);
+  }
   assert.deepEqual(M.refundRows(order({ refunds: failed, owed_minor: 0 })), []);
   // sent before it was cancelled, or not known: nothing is claimed about printing
   for (const partner_has of ["sent", "unknown", undefined]) assert.doesNotMatch(n({ status: "cancelled", partner_has }).body, /Nothing was printed/);

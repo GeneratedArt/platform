@@ -547,7 +547,7 @@ export async function getOrderHandler(c: Ctx) {
   // REL-410 (#61): refund states and a neutral review flag; never a
   // provider id, reason code or dispute detail.
   const refundRows = await db
-    .prepare(`SELECT amount_minor, state, created_at, order_line_id FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, id`)
+    .prepare(`SELECT amount_minor, state, created_at, order_line_id FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, rowid`)
     .bind(order.id)
     .all<{ amount_minor: number; state: string; created_at: number; order_line_id: string | null }>();
   const refunds = (refundRows.results ?? []).map((r) => ({
@@ -574,16 +574,25 @@ export async function getOrderHandler(c: Ctx) {
   // #68: timeline, shipments, delivery; the latest address revision (#67)
   // in full for the owner, city and country for any other reader.
   const issues = await issueSummary(env, order);
-  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds, delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
+  const owed = await owedMinor(db, order);
+  // The timeline has one refund step: the failed one while it is open, else what was made or is under way.
+  const failedOpen = owed !== 0 && refunds.some((r) => r.state === "failed");
+  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds: refunds.filter((r) => (r.state === "failed") === failedOpen), delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
   const rev = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ ship_to_json: string }>();
   const cur = rev ? (JSON.parse(rev.ship_to_json) as ShipTo) : ship;
   const destination = isOwner
     ? { name: cur.name, city: cur.city, postal_code: cur.postal_code, country: cur.country }
     : { name: null, city: cur.city, postal_code: null, country: cur.country };
   const canFix = isOwner && attention?.reason === "address";
-  // "You reported a problem" is said only to the owner, and only of a report made before the reprint.
+  // "You reported a problem" is said only to the owner, and only of their own report (here or on /support/) made before the reprint.
   const reported = isOwner && tl.reprint
-    ? !!(await db.prepare(`SELECT 1 AS x FROM order_issues WHERE order_id = ? AND source = 'customer' AND created_at <= ? LIMIT 1`).bind(order.id, tl.reprint.since).first())
+    ? !!(await db
+        .prepare(
+          `SELECT 1 AS x WHERE EXISTS (SELECT 1 FROM order_issues WHERE order_id = ?1 AND source = 'customer' AND created_at <= ?2 AND idempotency_key LIKE 'a:' || ?3 || ':%')
+              OR EXISTS (SELECT 1 FROM support_requests WHERE order_id = ?1 AND created_at <= ?2 AND account_id = ?3)`,
+        )
+        .bind(order.id, tl.reprint.since, order.account_id)
+        .first())
     : false;
   // #68: what the picture looks like, from the style alone (no value, time or
   // device). The image only for the owner, and only while the piece is kept.
@@ -613,7 +622,8 @@ export async function getOrderHandler(c: Ctx) {
         pay_until: payable ? payUntil : null,
         piece_id: isOwner && piece ? order.piece_id : null,
         refunds,
-        owed_minor: await owedMinor(db, order),
+        owed_minor: owed,
+        refund_with_team: await refundWithTeam(db, order.id),
         reprint: tl.reprint ? { reported } : null,
         partner_has: await partnerHas(db, order.id),
         under_review: underReview,
@@ -642,7 +652,7 @@ import type { MiddlewareHandler } from "hono";
 import { hasOpenDispute } from "./disputes";
 import { cancelView } from "./cancel";
 import { attentionView } from "./attention";
-import { owedMinor, partnerHas } from "./facts";
+import { owedMinor, partnerHas, refundWithTeam } from "./facts";
 import { loadTimeline } from "./timeline";
 import { describeArtwork } from "../../client/lib/describe";
 import { issueSummary } from "./issues";
