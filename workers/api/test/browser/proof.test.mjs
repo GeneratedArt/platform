@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import { loadPlaywright, launch, BROWSERS } from "./harness.mjs";
 import { loadWorker, makeCtx, ORIGIN } from "../helpers/app.mjs";
 import { makeEnv, seedMember, seedSession } from "../helpers/env.mjs";
@@ -24,10 +25,10 @@ const worker = await loadWorker();
 const Ex = (await import(join(api, "test/helpers/app.mjs"))).loadModule;
 const examples = await Ex("client/engine/examples.ts", "proof-page-examples");
 const bundle = (await build({ entryPoints: [join(api, "client", "proof.ts")], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
-const css = ["assets/css/ga-pieces.css", "assets/css/ga-proof.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
+const css = ["assets/css/brand.css", "assets/css/ga-ui.css", "assets/css/ga-pieces.css", "assets/css/ga-proof.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
 const body = readFileSync(join(site, "pieces/proof/index.html"), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make a print</title><style>${css}</style>
-<script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body}<script>${bundle}</script></body></html>`;
+<script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body}<script>${bundle}</script></body></html>`;
 const VARIANTS = readFileSync(join(api, "test/fixtures/masters/variants.sql"), "utf8");
 const CATALOG = {
   version: "fixture", currency: "EUR", shippable_countries: ["IE"], destination: null,
@@ -36,6 +37,7 @@ const CATALOG = {
   ] }],
 };
 
+const AXE = (() => { try { return readFileSync(process.env.AXE_CORE || createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { return null; } })();
 const browsers = [];
 after(async () => { for (const b of browsers) await b.close(); });
 
@@ -71,7 +73,7 @@ async function setup({ sample = false, proofs = "1" } = {}) {
   return { env, cookie, ctx, piece };
 }
 
-async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasTouch = false } = {}) {
+async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasTouch = false, query = "" } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch });
   await ctx.addInitScript(() => {
     window.__said = [];
@@ -85,7 +87,9 @@ async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasT
     const cors = { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, PUT" };
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     const u = new URL(req.url());
-    if (u.pathname === "/v1/catalog") return r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ ...CATALOG, ...s.catalog }) });
+    if (u.pathname === "/v1/catalog") return s.catalog === null
+      ? r.fulfill({ status: 500, headers: { ...cors, "content-type": "application/json" }, body: '{"error":"internal"}' })
+      : r.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ ...CATALOG, ...s.catalog }) });
     // `s.hook(path)` may hold a request (a promise) or drop it ("abort"), for the image-loading states
     const h = s.hook?.(u.pathname);
     if (h === "abort") return r.abort("connectionreset");
@@ -96,7 +100,7 @@ async function open(browser, s, { viewport = { width: 1440, height: 1000 }, hasT
     r.fulfill({ status: res.status, headers: { ...headers, ...cors }, body: Buffer.from(await res.arrayBuffer()) });
   });
   const page = await ctx.newPage();
-  await page.goto(`${ORIGIN}/pieces/proof/?id=${s.piece.id}`);
+  await page.goto(`${ORIGIN}/pieces/proof/?id=${s.piece.id}${query}`);
   return { page, ctx };
 }
 const active = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim());
@@ -144,7 +148,7 @@ for (const name of BROWSERS) {
     const checkout = await page.getAttribute("#ga-proof-continue", "data-checkout");
     if (checkout) {
       assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "false");
-      assert.match(await page.getAttribute("#ga-proof-continue", "href"), new RegExp(`^${checkout}\\?proof=`));
+      assert.match(await page.getAttribute("#ga-proof-continue", "href"), new RegExp(`^${checkout}\\?proof=[^&]+&piece=${s.piece.id}$`));
     } else {
       assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
       assert.equal(await page.textContent("#ga-proof-continue-reason"), "Ordering a print opens soon. Your approved proof is kept for it.");
@@ -161,7 +165,8 @@ for (const name of BROWSERS) {
     assert.match(await page.textContent("#ga-place-changed"), /not the placement in Proof 1/);
     await page.focus("#ga-place-next"); await page.keyboard.press("Enter");
     await page.waitForSelector('[data-proof-view="changed"]:not([hidden])');
-    assert.match(await page.textContent("#ga-proof-changed-msg"), /Needs a new proof/);
+    assert.equal(await page.textContent("#ga-proof-heading"), "The placement changed. This proof is out of date.");
+    assert.match(await page.textContent("#ga-proof-changed-msg"), /Render a new proof for the new placement, or go back to the one Proof 1 was made for/);
     assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
     assert.match(await page.textContent("#ga-proof-continue-reason"), /Needs a new proof: this is not the placement in Proof 1/);
     await page.focus("#ga-proof-rerender"); await page.keyboard.press("Enter");
@@ -313,6 +318,273 @@ for (const name of BROWSERS) {
     await page.check("#ga-proof-ack");
     assert.equal(await page.getAttribute("#ga-proof-approve", "aria-disabled"), "true");
     assert.equal(await page.textContent("#ga-proof-approve-reason"), "Load the proof image first.");
+    await ctx.close();
+  });
+}
+
+// ── the design's states: headings, ways back, the second render, the catalogue, the safe line, a new tab ──
+const visible = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
+const view = (page, name) => page.waitForSelector(`[data-proof-view~="${name}"]:not([hidden])`, { timeout: 15000 });
+const option = (page) => page.waitForSelector('main > [data-screen="option"]:not([hidden])');
+/** A master the inline renderer does not touch: the proof stays in the queue until `state` is set. */
+const hold = (s, state = "queued") => s.env.CONSUMER_DB.raw.prepare("UPDATE master_renders SET state = ?, finished_at = NULL").run(state);
+
+for (const name of BROWSERS) {
+  test(`${name}: only a finished proof is announced as one to check; the queue and the render are told apart; a failed proof has three ways on`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 320, height: 700 } });
+    await option(page);
+    s.hook = (path) => { if (path.endsWith("/proofs")) return null; if (/\/proofs\/[^/]+$/.test(path)) hold(s, s.master ?? "queued"); return null; };
+    await page.click("#ga-option-next");
+    for (let i = 0; i < 6; i++) await page.click('[data-scale="1"]');
+    await page.click("#ga-place-next");
+    await view(page, "queued");
+    assert.equal(await page.textContent("#ga-proof-heading"), "Your proof is being rendered.");
+    assert.equal(await active(page), "ga-proof-heading");
+    const lead = await page.textContent("#ga-proof-lead");
+    assert.match(lead, /You can leave this page: the proof is saved with your piece/);
+    assert.doesNotMatch(await page.innerText("main"), /minute|second in line|Look at the crop/i, "no promised time, no place in a queue");
+    assert.equal(await page.isVisible("#ga-proof-preview-sheet"), true, "the placement stands in for the proof");
+    const step = () => page.textContent('#ga-proof-progress [aria-current="step"]');
+    assert.equal(await step(), "Waiting in the render queue");
+    s.master = "rendering";
+    await page.waitForFunction(() => /^Rendering at full/.test(document.querySelector('#ga-proof-progress [aria-current="step"]').textContent), null, { timeout: 8000 });
+    assert.ok(await noSideScroll(page));
+    s.master = "failed";
+    await page.focus("#ga-proof-check"); await page.keyboard.press("Enter");
+    await view(page, "failed");
+    assert.equal(await page.textContent("#ga-proof-heading"), "The proof could not be rendered.");
+    assert.deepEqual(await visible(page, '[data-proof-view="failed"] .ga-btn'), ["Try again", "Change the placement", "Back to your piece"]);
+    assert.equal(await page.getAttribute("#ga-proof-piece", "href"), `/pieces/view/?id=${s.piece.id}`);
+    assert.ok(await noSideScroll(page));
+    s.hook = null;
+    await page.click('[data-proof-view="failed"] [data-change-placement]');
+    assert.equal(await active(page), "ga-place-heading");
+    assert.match(await page.textContent("#ga-place-readout"), /106\.0%/, "the placement is still there");
+    await ctx.close();
+  });
+
+  test(`${name}: a placement that changed: its own heading, both sheets with trim and safe line, and a way back to adjust it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s);
+    await option(page);
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "ready");
+    await page.click("#ga-proof-change");
+    await page.click('[data-scale="1"]');
+    await page.click("#ga-place-next");
+    await view(page, "changed");
+    assert.equal(await page.textContent("#ga-proof-heading"), "The placement changed. This proof is out of date.");
+    assert.deepEqual(await visible(page, '[data-proof-view="changed"] .ga-btn'), ["Render a new proof", "Use the proofed placement", "Adjust the placement"]);
+    assert.equal(await page.locator("#ga-changed-old .ga-sheet-safe:visible, #ga-changed-new .ga-sheet-safe:visible").count(), 2);
+    const [a, b] = await page.$$eval("#ga-changed-old, #ga-changed-new", (x) => x.map((e) => e.getBoundingClientRect().width));
+    assert.ok(Math.abs(a - b) < 1, "one size");
+    await page.click('[data-proof-view="changed"] [data-change-placement]');
+    assert.equal(await active(page), "ga-place-heading");
+    assert.match(await page.textContent("#ga-place-readout"), /101\.0%/, "the new placement, not the proofed one");
+    await ctx.close();
+  });
+
+  test(`${name}: another print size after a proof needs its own proof; "Use the proofed placement" goes back to the proofed print`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const [v] = CATALOG.products[0].variants;
+    s.catalog = { products: [{ ...CATALOG.products[0], variants: [v, { ...v, id: "var_test_small_b", name: "Giclée print · 45 × 60 cm" }] }] };
+    const { page, ctx } = await open(l.browser, s);
+    await option(page);
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "ready");
+    await page.click('.ga-checkout-steps [data-step="option"] a');
+    await page.check('input[value="var_test_small_b"]');
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "changed");
+    assert.equal(await page.textContent("#ga-proof-heading"), "The print changed. This proof is out of date.");
+    assert.equal(await page.textContent("#ga-proof-continue-reason"), "Needs a new proof: this is not the print of Proof 1.");
+    assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
+    await page.click("#ga-proof-useold");
+    await view(page, "ready");
+    assert.equal(await page.isChecked('input[value="var_test_small"]'), true);
+    await ctx.close();
+  });
+
+  test(`${name}: a second render while one is running, or over the hour's limit, says which it is, in sight and with the focus, on the placement and the proof screens`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 390, height: 844 } });
+    await option(page);
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "ready");
+    hold(s);
+    await page.click("#ga-proof-change");
+    await page.click('[data-scale="1"]');
+    await page.click("#ga-place-next");
+    await view(page, "changed");
+    await page.click("#ga-proof-rerender");
+    const quota = (screen) => page.waitForSelector(`main > [data-screen="${screen}"] [data-quota]:not([hidden])`);
+    await quota("proof");
+    assert.match(await page.evaluate(() => document.activeElement.innerText), /One of your proofs is still being made, and we make one at a time\./);
+    assert.ok(await noSideScroll(page));
+
+    // the placement screen: another tab of the same account has none open here
+    await page.evaluate(() => { sessionStorage.setItem(Object.keys(sessionStorage).find((k) => k.startsWith("ga.proof.")), JSON.stringify({ variant_id: "var_test_small", crop: { x: 0, y: 0, scale: 1050 }, proof_id: null })); });
+    await page.reload(); await option(page);
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await quota("placement");
+    assert.match(await page.evaluate(() => document.activeElement.innerText), /we make one at a time/);
+    hold(s, "ready");
+    const db = s.env.CONSUMER_DB.raw, row = db.prepare("SELECT * FROM master_renders").get(), cols = Object.keys(row);
+    for (let i = 0; i < 6; i++) db.prepare(`INSERT INTO master_renders (${cols}) VALUES (${cols.map(() => "?")})`).run(...cols.map((c) => (c === "id" ? randomUUID() : c === "crop_hash" ? `h${i}` : c === "state" ? "failed" : row[c])));
+    await page.click("#ga-place-next");
+    await page.waitForFunction(() => /as many new proofs as we make for one account in an hour\. Try again within the hour/.test(document.activeElement.textContent));
+    await page.click("#ga-place-back");
+    await page.click("#ga-option-next");
+    assert.equal(await page.isHidden('main > [data-screen="placement"] [data-quota]'), true, "gone after a move");
+    await ctx.close();
+  });
+
+  test(`${name}: a catalogue that did not load says so and offers another try; only one that loaded with nothing speaks for the print partner`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    s.catalog = null;
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 320, height: 700 } });
+    await option(page);
+    await page.waitForFunction(() => document.activeElement?.id === "ga-option-failed");
+    assert.match(await page.textContent("#ga-option-failed-msg"), /^The print options could not be loaded\. Try again in a moment\. Your piece is kept and nothing was charged\.$/);
+    assert.equal(await page.isVisible("#ga-option-unavailable"), false);
+    await page.focus("#ga-option-next"); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-option-failed");
+    assert.ok(await noSideScroll(page));
+    await ctx.setOffline(true);
+    await page.click("#ga-option-reload");
+    await page.waitForFunction(() => /You are offline/.test(document.getElementById("ga-option-failed-msg").textContent));
+    await ctx.setOffline(false);
+    const [v] = CATALOG.products[0].variants;
+    s.catalog = { products: [{ ...CATALOG.products[0], variants: [{ ...v, available: false }] }] };
+    await page.click("#ga-option-reload");
+    await page.waitForFunction(() => document.activeElement?.id === "ga-option-unavailable");
+    assert.equal(await page.isVisible("#ga-option-failed"), false);
+    assert.deepEqual(await visible(page, ".ga-option-pill"), ["Not available now"]);
+    s.catalog = {};
+    await page.click("#ga-option-retry");
+    await page.waitForFunction(() => document.activeElement?.id === "ga-option-heading");
+    assert.equal(await page.getAttribute("#ga-option-next", "aria-disabled"), "false");
+    await ctx.close();
+  });
+
+  test(`${name}: placement: the trim, the safe line at the catalogue's measure and the part that is cut off; with no inset no line and no measure; the crop sent is the same`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    let { page, ctx } = await open(l.browser, s);
+    await option(page);
+    await page.click("#ga-option-next");
+    for (let i = 0; i < 10; i++) await page.click('[data-scale="1"]');
+    const legend = () => visible(page, ".ga-sheet-legend li");
+    assert.deepEqual(await legend(), ["Solid line: the trim, where the paper is cut. The sheet is 300 × 400 mm.", "Dashed line: the safe area, 5 mm inside the trim. Keep what matters inside it.", "Faint areas: outside the trim. They are not printed."]);
+    const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { l: r.left, w: r.width, o: getComputedStyle(e).opacity }; });
+    const sheet = await box("#ga-place-sheet"), safe = await box("#ga-place-sheet .ga-sheet-safe"), ghost = await box("#ga-place-sheet .ga-sheet-ghost");
+    assert.ok(Math.abs((safe.l - sheet.l) / sheet.w - 5 / 300) < 0.004, "5 mm of 300");
+    assert.ok(Math.abs(ghost.w / sheet.w - 1.1) < 0.01 && Number(ghost.o) < 0.5, "the cut part shows faintly");
+    const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/proofs"));
+    await page.click("#ga-place-next");
+    assert.deepEqual(JSON.parse((await sent).postData()), { variant_id: "var_test_small", crop: { scale: 1100, x: 50, y: 50 } });
+    await ctx.close();
+
+    const n = await setup();
+    const [v] = CATALOG.products[0].variants;
+    n.catalog = { products: [{ ...CATALOG.products[0], variants: [{ ...v, sheet_mm: null, safe_inset_mm: null }] }] };
+    ({ page, ctx } = await open(l.browser, n));
+    await option(page);
+    await page.click("#ga-option-next");
+    assert.deepEqual(await legend(), ["Solid line: the trim, where the paper is cut.", "Faint areas: outside the trim. They are not printed."]);
+    assert.equal(await page.isVisible("#ga-place-sheet .ga-sheet-safe"), false);
+    await page.click("#ga-place-next");
+    await view(page, "ready");
+    assert.doesNotMatch(await page.innerText("main"), /safe area/i);
+    await ctx.close();
+  });
+
+  test(`${name}: a new tab finds the proof that is running or waiting to be checked, with its placement; an approved one is offered, never opened`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const one = await open(l.browser, s);
+    await option(one.page);
+    await one.page.click("#ga-option-next");
+    for (let i = 0; i < 12; i++) await one.page.click('[data-scale="1"]');
+    await one.page.click("#ga-place-next");
+    await view(one.page, "ready");
+    hold(s);
+    const two = await open(l.browser, s);
+    await view(two.page, "queued");
+    assert.equal(await two.page.textContent("#ga-proof-heading"), "Your proof is being rendered.");
+    await two.page.click('[data-proof-view="queued"] [data-change-placement]');
+    assert.match(await two.page.textContent("#ga-place-readout"), /112\.0%/);
+    await two.ctx.close();
+
+    hold(s, "ready");
+    const three = await open(l.browser, s);
+    await view(three.page, "ready");
+    await three.page.waitForSelector('#ga-proof-art[data-image="shown"]');
+    await three.page.check("#ga-proof-ack"); await three.page.click("#ga-proof-approve");
+    await three.page.waitForFunction(() => window.__said.includes("Proof 1 approved."));
+    await three.ctx.close();
+    const four = await open(l.browser, s);
+    await option(four.page);
+    assert.equal(await active(four.page), "ga-option-heading");
+    assert.equal(await four.page.textContent("#ga-option-proof-msg"), "Proof 1 of this piece is approved. Open it, or go on below to make another.");
+    await four.page.focus("#ga-option-proof-open"); await four.page.keyboard.press("Enter");
+    await view(four.page, "approved");
+    assert.equal(await four.page.getAttribute("#ga-proof-continue", "aria-disabled"), "false");
+    await four.ctx.close();
+
+    // a link that names the proof (from /checkout/) opens it, or one of its earlier steps; the address keeps the piece only
+    const pid = s.env.CONSUMER_DB.raw.prepare("SELECT id FROM proofs").get().id;
+    const five = await open(l.browser, s, { query: `&proof=${pid}&step=proof` });
+    await view(five.page, "approved");
+    assert.equal(new URL(five.page.url()).search, `?id=${s.piece.id}`);
+    await five.page.goto(`${ORIGIN}/pieces/proof/?id=${s.piece.id}&proof=${pid}&step=placement`);
+    await five.page.waitForSelector('main > [data-screen="placement"]:not([hidden])');
+    assert.match(await five.page.textContent("#ga-place-readout"), /112\.0%/);
+    await five.ctx.close(); await one.ctx.close();
+  });
+
+  test(`${name}: when the page stops checking by itself it says so, and "Check for the proof" starts it again`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s);
+    await option(page);
+    s.hook = (path) => { if (/\/proofs\/[^/]+$/.test(path)) hold(s); return null; };
+    await page.evaluate(() => { const real = setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 2000 ? 1 : ms, ...a); });
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "queued");
+    const says = (re) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("ga-proof-poll").textContent), re, { timeout: 60000 });
+    await says("^This page has stopped checking by itself");
+    assert.equal(await page.getAttribute("#ga-proof-poll", "role"), "status");
+    await page.click("#ga-proof-check");
+    await says("^This page also checks by itself");
+    await ctx.close();
+  });
+
+  test(`${name}: six steps, the earlier ones links; a phone has one line; 44 px targets; axe`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s);
+    await option(page);
+    const links = () => page.$$eval(".ga-checkout-steps a", (as) => as.map((a) => a.textContent));
+    assert.equal(await page.locator(".ga-checkout-steps li").count(), 6);
+    assert.deepEqual(await links(), []);
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "ready");
+    assert.deepEqual(await links(), ["01 · Print", "02 · Placement"]);
+    assert.deepEqual(await page.$$eval(".ga-checkout-steps a", (as) => as.filter((a) => a.getBoundingClientRect().height < 44).length), 0);
+    if (AXE) { await page.addScriptTag({ content: AXE }); assert.deepEqual(await page.evaluate(() => window.axe.run(document.querySelector("main"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } }).then((r) => r.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)))), []); }
+    await page.focus('.ga-checkout-steps [data-step="placement"] a'); await page.keyboard.press("Enter");
+    assert.equal(await active(page), "ga-place-heading");
+    assert.equal(new URL(page.url()).search, `?id=${s.piece.id}`, "a step on this page, not a load");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.isVisible(".ga-checkout-steps"), false);
+    assert.equal(await page.innerText("[data-step-line]"), "STEP 2 OF 6 · PLACEMENT");
     await ctx.close();
   });
 }

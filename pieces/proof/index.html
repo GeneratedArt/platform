@@ -13,12 +13,15 @@ scripts: [/assets/js/ga-proof.js]
   Steps 04–06 (delivery, summary, payment) are S07's /checkout/.
 {%- endcomment -%}
 <main id="ga-proof" class="ga-pieces ga-proof" data-screen="loading">
-  <ol class="ga-proof-steps" aria-label="Steps">
+  <ol class="ga-checkout-steps" aria-label="Steps">
     <li data-step="option">01 · Print</li>
     <li data-step="placement">02 · Placement</li>
     <li data-step="proof">03 · Proof</li>
-    <li>04 · Delivery</li>
+    <li data-step="details">04 · Delivery</li>
+    <li data-step="quote">05 · Summary</li>
+    <li data-step="handoff">06 · Payment</li>
   </ol>
+  <p class="ga-checkout-step" data-step-line hidden></p>
 
   <div data-screen="loading"><p>Loading…</p></div>
 
@@ -28,11 +31,21 @@ scripts: [/assets/js/ga-proof.js]
     <div class="ga-proof-layout">
       <figure class="ga-proof-thumb"><div class="ga-proof-thumb-art" data-piece-art></div><figcaption data-piece-description></figcaption></figure>
       <div>
+        <div id="ga-option-proof" class="ga-notice" hidden>
+          <span class="ga-label">Your proof</span>
+          <p id="ga-option-proof-msg"></p>
+          <button type="button" class="ga-btn" id="ga-option-proof-open"></button>
+        </div>
         <fieldset id="ga-option-list" class="ga-option-list"><legend>Print</legend></fieldset>
         <p>Tax included. Shipping is added once you give a delivery address.</p>
         <div id="ga-option-unavailable" class="ga-proof-notice" hidden tabindex="-1">
           <p>Our print partner cannot make this size at the moment. We do not take an order we cannot send to print.</p>
           <button type="button" class="ga-btn" id="ga-option-retry">Check again</button>
+        </div>
+        <div id="ga-option-failed" class="ga-notice ga-notice--err" hidden tabindex="-1">
+          <span class="ga-label">Not loaded</span>
+          <p id="ga-option-failed-msg"></p>
+          <button type="button" class="ga-btn" id="ga-option-reload">Try again</button>
         </div>
         <div class="ga-proof-notopen"><p class="ga-eyebrow">Not open yet</p><p>A second size follows once the first print has been checked.</p></div>
         <h2 class="ga-h3">What happens next</h2>
@@ -51,11 +64,15 @@ scripts: [/assets/js/ga-proof.js]
   <!-- 02 · placement -->
   <section data-screen="placement" aria-labelledby="ga-place-heading" hidden>
     <h1 id="ga-place-heading" class="ga-h1" tabindex="-1">Place the artwork on the sheet.</h1>
-    <p>The position is also written out in words, so you do not have to judge it by eye.</p>
+    <p>Move and scale the artwork with the buttons or the arrow keys. The position is also written out in words, so you do not have to judge it by eye.</p>
     <div class="ga-proof-layout">
-      <div class="ga-sheet" id="ga-place-sheet" role="img" aria-label="The print sheet with your artwork placed on it" aria-describedby="ga-place-readout">
-        <div class="ga-sheet-art" id="ga-place-art"></div>
-        <div class="ga-sheet-trim" aria-hidden="true"></div>
+      <div>
+        <div class="ga-sheet-stage"><div class="ga-sheet" id="ga-place-sheet" role="img" aria-label="The print sheet with your artwork placed on it" aria-describedby="ga-place-readout"></div></div>
+        <ul class="ga-sheet-legend">
+          <li id="ga-place-trim"></li>
+          <li id="ga-place-safe" data-line="safe" hidden></li>
+          <li data-line="faint">Faint areas: outside the trim. They are not printed.</li>
+        </ul>
       </div>
       <div class="ga-place-controls" id="ga-place-controls">
         <fieldset><legend>Move</legend>
@@ -75,6 +92,7 @@ scripts: [/assets/js/ga-proof.js]
         <p class="ga-piece-note">With focus on any button in these groups: arrow keys move the artwork, Shift with an arrow moves it further, plus and minus change the scale, 0 centres.</p>
         <p id="ga-place-readout" class="ga-place-readout" role="status" aria-live="polite"></p>
         <p id="ga-place-changed" class="ga-proof-notice" hidden></p>
+        <div class="ga-notice ga-notice--warn" data-quota hidden tabindex="-1"><span class="ga-label">Not started</span><p></p></div>
         <div class="ga-piece-actions">
           <button type="button" class="ga-btn ga-btn--accent" id="ga-place-next">Render the proof</button>
           <button type="button" class="ga-btn" id="ga-place-back">Back to the print</button>
@@ -86,7 +104,14 @@ scripts: [/assets/js/ga-proof.js]
   <!-- 03 · proof -->
   <section data-screen="proof" aria-labelledby="ga-proof-heading" hidden>
     <h1 id="ga-proof-heading" class="ga-h1" tabindex="-1">Check the proof before you order.</h1>
-    <p>This is the file the print is made from, shown on the sheet. Look at the crop and the edges. When you approve it, it is fixed: the print partner gets exactly this image.</p>
+    <p id="ga-proof-lead">This is the file the print is made from, shown on the sheet. Look at the crop and the edges. When you approve it, it is fixed: the print partner gets exactly this image.</p>
+    <div class="ga-notice ga-notice--warn" data-quota hidden tabindex="-1"><span class="ga-label">Not started</span><p></p></div>
+
+    <div class="ga-proof-layout">
+    <figure class="ga-proof-preview" id="ga-proof-preview" data-proof-view="queued failed" hidden>
+      <div class="ga-sheet-stage"><div class="ga-sheet" id="ga-proof-preview-sheet"></div></div>
+      <figcaption id="ga-proof-preview-text"></figcaption>
+    </figure>
 
     <div data-proof-view="queued" hidden>
       <ol class="ga-proof-progress" id="ga-proof-progress">
@@ -96,26 +121,33 @@ scripts: [/assets/js/ga-proof.js]
         <li data-pstep="check">Checking the file against your preview</li>
       </ol>
       <p>Nothing is charged for a proof.</p>
+      <p id="ga-proof-poll" class="ga-piece-note" role="status"></p>
       <div class="ga-piece-actions">
         <button type="button" class="ga-btn" id="ga-proof-check">Check for the proof</button>
         <button type="button" class="ga-btn" data-change-placement>Change the placement</button>
       </div>
     </div>
 
-    <div data-proof-view="failed" class="ga-proof-notice" hidden tabindex="-1">
-      <p id="ga-proof-failed-msg">The proof could not be made. Nothing was charged.</p>
-      <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-retry">Try again</button>
+    <div data-proof-view="failed" hidden tabindex="-1">
+      <div class="ga-notice ga-notice--err"><span class="ga-label" id="ga-proof-failed-label">Failed</span><p>The full-size render did not finish, so there is no file to approve. Try again. If it fails a second time, come back later; your placement stays saved.</p></div>
+      <div class="ga-piece-actions">
+        <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-retry">Try again</button>
+        <button type="button" class="ga-btn" data-change-placement>Change the placement</button>
+        <a class="ga-btn" id="ga-proof-piece" href="/pieces/">Back to your piece</a>
+      </div>
+    </div>
     </div>
 
     <div data-proof-view="changed" class="ga-proof-changed" hidden tabindex="-1">
-      <p class="ga-proof-notice" id="ga-proof-changed-msg"></p>
+      <div class="ga-notice ga-notice--warn"><span class="ga-label">A new proof is needed</span><p id="ga-proof-changed-msg"></p></div>
       <div class="ga-proof-pair">
-        <figure><div class="ga-sheet ga-sheet-small" id="ga-changed-old"></div><figcaption id="ga-changed-old-label">Out of date</figcaption></figure>
-        <figure><div class="ga-sheet ga-sheet-small" id="ga-changed-new"></div><figcaption>Not proofed</figcaption></figure>
+        <figure><div class="ga-sheet-stage"><div class="ga-sheet" id="ga-changed-old"></div></div><figcaption id="ga-changed-old-label">Out of date</figcaption></figure>
+        <figure><div class="ga-sheet-stage"><div class="ga-sheet" id="ga-changed-new"></div></div><figcaption>New placement · Not proofed</figcaption></figure>
       </div>
       <div class="ga-piece-actions">
         <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-rerender">Render a new proof</button>
         <button type="button" class="ga-btn" id="ga-proof-useold">Use the proofed placement</button>
+        <button type="button" class="ga-btn" data-change-placement>Adjust the placement</button>
       </div>
     </div>
 
@@ -129,7 +161,7 @@ scripts: [/assets/js/ga-proof.js]
           </div>
           <div class="ga-proof-toggles">
             <label><input type="checkbox" id="ga-toggle-trim" checked> Show the trim line</label>
-            <label><input type="checkbox" id="ga-toggle-safe" checked> Show the safe area</label>
+            <label id="ga-toggle-safe-label"><input type="checkbox" id="ga-toggle-safe" checked> Show the safe area</label>
           </div>
         </div>
         <div>
@@ -137,7 +169,7 @@ scripts: [/assets/js/ga-proof.js]
           <dl class="ga-piece-provenance" id="ga-proof-facts"></dl>
           <h2 class="ga-h3">What to check</h2>
           <ul>
-            <li>Nothing you care about sits outside the dashed safe area.</li>
+            <li id="ga-check-safe">Nothing you care about sits outside the dashed safe area.</li>
             <li>The edges are where you want them: everything outside the trim line is cut off.</li>
             <li>The crop matches the placement you chose.</li>
           </ul>

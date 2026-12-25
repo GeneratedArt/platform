@@ -281,11 +281,11 @@ test("sign-in, code and lookup: the ring of a focused field stays clear of the l
 
 // ── Links ───────────────────────────────────────────────────────────────
 
-test("text links in page content are underlined at rest; menus, step bar, footer, buttons, chips and cards are not", async () => {
+test("text links in page content are underlined at rest; menus, footer, buttons, chips and cards are not", async () => {
   const line = (page, sel) => page.$$eval(sel, (as) => as.map((a) => [a.textContent.trim().slice(0, 40), getComputedStyle(a).textDecorationLine]));
   const every = (rows, want, what) => { assert.ok(rows.length, `${what}: none found`); assert.deepEqual(rows.filter(([, l]) => l !== want), [], what); };
   for (const [path, text, plain] of [
-    ["/checkout/", "main p > a:not(.ga-btn), .ga-co-links a", ".ga-checkout-steps a, main .ga-btn"],
+    ["/checkout/", "main p > a:not(.ga-btn), .ga-co-links a", "main .ga-btn"],
     ["/orders/view/", "main p > a:not(.ga-btn)", "main .ga-btn"],
     ["/orders/", "main p > a:not(.ga-btn)", "main .ga-btn"],
     ["/support/", "main p > a:not(.ga-btn)", "main .ga-btn"],
