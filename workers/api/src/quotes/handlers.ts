@@ -60,6 +60,7 @@ export function publicQuote(q: QuoteRow, now: number, lines: QuoteLineRow[]) {
     id: q.id,
     state: effectiveState(q, now),
     proof_id: q.proof_id,
+    piece_id: q.piece_id, // both callers answer only the account that owns the quote
     variant: { id: q.variant_id, size_label: q.size_label },
     currency: q.currency,
     item: { amount_minor: q.item_minor },

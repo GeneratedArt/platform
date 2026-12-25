@@ -233,3 +233,37 @@ test("safe_inset_px uses the variant's px per mm once variants carry sheet_w_mm:
   const g = await call("GET", `/v1/pieces/${piece.id}/proofs/${pid}`, { cookie: a.cookie });
   assert.equal(g.json.proof.safe_inset_px, 60);
 });
+
+test("render_quota names its reason: one render at a time, or the hour's limit; a proof says whether it still waits", async () => {
+  const e = env(), call = caller(worker, e);
+  const a = await member(e, call);
+  const piece = await keepPiece(call, a.cookie);
+  const now = Math.floor(Date.now() / 1000), db = e.CONSUMER_DB.raw;
+  await S.requestMaster(e, a.acct, piece.id, { variant_id: "var_test_small", crop: A }, now);
+  const pid = (await create(call, a.cookie, piece.id)).json.proof.id;
+  const read = async () => (await call("GET", `/v1/pieces/${piece.id}/proofs/${pid}`, { cookie: a.cookie })).json.proof;
+  assert.deepEqual([(await read()).state, (await read()).waiting], ["rendering", true]);
+  const second = await create(call, a.cookie, piece.id, B);
+  assert.deepEqual([second.status, second.json.error, second.json.reason], [429, "render_quota", "render_in_progress"]);
+  db.prepare("UPDATE master_renders SET state = 'rendering', started_at = ?").run(now);
+  assert.deepEqual([(await read()).state, (await read()).waiting], ["rendering", false]);
+  db.prepare("UPDATE master_renders SET state = 'failed', finished_at = ?").run(now);
+  const row = db.prepare("SELECT * FROM master_renders").get(), cols = Object.keys(row);
+  for (let i = 0; i < 5; i++) db.prepare(`INSERT INTO master_renders (${cols}) VALUES (${cols.map(() => "?")})`).run(...cols.map((c) => (c === "id" ? `m${i}` : c === "crop_hash" ? `h${i}` : row[c])));
+  const third = await create(call, a.cookie, piece.id, B);
+  assert.deepEqual([third.status, third.json.error, third.json.reason], [429, "render_quota", "hourly_limit"]);
+});
+
+test("artwork on a proof: words and the preview's address for the owner, no recipe and no kept number; another account and a visitor get nothing", async () => {
+  const e = env(), call = caller(worker, e);
+  const a = await member(e, call), b = await member(e, call);
+  const piece = await keepPiece(call, a.cookie);
+  const pid = (await create(call, a.cookie, piece.id)).json.proof.id, at = `/v1/pieces/${piece.id}/proofs/${pid}`;
+  const r = await call("GET", at, { cookie: a.cookie });
+  assert.match(r.json.proof.artwork.description, /^Long flowing strokes/);
+  assert.equal(r.json.proof.artwork.preview_url, `/v1/pieces/${piece.id}/preview`);
+  assert.ok(piece.kept_number && !r.text.includes(piece.kept_number));
+  assert.ok(!r.text.includes("points_q16"));
+  assert.equal((await call("GET", at, { cookie: b.cookie })).status, 404);
+  assert.ok([401, 404].includes((await call("GET", at, {})).status));
+});

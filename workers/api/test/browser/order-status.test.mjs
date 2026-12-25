@@ -216,10 +216,11 @@ for (const name of BROWSERS) {
     ({ page: p, ctx } = await open(l.browser, u, `/checkout/return/?o=${u.orderId}`));
     await p.waitForSelector('[data-view="result"]');
     assert.equal(await p.textContent("#ga-ret-heading"), "This order is cancelled. Nothing was charged.");
-    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => e.textContent)), ["Track this order"]);
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => e.textContent)), ["Back to your piece", "Start a new order"]);
     await p.goto(`${ORIGIN}/orders/view/?o=${u.orderId}`);
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.isVisible("#ga-ord-cancel"), false);
+    assert.equal(await p.isVisible("#ga-ord-unpaid-cancel"), false);
     assert.doesNotMatch(await p.innerText("main"), /refund|paid/i);
     await ctx.close();
   });
@@ -712,5 +713,103 @@ for (const name of BROWSERS) {
     await p.waitForFunction(() => document.getElementById("ga-ord-notice-h").textContent === "The refund did not go through.");
     assert.ok(!(await p.textContent("main")).includes("expired_card"));
     await ctx.close();
+  });
+}
+
+// ── after leaving payment: cancel, until when it can be paid, and the print ──
+const cancels = (requests) => requests.filter((r) => r.method === "POST" && r.url.endsWith("/cancel")).map((r) => JSON.parse(r.body));
+const status = (s) => s.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(s.orderId).status;
+const UNTIL = /You can pay until \d+ \w+ \d{4}, \d\d:\d\d \S+ \(UTC[+−]\d\d:\d\d\)\. After that the order closes by itself\./;
+
+for (const name of BROWSERS) {
+  test(`${name}: return page: the unpaid order says until when it can be paid, shows the print and its paper, and one press cancels it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await unpaidOrder();
+    const { page: p, ctx, requests } = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await p.waitForSelector('[data-view="result"]');
+    assert.match(await p.textContent("#ga-ret-body"), UNTIL);
+    assert.equal(await p.textContent("#ga-ret-paper"), "Cotton rag, matte");
+    assert.match(await p.textContent("#ga-ret-art-text"), /^Long flowing strokes/);
+    assert.ok(await noSideScroll(p));
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => [e.textContent, e.classList.contains("ga-btn--accent"), e.getBoundingClientRect().height >= 44])), [["Resume payment", true, true], ["Cancel this order", false, true]]);
+    await p.focus("#ga-ret-actions >> text=Cancel this order");
+    await p.keyboard.press("Enter"); await p.keyboard.press("Enter").catch(() => {});
+    await p.waitForFunction(() => document.getElementById("ga-ret-heading").textContent.startsWith("This order is cancelled"));
+    await p.waitForFunction((id) => document.activeElement?.id === id, "ga-ret-notice");
+    assert.deepEqual(cancels(requests), [{ unpaid_only: true, reason_code: "changed_mind" }]);
+    assert.equal(status(s), "cancelled");
+    assert.match(await p.textContent("#ga-ret-body"), /Your piece and its approved proof are kept/);
+    const piece = s.db.raw.prepare("SELECT piece_id FROM orders").get().piece_id;
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => [e.textContent, e.getAttribute("href")])), [["Back to your piece", `/pieces/view/?id=${piece}`], ["Start a new order", `/pieces/proof/?id=${piece}`]]);
+    if (AXE) assert.deepEqual(await axe(p), []);
+    await ctx.close();
+  });
+
+  test(`${name}: cancelling an order paid a moment ago, or one the bank is confirming, cancels and refunds nothing and says why; an unreachable provider leaves it as it is`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const at of ["/checkout/return/", "/orders/view/"]) {
+      const [btn, body, notice] = at.startsWith("/orders") ? ["#ga-ord-unpaid-cancel", "#ga-ord-notice-b", "ga-ord-notice"] : ["#ga-ret-actions >> text=Cancel this order", "#ga-ret-body", "ga-ret-notice"];
+      const says = (p, re) => p.waitForFunction(([b, r]) => new RegExp(r).test(document.querySelector(b).textContent), [body, re]);
+      let s = await unpaidOrder();
+      let { page: p, ctx, requests } = await open(l.browser, s, `${at}?o=${s.orderId}`);
+      await p.waitForSelector(btn);
+      pay.complete(s.sid());
+      await p.click(btn);
+      await says(p, "^The order was not cancelled: it had already been paid\\.");
+      await p.waitForFunction((id) => document.activeElement?.id === id, notice);
+      assert.notEqual(status(s), "cancelled");
+      assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds").get().n, 0);
+      assert.equal(cancels(requests)[0].unpaid_only, true);
+      await ctx.close();
+
+      s = await unpaidOrder();
+      ({ page: p, ctx } = await open(l.browser, s, `${at}?o=${s.orderId}`));
+      await p.waitForSelector(btn);
+      pay.complete(s.sid(), { paymentStatus: "unpaid" });
+      await p.click(btn);
+      await says(p, "^The order was not cancelled: the bank already has a payment for it\\.");
+      assert.equal(await p.locator(btn).isVisible(), false, "no cancel while the bank confirms");
+      assert.equal(await p.locator("text=Resume payment").isVisible(), false, "and nothing to pay again");
+      assert.equal(status(s), "awaiting_payment");
+      await ctx.close();
+
+      s = await unpaidOrder();
+      ({ page: p, ctx } = await open(l.browser, s, `${at}?o=${s.orderId}`));
+      await p.waitForSelector(btn);
+      pay.script.expireSession = () => { throw new W.PaymentError("timeout"); };
+      await p.click(btn);
+      await says(p, "^We could not cancel just now\\. The order is unchanged\\. Try again\\.");
+      delete pay.script.expireSession;
+      assert.equal(await p.isEnabled(btn), true);
+      await p.click(btn);
+      await p.waitForFunction(([b]) => !/could not cancel/.test(document.querySelector(b).textContent), [body]);
+      assert.equal(status(s), "cancelled");
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: order page: an unpaid order says until when, and can be cancelled; while the bank confirms or cannot be read there is nothing to pay or cancel; a paid order has neither`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const buttons = (p) => p.$$eval("#ga-ord-notice + p > *", (x) => x.filter((e) => !e.hidden).map((e) => e.textContent));
+    let s = await unpaidOrder();
+    let { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await p.waitForSelector('[data-view="order"]');
+    assert.match(await p.textContent("#ga-ord-notice-b"), UNTIL);
+    assert.deepEqual(await buttons(p), ["Refresh status", "Resume payment", "Cancel this order"]);
+    assert.ok(await noSideScroll(p));
+    await p.click("#ga-ord-unpaid-cancel");
+    await p.waitForFunction(() => document.getElementById("ga-ord-pill").textContent === "Cancelled");
+    await p.waitForFunction((id) => document.activeElement?.id === id, "ga-ord-notice");
+    assert.deepEqual(await buttons(p), ["Refresh status"]);
+    await ctx.close();
+    for (const setup of [(x) => pay.complete(x.sid(), { paymentStatus: "unpaid" }), () => { pay.script.retrieveSession = () => { throw new W.PaymentError("unavailable", "down"); }; }]) {
+      s = await unpaidOrder(); setup(s);
+      ({ page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`));
+      await p.waitForSelector('[data-view="order"]');
+      assert.deepEqual(await buttons(p), ["Refresh status"]);
+      assert.doesNotMatch(await p.textContent("#ga-ord-notice"), /not paid|nothing was charged|You can pay/i);
+      await ctx.close();
+    }
+    delete pay.script.retrieveSession;
   });
 }

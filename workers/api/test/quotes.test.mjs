@@ -566,3 +566,18 @@ test("leak: sentinel name, street and postcode reach no log line and no analytic
     assert.deepEqual(c.input, { sku: "SYN-GICLEE-12X16-US", copies: 1, currency: "EUR", destination: { country: "US", postal_code: S.postal_code, region: "IL" } });
   }
 });
+
+test("piece_id: the owner reads the piece of their own quote; another account and a visitor get nothing", async () => {
+  const t = await setup();
+  const { pieceId, proofId } = seedProof(t.db, t.account);
+  const made = await post(t, { proof_id: proofId, ship_to: ADDRESSES.DE });
+  assert.equal(made.json.quote.piece_id, pieceId);
+  const at = `/v1/quotes/${made.json.quote.id}`;
+  assert.equal((await t.call("GET", at, { cookie: t.cookie, origin: null })).json.quote.piece_id, pieceId);
+  const other = seedSession(t.db, seedAccount(t.db));
+  for (const cookie of [other.cookie, undefined]) {
+    const r = await t.call("GET", at, { cookie, origin: null });
+    assert.ok([401, 404].includes(r.status));
+    assert.ok(!r.text.includes(pieceId));
+  }
+});

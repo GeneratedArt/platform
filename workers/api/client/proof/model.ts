@@ -99,6 +99,9 @@ export function catalogInsetPct(v: { sheet_mm?: { w: number; h: number } | null;
 }
 
 export const storageKey = (pieceId: string) => `ga.proof.${pieceId}`;
+/** Another page's way into one step, with the proof it is about: no fragment, no kept number. */
+export const stepHref = (pieceId: string, step: string, proofId?: string | null) =>
+  `/pieces/proof/?id=${encodeURIComponent(pieceId)}${proofId ? `&proof=${encodeURIComponent(proofId)}` : ""}&step=${step}`;
 export interface Saved { variant_id: string | null; crop: Crop; proof_id: string | null }
 export function parseSaved(raw: string | null): Saved | null {
   if (!raw) return null;
@@ -116,18 +119,37 @@ export function parseSaved(raw: string | null): Saved | null {
 export type ProofState = "rendering" | "ready" | "failed" | "approved";
 export interface ProofLite { id: string; version: number; state: ProofState; crop: Crop }
 
-/** What the proof screen shows for the current placement. */
+/** What the proof screen shows for the current print and placement. */
 export type ProofView = "none" | "queued" | "ready" | "failed" | "approved" | "changed";
-export function proofView(working: Crop, proof: ProofLite | null): ProofView {
+export function proofView(working: Crop, proof: ProofLite | null, samePrint = true): ProofView {
   if (!proof) return "none";
-  if (!sameCrop(working, proof.crop)) return "changed";
+  if (!samePrint || !sameCrop(working, proof.crop)) return "changed";
   return proof.state === "rendering" ? "queued" : proof.state;
 }
 
+/** The heading and first sentence of the proof screen: only a finished proof is there to check. */
+export function proofHeading(view: ProofView, version: number, samePrint = true): { heading: string; lead: string } {
+  if (view === "queued") return { heading: "Your proof is being rendered.", lead: "We are making the full-size file your print would be made from. You can leave this page: the proof is saved with your piece and will be here when you come back." };
+  if (view === "failed") return { heading: "The proof could not be rendered.", lead: "Nothing was charged, and your piece and its placement are kept exactly as they were." };
+  if (view === "changed") {
+    return samePrint
+      ? { heading: "The placement changed. This proof is out of date.", lead: `A proof belongs to one placement. The artwork has been moved or scaled since Proof ${version}, so that proof cannot be ordered with this placement.` }
+      : { heading: "The print changed. This proof is out of date.", lead: `A proof belongs to one print. You chose another print after Proof ${version}, so that proof cannot be ordered for it.` };
+  }
+  return { heading: "Check the proof before you order.", lead: "This is the file the print is made from, shown on the sheet. Look at the crop and the edges. When you approve it, it is fixed: the print partner gets exactly this image." };
+}
+
+/** Why no new proof was started (429 render_quota): one render at a time, and a limit for each hour, per account. */
+export function quotaText(reason: unknown): string {
+  if (reason === "render_in_progress") return "One of your proofs is still being made, and we make one at a time. Ask for this one again when that one is ready. Nothing was charged.";
+  if (reason === "hourly_limit") return "You have asked for as many new proofs as we make for one account in an hour. Try again within the hour. Nothing was charged.";
+  return "A new proof cannot be started just now. Try again later. Nothing was charged.";
+}
+
 /** Continue is possible only for an approved proof of exactly this placement. */
-export function continueBlock(view: ProofView, proof: ProofLite | null): string | null {
+export function continueBlock(view: ProofView, proof: ProofLite | null, samePrint = true): string | null {
   if (view === "approved") return null;
-  if (view === "changed" && proof) return `Needs a new proof: this is not the placement in Proof ${proof.version}.`;
+  if (view === "changed" && proof) return `Needs a new proof: this is not the ${samePrint ? "placement in" : "print of"} Proof ${proof.version}.`;
   if (view === "ready") return "Approve the proof first.";
   return "There is no approved proof for this placement yet.";
 }
