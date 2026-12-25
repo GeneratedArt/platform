@@ -216,10 +216,11 @@ for (const name of BROWSERS) {
     ({ page: p, ctx } = await open(l.browser, u, `/checkout/return/?o=${u.orderId}`));
     await p.waitForSelector('[data-view="result"]');
     assert.equal(await p.textContent("#ga-ret-heading"), "This order is cancelled. Nothing was charged.");
-    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => e.textContent)), ["Track this order"]);
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => e.textContent)), ["Back to your piece", "Start a new order"]);
     await p.goto(`${ORIGIN}/orders/view/?o=${u.orderId}`);
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.isVisible("#ga-ord-cancel"), false);
+    assert.equal(await p.isVisible("#ga-ord-unpaid-cancel"), false);
     assert.doesNotMatch(await p.innerText("main"), /refund|paid/i);
     await ctx.close();
   });
@@ -235,7 +236,8 @@ for (const name of BROWSERS) {
     const at = async (path, view) => { await p.goto(ORIGIN + path); await p.waitForSelector(`#ga-order[data-view="${view}"]`); };
     await keep(s.orderId);
     await at("/orders/view/", "order");
-    assert.match(await p.textContent("#ga-ord-h"), /^Order GA-/);
+    assert.equal(await p.textContent("#ga-ord-h"), "Paid. Production starts shortly.");
+    assert.match(await p.textContent("#ga-ord-number"), /^GA-/);
     assert.equal(await p.textContent("#ga-ord-band-text"), "Opened with the code from your email. This page shows this one order only.");
     assert.equal(await p.isVisible("#ga-ord-band"), true);
     assert.equal(await p.isVisible("#ga-ord-end"), false);
@@ -344,12 +346,12 @@ for (const name of BROWSERS) {
     await p.waitForSelector('[data-view="order"]');
     // the heading takes the focus once the certificate and receipt have been read, after the order is shown
     await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
-    assert.equal(await p.textContent("#ga-ord-notice-h"), "Your refund is on its way.");
+    assert.equal(await p.textContent("#ga-ord-h"), "Your refund is on its way.");
     assert.ok(await noSideScroll(p), "320 px");
     if (AXE) assert.deepEqual(await axe(p), [], "axe on the order page");
     s.db.raw.prepare("UPDATE refunds SET state = 'failed', failure_code = 'expired_card' WHERE id = 'rf_1'").run();
     await p.click("#ga-ord-refresh");
-    await p.waitForFunction(() => document.getElementById("ga-ord-notice-h").textContent === "The refund did not go through.");
+    await p.waitForFunction(() => document.getElementById("ga-ord-h").textContent === "The refund did not go through.");
     assert.match(await p.textContent("#ga-ord-notice-b"), /You do not need to pay again or order again/);
     // the live region is written on the next animation frame; WebKit can still read it empty here
     await p.waitForFunction(() => /Status updated: The refund did not go through\./.test(document.getElementById("ga-ord-live").textContent));
@@ -360,7 +362,7 @@ for (const name of BROWSERS) {
     s.db.raw.prepare("INSERT INTO disputes (id, order_id, payment_intent_id, amount_minor, currency, reason_code, status, opened_at, updated_at) VALUES ('dp_1', ?, 'pi_x', ?, ?, 'fraudulent', 'needs_response', ?, ?)").run(s.orderId, s.snap.total_minor, s.snap.currency, now, now);
     ({ page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`));
     await p.waitForSelector('[data-view="order"]');
-    assert.equal(await p.textContent("#ga-ord-notice-h"), "This order is under review.");
+    assert.equal(await p.textContent("#ga-ord-h"), "This order is under review.");
     assert.ok(!(await p.textContent("main")).includes("fraudulent"));
     await ctx.close();
   });
@@ -376,7 +378,7 @@ for (const name of BROWSERS) {
     const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
     await p.waitForSelector('[data-view="order"]');
     assert.equal(await p.textContent("#ga-ord-timeline li[aria-current=step] span"), "Shipped ");
-    assert.equal(await p.$$eval("#ga-ord-ship a", (a) => a.length), 0, "javascript: tracking is text, not a link");
+    assert.equal(await p.locator("#ga-ord-ship a, #ga-ord-track:visible").count(), 0, "javascript: tracking is text, not a link");
     assert.match(await p.textContent("#ga-ord-ship"), /SynthPost · tracking number SYN/);
     assert.equal(await p.$$eval("#ga-ord-timeline > li", (li) => li[0].querySelector("span").textContent), "Order placed ");
     sup.advance(soid, "delivered");
@@ -406,7 +408,7 @@ for (const name of BROWSERS) {
     assert.ok(labels.some((x) => /placed/i.test(x)) && labels.some((x) => /^Paid/i.test(x)), "placed and paid each appear");
     assert.ok(labels.some((x) => /production/i.test(x)), "the production step is labelled");
     assert.match(await p.textContent("#ga-ord-timeline li[aria-current=step] span"), /production/i);
-    assert.equal(await p.$$eval("#ga-ord-ship a", (a) => a.length), 0, "no carrier link before shipping");
+    assert.equal(await p.locator("#ga-ord-ship a, #ga-ord-track:visible").count(), 0, "no carrier link before shipping");
     const before = await p.$("#ga-ord-delivery") ? await p.textContent("#ga-ord-delivery") : "";
     assert.doesNotMatch(before, /^Delivered/, "nothing claims delivery yet");
     // shipped with an https tracking link; Refresh by keyboard keeps focus on Refresh
@@ -416,7 +418,7 @@ for (const name of BROWSERS) {
     await p.waitForFunction(() => /Status updated/.test(document.getElementById("ga-ord-live").textContent));
     assert.equal(await active(p), "ga-ord-refresh", "focus stays on Refresh");
     assert.equal(await p.getAttribute("#ga-ord-live", "role"), "status");
-    const link = await p.$eval("#ga-ord-ship a", (a) => ({ name: a.textContent, href: a.href, rel: a.rel }));
+    const link = await p.$eval("#ga-ord-track", (a) => ({ name: a.textContent, href: a.href, rel: a.rel }));
     assert.match(link.name, /^Track the parcel with \S.* \(opens in a new tab\)$/, "the link is named by its carrier and says it opens a tab");
     assert.equal(link.href, "https://track.example.test/SYN123");
     assert.match(link.rel, /noopener/);
@@ -451,7 +453,7 @@ for (const name of BROWSERS) {
 
     const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 640 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
-    assert.equal(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
+    assert.equal(await p.textContent("#ga-ord-h"), "Please check your delivery address.");
     assert.match(await p.textContent("#ga-ord-notice-b"), /We decide by .*full refund/);
     assert.equal(await p.isVisible("#ga-ord-fix"), true);
     // the attention state also offers the report path: the problem report and the /support/ link for this order
@@ -461,7 +463,9 @@ for (const name of BROWSERS) {
     assert.equal(await p.getAttribute("#ga-ord-fix-country", "readonly"), "");
     assert.ok(await noSideScroll(p), "320 px with the form");
     if (AXE) assert.deepEqual(await axe(p), [], "axe with the correction form");
-    // keyboard: submit empty → summary focused → first link moves focus to the field
+    // the known address is filled in; clear it. keyboard: submit empty → summary focused → first link moves focus to the field
+    assert.deepEqual(await p.$$eval("#ga-ord-fix-fields input", (x) => x.map((e) => e.value)), ["Test Käuferin", "Musterstraße 1", "", "10115", "Berlin", "", "Germany"]);
+    for (const f of ["name", "line1", "postal_code", "city"]) await p.fill(`#ga-ord-fix-${f}`, "");
     await p.focus("#ga-ord-fix-send");
     await p.keyboard.press("Enter");
     await p.waitForSelector("#ga-ord-fix-summary:not([hidden])");
@@ -474,7 +478,7 @@ for (const name of BROWSERS) {
     await p.keyboard.press("Enter");
     await p.waitForFunction(() => document.getElementById("ga-ord-fix").hidden);
     await p.waitForFunction((t) => window.__said.includes(t), "Address saved. We are sending the order again."); // announce() writes on the next frame
-    assert.notEqual(await p.textContent("#ga-ord-notice-h"), "Please check your delivery address.");
+    assert.notEqual(await p.textContent("#ga-ord-h"), "Please check your delivery address.");
     const att = s.db.raw.prepare("SELECT resolution, resolved_at FROM order_attention WHERE order_id = ?").get(s.orderId);
     assert.equal(att.resolution, "resubmitted");
     assert.ok(att.resolved_at);
@@ -501,7 +505,7 @@ for (const name of BROWSERS) {
       const { page: p, ctx } = await open(l.browser, s, path, { owner, viewport: { width: 390, height: 844 }, hasTouch: true });
       await p.waitForSelector('[data-view="order"]');
       assert.equal(new URL(p.url()).hash, "", "the token leaves the address bar");
-      assert.equal(await p.textContent("#ga-ord-notice-h"), owner ? "Please check your delivery address." : "We need a corrected delivery address.");
+      assert.equal(await p.textContent("#ga-ord-h"), owner ? "Please check your delivery address." : "We need a corrected delivery address.");
       assert.equal(await p.isVisible("#ga-ord-fix"), owner);
       assert.equal(await p.isVisible("#ga-ord-band"), !owner, "only a link reader is told so");
       if (owner) {
@@ -681,7 +685,7 @@ for (const name of BROWSERS) {
       sup.advance(soid, "shipped", { id: `shp_${width}`, tracking_url: "https://track.example.test/SYN" });
       await quietly(() => W.tick(s.env, PJ(s), at + 120));
       await step("Shipped");
-      assert.equal(await p.getAttribute("#ga-ord-ship a", "rel"), "noreferrer noopener");
+      assert.equal(await p.getAttribute("#ga-ord-track", "rel"), "noreferrer noopener");
       sup.advance(soid, "delivered"); await quietly(() => W.tick(s.env, PJ(s), at + 86400));
       await step("Delivered");
       await ctx.close();
@@ -709,8 +713,407 @@ for (const name of BROWSERS) {
     pay.setRefund(r.provider_refund_id, "failed", "expired_card");
     await quietly(() => deliver(s, "refund.failed", r.provider_refund_id));
     await p.click("#ga-ord-refresh");
-    await p.waitForFunction(() => document.getElementById("ga-ord-notice-h").textContent === "The refund did not go through.");
+    await p.waitForFunction(() => document.getElementById("ga-ord-h").textContent === "The refund did not go through.");
     assert.ok(!(await p.textContent("main")).includes("expired_card"));
     await ctx.close();
+  });
+}
+
+// ── after leaving payment: cancel, until when it can be paid, and the print ──
+const cancels = (requests) => requests.filter((r) => r.method === "POST" && r.url.endsWith("/cancel")).map((r) => JSON.parse(r.body));
+const status = (s) => s.db.raw.prepare("SELECT status FROM orders WHERE id = ?").get(s.orderId).status;
+const UNTIL = /You can pay until \d+ \w+ \d{4}, \d\d:\d\d \S+ \(UTC[+−]\d\d:\d\d\)\. After that the order closes by itself\./;
+
+for (const name of BROWSERS) {
+  test(`${name}: return page: the unpaid order says until when it can be paid, shows the print and its paper, and one press cancels it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await unpaidOrder();
+    const { page: p, ctx, requests } = await open(l.browser, s, `/checkout/return/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await p.waitForSelector('[data-view="result"]');
+    assert.match(await p.textContent("#ga-ret-body"), UNTIL);
+    assert.equal(await p.textContent("#ga-ret-paper"), "Cotton rag, matte");
+    assert.match(await p.textContent("#ga-ret-art-text"), /^Long flowing strokes/);
+    assert.ok(await noSideScroll(p));
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => [e.textContent, e.classList.contains("ga-btn--accent"), e.getBoundingClientRect().height >= 44])), [["Resume payment", true, true], ["Cancel this order", false, true]]);
+    await p.focus("#ga-ret-actions >> text=Cancel this order");
+    await p.keyboard.press("Enter"); await p.keyboard.press("Enter").catch(() => {});
+    await p.waitForFunction(() => document.getElementById("ga-ret-heading").textContent.startsWith("This order is cancelled"));
+    await p.waitForFunction((id) => document.activeElement?.id === id, "ga-ret-notice");
+    assert.deepEqual(cancels(requests), [{ unpaid_only: true, reason_code: "changed_mind" }]);
+    assert.equal(status(s), "cancelled");
+    assert.match(await p.textContent("#ga-ret-body"), /Your piece and its approved proof are kept/);
+    const piece = s.db.raw.prepare("SELECT piece_id FROM orders").get().piece_id;
+    assert.deepEqual(await p.$$eval("#ga-ret-actions > *", (x) => x.map((e) => [e.textContent, e.getAttribute("href")])), [["Back to your piece", `/pieces/view/?id=${piece}`], ["Start a new order", `/pieces/proof/?id=${piece}`]]);
+    if (AXE) assert.deepEqual(await axe(p), []);
+    await ctx.close();
+  });
+
+  test(`${name}: cancelling an order paid a moment ago, or one the bank is confirming, cancels and refunds nothing and says why; an unreachable provider leaves it as it is`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const at of ["/checkout/return/", "/orders/view/"]) {
+      const [btn, body, notice] = at.startsWith("/orders") ? ["#ga-ord-unpaid-cancel", "#ga-ord-notice-b", "ga-ord-notice"] : ["#ga-ret-actions >> text=Cancel this order", "#ga-ret-body", "ga-ret-notice"];
+      const says = (p, re) => p.waitForFunction(([b, r]) => new RegExp(r).test(document.querySelector(b).textContent), [body, re]);
+      let s = await unpaidOrder();
+      let { page: p, ctx, requests } = await open(l.browser, s, `${at}?o=${s.orderId}`);
+      await p.waitForSelector(btn);
+      pay.complete(s.sid());
+      await p.click(btn);
+      await says(p, "^The order was not cancelled: it had already been paid\\.");
+      await p.waitForFunction((id) => document.activeElement?.id === id, notice);
+      assert.notEqual(status(s), "cancelled");
+      assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds").get().n, 0);
+      assert.equal(cancels(requests)[0].unpaid_only, true);
+      await ctx.close();
+
+      s = await unpaidOrder();
+      ({ page: p, ctx } = await open(l.browser, s, `${at}?o=${s.orderId}`));
+      await p.waitForSelector(btn);
+      pay.complete(s.sid(), { paymentStatus: "unpaid" });
+      await p.click(btn);
+      await says(p, "^The order was not cancelled: the bank already has a payment for it\\.");
+      assert.equal(await p.locator(btn).isVisible(), false, "no cancel while the bank confirms");
+      assert.equal(await p.locator("text=Resume payment").isVisible(), false, "and nothing to pay again");
+      assert.equal(status(s), "awaiting_payment");
+      await ctx.close();
+
+      s = await unpaidOrder();
+      ({ page: p, ctx } = await open(l.browser, s, `${at}?o=${s.orderId}`));
+      await p.waitForSelector(btn);
+      pay.script.expireSession = () => { throw new W.PaymentError("timeout"); };
+      await p.click(btn);
+      await says(p, "^We could not cancel just now\\. The order is unchanged\\. Try again\\.");
+      delete pay.script.expireSession;
+      await p.locator(btn).click({ trial: true }); // enabled again once the page has been read
+      await p.click(btn);
+      await p.waitForFunction(([b]) => !/could not cancel/.test(document.querySelector(b).textContent), [body]);
+      assert.equal(status(s), "cancelled");
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: order page: an unpaid order says until when, and can be cancelled; while the bank confirms or cannot be read there is nothing to pay or cancel; a paid order has neither`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const buttons = (p) => p.locator("#ga-ord-actions > :visible").allTextContents();
+    let s = await unpaidOrder();
+    let { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await p.waitForSelector('[data-view="order"]');
+    assert.match(await p.textContent("#ga-ord-notice-b"), UNTIL);
+    assert.deepEqual(await buttons(p), ["Resume payment", "Cancel this order"]);
+    assert.ok(await noSideScroll(p));
+    await p.click("#ga-ord-unpaid-cancel");
+    await p.waitForFunction(() => document.getElementById("ga-ord-pill").textContent === "Cancelled");
+    await p.waitForFunction((id) => document.activeElement?.id === id, "ga-ord-notice");
+    assert.deepEqual(await buttons(p), ["Order this print again"]);
+    assert.equal(await p.textContent("#ga-ord-h"), "This order is cancelled. Nothing was charged.");
+    await ctx.close();
+    for (const setup of [(x) => pay.complete(x.sid(), { paymentStatus: "unpaid" }), () => { pay.script.retrieveSession = () => { throw new W.PaymentError("unavailable", "down"); }; }]) {
+      s = await unpaidOrder(); setup(s);
+      ({ page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`));
+      await p.waitForSelector('[data-view="order"]');
+      assert.deepEqual(await buttons(p), []);
+      assert.doesNotMatch(await p.textContent("#ga-ord-notice"), /not paid|nothing was charged|You can pay/i);
+      await ctx.close();
+    }
+    delete pay.script.retrieveSession;
+  });
+}
+
+// ── the order page and receipt beside the design (Release 5) ──
+const shown = (p) => p.locator("#ga-ord-actions > :visible").allTextContents();
+const reds = (p) => p.locator("main .ga-btn--accent:visible").allTextContents();
+const text = (p, id) => p.textContent(`#${id}`);
+const refresh = async (p, heading) => { await p.click("#ga-ord-refresh"); await p.waitForFunction((h) => document.getElementById("ga-ord-h").textContent === h, heading); };
+const jobOf = (s) => s.db.raw.prepare("SELECT supplier_order_id x FROM production_jobs WHERE id = ?").get(s.jobId).x;
+const GETS = "he image file, the print size, your name and delivery address, and nothing else.";
+
+for (const name of BROWSERS) {
+  test(`${name}: the heading and the notice follow the state: cancel in the hold, then why it is gone and what to do instead, the parcel as the one red button, then the problem report and the certificate`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const width of [1440, 390, 320]) {
+      const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+      const at = holdUntil(s) + 1;
+      const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width, height: 800 } });
+      await p.waitForSelector('#ga-order[data-view="order"]');
+      await p.waitForSelector("#ga-ord-toreceipt:visible");
+      assert.equal(await text(p, "ga-ord-h"), "Paid. Production starts shortly.");
+      assert.deepEqual([await shown(p), await reds(p)], [["Cancel this order"], []]);
+      assert.match(await text(p, "ga-ord-cx-text"), /^You can cancel until /);
+      assert.equal(await text(p, "ga-ord-partner"), `Not sent yet. When production starts, it receives t${GETS}`);
+      assert.ok((await p.locator("#ga-ord-cx-open").boundingBox()).y < 800, "in the first screen");
+      assert.equal(await p.evaluate(() => !!(document.getElementById("ga-ord-art").compareDocumentPosition(document.getElementById("ga-ord-timeline")) & 4)), true, "the artwork comes before the timeline");
+
+      await quietly(() => W.tick(s.env, PJ(s), at));
+      await refresh(p, "Your print is being made.");
+      assert.deepEqual(await shown(p), ["Cancel this order", "Not available: the print is already being made.", "What you can do instead"]);
+      assert.equal(await p.getAttribute("#ga-ord-cx-off", "aria-disabled"), "true");
+      assert.equal(await p.getAttribute("#ga-ord-cx-off", "aria-describedby"), "ga-ord-cx-offwhy");
+      assert.equal(await p.isVisible("#ga-ord-cx-open"), false);
+      assert.equal(await text(p, "ga-ord-partner"), `T${GETS}`);
+      assert.equal(await text(p, "ga-ord-cx-why"), "Your print is already being made, so the order can no longer be cancelled.");
+      await p.click("#ga-ord-cx-more");
+      assert.equal(await active(p), "ga-ord-cx-h");
+      assert.ok(await noSideScroll(p));
+
+      sup.advance(jobOf(s), "shipped", { id: `shp_n${width}`, tracking_url: "https://track.example.test/SYN" });
+      await quietly(() => W.tick(s.env, PJ(s), at + 60));
+      await refresh(p, "Your print is on its way.");
+      const label = await text(p, "ga-ord-track");
+      assert.match(label, /^Track the parcel with SynthPost \(opens in a new tab\)$/);
+      assert.deepEqual([await shown(p), await reds(p)], [[label], [label]]);
+      assert.equal(await p.locator("#ga-ord-ship a").count(), 0, "once, in the notice");
+      assert.ok((await p.locator("#ga-ord-track").boundingBox()).height >= 44);
+      assert.match(await text(p, "ga-ord-notice-b"), /^Tracking number SYN\S*\. The tracking page is the carrier's, not ours\./);
+      assert.ok(await noSideScroll(p));
+
+      sup.advance(jobOf(s), "delivered");
+      await quietly(() => W.tick(s.env, PJ(s), at + 86400));
+      await refresh(p, "Delivered.");
+      assert.deepEqual(await shown(p), ["Report a problem", ...((await p.isVisible("#ga-ord-cert")) ? ["See the certificate"] : [])]);
+      assert.deepEqual(await reds(p), []);
+      await p.click("#ga-ord-problem");
+      assert.equal(await active(p), "ga-ord-rp-h");
+      if (AXE) assert.deepEqual(await axe(p), []);
+      await ctx.close();
+    }
+  });
+
+  test(`${name}: a link reader is not offered the cancel, sees no name, street or postal code on the page, the receipt or its text; the owner sees all`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const link = new URL(await W.mintStatusLink(s.env, s.orderId));
+    const a = await open(l.browser, s, link.pathname + link.hash, { owner: false });
+    await a.page.waitForSelector("#ga-ord-receipt:not([hidden])");
+    assert.deepEqual(await shown(a.page), []);
+    assert.equal(await text(a.page, "ga-ord-notice-b"), "Until production starts, the person who placed the order can sign in and cancel it for a full refund.");
+    assert.equal(await a.page.isVisible("#ga-ord-tolist"), false);
+    assert.equal(await a.page.textContent("#ga-ord-rc-to dd"), "T. K., 10••• Berlin, Germany");
+    assert.doesNotMatch(await a.page.textContent("main"), /Käuferin|Musterstra|10115/);
+    const [dl] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#ga-ord-rc-text")]);
+    assert.doesNotMatch(readFileSync(await dl.path(), "utf8"), /Käuferin|Musterstra|10115/);
+    await a.ctx.close();
+    const o = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+    await o.page.waitForSelector("#ga-ord-receipt:not([hidden])");
+    assert.equal(await o.page.textContent("#ga-ord-rc-to dd"), "Test Käuferin, 10115 Berlin, Germany");
+    await o.ctx.close();
+  });
+
+  test(`${name}: #receipt opens the receipt alone, also after a reload and by Back; an unpaid order has none; printing the order page prints the receipt only`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const width of [1440, 320]) {
+      const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+      const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}#receipt`, { viewport: { width, height: 700 } });
+      const alone = async () => {
+        await p.waitForSelector('#ga-order[data-receipt][data-view="order"]');
+        await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
+        assert.match(await text(p, "ga-ord-h"), /^Receipt for order GA-/);
+        assert.deepEqual(await p.$$eval('#ga-order > [data-view-only="order"] > *', (x) => x.filter((e) => e.checkVisibility()).map((e) => e.id)), ["ga-ord-receipt"]);
+        assert.ok((await p.locator("#ga-ord-rc-h").boundingBox()).y < 700, "on the first screen");
+        assert.ok(await noSideScroll(p));
+      };
+      await alone();
+      if (AXE) assert.deepEqual(await axe(p), []);
+      await p.reload();
+      await alone();
+      await p.click("#ga-ord-rc-back");
+      await p.waitForSelector("#ga-ord-notice:visible");
+      assert.equal(await text(p, "ga-ord-h"), "Paid. Production starts shortly.");
+      assert.equal(await active(p), "ga-ord-h");
+      await p.goBack();
+      await alone();
+      await p.click("#ga-ord-rc-back");
+      await p.click("#ga-ord-toreceipt a");
+      await alone();
+      await p.click("#ga-ord-rc-back");
+      await p.waitForSelector("#ga-ord-notice:visible");
+      await p.emulateMedia({ media: "print" });
+      assert.deepEqual(await p.$$eval("main > *, main > [data-view-only=order] > *", (x) => x.filter((e) => e.checkVisibility()).map((e) => e.id || e.dataset.viewOnly)), ["order", "ga-ord-receipt"]);
+      assert.equal(await p.isVisible("#ga-ord-rc-text"), false, "no buttons on paper");
+      if (name === "chromium") assert.equal((await p.pdf({ format: "A4" })).toString("latin1").match(/\/Type \/Page\b/g).length, 1);
+      await ctx.close();
+    }
+    const u = await unpaidOrder();
+    const { page: p, ctx } = await open(l.browser, u, `/orders/view/?o=${u.orderId}#receipt`);
+    await p.waitForSelector("#ga-ord-notice:visible");
+    assert.equal(await text(p, "ga-ord-h"), "Your order is saved. It is not paid yet.");
+    await p.emulateMedia({ media: "print" });
+    assert.equal(await p.isVisible("#ga-ord-notice"), true, "an unpaid order prints as it is");
+    await ctx.close();
+  });
+
+  test(`${name}: a receipt that cannot be read says so, is announced and can be asked for again; the order prints as it is meanwhile; a failed refresh prints its message`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const { page: p, ctx } = await open(l.browser, s, "/x", { viewport: { width: 320, height: 700 } });
+    const UNREAD = "We could not read the receipt just now.";
+    let down = true;
+    const no = (r) => (down ? r.fulfill({ status: 500, headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: "{}" }) : r.fallback());
+    await ctx.route("**/v1/orders/*/receipt", no);
+    await p.goto(`${ORIGIN}/orders/view/?o=${s.orderId}#receipt`);
+    await p.waitForSelector("#ga-ord-rc-failed:visible");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-h");
+    assert.match(await text(p, "ga-ord-h"), /^Receipt for order GA-/);
+    assert.equal(await text(p, "ga-ord-rc-unread"), UNREAD);
+    await p.waitForFunction((x) => document.getElementById("ga-alert").textContent === x, UNREAD);
+    assert.deepEqual(await p.$$eval("#ga-ord-receipt .ga-btn", (x) => x.filter((e) => e.checkVisibility()).map((e) => e.textContent)), ["Try again", "Track this order"]);
+    if (AXE) assert.deepEqual(await axe(p), []);
+    assert.ok(await noSideScroll(p));
+    await p.focus("#ga-ord-rc-retry");
+    await p.evaluate(() => { window.__said = []; });
+    await p.keyboard.press("Enter");
+    await p.waitForFunction((x) => window.__said.includes(x), UNREAD);
+    assert.equal(await active(p), "ga-ord-rc-retry", "the button keeps the focus");
+    await p.click("#ga-ord-rc-back");
+    await p.waitForSelector("#ga-ord-toreceipt a:visible"); // the way to the receipt stays
+    await p.emulateMedia({ media: "print" });
+    assert.equal(await p.isVisible("#ga-ord-notice"), true, "no receipt to print: the order prints");
+    await p.emulateMedia({ media: "screen" });
+    await p.click("#ga-ord-toreceipt a");
+    await p.waitForSelector("#ga-order[data-receipt]"); // the button is on the order page too
+    down = false;
+    await p.focus("#ga-ord-rc-retry"); await p.keyboard.press("Enter");
+    await p.waitForSelector("#ga-ord-rc-body:visible");
+    assert.equal(await active(p), "ga-ord-h");
+    assert.deepEqual([await p.isVisible("#ga-ord-rc-failed"), await p.isVisible("#ga-ord-rc-retry"), await p.isVisible("#ga-ord-print")], [false, false, true]);
+    await p.click("#ga-ord-rc-back");
+    await ctx.route("**/v1/orders/**", (r) => r.abort());
+    await p.click("#ga-ord-refresh");
+    await p.waitForSelector('#ga-order[data-view="failed"]');
+    await p.emulateMedia({ media: "print" });
+    assert.equal(await p.isVisible("#ga-ord-error"), true, "never a blank sheet");
+    await ctx.close();
+  });
+
+  test(`${name}: one print of a parcel on its way refunded: the parcel stays the heading and the action; nothing to say is no empty box; a sent print is not said to leave`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const at = holdUntil(s) + 1;
+    await quietly(() => W.tick(s.env, PJ(s), at));
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+    await p.waitForSelector('#ga-order[data-view="order"]');
+    assert.match(await text(p, "ga-ord-cx-instead"), /Let it arrive\. This page shows when the parcel leaves\./);
+    sup.advance(jobOf(s), "shipped", { id: "shp_part", tracking_url: "https://track.example.test/SYN" });
+    await quietly(() => W.tick(s.env, PJ(s), at + 60));
+    s.db.raw.prepare(`INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, created_at, updated_at)
+      SELECT 'rf_part', id, payment_intent_id, captured_minor, 100, currency, 'ops', 'succeeded', 'refund:rf_part', 'ops:x', 1, 1 FROM orders`).run();
+    await refresh(p, "Your print is on its way.");
+    assert.match(await text(p, "ga-ord-notice-b"), /^Tracking number .*€1\.00 of what you paid was returned to the card you paid with\.$/);
+    assert.match((await reds(p)).join(), /^Track the parcel/);
+    assert.equal(await p.isVisible("#ga-ord-cx-leaves"), false);
+    assert.equal(await p.isVisible("#ga-ord-cx-instead"), true);
+    await ctx.close();
+
+    // an operator closed it as refunded another way, after it was sent to print
+    const o = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    await quietly(() => o.call("POST", `/v1/orders/${o.orderId}/cancel`, { cookie: o.cookie, body: {}, headers: { "Idempotency-Key": "cancel-0123456789abcdef" } }));
+    const id = o.db.raw.prepare("SELECT provider_refund_id x FROM refunds").get().x;
+    pay.setRefund(id, "failed", "expired_card");
+    await quietly(() => deliver(o, "refund.failed", id));
+    o.db.raw.exec("UPDATE orders SET status = 'refunded', version = version + 1; UPDATE pieces SET status = 'deleting'; UPDATE production_jobs SET supplier_order_id = 'SYN-1'");
+    const b = await open(l.browser, o, `/orders/view/?o=${o.orderId}`);
+    await b.page.waitForSelector('#ga-order[data-view="order"]');
+    assert.equal(await text(b.page, "ga-ord-h"), "Refunded in full.");
+    assert.equal(await b.page.isVisible("#ga-ord-notice"), false);
+    await b.ctx.close();
+  });
+
+  test(`${name}: an address to correct: the form is right under the notice with the known address; a refund is asked for by the problem report, which the buyer sends; an address in doubt was not refused by anyone`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    sup.skus[SKU].countries = ["FR"];
+    await quietly(() => W.tick(s.env, PJ(s), holdUntil(s) + 1));
+    sup.skus[SKU].countries = ["DE", "FR"];
+    let { page: p, ctx, requests } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 390, height: 844 } });
+    await p.waitForSelector("#ga-ord-fix:visible");
+    assert.ok((await p.locator("#ga-ord-fix-h").boundingBox()).y < 844, "on the first screen of a phone");
+    assert.match(await text(p, "ga-ord-notice-b"), /^Our print partner could not use the address on this order\./);
+    assert.doesNotMatch(await text(p, "ga-ord-notice"), /postal/i);
+    assert.equal(await p.inputValue("#ga-ord-fix-line1"), "Musterstraße 1");
+    assert.deepEqual(await reds(p), ["Save the address"]);
+    await p.fill("#ga-ord-fix-line1", "Half typed");
+    await p.click("#ga-ord-refresh");
+    await p.waitForFunction(() => document.getElementById("ga-ord-live").textContent !== "");
+    assert.equal(await p.inputValue("#ga-ord-fix-line1"), "Half typed", "a refresh keeps what is being typed");
+    await p.focus("#ga-ord-fix-refund"); await p.keyboard.press("Enter");
+    assert.equal(await active(p), "ga-ord-rp-text");
+    assert.equal(await p.isChecked("#ga-ord-rp-address"), true);
+    assert.equal(await p.inputValue("#ga-ord-rp-text"), "I would like a refund instead of correcting the delivery address.");
+    assert.equal(await text(p, "ga-ord-rp-refund"), "This is a report to our team. Sending it does not cancel the order by itself.");
+    assert.equal(requests.filter((r) => r.method === "POST").length, 0, "nothing is sent for the buyer");
+    await p.click("#ga-ord-rp-send");
+    await p.waitForFunction(() => document.activeElement?.id === "ga-ord-rp-done-h");
+    assert.equal(s.db.raw.prepare("SELECT COUNT(*) n FROM refunds").get().n, 0);
+    await ctx.close();
+
+    const m = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    m.db.raw.exec("INSERT INTO order_events (order_id, seq, kind, actor_kind, detail_json, created_at) SELECT id, version + 1, 'note', 'payment_webhook', json_object('code', 'address_mismatch'), 1 FROM orders; UPDATE orders SET version = version + 1");
+    await quietly(() => W.tick(m.env, PJ(m), holdUntil(m) + 1));
+    ({ page: p, ctx } = await open(l.browser, m, `/orders/view/?o=${m.orderId}`));
+    await p.waitForSelector("#ga-ord-fix:visible");
+    assert.match(await text(p, "ga-ord-notice-b"), /^A different address was typed on the payment page, so we have not sent the order to our print partner yet\./);
+    assert.doesNotMatch(await p.textContent("main"), /could not use the address/);
+    await ctx.close();
+  });
+
+  test(`${name}: after a cancel in the hold: nothing was printed, the piece is kept and can be ordered again, a refund row on the page and receipt; then what is owed when the refund fails`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+    const all = new Intl.NumberFormat("en", { style: "currency", currency: s.snap.currency }).format(s.snap.total_minor / 100);
+    assert.equal((await quietly(() => s.call("POST", `/v1/orders/${s.orderId}/cancel`, { cookie: s.cookie, body: {}, headers: { "Idempotency-Key": "cancel-0123456789abcdef" } }))).status, 200);
+    const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 700 } });
+    await p.waitForSelector("#ga-ord-toreceipt:visible");
+    assert.equal(await text(p, "ga-ord-h"), "Your refund is on its way.");
+    assert.match(await text(p, "ga-ord-notice-b"), /Nothing was printed, and no file, name or address was sent to our print partner\. Your piece is still kept, and you can order a print of it again\.$/);
+    assert.equal(await text(p, "ga-ord-partner"), "No file, name or address was sent to it.");
+    const piece = s.db.raw.prepare("SELECT piece_id x FROM orders").get().x;
+    assert.deepEqual(await shown(p), ["Order this print again"]);
+    assert.equal(await p.getAttribute("#ga-ord-again", "href"), `/pieces/proof/?id=${piece}`);
+    const rows = () => p.evaluate(() => [[...document.querySelectorAll("#ga-ord-panel dt")].filter((x) => x.textContent === "Refund").map((x) => x.nextSibling.textContent), [...document.querySelectorAll("#ga-ord-rc-foot tr:not(:first-child)")].map((x) => x.textContent)]);
+    assert.deepEqual(await rows(), [[`${all} · on its way`], [`Refund${all} · on its way`]]);
+
+    // deleted meanwhile: neither said nor offered; another reader is offered nothing either
+    s.db.raw.prepare("UPDATE pieces SET status = 'deleting'").run();
+    await p.click("#ga-ord-refresh");
+    await p.waitForFunction(() => !document.getElementById("ga-ord-notice-b").textContent.includes("still kept"));
+    assert.deepEqual(await shown(p), []);
+
+    const id = s.db.raw.prepare("SELECT provider_refund_id x FROM refunds").get().x;
+    pay.setRefund(id, "failed", "expired_card");
+    await quietly(() => deliver(s, "refund.failed", id));
+    await refresh(p, "The refund did not go through.");
+    assert.equal(await text(p, "ga-ord-tone"), `Refund failed · we still owe you ${all}`);
+    assert.match(await text(p, "ga-ord-notice-b"), /You do not need to pay again or order again\. A person on our team now handles this refund and will send it another way\.$/);
+    assert.doesNotMatch(await text(p, "ga-ord-notice"), /days/);
+    assert.deepEqual([await shown(p), await reds(p)], [["Contact support"], ["Contact support"]]);
+    assert.equal(await p.getAttribute("#ga-ord-contact", "href"), `/support/?o=${s.orderId}`);
+    assert.deepEqual(await rows(), [[`${all} · failed, still owed to you`], [`Refund${all} · failed, still owed to you`]]);
+    assert.equal(await text(p, "ga-ord-pill"), "Refund failed");
+    if (AXE) assert.deepEqual(await axe(p), []);
+    assert.ok(await noSideScroll(p));
+    await ctx.close();
+  });
+
+  test(`${name}: a reprint is named as one from the start until it ships, at no charge; the buyer's report is mentioned only when there is one`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    for (const reported of [true, false]) {
+      const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
+      const at = holdUntil(s) + 1;
+      await quietly(() => W.tick(s.env, PJ(s), at));
+      sup.advance(jobOf(s), "delivered");
+      await quietly(() => W.tick(s.env, PJ(s), at + 60));
+      if (reported) assert.equal((await quietly(() => s.call("POST", `/v1/orders/${s.orderId}/issues`, { cookie: s.cookie, body: { type: "damage", description: "Bent." }, headers: { "Idempotency-Key": "issue-0123456789abcdef" } }))).status, 201);
+      const job = await quietly(() => W.createReprintJob(s.env, s.orderId, "reprint-0123456789"));
+      const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+      await p.waitForSelector('#ga-order[data-view="order"]');
+      assert.equal(await text(p, "ga-ord-h"), "A reprint is being made.");
+      assert.deepEqual([await text(p, "ga-ord-pill"), await text(p, "ga-ord-tone")], ["Reprint", "Reprint · no charge"]);
+      assert.equal(await text(p, "ga-ord-notice-b"), `${reported ? "You reported a problem with this order. " : ""}We are printing this one again for you, at no cost to you.`);
+      const again = { ...s, jobId: job.id }, then = holdUntil(again) + 1;
+      await quietly(() => W.tick(s.env, PJ(again), then));
+      sup.advance(jobOf(again), "shipped", { id: "shp_again", tracking_url: "https://track.example.test/SYN2" });
+      await quietly(() => W.tick(s.env, PJ(again), then + 60));
+      await refresh(p, "Your print is on its way.");
+      assert.match(await text(p, "ga-ord-notice-b"), /^This is the reprint, at no cost to you\./);
+      await ctx.close();
+    }
   });
 }

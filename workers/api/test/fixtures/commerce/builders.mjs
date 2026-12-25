@@ -69,7 +69,7 @@ function insertMaster(db, accountId, piece, { variantId, state = "ready", sha = 
   return master;
 }
 function insertProof(db, accountId, piece, master, { variantId, approved, sha = MASTER_SHA, t }) {
-  const proof = id("pf");
+  const proof = randomUUID(); // real proof ids are UUIDv4 too
   db.raw
     .prepare(`INSERT INTO proofs (id, piece_id, account_id, variant_id, version, crop_json, crop_hash, engine_version, master_id, master_key, master_sha256, renderer_version, ack_text_version, approved_at, created_at)
               VALUES (?, ?, ?, ?, 1, '{"x":0,"y":0,"scale":1000}', ?, '1.0.0', ?, ?, ?, 'synthetic-1', ?, ?, ?)`)

@@ -62,7 +62,7 @@ test("supplier rejects the address: job held (address), order needs_attention, o
   // A second open for the same order changes nothing.
   assert.equal(await quiet(() => W.openAttention(t.env, t.orderId, j.id, "other")), "exists");
   const g = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}`, { cookie: t.cookie }));
-  assert.deepEqual(g.json.order.attention, { reason: "address", deadline_at: a.deadline_at });
+  assert.deepEqual(g.json.order.attention, { reason: "address", cause: "refused", deadline_at: a.deadline_at });
   assert.equal(g.json.order.actions.can_fix_address, true);
 });
 

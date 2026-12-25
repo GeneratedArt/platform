@@ -1,6 +1,7 @@
 /**
  * /checkout/ (REL-402 #57, REL-403 #59; client side, Session 05).
  * details → quote → handoff, against S07's server:
+ *   GET  /v1/pieces/:id/proofs/:pid   the picture, words and proof beside the order
  *   GET  /v1/session                  verified email (POST /v1/orders takes it from there)
  *   GET  /v1/catalog                  shippable countries
  *   GET  /v1/consents, /v1/consents/texts, POST /v1/consents   print consent
@@ -11,8 +12,10 @@
  * (sessionStorage), so it survives a reload and an expired price; it is
  * never logged or put in a URL.
  */
-import { consumerJson, ApiError } from "./lib/consumerApi";
+import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
+import { onStep, paintSteps } from "./lib/steps";
+import { stepHref } from "./proof/model";
 import { sizeOf, type Cart } from "./cart/model";
 import { KEPT_KEY } from "./orders/handover";
 import {
@@ -30,7 +33,7 @@ const proofId = fromCart ? "cart" : (params.get("proof") ?? "");
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = () => Math.floor(Date.now() / 1000);
 
-let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
+let saved: Saved = { proof_id: proofId, account: "", address: null, quote_id: null, order_id: null, refill: null };
 let quote: Quote | null = null;
 let countries: string[] = [];
 let consent: { needed: boolean; purpose: string; policy_version: string; text_hash: string } | null = null;
@@ -45,13 +48,74 @@ const randomKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (
 function show(screen: CheckoutScreen, msg?: string) {
   root.dataset.screen = screen;
   for (const s of Array.from(root.querySelectorAll<HTMLElement>(":scope > [data-screen]"))) s.hidden = s.dataset.screen !== screen;
-  for (const li of Array.from(root.querySelectorAll<HTMLElement>("[data-step]"))) {
-    if (li.dataset.step === (screen === "earlier" ? "handoff" : screen)) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
-  }
+  steps();
   const sec = root.querySelector<HTMLElement>(`:scope > [data-screen="${screen}"]`);
   if (msg !== undefined) sec?.querySelectorAll<HTMLElement>("[data-msg]").forEach((p) => { p.textContent = msg; });
   const h = sec?.querySelector<HTMLElement>("h1");
   if (h) focusHeading(h);
+}
+
+const PIECE = /^[0-9a-f-]{36}$/;
+/** The piece of this proof: as the address names it, until its proof was not found there or the price says which it is. */
+let named = PIECE.test(params.get("piece") ?? "") ? params.get("piece") : null;
+
+/** The cart holds several pieces, so its first steps lead there; one print's lead to its own proof, or to the pieces while it is not known which. */
+function steps() {
+  const at = root.dataset.screen!, piece = item?.piece_id ?? quote?.piece_id ?? named;
+  paintSteps(root, at === "earlier" ? "handoff" : at, (step) =>
+    step === "details" || step === "quote" ? location.pathname + location.search : fromCart ? "/cart/" : piece ? stepHref(piece, step, proofId) : "/pieces/");
+  for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-back-proof]"))) {
+    a.href = !fromCart && piece ? stepHref(piece, "proof", proofId) : "/pieces/";
+    if (a.id === "ga-co-to-proof") a.hidden = fromCart || !piece;
+  }
+}
+
+// ── the print being ordered ──────────────────────────────────────────────
+interface Variant { id: string; name: string; paper: string; price: { amount_minor: number; currency: string; varies_by_country?: true } }
+let products: Array<{ name: string; variants: Variant[] }> = [];
+interface ItemProof { version: number; state: string; variant: { id: string }; artwork: { description: string; preview_url: string } }
+let item: { piece_id: string; proof: ItemProof } | null = null;
+let picture: string | null = null;
+
+/** Beside the order only: a print whose piece cannot be read is ordered just the same. */
+async function loadItem(pieceId: string | null | undefined) {
+  if (fromCart || item || !pieceId) return;
+  try {
+    const { proof } = await api<{ proof: ItemProof }>(`/v1/pieces/${encodeURIComponent(pieceId)}/proofs/${encodeURIComponent(proofId)}`);
+    item = { piece_id: pieceId, proof };
+    paintItem();
+    picture = URL.createObjectURL(await (await consumerFetch(`${proof.artwork.preview_url}?size=small`)).blob());
+    paintItem();
+  } catch (e) { // the words that are there stay
+    if (!item && e instanceof ApiError && e.status === 404 && named === pieceId) { named = null; steps(); }
+  }
+}
+
+function paintItem() {
+  if (!item) return;
+  const { proof } = item;
+  const product = products.find((p) => p.variants.some((v) => v.id === proof.variant.id));
+  const v = product?.variants.find((x) => x.id === proof.variant.id);
+  const words = (tag: string, text: string, cls = "") => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+  const approved = proof.state === "approved";
+  for (const box of Array.from(root.querySelectorAll<HTMLElement>("[data-co-item]"))) {
+    box.textContent = "";
+    if (picture) { const img = document.createElement("img"); img.src = picture; img.alt = ""; box.append(img); } // the words beside it describe it
+    const text = document.createElement("div");
+    const full = box.dataset.coItem !== "short"; // the list below it has the rest
+    if (v) text.append(words("p", v.name.startsWith(product!.name) ? v.name : `${product!.name} · ${v.name}`, "ga-co-strong"));
+    if (v && full) text.append(words("p", v.paper));
+    if (approved && full) text.append(words("p", `Proof ${proof.version} · approved · printed from exactly that file`, "ga-co-help"));
+    text.append(words("p", proof.artwork.description, "ga-co-help"));
+    box.append(text);
+    box.hidden = false;
+  }
+  if (v) {
+    const price = `${formatPrice(v.price.amount_minor, v.price.currency)}${v.price.varies_by_country ? " · depends on the country" : ""}`;
+    $("ga-co-sofar")!.replaceChildren(...[["Paper", v.paper], ["Proof", `Proof ${proof.version} · ${approved ? "approved" : "not approved yet"}`], ["Print", price], ["Shipping", "Worked out from your address"], ["Tax", "Included in every price"]]
+      .flatMap(([k, x]) => [words("dt", k), words("dd", x)]));
+  }
+  steps();
 }
 
 function fail(f: Failure) {
@@ -234,6 +298,7 @@ async function requestQuote(a: Address, renewing: boolean) {
     if (!cart.items.length && fromCart) return location.replace("/cart/");
     const r = await consumerJson<{ quote: Quote }>("/v1/quotes", { method: "POST", body });
     quote = r.quote; saved.quote_id = quote.id; saved.order_id = null; store();
+    void loadItem(quote.piece_id);
     renderQuote(false, undefined, renewing);
   } catch (e) {
     if (e instanceof ApiError && e.kind === "http" && e.status === 422 && e.code === "invalid_address") {
@@ -440,20 +505,22 @@ async function start() {
     $("ga-co-back-cart")!.hidden = false;
     $("ga-co-dup")!.querySelector("span")!.textContent = "Yes, I want another copy of a print I already paid for.";
   }
-  for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-back-proof]"))) a.href = "/pieces/";
-  try { saved = parseSavedCheckout(sessionStorage.getItem(savedKey(proofId)), proofId); } catch { /* no storage */ }
-
-  let session: { account: { kind: string }; has_email: boolean; email?: string };
+  let session: { account: { id: string; kind: string }; has_email: boolean; email?: string };
   try { session = await consumerJson("/v1/session"); } catch (e) { return fail(asFailure(e)); }
   if (session.account.kind !== "member" || !session.has_email || !session.email) return show("email");
   $("ga-co-email")!.textContent = session.email;
+  saved = { ...saved, account: session.account.id };
+  try { saved = parseSavedCheckout(sessionStorage.getItem(savedKey(proofId)), proofId, session.account.id); } catch { /* no storage */ }
+  store(); // another account's address is gone from this tab
 
   try {
-    const cat = await consumerJson<{ shippable_countries: string[] }>("/v1/catalog");
+    const cat = await consumerJson<{ shippable_countries: string[]; products?: typeof products }>("/v1/catalog");
+    products = cat.products ?? [];
     countries = [...cat.shippable_countries].sort((x, y) => countryName(x).localeCompare(countryName(y)));
   } catch (e) { return fail(asFailure(e)); }
   buildFields(saved.address ?? EMPTY_ADDRESS);
   await loadConsent();
+  void loadItem(named);
 
   // Re-entry: an order made in this tab goes to its return page; an open quote to the summary.
   if (saved.quote_id) {
@@ -464,6 +531,7 @@ async function start() {
         // Cancelled since, in another tab: this tab starts over with the address it has.
         const o = made ? await api<{ order: OrderRead }>(`/v1/orders/${made}`).catch(() => null) : null;
         if (made && o?.order.status !== "cancelled") return location.replace(`/checkout/return/?o=${encodeURIComponent(made)}`);
+        if (!made) void loadItem(quote.piece_id);
         if (!made) return renderQuote(quote.state !== "open");
       }
     } catch { /* fall back to the details */ }
@@ -487,4 +555,11 @@ $("ga-co-pay-old")!.addEventListener("click", () => void payEarlier());
 $("ga-co-earlier-back")!.addEventListener("click", () => { if (quote) renderQuote(false); });
 $("ga-co-stay")!.addEventListener("click", () => { if (quote) renderQuote(false); });
 root.querySelector<HTMLButtonElement>("[data-retry]")!.addEventListener("click", () => { const f = retryFn; retryFn = null; void (f ? f() : start()); });
+onStep(root, (step) => {
+  if (step !== "details" && step !== "quote") return false;
+  if (!busy) $(step === "details" ? "ga-co-change" : "ga-co-stay")!.click();
+  return true;
+});
+// Back to the proof and forward again keeps what was typed. Not beside a price: that one is for the address it was made with.
+addEventListener("pagehide", () => { if (root.dataset.screen === "details" && !saved.quote_id && $("ga-co-name")) { saved.address = readForm(); store(); } });
 void start();

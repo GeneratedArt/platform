@@ -41,9 +41,17 @@
 .ga-page a { color: var(--ga-ink); text-decoration: none; }
 .ga-page a:hover { color: var(--ga-ink); text-decoration: underline; text-decoration-color: rgba(10,10,10,0.25); text-underline-offset: 3px; }
 /* A link without a class of its own in <main> or in a paragraph is a text link: underlined at rest.
-   Menus and the step bar keep their own marks; buttons, cards, chips and the rest carry a class. */
+   Menus and the step bar have marks of their own; buttons, cards, chips and the rest carry a class. */
 .ga-page :is(main, p) a:not([class], nav a, .ga-checkout-steps a) { text-decoration: underline; text-underline-offset: 3px; }
 .ga-page :is(main, p) a:not([class], nav a, .ga-checkout-steps a):hover { text-decoration: underline 2px; }
+/* The six steps of /pieces/proof/ and /checkout/: the earlier ones are links; a phone shows one line. */
+.ga-checkout-steps { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin: 0 0 1.5rem; padding: 0; font-size: .875rem; }
+.ga-checkout-steps [aria-current="step"] { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+.ga-checkout-steps li { color: var(--ga-mute); }
+.ga-checkout-steps [aria-current="step"] { color: var(--ga-ink); }
+.ga-page .ga-checkout-steps a { display: inline-flex; align-items: center; min-height: var(--ga-target); text-decoration: underline; text-decoration-color: var(--ga-mute); text-underline-offset: .25em; }
+.ga-checkout-step { display: none; margin: 0 0 1.5rem; padding-bottom: .75rem; border-bottom: 1px solid var(--ga-rule); font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+@media (max-width: 600px) { .ga-checkout-steps { display: none; } .ga-checkout-step { display: block; } }
 .ga-page h1, .ga-page h2, .ga-page h3, .ga-page h4 { color: var(--ga-ink); font-family: var(--ga-font-sans); }
 .ga-page :focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
 /* Headings and regions that receive focus programmatically (tabindex=-1)

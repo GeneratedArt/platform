@@ -6,9 +6,20 @@
  */
 import { consumerJson, ApiError } from "../lib/consumerApi";
 import { announce, focusHeading } from "../lib/a11y";
-import { cancelFailure, dateWithZone, formatPrice, refusalText, type OrderRead } from "../checkout/model";
+import { cancelFailure, cancelGone, dateWithZone, formatPrice, readByOwner, refusalText, type CancelOutcome, type OrderRead } from "../checkout/model";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Cancel an order nobody has paid. `unpaid_only`: one paid a moment ago is left as it is, never refunded by mistake. */
+export async function cancelUnpaid(id: string): Promise<CancelOutcome> {
+  try {
+    await consumerJson(`/v1/orders/${id}/cancel`, { method: "POST", body: { unpaid_only: true, reason_code: "changed_mind" }, headers: { "Idempotency-Key": `unpaid-${crypto.randomUUID()}` } });
+    return "cancelled";
+  } catch (e) {
+    const code = e instanceof ApiError ? e.code : "";
+    return code === "already_paid" || code === "payment_pending" ? code : "failed";
+  }
+}
+
 export interface CancelStore { get(k: string): string | null; set(k: string, v: string): void; del(k: string): void }
 
 export function cancelSection(id: string, tz: string, store: CancelStore, reload: () => Promise<void>): { paint: (o: OrderRead) => void } {
@@ -24,7 +35,14 @@ export function cancelSection(id: string, tz: string, store: CancelStore, reload
     const pending = state === "requested" || state === "supplier_cancel_pending";
     const reason = state === "refused" ? (o.cancellation!.refusal_reason ?? "") : refused;
     const showRefused = !can && !pending && reason !== null && state !== "confirmed";
-    $("ga-ord-cancel").hidden = !can && !pending && !showRefused;
+    // Gone once the order is with the print partner: say why, and what to do instead.
+    const gone = can || pending ? null : cancelGone(o);
+    $("ga-ord-cancel").hidden = !gone && !showRefused;
+    $("ga-ord-cx-why").hidden = !gone || showRefused;
+    $("ga-ord-cx-why").textContent = gone ?? "";
+    $("ga-ord-cx-instead").hidden = !gone;
+    $("ga-ord-cx-leaves").hidden = o.status === "shipped";
+    $("ga-ord-cx-off").hidden = $("ga-ord-cx-offwhy").hidden = $("ga-ord-cx-more").hidden = !gone || o.status === "shipped" || !readByOwner(o);
     open.hidden = !can;
     const until = o.actions?.cancel_until;
     $("ga-ord-cx-text").textContent = can

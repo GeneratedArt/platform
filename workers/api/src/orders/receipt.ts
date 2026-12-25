@@ -5,7 +5,8 @@ import { orderLines, type OrderLineRow } from "../db/orderLines";
 import type { Context } from "hono";
 import type { Env } from "../types";
 import { findOrder, findSnapshot, type OrderRow, type SnapshotRow } from "../db/orders";
-import type { ShipTo } from "../quotes/address";
+import { maskPostalCode, type ShipTo } from "../quotes/address";
+import { maskDestination } from "./mask";
 import { holdSeconds } from "./steps";
 import { mintStatusLink, siteOrigin } from "./links";
 import { orderMailer, type ReceiptMailParams } from "./mailer";
@@ -26,7 +27,7 @@ export interface Receipt {
   tax: { included: true; amount_minor: number | null };
   total: { amount_minor: number; currency: string };
   payment: { method: "card" };
-  ship_to: { name: string; city: string; postal_code: string; country: string };
+  ship_to: { name: string; city: string; postal_code: string; country: string }; // name and postal code masked unless the owner reads
   printer_receives: readonly string[];
   cancel_until: number | null;
 }
@@ -63,6 +64,12 @@ export async function buildReceipt(env: Env, orderId: string): Promise<Receipt |
   return receiptFrom(o, s, await orderLines(db, o.id), env, await cancelUntil(env, o));
 }
 
+/** What a reader with a status link or a lookup code gets: initials and a masked postal code. */
+export function maskReceipt(r: Receipt): Receipt {
+  const { name, postal_code } = r.ship_to;
+  return { ...r, ship_to: { ...r.ship_to, name: name && maskDestination({ name }).initials, postal_code: postal_code && maskPostalCode(postal_code) } };
+}
+
 export function receiptText(r: Receipt): string {
   const iso = (t: number) => new Date(t * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   const c = r.total.currency;
@@ -79,7 +86,7 @@ export function receiptText(r: Receipt): string {
     `Shipping (${r.shipping.method}): ${money(r.shipping.amount_minor, c)}`,
     `Total: ${money(r.total.amount_minor, c)} (tax included${r.tax.amount_minor !== null ? `: ${money(r.tax.amount_minor, c)}` : ""})`,
     "",
-    `Ships to: ${r.ship_to.name}, ${r.ship_to.postal_code} ${r.ship_to.city}, ${r.ship_to.country}`,
+    `Ships to: ${[r.ship_to.name, [r.ship_to.postal_code, r.ship_to.city].filter(Boolean).join(" "), r.ship_to.country].filter(Boolean).join(", ")}`,
     `The printer receives: ${r.printer_receives.join(", ")}.`,
     r.cancel_until ? `Cancel until: ${iso(r.cancel_until)}` : null,
     "",
@@ -88,8 +95,9 @@ export function receiptText(r: Receipt): string {
 
 // GET /v1/orders/:id/receipt[?format=text]
 export async function receiptHandler(c: Context<{ Bindings: Env; Variables: OrderAccessVariables }>) {
-  const { orderId } = c.get("orderAccess");
-  const r = await buildReceipt(c.env, orderId);
+  const { orderId, via } = c.get("orderAccess");
+  const full = await buildReceipt(c.env, orderId);
+  const r = full && via !== "owner" ? maskReceipt(full) : full;
   if (!r) return c.json({ error: "receipt_unavailable" }, 409, NO_STORE);
   if (c.req.query("format") === "text") {
     return c.body(receiptText(r), 200, { ...NO_STORE, "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": "attachment; filename=receipt.txt" });

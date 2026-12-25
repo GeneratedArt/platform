@@ -1,7 +1,5 @@
 /* /checkout/, /checkout/return/, /orders/view/ (REL-403 #59, REL-405 #65, REL-504 #68).
    Built for 320 px first: one column, full-width buttons, 44 px targets. */
-.ga-checkout-steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0 0 1.5rem; padding: 0; font-size: .875rem; }
-.ga-checkout-steps [aria-current="step"] { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 .ga-co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: start; }
 @media (min-width: 900px) { .ga-co-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); } }
 .ga-co-side { border: 1px solid var(--ga-rule); padding: 1rem 1.25rem; }
@@ -17,12 +15,14 @@
 .ga-co-check { display: flex; align-items: center; gap: .625rem; min-height: 44px; cursor: pointer; }
 .ga-co-check input { width: 22px; height: 22px; flex: none; }
 .ga-co-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
-.ga-co-actions .ga-btn, .ga-co-next .ga-btn { min-height: 44px; }
+.ga-co-actions .ga-btn, .ga-co-next .ga-btn { min-height: 44px; text-align: center; }
 @media (max-width: 599px) { .ga-co-actions .ga-btn, .ga-co-next .ga-btn { width: 100%; justify-content: center; } }
 .ga-co-price caption { text-align: left; padding-bottom: .5rem; }
 .ga-co-price th[scope="row"] { font-family: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; color: inherit; border-bottom: 1px solid var(--ga-rule); padding: 10px 12px 10px 0; }
 .ga-co-price td { text-align: right; }
-.ga-co-price tfoot th, .ga-co-price tfoot td { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--ga-ink); }
+.ga-co-price tfoot th[scope="row"], .ga-co-price tfoot td { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--ga-ink); }
+.ga-co-price tfoot tr + tr > :is(th[scope="row"], td) { font-weight: 400; border-top-color: var(--ga-rule); }
+.ga-co-price + .ga-co-dl { margin-top: 1rem; }
 .ga-co-big { font-size: 1.75rem; font-weight: 700; margin: .25rem 0 1rem; font-variant-numeric: tabular-nums; }
 .ga-co-cells { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0 0 1rem; }
 @media (min-width: 600px) { .ga-co-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -56,10 +56,29 @@
 .ga-ord-step-state { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ga-mute); font-weight: 400; }
 .ga-ord-step-detail { grid-column: 2; font-size: 13px; color: var(--ga-mute); font-weight: 400; margin: 0; }
 .ga-ord-band { border: 1px solid var(--ga-ink); padding: .5rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; }
+/* /orders/view/#receipt: the receipt alone */
+#ga-order[data-receipt] > [data-view-only="order"] > :not(#ga-ord-receipt),
+#ga-order:not([data-receipt]) #ga-ord-rc-back { display: none; }
 @media print {
-  .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps { display: none !important; }
+  .ga-header, .ga-footer, .ga-co-actions, .ga-ord-band, .ga-checkout-steps, .ga-checkout-step { display: none !important; }
+  /* A paid order prints as its receipt, once both have been read. */
+  #ga-order[data-view="order"]:has(#ga-ord-receipt:not([hidden], [data-failed])) > :not([data-view-only="order"]),
+  #ga-order[data-view="order"]:has(#ga-ord-receipt:not([hidden], [data-failed])) > [data-view-only="order"] > :not(#ga-ord-receipt) { display: none !important; }
+  #ga-ord-receipt { margin: 0; break-inside: avoid; }
 }
 .ga-co-strong { font-weight: 700; }
+/* /orders/lookup/ (#78) */
+.ga-lookup-about p, .ga-lookup-about ul { font-size: 14px; margin: 0 0 .75rem; }
+.ga-lookup-about p + h2, .ga-lookup-about ul + h2 { margin-top: 1.25rem; }
+.ga-lookup-entered { border: 1px solid var(--ga-rule); padding: .75rem 1rem; margin: 1rem 0; }
+.ga-lookup-entered .ga-co-dl { margin: .5rem 0 0; }
+@media (max-width: 599px) { .ga-lookup-entered .ga-co-dl { grid-template-columns: minmax(0, 1fr); } }
+.ga-lookup-entered ~ section { margin-top: 1.5rem; }
+/* the print being ordered: a small picture beside its words */
+.ga-co-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 1rem; align-items: start; margin: 0 0 1.25rem; }
+.ga-co-item img { display: block; width: 72px; height: auto; border: 1px solid var(--ga-rule); }
+.ga-co-item > :only-child, .ga-co-item > img[hidden] + * { grid-column: 1 / -1; }
+.ga-co-item p { margin: 0; overflow-wrap: anywhere; }
 /* /orders/view/ #67 address correction and #68 report a problem */
 .ga-radio { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: start; margin: 0 0 .5rem; }
 .ga-radio input { width: 24px; height: 24px; margin: 0; }
@@ -67,7 +86,9 @@
 .ga-radio .ga-co-help { grid-column: 2; margin: 0; }
 .ga-ord-issues { list-style: none; padding: 0; margin: 0 0 1rem; }
 .ga-ord-issues li { border-top: 1px solid var(--ga-line); padding: .5rem 0; overflow-wrap: anywhere; }
-#ga-ord-fix, #ga-ord-report { margin-top: 2rem; }
+#ga-ord-fix, #ga-ord-report, #ga-ord-cert, #ga-ord-receipt { margin-top: 2rem; }
+#ga-ord-fix-form { max-width: 40rem; margin-top: 1rem; }
+#ga-order h2, #ga-order figure { scroll-margin-top: 80px; }
 /* /support/ (#85) */
 .ga-sp-photos { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
 .ga-sp-photos li { display: grid; grid-template-columns: 72px 1fr auto; gap: .75rem; align-items: center; overflow-wrap: anywhere; }
@@ -80,11 +101,20 @@
 .ga-ord-list li p { margin: 0 0 .375rem; }
 .ga-ord-list li .ga-ord-pill { display: inline-block; }
 .ga-ord-list a { display: inline-flex; align-items: center; min-height: 44px; }
-.ga-ord-art { margin: 0 0 1rem; }
+.ga-ord-art { margin: 0; }
+/* artwork, timeline, order: side by side only where each has room */
+@media (min-width: 900px) { .ga-ord-layout > section { grid-column: 1; } .ga-ord-layout > aside { grid-column: 2; grid-row: 1 / span 2; } }
+@media (min-width: 1200px) {
+  .ga-ord-layout { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr) minmax(0, 20rem); }
+  .ga-ord-layout > section { grid-column: 2; }
+  .ga-ord-layout > aside { grid-column: 3; grid-row: 1; }
+}
+#ga-ord-actions { align-items: center; margin-bottom: 0; }
+#ga-ord-actions .ga-co-help { margin: 0; }
 .ga-ord-art img { display: block; max-width: 100%; height: auto; border: 1px solid var(--ga-rule); }
 .ga-ord-art img[hidden] { display: none; }
 #ga-ord-cancel { margin-top: 2rem; }
 /* While the cancel dialog is open, its button is the one red action. */
-#ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-pay):not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
+#ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-pay, #ga-ord-track, #ga-ord-contact):not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
 .ga-ord-dlg { box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--ga-ink); padding: 1.25rem; background: var(--ga-paper, #fff); color: var(--ga-ink, #000); }
 .ga-ord-dlg::backdrop { background: rgb(0 0 0 / .5); }

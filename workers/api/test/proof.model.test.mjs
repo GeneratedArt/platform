@@ -81,3 +81,19 @@ test("catalogInsetPct: safe inset from the catalogue variant as sheet percentage
   for (const v of [null, {}, { sheet_mm: { w: 300, h: 400 } }, { safe_inset_mm: 5 }, { sheet_mm: { w: 0, h: 400 }, safe_inset_mm: 5 }, { sheet_mm: { w: 300, h: 400 }, safe_inset_mm: -1 }, { sheet_mm: { w: 300, h: 400 }, safe_inset_mm: 150 }])
     assert.equal(M.catalogInsetPct(v), null);
 });
+
+test("proofHeading: only a finished proof is there to check; no promised time", () => {
+  assert.equal(M.proofHeading("ready", 1).heading, "Check the proof before you order.");
+  for (const v of ["queued", "failed", "changed"]) {
+    const h = M.proofHeading(v, 2);
+    assert.doesNotMatch(h.heading + h.lead, /Check the proof|Look at the crop|minute|hour|line/, v);
+  }
+  assert.match(M.proofHeading("changed", 2, false).lead, /another print after Proof 2/);
+  assert.equal(M.proofView(M.IDENTITY, { id: "x", version: 1, state: "approved", crop: M.IDENTITY }, false), "changed", "a proof of another print");
+});
+
+test("quotaText: says which limit it is, and only that", () => {
+  assert.match(M.quotaText("render_in_progress"), /one at a time/);
+  assert.match(M.quotaText("hourly_limit"), /in an hour/);
+  assert.doesNotMatch(M.quotaText(undefined), /one at a time|hour/);
+});

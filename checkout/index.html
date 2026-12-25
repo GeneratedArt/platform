@@ -10,18 +10,19 @@ scripts: [/assets/js/ga-checkout.js]
 {%- comment -%}
   REL-402 (#57) and REL-403 (#59), client side (Session 05): design B4 screens
   4 `details`, 5 `quote` and 6 `handoff`. The approved proof id travels in
-  the query string (?proof=); ?cart=1 orders the cart (#89). Every amount on this page comes from
+  the query string (?proof=), with the piece's id (&piece=) for the steps back; ?cart=1 orders the cart (#89). Every amount on this page comes from
   POST /v1/quotes; nothing is priced here. Server: Session 07.
 {%- endcomment -%}
 <main id="ga-checkout" class="ga-wrap ga-main ga-checkout" data-screen="loading">
   <ol class="ga-checkout-steps" aria-label="Steps">
-    <li><a data-step-link href="/pieces/">01 · Print</a></li>
-    <li><a data-step-link href="/pieces/">02 · Placement</a></li>
-    <li><a data-step-link href="/pieces/">03 · Proof</a></li>
+    <li data-step="option">01 · Print</li>
+    <li data-step="placement">02 · Placement</li>
+    <li data-step="proof">03 · Proof</li>
     <li data-step="details">04 · Delivery</li>
     <li data-step="quote">05 · Summary</li>
     <li data-step="handoff">06 · Payment</li>
   </ol>
+  <p class="ga-checkout-step" data-step-line hidden></p>
 
   <p id="ga-co-back-cart" hidden><a href="/cart/">Back to the cart</a></p>
 
@@ -94,10 +95,12 @@ scripts: [/assets/js/ga-checkout.js]
         <p class="ga-co-help">The print partner receives the image file, the print size, your name and delivery address. Nothing else. Your card details go only to our payment provider, on its own page.</p>
         <div class="ga-co-actions">
           <button type="submit" class="ga-btn ga-btn--accent" id="ga-co-price">See the full price</button>
+          <a class="ga-btn" id="ga-co-to-proof" data-back-proof href="/pieces/" hidden>Back to the proof</a>
         </div>
       </form>
       <aside class="ga-co-side" aria-labelledby="ga-co-side-h">
         <h2 id="ga-co-side-h" class="ga-h3">Your order so far</h2>
+        <div class="ga-co-item" data-co-item="short" hidden></div>
         <dl class="ga-co-dl" id="ga-co-sofar"><dt>Proof</dt><dd>Approved</dd><dt>Price</dt><dd>Shown after you give the address</dd></dl>
       </aside>
     </div>
@@ -110,6 +113,7 @@ scripts: [/assets/js/ga-checkout.js]
     <div id="ga-co-renewed" class="ga-notice ga-notice--ok" tabindex="-1" hidden><span class="ga-label">Renewed</span><p>New price made</p></div>
     <div class="ga-co-layout">
       <div>
+        <div class="ga-co-item" data-co-item hidden></div>
         <table class="ga-table ga-co-price">
           <caption class="ga-label">Price · from our server</caption>
           <tbody id="ga-co-rows"></tbody>
@@ -200,6 +204,7 @@ scripts: [/assets/js/ga-checkout.js]
         </div>
       </div>
       <aside class="ga-co-side">
+        <div class="ga-co-item" data-co-item hidden></div>
         <dl class="ga-co-dl">
           <dt>Amount</dt><dd id="ga-co-h-amount"></dd>
           <dt>Order number</dt><dd id="ga-co-h-number">Made when you press “Go to payment”</dd>

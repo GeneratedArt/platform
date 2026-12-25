@@ -6,14 +6,34 @@ meta_description: Open an order with its number and the email used to place it.
 robots: noindex, nofollow
 sitemap: false
 surface: consumer
+styles: [/assets/css/ga-checkout.css]
 scripts: [/assets/js/ga-order-lookup.js]
 ---
-<main class="ga-wrap ga-main">
+<main class="ga-wrap ga-main ga-checkout">
   <p class="ga-eyebrow"><a href="/orders/">Orders</a> / Find your order</p>
-  <div data-order-lookup>
-    <h1 class="ga-h1" tabindex="-1">Find your order</h1>
-    <noscript><p>This page needs JavaScript. The receipt email also has a link to your order.</p></noscript>
+  <div class="ga-co-layout">
+    <div>
+      <div data-order-lookup>
+        <h1 class="ga-h1" tabindex="-1">Find your order.</h1>
+        <noscript><p>This page needs JavaScript. The receipt email also has a link to your order.</p></noscript>
+      </div>
+      <div data-ga-turnstile></div>
+    </div>
+    <aside class="ga-co-side ga-lookup-about" aria-label="About order lookup" data-lookup-about>
+      <h2 class="ga-label">With a code you can</h2>
+      <ul class="ga-sp-next">
+        <li>See the status and the timeline of this one order.</li>
+        <li>See the item and what was paid.</li>
+        <li>Report a problem with the print.</li>
+      </ul>
+      <p>To cancel an order or correct its address, sign in.</p>
+      <h2 class="ga-label">What stays hidden</h2>
+      <p>The delivery address is masked. You see the town and the country, never the street, the full postal code or the full name.</p>
+      <p>A code opens this one order on this device. It does not sign you in, and it does not show other orders.</p>
+      <h2 class="ga-label">All your orders in one place</h2>
+      <p>Sign in with the email address you ordered with to see every order and your kept pieces.</p>
+      <p class="ga-co-actions"><a class="ga-btn" href="/account/?next=/orders/">Sign in</a></p>
+    </aside>
   </div>
-  <div data-ga-turnstile></div>
   <p class="ga-sr" role="status" aria-live="polite" data-lookup-status></p>
 </main>
