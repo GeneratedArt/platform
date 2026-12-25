@@ -8,6 +8,8 @@ import type { OrderStatus } from "./state";
 
 const PAGE = 20;
 const NO_STORE = { "Cache-Control": "no-store" };
+const REPRINT_LABEL = "Reprint under way";
+const BEFORE_SHIPPING: ReadonlySet<OrderStatus> = new Set(["in_hold", "submitting", "in_production"]);
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   awaiting_payment: "Awaiting payment",
@@ -23,7 +25,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
   refund_pending: "Refund pending",
   refunded: "Refunded",
-  refund_failed: "Refund delayed",
+  refund_failed: "Refund failed",
   disputed: "Under review",
 };
 
@@ -47,13 +49,14 @@ export async function listOrdersHandler(c: Context<{ Bindings: Env; Variables: A
   if (raw !== undefined && !cur) return c.json({ error: "invalid_cursor" }, 400, NO_STORE);
   const rows = await c.env.CONSUMER_DB!
     .prepare(
-      `SELECT o.id, o.status, o.created_at, o.total_minor, o.currency, s.product_title, s.size_label
+      `SELECT o.id, o.status, o.created_at, o.total_minor, o.currency, s.product_title, s.size_label,
+              EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.seq > 1 AND j.state NOT IN ('cancelled', 'failed')) AS reprint
          FROM orders o JOIN order_snapshots s ON s.order_id = o.id
         WHERE o.account_id = ? AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))
         ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
     )
     .bind(consumer.accountId, cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, PAGE + 1)
-    .all<{ id: string; status: OrderStatus; created_at: number; total_minor: number; currency: string; product_title: string; size_label: string }>();
+    .all<{ id: string; status: OrderStatus; created_at: number; total_minor: number; currency: string; product_title: string; size_label: string; reprint: number }>();
   const list = rows.results ?? [];
   const page = list.slice(0, PAGE);
   const last = page[page.length - 1];
@@ -62,7 +65,7 @@ export async function listOrdersHandler(c: Context<{ Bindings: Env; Variables: A
       orders: page.map((o) => ({
         id: o.id,
         status: o.status,
-        status_label: STATUS_LABELS[o.status] ?? o.status,
+        status_label: o.reprint && BEFORE_SHIPPING.has(o.status) ? REPRINT_LABEL : (STATUS_LABELS[o.status] ?? o.status),
         placed_at: o.created_at,
         item: { name: o.product_title, size_label: o.size_label },
         total: { amount_minor: o.total_minor, currency: o.currency },

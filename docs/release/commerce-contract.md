@@ -136,15 +136,19 @@ order {
   destination_masked {country, postal_code},
   attempt {state, expires_at} | null, can_resume,
   refunds [{amount_minor, state: pending|done|failed, created_at}],
+  owed_minor,                         // left owed by a failed refund; 0 nothing; null not on record
+  reprint { reported } | null,        // the latest print is a free reprint; reported: owner only
+  partner_has: nothing|sent|unknown,  // whether the print partner was given the file, name and address
   under_review,                       // dispute open: neutral copy only
   actions { can_cancel, cancel_until, can_fix_address },
-  attention { reason, deadline_at } | null,
+  attention { reason, cause: refused|mismatch|null, deadline_at } | null,
   cancellation { state, refusal_reason } | null,
   timeline [{ key: placed|paid|production|shipped|delivered|issue|cancelled|refund,
               state: done|current|upcoming|problem, at, label, detail, until? }],
   shipments [{ carrier, tracking_number, tracking_url (https or null), shipped_at }],
   delivery { estimate {from, to} | null, delivered_at, basis: carrier|supplier|estimate|null },
   destination { name, city, postal_code, country }   // name and postal_code null unless owner
+  fix_address { name, line1, line2, city, region, postal_code, country } | null  // owner only, while can_fix_address
   artwork { description, preview_url }  // preview_url null unless owner, and once the piece is deleted
 }
 ```
@@ -157,6 +161,10 @@ order {
   to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
+- **`owed_minor`** comes from the order and all its refund rows. Never add up the `failed` rows of `refunds`:
+  one can fail because the money had already gone back. Show an amount only when it is a number above 0.
+- **`partner_has`** is `sent` from the moment a job is being submitted, also for an order that was cancelled
+  later. `unknown`: a submit began and was taken back. Say "nothing was printed" only for `nothing`.
 - Action buttons only show for the owner: every flag is false for a grant reader or a status-link reader.
 
 Timeline (#68, `src/orders/timeline.ts`):
@@ -227,6 +235,7 @@ printer_receives [..], cancel_until
 
 - An unpaid order answers `409 receipt_unavailable`.
 - `?format=text` returns a plain-text attachment.
+- Only the owner gets the recipient's name and postal code. A lookup-code or status-link reader gets initials ("T. K.") and a masked postal code ("10•••").
 
 ### Refunds (#61)
 

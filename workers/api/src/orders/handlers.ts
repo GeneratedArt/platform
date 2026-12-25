@@ -580,6 +580,11 @@ export async function getOrderHandler(c: Ctx) {
   const destination = isOwner
     ? { name: cur.name, city: cur.city, postal_code: cur.postal_code, country: cur.country }
     : { name: null, city: cur.city, postal_code: null, country: cur.country };
+  const canFix = isOwner && attention?.reason === "address";
+  // "You reported a problem" is said only to the owner, and only of a report made before the reprint.
+  const reported = isOwner && tl.reprint
+    ? !!(await db.prepare(`SELECT 1 AS x FROM order_issues WHERE order_id = ? AND source = 'customer' AND created_at <= ? LIMIT 1`).bind(order.id, tl.reprint.since).first())
+    : false;
   // #68: what the picture looks like, from the style alone (no value, time or
   // device). The image only for the owner, and only while the piece is kept.
   // An order of several pieces shows none of them here.
@@ -608,14 +613,19 @@ export async function getOrderHandler(c: Ctx) {
         pay_until: payable ? payUntil : null,
         piece_id: isOwner && piece ? order.piece_id : null,
         refunds,
+        owed_minor: await owedMinor(db, order),
+        reprint: tl.reprint ? { reported } : null,
+        partner_has: await partnerHas(db, order.id),
         under_review: underReview,
-        actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address", can_report: issues.can_report },
+        actions: { ...cx.actions, can_fix_address: canFix, can_report: issues.can_report },
         attention,
         cancellation: cx.cancellation,
         timeline: tl.timeline,
         shipments: tl.shipments,
         delivery: tl.delivery,
         destination,
+        // The whole address, to correct it: the owner only, and only while it can be corrected.
+        fix_address: canFix ? cur : null,
         artwork,
       },
     },
@@ -632,6 +642,7 @@ import type { MiddlewareHandler } from "hono";
 import { hasOpenDispute } from "./disputes";
 import { cancelView } from "./cancel";
 import { attentionView } from "./attention";
+import { owedMinor, partnerHas } from "./facts";
 import { loadTimeline } from "./timeline";
 import { describeArtwork } from "../../client/lib/describe";
 import { issueSummary } from "./issues";

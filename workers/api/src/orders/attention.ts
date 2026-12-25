@@ -370,7 +370,9 @@ export async function clearSupplierHold(env: Env, orderId: string, now = nowS())
 }
 
 // GET /v1/orders/:id additions (#67).
-export async function attentionView(env: Env, orderId: string): Promise<{ reason: AttentionReason; deadline_at: number } | null> {
+export async function attentionView(env: Env, orderId: string): Promise<{ reason: AttentionReason; cause: "refused" | "mismatch" | null; deadline_at: number } | null> {
   const a = await openAttentionRow(env.CONSUMER_DB!, orderId);
-  return a ? { reason: a.reason, deadline_at: a.deadline_at } : null;
+  // An address the print partner refused, or one we did not send because another was typed on the payment page.
+  const cause = a?.detail_code === "rejected_address" ? "refused" : a?.detail_code === "address_mismatch" ? "mismatch" : null;
+  return a ? { reason: a.reason, cause, deadline_at: a.deadline_at } : null;
 }
