@@ -2,7 +2,7 @@
 
 # Provider capability matrix
 
-Matrix version `2026-12-23.1` · schema 1 · a row is stale 60 days after `last_verified` once the decision that rests on it is signed. Tracking: REL-201 (#28).
+Matrix version `2026-12-23.2` · schema 1 · a row is stale 60 days after `last_verified` once the decision that rests on it is signed. Tracking: REL-201 (#28).
 
 Evidence grades: **A** First-party source read directly. **B** Search excerpts of first-party pages, or a first-party page read only in part. **C** Recalled or inferred; not evidence.
 Every B or C cell starts with `Unconfirmed:`. Bracketed numbers point to the references at the end.
@@ -38,7 +38,7 @@ Evidence: A for framework, approvals, data types, history prompt and licence tex
 
 | Field | Finding |
 |---|---|
-| Access model | Native on-device framework only; no web, REST, OAuth or server API. A web product can only take the user's own Health export file. Plan D2: local import parsed in the browser; a native app is a later decision (REL-210 (#92)). (A) [1][2][3][4][6][7][5] |
+| Access model | Native on-device framework only; no web, REST, OAuth or server API. A web product can only take the user's own Health export file. Plan D2: local import parsed in the browser; no native app, decided 2026-12-23 (REL-210 (#92)). (A) [1][2][3][4][6][7][5] |
 | Web flow | No connect flow. HealthKit data is stored locally on the device and read only by a native app holding the HealthKit entitlement. A 'Connect Apple Health' button cannot exist on the web. (A) [1][2][3][4][6][7][5] |
 | Approvals | File import: none. Native app: Apple Developer Program at 99 USD per year, D-U-N-S for organisations, privacy policy, App Review, and a health or fitness purpose evident in marketing and UI (licence 3.3.3(H), Guideline 2.5.1). (A) [7][6] |
 | Signals | Heart-rate samples (count/min), sleep-stage intervals (inBed, awake, core, deep, REM, asleepUnspecified, legacy asleep), HRV as SDNN, respiratory rate, steps, workouts, routes. Wrist temperature is one value per night. Old workout heart rate is condensed into series; its export form is undocumented. (A) [2][4] |
@@ -49,11 +49,11 @@ Evidence: A for framework, approvals, data types, history prompt and licence tex
 | Where raw data travels | Under D3: Watch, iPhone Health store, user exports a zip, user picks it on /make/, parsed in the browser. No raw series reaches the Worker and nothing health-derived is sent before Keep (D4). (A) [1][2][3][4][6][7][5] |
 | Export fallback | Unconfirmed: This is the only web path. Health app, profile, Export All Health Data: a zip reported to hold export.xml, GPX routes and ECG CSVs (layout from third parties). A Shortcuts action may emit one window. REL-209a (#30) checks both on a real phone. (C) [8] |
 | Terms risks | Unconfirmed: Export path: the HealthKit licence binds apps that call the APIs; a user-supplied file appears outside it (inference). Trademark rules: no 'Works with Apple Health' badge and never 'Apple Health data'; copy reads 'Import an export from the Health app'. (C) [7] |
-| Feasibility | Connect: not possible on the web. Import: medium-low until REL-209a (#30) confirms the export's existence, structure and size on current iOS. Native companion: low-medium and a later decision. |
+| Feasibility | Connect: not possible on the web. Import: medium-low until REL-209a (#30) confirms the export's existence, structure and size on current iOS. Native companion: OWNER decided on 2026-12-23 to stay web and import (REL-210 (#92)). |
 | Open questions | Does the export menu exist on iOS 27, and what is in the zip? How do condensed workout heart rate and time offsets appear? Can mobile Safari stream-parse a multi-GB file? Does the Shortcuts route yield one window? |
 | Last verified | 2026-12-09 by release-plan research (session output), carried into REL-201 unchanged |
 | Owner review | not reviewed |
-| Change log | 2026-12-09 session 04: Imported from the REL-201 issue table; grades carried unchanged.; 2026-12-09 session 04: developer.apple.com HealthKit pages reachable; support.apple.com export and Shortcuts pages not reachable, so export cells stay C.; 2026-12-09 session 04: Re-read protecting-user-privacy and HKCategoryValueSleepAnalysis through their JSON form; quotes added to the reference notes. No grade changed: the history cell still rests on community reports for the window choice, and the export cells on unread support.apple.com pages.; 2026-12-09 session 04: App Review Guidelines (updated 2026-10-16) re-read: 2.5.1 and 5.1.3 quoted in the reference note for REL-210 (#92). No grade changed.; 2026-12-23 S03: Licence 3.3.3(H), Guideline 2.5.1 and the 99 USD fee re-read on developer.apple.com; no cell changed. |
+| Change log | 2026-12-09 session 04: Imported from the REL-201 issue table; grades carried unchanged.; 2026-12-09 session 04: developer.apple.com HealthKit pages reachable; support.apple.com export and Shortcuts pages not reachable, so export cells stay C.; 2026-12-09 session 04: Re-read protecting-user-privacy and HKCategoryValueSleepAnalysis through their JSON form; quotes added to the reference notes. No grade changed: the history cell still rests on community reports for the window choice, and the export cells on unread support.apple.com pages.; 2026-12-09 session 04: App Review Guidelines (updated 2026-10-16) re-read: 2.5.1 and 5.1.3 quoted in the reference note for REL-210 (#92). No grade changed.; 2026-12-23 S03: Licence 3.3.3(H), Guideline 2.5.1 and the 99 USD fee re-read on developer.apple.com; no cell changed.; 2026-12-23 OWNER, recorded by S03: Decision: stay web and import, no native app (REL-210 (#92)). No grade changed. |
 
 ## Google Health API
 
@@ -105,11 +105,11 @@ Evidence: A: developer.android.com pages read directly (architecture, data types
 | Where raw data travels | No web path, so no connect route exists under D3. A later native app could read on-device and hand over only the chosen window. For this release only a user export parsed in the browser would comply. (A) [19][20][21][22] |
 | Export fallback | Unconfirmed: On Android 14 and later a scheduled export writes 'Health Connect.zip' to cloud storage; contents reported as one undocumented SQLite database. No developer documentation of the format. Test a real export before planning a parser. (B) [19][20][21][22] |
 | Terms risks | Unconfirmed: Play Health Connect policy not read (B excerpts): use limited to approved use cases and features visible in the UI; no sale or transfer for advertising. Whether an art product fits the health-features declaration is uncertain. (B) [19][20][21][22] |
-| Feasibility | Low for this web release. Medium for a later native companion: the data model is well documented, but quotas are unpublished and sample density depends on the source app. |
+| Feasibility | Low for this web release. OWNER decided on 2026-12-23 to stay web and import (REL-210 (#92)). A native companion would be medium: the data model is well documented, but quotas are unpublished and sample density depends on the source app. |
 | Open questions | Which wearables write HRV, respiration and sleep stages into Health Connect? Would an art product pass the health-features declaration? Is the scheduled export readable and unencrypted? |
 | Last verified | 2026-12-08 by release-plan research (session output), carried into REL-201 unchanged |
 | Owner review | not reviewed |
-| Change log | 2026-12-09 session 04: Imported from the REL-201 issue table; grades carried unchanged.; 2026-12-23 S03: Declaration page read: the health-features list is first-party (reference added). The Play policy use-case list is still unread, so the cell stays B. |
+| Change log | 2026-12-09 session 04: Imported from the REL-201 issue table; grades carried unchanged.; 2026-12-23 S03: Declaration page read: the health-features list is first-party (reference added). The Play policy use-case list is still unread, so the cell stays B.; 2026-12-23 OWNER, recorded by S03: Decision: stay web and import, no native app (REL-210 (#92)). No grade changed. |
 
 ### Samsung Health
 

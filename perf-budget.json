@@ -1,5 +1,5 @@
 {
-  "_comment": "REL-603 (#96). Compressed (gzip -9) bytes each page loads from the built _site, per route class. Consumer limits are the issue's proposed starting values, to be confirmed by OWNER. Maker bundles are pinned to their size at merge; growth over growth_pct fails. Changing this file is a reviewed change. Checked by workers/api/scripts/perf_budget.mjs.",
+  "_comment": "REL-603 (#96). Compressed (gzip -9) bytes each page loads from the built _site, per route class. Consumer limits are the issue's starting values, confirmed by OWNER on 2026-12-23 with the lab limits. Maker bundles are pinned to their size at merge; growth over growth_pct fails. Changing this file is a reviewed change. Checked by workers/api/scripts/perf_budget.mjs.",
   "consumer": {
     "routes": [
       "/",

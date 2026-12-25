@@ -2,9 +2,9 @@
 
 Tracking: REL-210 (#92). Checked by `scripts/check_native_companion.mjs`.
 
-Decision: none recorded
-Decided by:
-Date:
+Decision: stay web
+Decided by: OWNER
+Date: 2026-12-23
 
 Apple Health and Android Health Connect can be read only by an app on the phone. The question is
 whether to build one, or to stay with the web and file import.
@@ -18,8 +18,8 @@ whether to build one, or to stay with the web and file import.
 | 3 | Build an Android reader | The same, from Health Connect |
 | 4 | Build both | Options 2 and 3, as two apps |
 
-**Proposal for OWNER, not a decision: option 1 until the reopening measure under Kill criteria is
-met.** The grade A purpose rules below are the main reason; the import counts do not exist yet.
+**OWNER chose option 1, until the reopening measure under Kill criteria is met.** The grade A
+purpose rules below were the main reason in the proposal; the import counts do not exist yet.
 
 ## Evidence and grades
 
@@ -78,9 +78,12 @@ Option 1 costs nothing new. Option 4 adds both columns.
 
 ## Decision
 
-None recorded. OWNER signs by filling in the three lines at the top. Use one of: `stay web`,
-`build iOS`, `build Android`, `build both`. Then the Apple and Android rows of
-`docs/release/provider-matrix.json` get the same decision and date.
+**Stay web and import**, decided by OWNER on 2026-12-23, in answer to a direct question that named
+all four options. The Apple and Android rows of `docs/release/provider-matrix.json` carry the same
+decision and date.
+
+To change it, OWNER replaces the three lines at the top. Use one of: `stay web`, `build iOS`,
+`build Android`, `build both`.
 
 Before a decision to build, OWNER needs: a budget, a named builder and maintainer, and COUNSEL's
 reading of 3.3.3(H) and the Play policy.
@@ -88,12 +91,15 @@ reading of 3.3.3(H) and the Play policy.
 ## Kill criteria
 
 **What would reopen option 1.** The measure is the entry-path report in `docs/release/alerts.md`:
-the share of `window_selected` events whose source class is `import`, over 30 days. OWNER fills in
-the numbers.
+the share of `window_selected` events whose source class is `import`, over 30 days. OWNER set
+the numbers on 2026-12-23. No production events existed then, so they are a starting judgement.
 
-- Events needed before the share is read: ____
-- Import share, in two reports in a row: above ____ %
-- Or imports are more than ____ times the connections
+- Events needed before the share is read: 200
+- Import share, in two reports in a row: above 60 %
+- Or imports are more than 3 times the connections
+
+Note, not part of the rule: while the Google connection is closed, nearly every real window is an
+import, so a high share then says little about whether buyers want an app.
 
 **What would stop a build (options 2 to 4).**
 
@@ -103,5 +109,5 @@ the numbers.
 
 ## Follow-up issues
 
-None while no decision is recorded. If the decision is to build, open one issue per app with an
+None: staying on the web needs no new work. If the decision is to build, open one issue per app with an
 owner, and restate D3 and D4 in each as constraints.
