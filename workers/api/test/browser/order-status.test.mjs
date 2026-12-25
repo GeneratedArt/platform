@@ -924,6 +924,7 @@ for (const name of BROWSERS) {
       await p.click("#ga-ord-toreceipt a");
       await alone();
       await p.click("#ga-ord-rc-back");
+      await p.waitForSelector("#ga-ord-notice:visible");
       await p.emulateMedia({ media: "print" });
       assert.deepEqual(await p.$$eval("main > *, main > [data-view-only=order] > *", (x) => x.filter((e) => e.checkVisibility()).map((e) => e.id || e.dataset.viewOnly)), ["order", "ga-ord-receipt"]);
       assert.equal(await p.isVisible("#ga-ord-rc-text"), false, "no buttons on paper");
@@ -962,11 +963,12 @@ for (const name of BROWSERS) {
     await p.waitForFunction((x) => window.__said.includes(x), UNREAD);
     assert.equal(await active(p), "ga-ord-rc-retry", "the button keeps the focus");
     await p.click("#ga-ord-rc-back");
-    assert.equal(await p.isVisible("#ga-ord-toreceipt a"), true, "the way to the receipt stays");
+    await p.waitForSelector("#ga-ord-toreceipt a:visible"); // the way to the receipt stays
     await p.emulateMedia({ media: "print" });
     assert.equal(await p.isVisible("#ga-ord-notice"), true, "no receipt to print: the order prints");
     await p.emulateMedia({ media: "screen" });
     await p.click("#ga-ord-toreceipt a");
+    await p.waitForSelector("#ga-order[data-receipt]"); // the button is on the order page too
     down = false;
     await p.focus("#ga-ord-rc-retry"); await p.keyboard.press("Enter");
     await p.waitForSelector("#ga-ord-rc-body:visible");
