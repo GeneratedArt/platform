@@ -20,6 +20,7 @@ import { JOB_NOT_SHIPPED, requestCancel, sendCancelledMail } from "../orders/can
 import { AttentionError, createReprintJob, lineToRefund, resubmit } from "../orders/attention";
 import { orderLines } from "../db/orderLines";
 import { sendReceiptMail } from "../orders/receipt";
+import { isErasedShipTo } from "../orders/contact";
 import { normaliseShipTo, maskPostalCode, type ShipTo } from "../quotes/address";
 import { loadCatalog } from "../db/catalog";
 import { normaliseOrderNumber } from "../orders/mask";
@@ -58,8 +59,23 @@ function parseCursor(c: string | undefined): { at: number; id: string } | null |
     return "bad";
   }
 }
-// The money behind an order in these two queues, for the row's amount and cause.
-const MONEY_SQL: Partial<Record<Queue, { key: string; sql: string }>> = {
+// What put an order in its queue: codes, amounts and times, and no typed text.
+const DETAIL_SQL: Partial<Record<Queue, { key: string; sql: string }>> = {
+  needs_attention: {
+    key: "attention",
+    sql: `(SELECT json_group_array(json_object('reason', a.reason, 'detail_code', a.detail_code, 'deadline_at', a.deadline_at, 'blocked_at', a.blocked_at)) FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL)`,
+  },
+  issues: {
+    key: "issues",
+    sql: `(SELECT json_group_array(json_object('type', i.type, 'source', i.source, 'support_ref', i.ref, 'photos', i.photos))
+             FROM (SELECT i.type, i.source, r.ref, (SELECT COUNT(*) FROM support_photos p WHERE p.request_id = r.id AND p.deleted_at IS NULL) AS photos
+                     FROM order_issues i LEFT JOIN support_requests r ON r.id = (SELECT x.id FROM support_requests x WHERE x.order_id = i.order_id AND x.order_issue_id = i.id ORDER BY x.created_at, x.id LIMIT 1)
+                    WHERE i.order_id = o.id AND i.state = 'open' ORDER BY i.created_at, i.id) i)`,
+  },
+  stuck: {
+    key: "refunds_waiting",
+    sql: `(SELECT json_group_array(json_object('amount_minor', r.amount_minor, 'currency', r.currency)) FROM refunds r WHERE r.order_id = o.id AND r.state = 'created')`,
+  },
   refund_failed: {
     key: "refunds_failed",
     sql: `(SELECT json_group_array(json_object('amount_minor', r.amount_minor, 'currency', r.currency, 'failure_code', r.failure_code, 'failed_at', r.updated_at, 'second_payment', json(iif(r.payment_intent_id IS o.payment_intent_id, 'false', 'true')))) FROM refunds r WHERE ${FAILED_REFUND_OWED_SQL})`,
@@ -69,12 +85,32 @@ const MONEY_SQL: Partial<Record<Queue, { key: string; sql: string }>> = {
     sql: `(SELECT json_group_array(json_object('amount_minor', d.amount_minor, 'currency', d.currency, 'reason_code', d.reason_code, 'status', d.status, 'due_by', d.due_by)) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL)`,
   },
 };
+// When the wait began that each queue is about. Those lists are read longest wait first.
+const STATUS_SINCE_SQL = `COALESCE((SELECT MAX(e.created_at) FROM order_events e WHERE e.order_id = o.id AND e.to_status = o.status), o.created_at)`;
+const SINCE_SQL: Record<Exclude<Queue, "reconciliation">, string> = {
+  needs_attention: `COALESCE((SELECT a.opened_at FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL), ${STATUS_SINCE_SQL})`,
+  issues: `(SELECT MIN(i.created_at) FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open')`,
+  refund_failed: `COALESCE((SELECT MIN(r.updated_at) FROM refunds r WHERE ${FAILED_REFUND_OWED_SQL}), ${STATUS_SINCE_SQL})`,
+  disputed: `COALESCE((SELECT MIN(d.opened_at) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL), ${STATUS_SINCE_SQL})`,
+  stuck: `MIN(iif(o.status IN ('paid', 'in_hold', 'submitting', 'cancel_requested'), o.updated_at, 9999999999),
+              COALESCE((SELECT MIN(r.created_at) FROM refunds r WHERE r.order_id = o.id AND r.state = 'created'), 9999999999))`,
+  all: `o.created_at`,
+};
+/** Part of an order number as typed: no dash or space, O and I read as 0 and 1. At least 4 characters. */
+function numberPart(typed: string): string | null {
+  const p = typed.replace(/[\s-]/g, "").toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1");
+  return /^[0-9A-Z]{4,12}$/.test(p) ? p : null;
+}
 const mask = (name: string) => (name ? `${name.trim()[0] ?? ""}•••` : "•••");
 
 // ── GET /v1/admin/orders ─────────────────────────────────────────────────
 export async function adminQueueHandler(c: AdminCtx) {
   const db = c.env.CONSUMER_DB!;
-  const queue = (c.req.query("queue") ?? "all") as Queue;
+  // A search looks through all orders. It comes in a header, so an order number stays out of every address and access log.
+  const typed = c.req.header("x-order-ref");
+  const part = typed === undefined ? null : numberPart(typed);
+  if (typed !== undefined && !part) return c.json({ error: "invalid_query" }, 400, NO_STORE);
+  const queue = (part ? "all" : (c.req.query("queue") ?? "all")) as Queue;
   const limit = Number(c.req.query("limit") ?? 25);
   const cur = parseCursor(c.req.query("cursor"));
   if (!(QUEUES as readonly string[]).includes(queue) || !Number.isInteger(limit) || limit < 1 || limit > 50 || cur === "bad") return c.json({ error: "invalid_query" }, 400, NO_STORE);
@@ -107,23 +143,27 @@ export async function adminQueueHandler(c: AdminCtx) {
   }
   const now = nowS();
   const where = QUEUE_SQL[queue];
-  const money = MONEY_SQL[queue];
+  const detail = DETAIL_SQL[queue];
+  const [after, dir] = queue === "all" ? ["<", "DESC"] : [">", "ASC"];
   const binds: unknown[] = queue === "stuck" ? [now - STUCK_AFTER_S, now - STUCK_AFTER_S] : [];
   const rows = await db
     .prepare(
-      `SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json,
+      `SELECT * FROM (
+       SELECT o.id, o.public_number, o.status, o.created_at, s.ship_to_json, ${SINCE_SQL[queue]} AS since,
               (SELECT MIN(d.due_by) FROM disputes d WHERE d.order_id = o.id AND d.closed_at IS NULL) AS due_by,
               EXISTS (SELECT 1 FROM order_attention a WHERE a.order_id = o.id AND a.resolved_at IS NULL) AS f_att,
               EXISTS (SELECT 1 FROM order_issues i WHERE i.order_id = o.id AND i.state = 'open') AS f_issue,
               ${REFUND_FAILED_OPEN_SQL} AS f_rfail,
-              ${money?.sql ?? "NULL"} AS money
+              EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id) AS has_job,
+              ${detail?.sql ?? "NULL"} AS detail
          FROM orders o JOIN order_snapshots s ON s.order_id = o.id
         WHERE o.status <> 'awaiting_payment' AND ${where}
-          AND (? IS NULL OR o.created_at < ? OR (o.created_at = ? AND o.id < ?))
-        ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
+          AND (? IS NULL OR instr(replace(o.public_number, '-', ''), ?) > 0))
+        WHERE (? IS NULL OR since ${after} ? OR (since = ? AND id ${after} ?))
+        ORDER BY since ${dir}, id ${dir} LIMIT ?`,
     )
-    .bind(...binds, cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, limit + 1)
-    .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; due_by: number | null; f_att: number; f_issue: number; f_rfail: number; money: string | null }>();
+    .bind(...binds, part, part, cur?.at ?? null, cur?.at ?? null, cur?.at ?? null, cur?.id ?? null, limit + 1)
+    .all<{ id: string; public_number: string; status: string; created_at: number; ship_to_json: string; due_by: number | null; f_att: number; f_issue: number; f_rfail: number; since: number; has_job: number; detail: string | null }>();
   const list = rows.results ?? [];
   const page = list.slice(0, limit);
   const last = page[page.length - 1];
@@ -142,14 +182,42 @@ export async function adminQueueHandler(c: AdminCtx) {
           recipient_masked: mask(ship.name),
           flags,
           ...(r.due_by !== null ? { dispute_due_by: r.due_by } : {}),
-          ...(money ? { [money.key]: JSON.parse(r.money ?? "[]") } : {}),
+          ...(queue !== "all" ? { waiting_since: r.since } : {}),
+          ...(queue === "stuck" ? { has_print_job: !!r.has_job } : {}),
+          ...(detail ? { [detail.key]: JSON.parse(r.detail ?? "[]") } : {}),
         };
       }),
-      next_cursor: list.length > limit && last ? cursorOf(last.created_at, last.id) : null,
+      next_cursor: list.length > limit && last ? cursorOf(last.since, last.id) : null,
     },
     200,
     NO_STORE,
   );
+}
+
+// The support role reads the notes of the support role only: an admin sees the
+// full address and may have typed it. In those, the known details are blanked
+// too, in the spellings people use. This cannot find an address we do not know.
+const APOSTROPHE = "['\u2018\u2019\u02bc`\u00b4]?";
+function spellings(value: string): string {
+  return [...value.normalize("NFC").replace(/stra(?:ß|ss)e|str\.|str(?!\p{L})/giu, "\u0001").replace(/ß/g, "ss").replace(/ss/gi, "\u0002").replace(/[\s-]+/g, " ")]
+    .map((ch) => {
+      if (ch === "\u0001") return "str(?:a(?:ß|ss)e|\\.)?";
+      if (ch === "\u0002") return "(?:ß|ss)";
+      if (ch === " ") return "[\\s-]*";
+      if (/['\u2018\u2019\u02bc`\u00b4]/.test(ch)) return APOSTROPHE;
+      const plain = ch.normalize("NFD")[0];
+      return plain === ch ? ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : `(?:${ch}|${plain}e?)`;
+    })
+    .join("");
+}
+function hideContact(email: string | null, ships: ShipTo[]): (text: string) => string {
+  const street = (line = "") => line.replace(/^\d\S*\s+|\s+\d.*$/g, ""); // without the house number, wherever that stands
+  const own = ships.flatMap((s) => [s.name, s.line1, street(s.line1), s.line2, ...(s.name ?? "").split(/\s+/)]);
+  const parts = [...new Set([email, ...own])].filter((v): v is string => (v?.match(/[\p{L}\p{N}]/gu)?.length ?? 0) > 1).sort((a, b) => b.length - a.length);
+  const codes = ships.filter((s) => s.postal_code).map((s) => [...s.postal_code.replace(/[\s-]/g, "")].join("[\\s-]*"));
+  const known = [...parts.map(spellings), ...codes].join("|");
+  const re = new RegExp(`[^\\s@<>,;:()]+@[^\\s@<>,;:()]+${known ? `|(?<![\\p{L}\\p{N}])(?:${known})(?![\\p{L}\\p{N}])` : ""}`, "giu");
+  return (text) => text.normalize("NFC").replace(re, "•••");
 }
 
 // ── GET /v1/admin/orders/:id ─────────────────────────────────────────────
@@ -163,7 +231,7 @@ export async function adminOrderHandler(c: AdminCtx) {
   const snap = (await findSnapshot(db, id))!;
   const op = c.get("operator");
   const isAdmin = op.roles.includes("admin");
-  const [events, refunds, dispute, jobs, issues, addr, attention, support] = await Promise.all([
+  const [events, refunds, dispute, jobs, issues, addrs, attention, support, notes, refundable] = await Promise.all([
     db.prepare(`SELECT seq, kind, from_status, to_status, actor_kind, created_at FROM order_events WHERE order_id = ? ORDER BY seq`).bind(id).all(),
     db.prepare(`SELECT id, amount_minor, state, reason, created_at FROM refunds WHERE order_id = ? ORDER BY created_at, id`).bind(id).all(),
     db.prepare(`SELECT status, due_by FROM disputes WHERE order_id = ? ORDER BY closed_at IS NULL DESC, rowid DESC LIMIT 1`).bind(id).first(),
@@ -177,7 +245,7 @@ export async function adminOrderHandler(c: AdminCtx) {
       .bind(id)
       .all<{ seq: number; kind: string; state: string; supplier_ref: string | null; tracking: string | null }>(),
     db.prepare(`SELECT id, type, state, source, description, created_at, closed_at FROM order_issues WHERE order_id = ? ORDER BY created_at, id`).bind(id).all(),
-    db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(id).first<{ ship_to_json: string }>(),
+    db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC`).bind(id).all<{ ship_to_json: string }>(),
     db.prepare(`SELECT reason, detail_code, opened_at, deadline_at, blocked_at FROM order_attention WHERE order_id = ? AND resolved_at IS NULL`).bind(id).first(),
     // Text and photo numbers; a contact email is on the support detail only (#85).
     db
@@ -188,16 +256,24 @@ export async function adminOrderHandler(c: AdminCtx) {
       )
       .bind(id)
       .all<{ photos: string }>(),
+    // The text of a note is the reason in its audit row. Who wrote it stays in the audit log.
+    db.prepare(`SELECT reason AS text, actor_role AS role, at FROM audit_log WHERE target_kind = 'order' AND target_id = ? AND action = 'note' AND outcome = 'applied' ORDER BY at, rowid`).bind(id).all<{ text: string; role: string; at: number }>(),
+    refundableMinor(db, o),
   ]);
   let masterState: "present" | "missing" | "deleted" = "deleted";
   const lines = await orderLines(db, id);
   const keys = lines.map((l) => l.ordered_master_key ?? l.master_key).filter((k): k is string => !!k);
   // "missing" when any print of the order has no file.
   if (keys.length) masterState = env.CONSUMER_BUCKET && !(await Promise.all(keys.map((k) => env.CONSUMER_BUCKET!.head(k)))).includes(null) ? "present" : "missing";
-  const ship = JSON.parse(addr?.ship_to_json ?? snap.ship_to_json) as ShipTo;
+  const ships = [...(addrs.results ?? []), snap].map((a) => JSON.parse(a.ship_to_json) as ShipTo);
+  const ship = ships[0];
+  const hide = hideContact(snap.contact_email, ships);
+  // Once the contact is erased there is nothing left to blank by.
+  const erased = [...(addrs.results ?? []), snap].some((a) => isErasedShipTo(a.ship_to_json));
+  const noteText = (n: { text: string; role: string }) => (isAdmin ? n.text : n.role === "support" && !erased ? hide(n.text) : null);
   const contact = isAdmin
     ? { email: snap.contact_email, name: ship.name, line1: ship.line1, line2: ship.line2, city: ship.city, region: ship.region, postal_code: ship.postal_code, country: ship.country }
-    : { email: null, name: mask(ship.name), city: ship.city, postal_code: maskPostalCode(ship.postal_code), country: ship.country };
+    : { email: null, name: mask(ship.name), city: ship.city, postal_code: ship.postal_code ? maskPostalCode(ship.postal_code) : null, country: ship.country };
   return c.json(
     {
       id: o.id,
@@ -215,12 +291,14 @@ export async function adminOrderHandler(c: AdminCtx) {
       payment: {
         captured_minor: o.captured_minor,
         refunded_minor: o.refunded_minor,
+        refundable_minor: refundable,
         refunds: refunds.results ?? [],
         ...(dispute ? { dispute } : {}),
       },
       jobs: (jobs.results ?? []).map((j) => ({ seq: j.seq, kind: j.kind, state: j.state, supplier_ref: j.supplier_ref, ...(j.tracking ? { tracking: JSON.parse(j.tracking) } : {}) })),
       attention,
       issues: issues.results ?? [],
+      notes: (notes.results ?? []).map((n) => ({ ...n, text: noteText(n) })),
       support: can(op.roles, "view_support") ? (support.results ?? []).map((r) => ({ ...r, photos: JSON.parse(r.photos) })) : [],
       contact,
       allowed_actions: allowedActions(op.roles).filter((a) => (ORDER_ACTIONS as readonly string[]).includes(a)),
@@ -237,7 +315,7 @@ type Done = { status: 200 | 404 | 409; body: Record<string, unknown> };
 function outcomeBody(row: AuditRow | null, requested: AuditRow): Record<string, unknown> {
   if (!row) return { audit_id: requested.id, result: "pending", order_status: null };
   const a = JSON.parse(row.after_json ?? "{}") as Record<string, unknown>;
-  return { audit_id: requested.id, result: a.result ?? null, order_status: a.order_status ?? null, ...(row.outcome === "failed" ? { error: a.error ?? "failed" } : {}) };
+  return { audit_id: requested.id, result: a.result ?? null, order_status: a.order_status ?? null, ...(a.amount_minor !== undefined ? { amount_minor: a.amount_minor } : {}), ...(row.outcome === "failed" ? { error: a.error ?? "failed" } : {}) };
 }
 
 function canonical(v: unknown): unknown {
@@ -313,7 +391,7 @@ export async function adminActionHandler(c: AdminCtx) {
     const o = (await findOrder(db, id))!;
     const a = { ...after, order_status: o.status };
     await auditStatement(db, { ...base, at: nowS(), before, after: a, outcome, idempotencyKey: `${key}:outcome` }).stmt.run();
-    return { status, body: { audit_id: auditId, result: after.result ?? null, order_status: o.status, ...extra } };
+    return { status, body: { audit_id: auditId, result: after.result ?? null, order_status: o.status, ...(after.amount_minor !== undefined ? { amount_minor: after.amount_minor } : {}), ...extra } };
   };
 
   let amount = 0;

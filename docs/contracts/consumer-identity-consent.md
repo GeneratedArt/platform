@@ -213,7 +213,7 @@ registerDeletionParticipant({
   2. `secureOrderedMasters`; 409 `deferred_live_order` if a print file cannot be copied.
   3. `deletePiece`, which writes the `piece` ledger entry first, so a restore cannot bring the piece back.
 
-  The answer is 204, or 200 `{deleted, kept, kept_until}` when a paid order keeps its snapshot and print file. Disconnect with `pieces: "delete"` runs step 1 through `registerOrderHold`.
+  The answer is 204, or 200 `{deleted, kept, kept_until}` when a paid order keeps its snapshot and print file. `GET /v1/pieces/:id` (owner only) says the same beforehand in `on_delete`, and lists the piece's orders in `orders`: `[{id, public_number, status_label, paid}]`, newest first, unpaid and cancelled ones too. Disconnect with `pieces: "delete"` runs step 1 through `registerOrderHold`.
 - **keepsAccount / blocksGuestPurge:** true while any order references the account. `orders.account_id` is a NOT NULL foreign key.
 - **Deferred phase** (retention rule `deferred_orders`, daily) over S07's `src/orders/contact.ts` and migration 0047 (#248). It covers accounts in `pending_orders`:
   - **Erase.** A terminal order's delivery contact is erased with `eraseContactStatements`:

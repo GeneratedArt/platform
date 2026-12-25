@@ -120,6 +120,11 @@ async function renderRequest(m: Me, ref: string): Promise<void> {
       title: `${label}: ${q.ref}`,
       opener: btn,
       fields: how ? [field("action-resolution", "How it was resolved", how, q.order_id ? "A reprint or refund is made on the order page first. This does not send one." : undefined)] : [],
+      happens: [
+        to === "in_review" ? "The request is marked as in review and stays in the Open list." : `The request moves to the ${sentence(to)} list. It cannot be opened again.`,
+        ...(to !== "in_review" && q.order_id ? ["The issue it opened on the order is closed too, unless another open request is about it."] : []),
+        "The customer is not told. Answer them by email yourself.",
+      ],
       path: `/v1/admin/support/${q.ref}/state`,
       body: () => ({ state: to, ...(how ? { resolution: how.value } : {}) }),
       refused: (x, showError) => {
@@ -129,7 +134,7 @@ async function renderRequest(m: Me, ref: string): Promise<void> {
         return true;
       },
       refresh: () => renderRequest(m, q.ref),
-      said: (d) => `Support request ${q.ref} is ${words(d.state)}.`,
+      said: (d) => ({ text: `Support request ${q.ref} is ${words(d.state)}.` }),
     });
   };
   page!.replaceChildren(

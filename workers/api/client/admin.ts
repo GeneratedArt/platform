@@ -17,8 +17,11 @@
  * references travel in the page's URL fragment only.
  */
 import { api, h, announce } from "./consumer/api";
-import { renderAudit } from "./admin/audit";
+import { ApiError, consumerJson } from "./lib/consumerApi";
+import { outcome, plan, type ActionResult } from "./admin/actions";
+import { renderAudit, typedRef } from "./admin/audit";
 import { listMismatches, MONEY_TABLES, type QueueItem } from "./admin/money";
+import { ATTENTION, ATTENTION_DETAIL, EMPTY, WHY_TABLES } from "./admin/queues";
 import { photos, renderSupport } from "./admin/support";
 import { actionRow, age, field, kv, money, nav, notFound, onMore, openDialog, orderLink, page, problem, quote, scrollTable, select, sentence, status, table, when, words, type Me } from "./admin/ui";
 
@@ -28,11 +31,12 @@ interface OrderView {
   status: string;
   snapshot: { product: string; size_label: string; amounts_minor: { item: number; shipping: number; total: number }; currency: string; master_state: string };
   events: { seq: number; kind: string; from_status: string | null; to_status: string | null; actor_kind: string; created_at: number }[];
-  payment: { captured_minor: number; refunded_minor: number; refunds: { id: string; amount_minor: number; state: string; reason: string; created_at: number }[]; dispute?: { status: string; due_by: number | null } };
+  payment: { captured_minor: number; refunded_minor: number; refundable_minor: number; refunds: { id: string; amount_minor: number; state: string; reason: string; created_at: number }[]; dispute?: { status: string; due_by: number | null } };
   jobs: { seq: number; kind: string; state: string; supplier_ref: string | null; tracking?: { carrier: string | null; tracking_number: string | null } }[];
   lines: { line_no: number; product: string; size_label: string; quantity: number; unit_minor: number }[];
   attention: { reason: string; detail_code: string | null; opened_at: number; deadline_at: number; blocked_at: number | null } | null;
   issues: { id: string; type: string; state: string; source: string; description: string; created_at: number; closed_at: number | null }[];
+  notes: { text: string | null; role: string; at: number }[];
   support: { ref: string; category: string; state: string; description: string; created_at: number; photos: number[] }[];
   contact: Record<string, string | null>;
   allowed_actions: string[];
@@ -97,43 +101,100 @@ async function renderQueue(m: Me): Promise<void> {
   // A tab sets the hash; an alert links with ?queue= (src/jobs/alertRules.ts).
   const current = new URLSearchParams(location.hash.slice(1)).get("queue") ?? new URLSearchParams(location.search).get("queue") ?? "needs_attention";
   const queue = QUEUES.some(([q]) => q === current) ? current : "needs_attention";
+  const label = QUEUES.find(([q]) => q === queue)![1];
   const list = h("div", { "data-queue-list": true });
   const more = h("button", { type: "button", class: "ga-btn", hidden: true }, "Show more");
+  const shown = h("div", {}, h("h2", { class: "ga-h2", id: "queue-heading" }, label), list, more);
+  const found = h("div", { hidden: true });
+  const number = h("input", { id: "order-number", class: "ga-input", autocomplete: "off", spellcheck: "false", "aria-describedby": "order-number-help order-number-error" });
+  const wrong = h("p", { id: "order-number-error", class: "ga-admin-field-error", role: "alert" });
+  const search = h("form", { class: "ga-row ga-admin-filter", role: "search" }, field("order-number", "Order number", number), h("button", { type: "submit", class: "ga-btn" }, "Find"));
+  const tabs = h("ul", { class: "ga-admin-tabs" }, ...QUEUES.map(([q, text]) => h("li", {}, h("a", { href: `#queue=${q}`, ...(q === queue ? { "aria-current": "true" } : {}) }, text))));
+  const tab = tabs.querySelector<HTMLElement>("[aria-current]")!;
+  const clear = () => {
+    found.hidden = true;
+    found.replaceChildren(); // a late answer has nowhere to go
+    shown.hidden = false;
+    number.value = "";
+    tab.setAttribute("aria-current", "true");
+  };
+  tab.addEventListener("click", clear); // its address is the open one, so the page does not change by itself
+  number.addEventListener("input", () => {
+    wrong.textContent = "";
+    number.removeAttribute("aria-invalid");
+  });
+  search.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const ref = typedRef(number.value);
+    if (ref.replace(/[\s-]/g, "").length < 4) {
+      number.setAttribute("aria-invalid", "true");
+      wrong.textContent = "Type at least 4 characters of the order number.";
+      return number.focus();
+    }
+    const hits = h("div", {}, h("p", { class: "ga-meta" }, "Looking…"));
+    const rest = h("button", { type: "button", class: "ga-btn", hidden: true }, "Show more");
+    const back = h("button", { type: "button", class: "ga-btn" }, `Back to ${label}`);
+    back.addEventListener("click", () => {
+      clear();
+      number.focus();
+    });
+    found.replaceChildren(h("h2", { class: "ga-h2" }, `Orders with ${ref}`), hits, h("div", { class: "ga-row" }, rest, back));
+    found.hidden = false;
+    shown.hidden = true;
+    tab.removeAttribute("aria-current");
+    void listOrders(m, "all", hits, rest, ref);
+  });
   page!.replaceChildren(
     h("h1", { class: "ga-h1", tabindex: "-1" }, "Orders"),
     nav(m, "/admin/orders/"),
-    h(
-      "nav",
-      { "aria-label": "Queues" },
-      h("ul", { class: "ga-admin-tabs" }, ...QUEUES.map(([q, label]) => h("li", {}, h("a", { href: `#queue=${q}`, ...(q === queue ? { "aria-current": "true" } : {}) }, label)))),
-    ),
-    h("h2", { class: "ga-h2", id: "queue-heading" }, QUEUES.find(([q]) => q === queue)![1]),
-    list,
-    more,
+    search,
+    h("p", { class: "ga-meta ga-admin-hint", id: "order-number-help" }, "Part of a number is enough, from 4 characters. It looks through every order that is not waiting for payment."),
+    wrong,
+    h("nav", { "aria-label": "Queues" }, tabs),
+    shown,
+    found,
   );
+  if (queue === "reconciliation") await listMismatches(list, more);
+  else await listOrders(m, queue, list, more);
+  // Not when somebody already works in the search, or the page moved on.
+  if (shown.isConnected && !shown.hidden && document.activeElement === document.body) page!.querySelector<HTMLElement>("h1")!.focus();
+}
+
+/** Fills a list with a queue, or with the orders whose number holds `ref`. */
+async function listOrders(m: Me, queue: string, list: HTMLElement, more: HTMLElement, ref = ""): Promise<void> {
   const rows: QueueItem[] = [];
   let cursor: string | null = null;
-  const money = MONEY_TABLES[queue];
+  const money = MONEY_TABLES[queue] ?? WHY_TABLES[queue];
+  type Page = { items: QueueItem[]; next_cursor: string | null };
   const load = async (): Promise<void> => {
     const qs = new URLSearchParams({ queue, limit: "50" });
     if (cursor) qs.set("cursor", cursor);
-    const r = await api<{ items: QueueItem[]; next_cursor: string | null }>("GET", `/v1/admin/orders?${qs}`);
+    const r = ref ? await searchOrders<Page>(qs, ref) : await api<Page>("GET", `/v1/admin/orders?${qs}`);
+    if (!list.isConnected) return; // another list was opened meanwhile
     if (r.status === 404) return notFound();
     if (!r.ok) {
-      list.replaceChildren(problem("The queue did not load. Reload the page to try again."));
+      list.replaceChildren(problem(ref ? "The search did not go through. Press Find to try again." : "The queue did not load. Reload the page to try again."));
       return;
     }
     rows.push(...r.data.items);
     cursor = r.data.next_cursor;
     more.hidden = !cursor;
-    if (rows.length === 0) {
-      list.replaceChildren(h("p", { class: "ga-meta" }, "Nothing in this queue."));
+    const count = `${rows.length} order${rows.length === 1 ? "" : "s"}`;
+    const soFar = cursor ? " so far" : "";
+    if (rows.length === 0 && ref) {
+      list.replaceChildren(h("p", {}, h("strong", {}, "No order matches.")), h("p", { class: "ga-note" }, "Check the number with the customer. An order that is not paid yet is not shown."));
+    } else if (rows.length === 0) {
+      const again = h("button", { type: "button", class: "ga-btn" }, "Check again");
+      again.addEventListener("click", () => void renderQueue(m));
+      const [title, text] = EMPTY[queue];
+      list.replaceChildren(h("div", { class: "ga-notice ga-admin-empty" }, h("p", {}, h("strong", {}, title)), h("p", {}, text)), again);
     } else {
       list.replaceChildren(
+        h("p", { class: "ga-meta" }, `${count}${soFar}, ${queue === "all" ? "newest" : "longest wait"} first`),
         scrollTable(
-          `${QUEUES.find(([q]) => q === queue)![1]} queue`,
+          ref ? "Orders found" : `${QUEUES.find(([q]) => q === queue)![1]} queue`,
           table(
-            `Orders in the ${words(queue)} queue`,
+            ref ? "Orders found" : `Orders in the ${words(queue)} queue`,
             money?.head ?? ["Order", "Status", "Age", "Country", "Recipient", "Flags"],
             money
               ? rows.flatMap(money.rows)
@@ -149,28 +210,27 @@ async function renderQueue(m: Me): Promise<void> {
         ),
       );
     }
-    announce(status, `${rows.length} order${rows.length === 1 ? "" : "s"} in this queue.`);
+    if (!list.closest("[hidden]")) announce(status, ref ? `${count} found${soFar}.` : `${count}${soFar} in this queue.`);
   };
-  if (queue === "reconciliation") await listMismatches(list, more);
-  else {
-    onMore(more, load);
+  onMore(more, async () => {
+    const from = rows.length;
     await load();
+    // The last page hides the button that was pressed: the focus goes on to the first order it brought.
+    if (more.hidden && rows[from] && [more, document.body].includes(document.activeElement as HTMLElement)) list.querySelector<HTMLElement>(`a[href$="#${rows[from].id}"]`)?.focus();
+  });
+  await load();
+}
+// The number goes in a header, so it stays out of every address. A header carries no character outside ASCII, and no number has one.
+async function searchOrders<T>(qs: URLSearchParams, ref: string): Promise<{ status: number; ok: boolean; data: T }> {
+  const none = { items: [], next_cursor: null } as T;
+  if (!/^[ -]*(?:[0-9A-Z][ -]*){4,12}$/i.test(ref)) return { status: 200, ok: true, data: none };
+  try {
+    return { status: 200, ok: true, data: await consumerJson<T>(`/v1/admin/orders?${qs}`, { headers: { "X-Order-Ref": ref } }) };
+  } catch (e) {
+    return { status: e instanceof ApiError ? e.status : 0, ok: false, data: none };
   }
-  page!.querySelector<HTMLElement>("h1")!.focus();
 }
 
-// Why the order stopped (order_attention, #67) and what an operator does about it.
-const ATTENTION: Record<string, [why: string, next: string]> = {
-  address: ["There is a problem with the delivery address.", "The customer can correct it on their order page. Or retry the supplier order with a corrected address, or refund."],
-  asset: ["The supplier could not fetch the print file.", "Check the print file, then retry the supplier order."],
-  master_unavailable: ["The print file is missing or is not the approved one.", "Refund the order. The file cannot be made again."],
-  supplier_hold: ["The supplier has paused this order.", "Read the reason at the supplier. The pause ends by itself once they continue."],
-  other: ["The print cannot go ahead by itself.", "Retry the supplier order, reprint or refund."],
-};
-const ATTENTION_DETAIL: Record<string, string> = {
-  dispute_closed: "A dispute closed, and the print still waits for a decision.",
-  job_closed: "The print job was closed and the customer has no print yet.",
-};
 function attention(o: OrderView): HTMLElement[] {
   const a = o.attention;
   if (!a && o.status !== "needs_attention") return [];
@@ -231,6 +291,8 @@ async function renderOrder(m: Me, focus: "heading" | HTMLElement | string = "hea
     ...attention(o),
     h("h2", { class: "ga-h2" }, "Issues"),
     ...issues(o),
+    h("h2", { class: "ga-h2" }, "Notes"),
+    ...(o.notes.length ? o.notes.map((x) => note(`Note by the ${x.role} role`, when(x.at), x.text === null ? h("p", { class: "ga-note" }, "Only the admin role can read this note.") : quote(x.text))) : [h("p", { class: "ga-meta" }, "No notes.")]),
     ...(o.support.length ? [h("h2", { class: "ga-h2" }, "Support requests"), ...o.support.map(supportNote)] : []),
     ...(o.lines.length > 1
       ? [
@@ -311,7 +373,7 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
   let issueType: HTMLSelectElement | null = null;
   let issueId: HTMLSelectElement | null = null;
   if (action === "refund") {
-    const left = o.payment.captured_minor - o.payment.refunded_minor;
+    const left = o.payment.refundable_minor;
     amount = h("input", { id: "action-amount", class: "ga-input", inputmode: "decimal", autocomplete: "off", value: (left / 100).toFixed(2) });
     extra.push(field("action-amount", `Amount (${o.snapshot.currency})`, amount, `Up to ${money(left, o.snapshot.currency)} is left to refund.`));
   }
@@ -391,20 +453,25 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
     showError(`The address has ${n} ${n === 1 ? "problem" : "problems"}. Fix the marked ${n === 1 ? "field" : "fields"} and submit again.`);
     first?.focus();
   };
-  openDialog<{ result?: string | null; order_status?: string | null; fields?: { field: string; code: string }[] }>({
+  const does = plan(o, action, m.roles.includes("admin"));
+  const typedMinor = () => Math.round(Number(amount!.value.replace(",", ".")) * 100);
+  let sent = 0; // the refund as it was sent
+  openDialog<ActionResult & { detail?: string; fields?: { field: string; code: string }[] }>({
     action,
     label: spec.label,
     title: `${spec.label}: order ${o.order_ref}`,
     opener,
     fields: extra,
+    ...does,
+    submit: amount ? () => (typedMinor() > 0 ? `Refund ${money(typedMinor(), o.snapshot.currency)}` : spec.label) : does.submit ? () => does.submit! : undefined,
     path: `/v1/admin/orders/${o.id}/actions`,
     body: (showError) => {
       const wrong = (text: string) => (showError(text), null);
       const params: Record<string, unknown> = {};
       if (amount) {
-        const v = Math.round(Number(amount.value.replace(",", ".")) * 100);
+        const v = typedMinor();
         if (!Number.isInteger(v) || v <= 0) return wrong("Enter an amount greater than zero.");
-        params.amount_minor = v;
+        params.amount_minor = sent = v;
       }
       if (mailKind) params.mail_kind = mailKind.value;
       if (issueType) params.type = issueType.value;
@@ -423,12 +490,16 @@ function openAction(m: Me, o: OrderView, action: string, opener: HTMLElement): v
       return { action, ...(Object.keys(params).length ? { params } : {}) };
     },
     refused: (r, showError) => {
+      if (r.data.result === "refund_failed") {
+        showError(`The refund did not go through and the money is still owed. Order status: ${words(r.data.order_status ?? o.status)}. Close this and reload the page.`);
+        return true;
+      }
       if (r.status !== 422 || !r.data.fields?.length) return false;
       showFieldErrors(r.data.fields, showError);
       return true;
     },
     refresh: () => renderOrder(m, action),
-    said: (d) => `${spec.label}: ${words(d.result ?? "requested")}. Order status ${words(d.order_status ?? o.status)}.`,
+    said: (d) => outcome(d, money(d.amount_minor ?? sent, o.snapshot.currency)),
   });
 }
 

@@ -21,14 +21,26 @@
 .ga-admin-fieldset legend { padding: 0 4px; }
 .ga-admin-field-error { display: block; color: var(--ga-warn, #8a1c1c); font-size: 14px; margin-top: 4px; }
 .ga-admin-dialog [aria-invalid="true"] { border-color: var(--ga-warn, #8a1c1c); border-width: 2px; }
-[data-admin] > .ga-h2 { margin: 32px 0 12px; }
+[data-admin] > .ga-h2, [data-admin] > div > .ga-h2 { margin: 32px 0 12px; }
 .ga-admin-scroll a, .ga-admin-kv a, .ga-admin-note a, .ga-admin-dialog a { text-decoration: underline; text-underline-offset: 3px; }
 .ga-admin-filter .ga-input:focus-visible, .ga-admin-dialog .ga-input:focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
+.ga-admin-prose + .ga-admin-prose { margin-top: 8px; }
 .ga-admin-prose { white-space: normal; overflow-wrap: anywhere; min-width: 26ch; max-width: 44ch; }
 .ga-admin-note { border-top: 1px solid var(--ga-rule); padding: 14px 0; }
 .ga-admin-quote { margin: 8px 0 0; padding-left: 14px; border-left: 3px solid var(--ga-rule); max-width: 80ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ga-admin-photos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .ga-admin-photos img { display: block; max-width: 100%; max-height: 480px; border: 1px solid var(--ga-rule); }
+.ga-admin-hint { margin: -12px 0 12px; }
+p.ga-admin-field-error:empty { display: none; }
+[data-admin] .ga-h2 { overflow-wrap: anywhere; }
+.ga-admin-empty { margin-bottom: 16px; }
+.ga-admin-dialog .ga-note { margin: 12px 0 20px; }
+.ga-admin-happens { border-top: 1px solid var(--ga-ink); margin: 20px 0; padding-top: 14px; }
+.ga-admin-happens h3 { margin: 0 0 8px; color: var(--ga-ink); }
+.ga-admin-happens ol { margin: 0; padding-left: 20px; font-size: 14px; }
+.ga-admin-happens li + li { margin-top: 6px; }
+.ga-admin-actions .ga-admin-result { margin: 0; font-size: 14px; }
+[data-admin] > div > .ga-row { margin-top: 16px; }
 .ga-admin-filter { align-items: flex-end; margin-bottom: 20px; }
 .ga-admin-filter .ga-field { margin: 0; flex: 0 1 320px; }
 .ga-admin-filter .ga-input, .ga-admin-dialog select { min-height: var(--ga-target); }

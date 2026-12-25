@@ -28,6 +28,9 @@ const ACTIONS = [
   "reconciliation_resolve", "reconciliation_run", "certificate_revoke", "role_grant", "role_revoke", "role",
 ];
 
+/** What was typed or pasted, with plain dashes and spaces. It is sent in a header. */
+export const typedRef = (s: string) => s.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim();
+
 function target(a: AuditItem): Node | string {
   if (a.order_id && a.order_ref) return orderLink(a.order_id, `${sentence(a.target_kind)} ${a.order_ref}`);
   if (a.target_kind === "support_request") return h("a", { href: `/admin/support/#${a.target_id}` }, `Support request ${a.target_id}`);
@@ -49,7 +52,7 @@ export async function renderAudit(m: Me): Promise<void> {
     if (reset) {
       rows = [];
       cursor = null;
-      asked = { action: action.value, target: typed.value.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim() };
+      asked = { action: action.value, target: typedRef(typed.value) };
     }
     const mine = ++turn;
     const qs = new URLSearchParams({ limit: "100" });

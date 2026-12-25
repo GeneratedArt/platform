@@ -7,6 +7,7 @@ import { loadModule } from "./helpers/app.mjs";
 
 const A = await loadModule("client/lib/consumerApi.ts", "consumer-api");
 const M = await loadModule("client/pieces/model.ts", "pieces-model");
+const { STATUS_LABELS } = await loadModule("src/orders/list.ts", "orders-list");
 
 const piece = {
   id: "0b7c3f2e-6a1d-4c8e-9f00-1234567890ab", is_sample: false, orderable: true, style_id: "flow", engine_version: "1.0.0",
@@ -76,17 +77,68 @@ test("coverage: every band the server stores has its own words", () => {
   assert.deepEqual(shown, ["Complete", "Most of the window", "Partial", "Sparse"]);
 });
 
-test("delete text: the D12 tails, and what happens to an order of the piece", () => {
+const words = (line) => (typeof line === "string" ? line : line.map((x) => (typeof x === "string" ? x : x.text)).join(""));
+const said = (groups) => groups.map((g) => `${g.title}: ${g.lines.map(words).join(" ")}`);
+const links = (groups) => groups.flatMap((g) => g.lines).flatMap((l) => (typeof l === "string" ? [] : l.filter((x) => x.href).map((x) => x.href)));
+
+test("delete text: what goes, the D12 tails and what stays, with the consent record and what withdrawing it does", () => {
   const base = M.deleteConsequences();
-  assert.equal(base.length, 3);
-  assert.match(base.join(" "), /30 days/);
-  assert.match(base.join(" "), /7 days/);
-  assert.match(base.join(" "), /cannot be undone/);
-  assert.deepEqual(M.deleteConsequences({ unpaid_checkout: false, kept: null, kept_until: null }), base);
+  assert.deepEqual(base.map((g) => g.title), ["Deleted now", "Still kept", "After that"]);
+  const [gone, kept, after] = said(base);
+  assert.match(gone, /recipe, the stored preview and the kept number, from our servers.*Print files .* not part of an order/);
+  assert.match(kept, /record that you agreed to keep a recipe.*does not withdraw that agreement.*withdraw it under Account, Privacy\. That deletes every piece you have kept\./);
+  assert.match(kept, /30 days and logs within 7 days/);
+  assert.match(after, /cannot be undone.*your own device or in your wearable account is not touched/);
+  assert.deepEqual(links(base), ["/account/privacy/"]);
+});
+
+test("delete text: what happens to the orders of the piece; name and address stay, without an end date; links only with the orders pages open", () => {
+  const none = { unpaid_checkout: false, kept: null, kept_until: null }, base = said(M.deleteConsequences());
+  assert.deepEqual(said(M.deleteConsequences(none)), base, "a server that lists no orders: nothing is said about them");
+  assert.deepEqual(said(M.deleteConsequences(none, [])), ["No order uses this piece: Nothing is held back for a print.", ...base]);
+
   const paid = M.deleteConsequences({ unpaid_checkout: false, kept: ["snapshot", "ordered_master"], kept_until: null });
-  assert.match(paid[0], /does not cancel or refund it.*print file until the order is finished/);
-  assert.match(M.deleteConsequences({ unpaid_checkout: false, kept: ["ordered_master"], kept_until: "2027-03-01T00:00:00.000Z" })[0], /print file until 2027-03-01\.$/);
+  assert.match(paid[0].lines[0], /does not cancel or refund it.*print file until the order is finished/);
+  assert.equal(paid[0].lines[1], "We keep the record of each order, with your name, your email and the delivery address.");
+  assert.match(M.deleteConsequences({ unpaid_checkout: false, kept: ["ordered_master"], kept_until: "2027-03-01T00:00:00.000Z" })[0].lines[0], /print file until 2027-03-01\.$/);
   const open = M.deleteConsequences({ unpaid_checkout: true, kept: null, kept_until: null });
-  assert.match(open[0], /checkout .* is closed\. You are not charged/);
-  assert.deepEqual(open.slice(1), base);
+  assert.match(open[0].lines[0], /checkout .* is closed\. You are not charged/);
+  assert.deepEqual(said(open).slice(1), base);
+
+  const o = (n, status_label, p) => ({ id: `ord_${n}`, public_number: `GA-${n}`, status_label, paid: p });
+  const many = [o(3, "Awaiting payment", false), o(2, "Shipped", true), o(1, "In production", true)], on = { unpaid_checkout: true, kept: ["snapshot", "ordered_master"], kept_until: null };
+  const all = M.deleteConsequences(on, many, true)[0];
+  assert.match(all.lines[1], /2 paid orders.*does not cancel or refund them/);
+  assert.deepEqual(all.lines.slice(-3).map(words), ["Order GA-3 · Awaiting payment", "Order GA-2 · Shipped", "Order GA-1 · In production"]);
+  assert.deepEqual(links([all]), ["/orders/view/?o=ord_3", "/orders/view/?o=ord_2", "/orders/view/?o=ord_1"]);
+  assert.deepEqual(links([M.deleteConsequences(on, many)[0]]), []);
+  // an order cancelled before payment holds back no print, but its record stays
+  assert.equal(M.deleteConsequences(none, [o(1, "Cancelled", false)])[0].title, "Orders for this piece");
+});
+
+test("after deleting: each order with what became of it; nothing is said about an order the page did not know was paid", () => {
+  const o = (n, status_label, paid) => ({ id: `ord_${n}`, public_number: `GA-${n}`, status_label, paid }), kept = ["snapshot", "ordered_master"];
+  assert.equal(M.AWAITING_PAYMENT, STATUS_LABELS.awaiting_payment, "the server's own label");
+  const lines = (d) => M.deletedLines({ kept: null, kept_until: null, ...d }, false).map(words);
+  const many = lines({ kept, orders: [o(4, "Awaiting payment", false), o(3, "Shipped", true), o(2, "Refunded", true), o(1, "Cancelled", false)] });
+  assert.match(many[1], /^Deleting the piece did not cancel or refund its 2 paid orders\. We keep the print file/);
+  assert.deepEqual(many.filter((l) => l.startsWith("Order ")), ["Order GA-4 · Checkout closed, not charged", "Order GA-3 · Shipped", "Order GA-2 · Refunded", "Order GA-1 · Cancelled"]);
+  assert.ok(lines({ orders: [o(1, "Awaiting payment", false)] }).includes("Order GA-1 · Checkout closed, not charged"));
+  // paid between the last read and the deletion
+  const late = lines({ kept, orders: [o(1, "Awaiting payment", false)] });
+  assert.match(late[1], /did not cancel or refund its paid order/);
+  assert.ok(late.includes("Order GA-1"), late.join("\n"));
+});
+
+test("after deleting: what an order keeps is said again, never the piece id", () => {
+  const order = [{ id: "ord_1", public_number: "GA-1", status_label: "Shipped", paid: true }];
+  const t = M.deletedLines({ kept: ["snapshot", "ordered_master"], kept_until: null, orders: order }, true).map(words).join(" ");
+  assert.match(t, /did not cancel or refund its paid order\. We keep the print file until.*your name, your email and the delivery address\. Order GA-1 · Shipped .*agreed to keep a recipe\. Backups/);
+  const plain = M.deletedLines({ kept: null, kept_until: null, orders: [] }, true).map(words).join(" ");
+  assert.ok(!/order/i.test(plain), plain);
+});
+
+test("library cards: source, signal, length and when it was kept, for each piece that has them", () => {
+  assert.deepEqual(M.cardFacts({ ...piece, kept_at: 1_900_000_000 }), ["Imported file · Heart rate", "7–8 h", "Kept 2030-03-17, 17:46 UTC"]);
+  assert.deepEqual(M.cardFacts({ ...piece, provenance: undefined, kept_at: null }), []);
 });
