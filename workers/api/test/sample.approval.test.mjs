@@ -10,10 +10,11 @@ import { consumerMigrationsDir } from "./helpers/d1.mjs";
 import { ledgerDb, applyPending } from "./helpers/migrationLedger.mjs";
 import { commerceDb, seedOrderableProof, loadCommerceWorker, paidOrder, ADDRESSES, VARIANT_ID } from "./fixtures/commerce/builders.mjs";
 import { FIELDS, checkSampleRecord, checkSampleFiles } from "../scripts/check_sample_record.mjs";
-import { approvalErrors, approveSql, revokeSql, RECORD_RE } from "../scripts/approve_sample.mjs";
+import { approvalErrors, approveSql, inchSheet, revokeSql, statusSql, RECORD_RE } from "../scripts/approve_sample.mjs";
 import { checkProductionVars } from "../scripts/check_prod_config.mjs";
 
 const W = await loadCommerceWorker();
+const EU = "SYN-GICLEE-30X40-EU", UK = "SYN-GICLEE-30X40-UK", US = "SYN-GICLEE-12X16-US";
 const root = new URL("../../../", import.meta.url);
 const GOOD = {
   "Variant id": VARIANT_ID, Supplier: "Synthetic supplier", "API version": "v0", "Supplier SKU": "SYN-GICLEE-30X40-EU", Paper: "Cotton rag, matte",
@@ -38,7 +39,7 @@ async function buyer(vars = {}) {
   return {
     db,
     available: async (q = "") => (await call("GET", `/v1/catalog${q}`)).json.products[0].variants.map((v) => [v.available, v.unavailable_reason]),
-    quote: () => call("POST", "/v1/quotes", { cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES.DE } }),
+    quote: (to = "DE") => call("POST", "/v1/quotes", { cookie, body: { proof_id: proof.proofId, ship_to: ADDRESSES[to] } }),
   };
 }
 
@@ -49,11 +50,11 @@ test("REQUIRE_SAMPLE_APPROVAL=1: not for sale before approval, for sale after, n
   assert.deepEqual(await b.available("?country=DE"), closed);
   const q = await b.quote();
   assert.deepEqual([q.status, q.json.error], [409, "variant_unavailable"]);
-  b.db.raw.exec(approveSql(VARIANT_ID, "docs/release/sample-print-2027-01-11.md", 1_800_000_000));
-  assert.equal(b.db.q("SELECT sample_record r FROM variants")[0].r, "docs/release/sample-print-2027-01-11.md");
+  b.db.raw.exec(approveSql(VARIANT_ID, EU, "docs/release/sample-print-2027-01-11.md", 1_800_000_000));
+  assert.equal(b.db.q("SELECT record r FROM sample_approvals")[0].r, "docs/release/sample-print-2027-01-11.md");
   assert.deepEqual(await b.available("?country=DE"), [[true, undefined]]);
   assert.equal((await b.quote()).status, 201);
-  b.db.raw.exec(revokeSql(VARIANT_ID, 1_800_000_001));
+  b.db.raw.exec(revokeSql(VARIANT_ID));
   assert.deepEqual(await b.available(), closed);
   const off = await buyer({ REQUIRE_SAMPLE_APPROVAL: undefined });
   assert.deepEqual(await off.available(), [[true, undefined]]);
@@ -69,18 +70,49 @@ test("a paid order is still made after its approval is taken back", async () => 
   assert.equal(t.db.q("SELECT status s FROM orders")[0].s, "in_production");
 });
 
-test("another paper, size or supplier product takes the approval away; a price or name does not", () => {
-  const db = commerceDb();
-  const approved = () => db.q("SELECT sample_approved_at a FROM variants")[0].a !== null;
-  const approve = () => db.raw.exec(approveSql(VARIANT_ID, "r", 1));
+test("each supplier product needs its own sample; regions with the same product share it", async () => {
+  const b = await buyer();
+  const quotes = async () => [await b.quote("DE"), await b.quote("GB"), await b.quote("US")].map((r) => r.json.error ?? r.status);
+  const no = "variant_unavailable";
+  b.db.raw.exec(approveSql(VARIANT_ID, EU, "r", 1));
+  assert.deepEqual(await quotes(), [201, no, no]);
+  assert.deepEqual(await b.available("?country=US"), [[false, "region_unavailable"]]);
+  assert.deepEqual(b.db.q(statusSql(VARIANT_ID)).map((r) => [r.region, r.approved_at]), [["EU", 1], ["UK", null], ["US", null]]);
+  b.db.raw.exec(approveSql(VARIANT_ID, US, "r2", 2));
+  assert.deepEqual(await quotes(), [201, no, 201]);
+  b.db.raw.exec(`UPDATE variant_regions SET supplier_sku = '${EU}' WHERE region = 'UK'`);
+  assert.deepEqual(await b.available("?country=GB"), [[true, undefined]]);
+  b.db.raw.exec(revokeSql(VARIANT_ID, US));
+  assert.deepEqual([await b.available("?country=GB"), await b.available("?country=US")], [[[true, undefined]], [[false, "region_unavailable"]]]);
+  b.db.raw.exec(approveSql(VARIANT_ID, "SYN-OTHER", "r", 3));
+  assert.equal(b.db.q("SELECT COUNT(*) n FROM sample_approvals")[0].n, 2, "a product that is not sold cannot be approved");
+});
+
+test("another paper or size takes every approval away, another supplier product that region's; a price or name does not", async () => {
+  const b = await buyer();
+  const approve = () => { for (const sku of [EU, UK]) b.db.raw.exec(approveSql(VARIANT_ID, sku, "r", 1)); };
+  const open = async () => [(await b.available("?country=DE"))[0][0], (await b.available("?country=GB"))[0][0]];
   approve();
-  db.raw.exec("UPDATE variants SET unit_amount_minor = 999, name = 'x', paper = paper, sheet_w_mm = sheet_w_mm; UPDATE variant_regions SET size_label = 'x', supplier_sku = supplier_sku");
-  assert.equal(approved(), true);
-  for (const sql of ["UPDATE variants SET paper = 'Other'", "UPDATE variants SET master_px_w = 3601", "UPDATE variants SET sheet_h_mm = 401", "UPDATE variant_regions SET supplier_sku = 'OTHER' WHERE region = 'UK'"]) {
+  b.db.raw.exec("UPDATE variants SET unit_amount_minor = 999, name = 'x', paper = paper, sheet_w_mm = sheet_w_mm; UPDATE variant_regions SET size_label = 'x', supplier_sku = supplier_sku");
+  assert.deepEqual(await open(), [true, true]);
+  for (const sql of ["UPDATE variants SET paper = 'Other'", "UPDATE variants SET master_px_w = 3601", "UPDATE variants SET sheet_h_mm = 401"]) {
     approve();
-    db.raw.exec(sql);
-    assert.equal(approved(), false, sql);
+    b.db.raw.exec(sql);
+    assert.deepEqual(await open(), [false, false], sql);
   }
+  approve();
+  b.db.raw.exec("UPDATE variant_regions SET supplier_sku = 'OTHER' WHERE region = 'UK'");
+  assert.deepEqual(await open(), [true, false]);
+});
+
+test("0053: an approval from before names no product and opens nothing; down restores the schema", () => {
+  const db = ledgerDb({ upTo: "0052_zzz" });
+  const ddl = () => db.q("SELECT name, sql FROM sqlite_master ORDER BY name");
+  const before = ddl();
+  assert.deepEqual(applyPending(db, { upTo: "0053_zzz" }), ["0053_sample_approval_per_product.sql"]);
+  assert.equal(db.q("SELECT COUNT(*) n FROM sample_approvals")[0].n, 0);
+  db.raw.exec(readFileSync(join(consumerMigrationsDir, "down", "0053_sample_approval_per_product.down.sql"), "utf8"));
+  assert.deepEqual(ddl(), before);
 });
 
 test("0049: rows kept, nothing approved; down restores the schema", () => {
@@ -118,7 +150,7 @@ test("record: every field is required and checked; measurements are held to the 
 test("approval: only for the variant that was measured, never for a rejected sample", () => {
   const db = commerceDb();
   const row = db.q("SELECT * FROM variants")[0];
-  const skus = db.q("SELECT supplier_sku FROM variant_regions");
+  const skus = db.q("SELECT supplier, supplier_sku, size_label FROM variant_regions");
   const why = (over, r = row) => approvalErrors(record(over), r, skus).join();
   assert.equal(why(), "");
   assert.match(why({ Outcome: "rejected" }), /rejected/);
@@ -126,6 +158,13 @@ test("approval: only for the variant that was measured, never for a rejected sam
   assert.match(why({ Paper: "Other paper" }), /paper/);
   assert.match(why({ "Master size (px)": "5906 x 8268" }), /master size/);
   assert.match(why({ "Supplier SKU": "SYN-OTHER" }), /supplier SKU/);
+  // The US product is another sheet: its record names the size it is sold as.
+  const inches = { "Supplier SKU": US, "Ordered sheet (mm)": "305 x 406", "Sheet width (mm)": "304.8", "Sheet height (mm)": "406.4" };
+  assert.equal(why(inches), "");
+  assert.match(why({ ...inches, "Supplier SKU": EU }), /sheet size/);
+  assert.match(why({ "Supplier SKU": US }), /sold as \(305 x 406\)/);
+  assert.deepEqual(["30 × 40 cm", "12 × 16 in", "A3", null].map(inchSheet), [null, "305 x 406", null, null]);
+  assert.match(approvalErrors(record(), row, [...skus, { ...skus[0], supplier_sku: EU, supplier: "other" }]).join(), /two suppliers/);
   assert.match(why({}, null), /no such variant/);
   assert.match(why({ Paper: undefined }), /missing/);
   assert.ok(RECORD_RE.test("docs/release/sample-print-2027-01-11.md"));

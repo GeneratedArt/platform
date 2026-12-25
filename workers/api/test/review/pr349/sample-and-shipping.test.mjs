@@ -30,8 +30,8 @@ test("#348: a sample of the EU supplier product does not open the US supplier pr
   const GOOD = Function("VARIANT_ID", `${/const GOOD = \{[\s\S]*?\n\};/.exec(src)[0]} return GOOD;`)(VARIANT_ID);
   const text = `<!-- sample-record:start -->\n${Object.entries(GOOD).map(([k, v]) => `- ${k}: ${v}`).join("\n")}\n<!-- sample-record:end -->\n`;
   assert.equal(GOOD["Supplier SKU"], "SYN-GICLEE-30X40-EU");
-  assert.deepEqual(approvalErrors(text, s.db.q("SELECT * FROM variants")[0], s.db.q("SELECT supplier_sku FROM variant_regions")), []);
-  s.db.raw.exec(approveSql(VARIANT_ID, "docs/release/sample-print-2027-01-11.md", 1));
+  assert.deepEqual(approvalErrors(text, s.db.q("SELECT * FROM variants")[0], s.db.q("SELECT supplier, supplier_sku, size_label FROM variant_regions")), []);
+  s.db.raw.exec(approveSql(VARIANT_ID, GOOD["Supplier SKU"], "docs/release/sample-print-2027-01-11.md", 1));
   assert.equal((await s.quote(ADDRESSES.DE)).status, 201);
   const us = await s.quote(ADDRESSES.US);
   console.log("US quote after an EU-only sample:", us.status, us.json.quote?.variant?.size_label, s.db.q("SELECT supplier_sku s FROM quotes WHERE country = 'US'")[0]?.s);
