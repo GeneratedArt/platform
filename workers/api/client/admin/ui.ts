@@ -10,7 +10,7 @@ export interface Me {
   allowed_actions: string[];
 }
 export const page = document.querySelector<HTMLElement>("[data-admin]");
-export const status = document.querySelector<HTMLElement>("[data-admin-status]");
+export let status = document.querySelector<HTMLElement>("[data-admin-status]");
 
 export function money(minor: number, currency: string): string {
   try {
@@ -59,7 +59,12 @@ function newKey(): string {
 export function notFound(): void {
   if (!page) return;
   document.title = "Not found — GeneratedArt";
-  if (status) status.textContent = "";
+  // announce() writes a moment later. A new, empty line keeps an earlier page's message off this one.
+  if (status) {
+    const empty = status.cloneNode(false) as HTMLElement;
+    status.replaceWith(empty);
+    status = empty;
+  }
   page.replaceChildren(h("h1", { class: "ga-h1", tabindex: "-1" }, "Page not found"), h("p", { class: "ga-lede" }, "There is nothing at this address."));
   page.querySelector<HTMLElement>("h1")!.focus();
 }

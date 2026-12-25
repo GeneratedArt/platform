@@ -372,6 +372,25 @@ if (!ready) {
     assert.equal(new Set(texts).size, 1);
   });
 
+  test("support page: a list's count that arrives late does not appear on the not-found page, and later messages still do", async () => {
+    const t = await setup();
+    const { page, ctx } = await open(t, SUPPORT);
+    // announce() waits 30 ms. Held for 400 ms, as on a slow computer, it comes after the next page.
+    await page.addInitScript(() => {
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = (f, ms, ...a) => later(ms === 30 ? () => { f(); window.__said = (window.__said ?? 0) + 1; } : f, ms === 30 ? 400 : ms, ...a);
+    });
+    await page.goto("/admin/support/");
+    await page.getByText("No open requests.").waitFor();
+    await page.goto("/admin/support/#SR-0000000000");
+    await h1(page, "Page not found");
+    await page.waitForFunction(() => window.__said === 1);
+    assert.doesNotMatch(await main(page), /0 open requests/);
+    await page.goto("/admin/support/#state=closed");
+    await page.locator("[data-admin-status]", { hasText: "0 closed requests." }).waitFor();
+    await ctx.close();
+  });
+
   test("audit log: who, what changed in words and money, the order number as a link; filters by action and by order number, which stays out of every address", async () => {
     const t = await setup();
     const { orderId: other } = await seedOrder(t.db, t.account);
