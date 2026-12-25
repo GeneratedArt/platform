@@ -25,7 +25,7 @@
 #ga-proof-poll { margin-bottom: 1rem; }
 .ga-proof-preview figcaption, .ga-proof-pair figcaption { margin-top: .5rem; font-size: .875rem; }
 .ga-proof .ga-notice { margin: 0 0 1.25rem; }
-.ga-proof :is(h1, .ga-notice, .ga-proof-notice, [data-proof-view]) { scroll-margin-top: 80px; } /* focus moves to these: clear of the header */
+.ga-proof :is(h1, .ga-notice, .ga-proof-notice) { scroll-margin-top: 80px; } /* focus moves to these: clear of the header */
 .ga-proof .ga-notice .ga-btn { margin-top: .75rem; }
 .ga-sheet-art { position: absolute; }
 .ga-sheet-art img { display: block; width: 100%; height: 100%; }

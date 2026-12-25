@@ -128,17 +128,17 @@ const optionBlock = () => $(options === "failed" ? "ga-option-failed" : options 
 
 async function loadOptions(): Promise<void> {
   const list = $("ga-option-list")!;
-  for (const n of Array.from(list.querySelectorAll(".ga-option-card"))) n.remove();
-  let variants: Variant[] = [];
-  options = "ok";
+  let variants: Variant[] = [], loaded: Options = "ok";
   try {
     const cat = await consumerJson<{ cart?: boolean; products: Array<{ variants: Variant[] }> }>("/v1/catalog");
     cartOpen = cat.cart === true;
     variants = cat.products.flatMap((p) => p.variants).filter((v) => v.aspect === "3:4");
   } catch (e) {
-    options = "failed";
+    loaded = "failed";
     $("ga-option-failed-msg")!.textContent = `The print options could not be loaded. ${e instanceof ApiError && e.kind === "offline" ? "You are offline. Try again when you are back online." : "Try again in a moment."} Your piece is kept and nothing was charged.`;
   }
+  // Only now: two loads at once then leave one list, not two.
+  for (const n of Array.from(list.querySelectorAll(".ga-option-card"))) n.remove();
   catalogVariants = variants;
   list.hidden = !variants.length;
   const available = variants.filter((v) => v.available);
@@ -156,7 +156,7 @@ async function loadOptions(): Promise<void> {
     label.append(input, text);
     list.append(label);
   }
-  if (options === "ok" && !available.length) options = "none";
+  options = loaded === "ok" && !available.length ? "none" : loaded;
   // A proof keeps its own print, also one that is not on sale now.
   if (!proof && available.length && !available.some((v) => v.id === variantId)) variantId = available[0].id;
   syncOption();
@@ -210,7 +210,8 @@ function wirePlacement() {
 
 // ------------------------------------------------------------------ 03 proof
 
-function stopPolling() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+let checking = 0; // which check may still answer: stopping drops the one on its way too
+function stopPolling() { checking++; if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
 
 function showProofView(view: ProofView) {
   const words = proofHeading(view, proof?.version ?? 0, samePrint());
@@ -250,6 +251,9 @@ function showProofView(view: ProofView) {
     $("ga-changed-old-label")!.textContent = `Proof ${proof.version} · Out of date`;
     drawSheet($("ga-changed-old")!, proof.crop, insetOf(proof.variant.id, proof));
     drawSheet($("ga-changed-new")!, crop, insetOf(variantId));
+    const what = samePrint() ? "placement" : "print";
+    $("ga-changed-new-label")!.textContent = `New ${what} · Not proofed`;
+    $("ga-proof-useold")!.textContent = `Use the proofed ${what}`;
   }
   if ((view === "ready" || view === "approved") && proof) drawProof(view);
 }
@@ -329,10 +333,7 @@ async function drawProof(view: "ready" | "approved") {
 function render(focus: boolean) {
   const view = viewNow();
   showProofView(view === "none" ? "queued" : view);
-  if (focus) {
-    const notice = view === "failed" || view === "changed" ? root.querySelector<HTMLElement>(`[data-proof-view="${view}"]`) : null;
-    if (notice) notice.focus(); else focusHeading($("ga-proof-heading"));
-  }
+  if (focus) focusHeading($("ga-proof-heading"));
 }
 
 async function fetchProof(pid: string): Promise<ProofFull> {
@@ -342,7 +343,11 @@ async function fetchProof(pid: string): Promise<ProofFull> {
 async function poll() {
   stopPolling();
   if (!proof) return;
-  try { proof = await fetchProof(proof.id); } catch (e) { return fail(e); }
+  const mine = checking;
+  let p: ProofFull;
+  try { p = await fetchProof(proof.id); } catch (e) { return mine === checking ? fail(e) : undefined; }
+  if (mine !== checking) return;
+  proof = p;
   if (proof.state === "rendering") {
     render(false);
     pollLater();
@@ -351,21 +356,27 @@ async function poll() {
   save();
   if (proof.state === "ready") announce(`Proof ${proof.version} is ready.`);
   if (proof.state === "failed") announce("The proof could not be made.", "alert");
+  const refused = root.querySelector<HTMLElement>(':scope > [data-screen="proof"] [data-quota="render_in_progress"]:not([hidden]) p');
+  if (refused) refused.textContent = "The earlier proof is no longer being made. You can ask for this one now. Nothing was charged.";
   // “Check for the proof” goes away with its view: do not leave the focus nowhere.
-  render(proof.state === "failed" || !!document.activeElement?.closest('[data-proof-view="queued"]'));
+  render(viewNow() === "failed" || !!document.activeElement?.closest('[data-proof-view="queued"]'));
 }
 
 /** The page asks again by itself for about three minutes, then says that it stopped. */
 function pollLater() {
-  const go = polls++ < POLL_MAX;
-  $("ga-proof-poll")!.textContent = go
+  const go = polls++ < POLL_MAX, note = $("ga-proof-poll")!;
+  const text = go
     ? "This page also checks by itself."
     : "This page has stopped checking by itself. The proof is not ready yet. Press “Check for the proof”, or come back later: it is saved with your piece.";
+  if (note.textContent !== text) note.textContent = text; // a status region: written again, it can be read out again
   if (go) pollTimer = setTimeout(() => void poll(), POLL_MS);
 }
 
 function showQuota(e: ApiError) {
-  const box = root.querySelector<HTMLElement>(`:scope > [data-screen="${root.dataset.screen}"] [data-quota]`)!;
+  // The screen that is open now: the buyer may have moved on since asking.
+  const box = root.querySelector<HTMLElement>(`:scope > [data-screen="${root.dataset.screen}"] [data-quota]`);
+  if (!box) return announce(quotaText(e.detail?.reason), "alert");
+  box.dataset.quota = String(e.detail?.reason ?? "");
   box.querySelector("p")!.textContent = quotaText(e.detail?.reason);
   box.hidden = false;
   box.focus();
@@ -378,7 +389,9 @@ async function requestProof() {
     proof = r.proof;
   } catch (e) {
     if (e instanceof ApiError && e.status === 429) {
-      return showQuota(e);
+      showQuota(e);
+      if (root.dataset.screen === "proof" && proof?.state === "rendering") { polls = 0; pollLater(); }
+      return;
     }
     return fail(e);
   }
@@ -392,11 +405,10 @@ async function requestProof() {
 
 async function toProof() {
   if (!proof) return requestProof();
-  const view = viewNow(); // `changed`: the buyer chooses
   polls = 0;
   screen("proof", false);
-  render(true);
-  if (view === "queued") void poll();
+  render(true); // `changed`: the buyer chooses, and the proof there is still checked on
+  if (proof.state === "rendering") void poll();
 }
 
 function toPlacement() { stopPolling(); screen("placement"); drawPlacement(); }
@@ -410,12 +422,14 @@ function wireProof() {
   $("ga-proof-rerender")!.addEventListener("click", () => void requestProof());
   $("ga-proof-useold")!.addEventListener("click", () => {
     if (!proof) return;
+    const what = samePrint() ? "placement" : "print";
     crop = { ...proof.crop };
     variantId = proof.variant.id;
     syncOption();
     save();
     render(true);
-    announce(`Using the placement of Proof ${proof.version}.`);
+    announce(`Using the ${what} of Proof ${proof.version}.`);
+    if (proof.state === "rendering") { polls = 0; void poll(); }
   });
   const sheet = $("ga-proof-sheet")!;
   const guides = () => {

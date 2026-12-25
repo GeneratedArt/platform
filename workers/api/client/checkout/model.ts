@@ -177,21 +177,21 @@ export function orderKey(store: KV, quoteId: string, random: () => string): stri
 }
 
 /** What survives a reload or an expired price in this tab: never amounts. */
-export interface Saved { proof_id: string; address: Address | null; quote_id: string | null; order_id: string | null; refill: Refill | null }
+export interface Saved { proof_id: string; /** Whose it is: another account in the same tab starts empty. */ account: string; address: Address | null; quote_id: string | null; order_id: string | null; refill: Refill | null }
 /** The prints put back in the cart to price order `order_id` again: they leave it if that order is paid after all. */
 export interface Refill { order_id: string; proof_ids: string[] }
 export const savedKey = (proofId: string) => `ga.checkout.${proofId}`;
-export function parseSavedCheckout(raw: string | null, proofId: string): Saved {
-  const empty: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
+export function parseSavedCheckout(raw: string | null, proofId: string, account: string): Saved {
+  const empty: Saved = { proof_id: proofId, account, address: null, quote_id: null, order_id: null, refill: null };
   if (!raw) return empty;
   try {
     const o = JSON.parse(raw);
-    if (!o || o.proof_id !== proofId) return empty;
+    if (!o || o.proof_id !== proofId || o.account !== account) return empty;
     const address = o.address && typeof o.address === "object"
       ? normalise(Object.fromEntries(FIELDS.map((f) => [f.field, typeof o.address[f.field] === "string" ? o.address[f.field] : ""])) as unknown as Address)
       : null;
     const refill = isOrderId(o.refill?.order_id) && Array.isArray(o.refill.proof_ids) ? { order_id: o.refill.order_id, proof_ids: o.refill.proof_ids.filter(isProofId) } : null;
-    return { proof_id: proofId, address, refill, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
+    return { proof_id: proofId, account, address, refill, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
   } catch { return empty; }
 }
 

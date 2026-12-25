@@ -55,6 +55,7 @@ scripts: [/assets/js/ga-proof.js]
           <li>You approve the proof. Nothing is charged for a proof.</li>
           <li>You give a delivery address and see the full price.</li>
         </ol>
+        <div class="ga-notice ga-notice--warn" data-quota hidden tabindex="-1"><span class="ga-label">Not started</span><p></p></div>
         <button type="button" class="ga-btn ga-btn--accent" id="ga-option-next">Place the artwork</button>
         <p id="ga-option-reason" class="ga-piece-note"></p>
       </div>
@@ -128,7 +129,7 @@ scripts: [/assets/js/ga-proof.js]
       </div>
     </div>
 
-    <div data-proof-view="failed" hidden tabindex="-1">
+    <div data-proof-view="failed" hidden>
       <div class="ga-notice ga-notice--err"><span class="ga-label" id="ga-proof-failed-label">Failed</span><p>The full-size render did not finish, so there is no file to approve. Try again. If it fails a second time, come back later; your placement stays saved.</p></div>
       <div class="ga-piece-actions">
         <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-retry">Try again</button>
@@ -138,11 +139,11 @@ scripts: [/assets/js/ga-proof.js]
     </div>
     </div>
 
-    <div data-proof-view="changed" class="ga-proof-changed" hidden tabindex="-1">
+    <div data-proof-view="changed" class="ga-proof-changed" hidden>
       <div class="ga-notice ga-notice--warn"><span class="ga-label">A new proof is needed</span><p id="ga-proof-changed-msg"></p></div>
       <div class="ga-proof-pair">
         <figure><div class="ga-sheet-stage"><div class="ga-sheet" id="ga-changed-old"></div></div><figcaption id="ga-changed-old-label">Out of date</figcaption></figure>
-        <figure><div class="ga-sheet-stage"><div class="ga-sheet" id="ga-changed-new"></div></div><figcaption>New placement · Not proofed</figcaption></figure>
+        <figure><div class="ga-sheet-stage"><div class="ga-sheet" id="ga-changed-new"></div></div><figcaption id="ga-changed-new-label">New placement · Not proofed</figcaption></figure>
       </div>
       <div class="ga-piece-actions">
         <button type="button" class="ga-btn ga-btn--accent" id="ga-proof-rerender">Render a new proof</button>

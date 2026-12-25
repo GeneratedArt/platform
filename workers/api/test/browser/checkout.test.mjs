@@ -521,7 +521,7 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name}: an address without the piece, or with one that is not this proof's: plain steps and a page that works; the price then brings the right one`, async (t) => {
+  test(`${name}: an address without the piece, or with one that is not this proof's: the steps lead to the pieces, and the page works; the price then brings the right one`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = setup({ consent: true }), other = seedOrderableProof(s.db, s.account);
     for (const piece of [false, other.pieceId]) {
@@ -529,7 +529,7 @@ for (const name of BROWSERS) {
       await picture(ctx);
       await page.waitForSelector('[data-screen="details"]:not([hidden])');
       await page.waitForLoadState("networkidle");
-      assert.deepEqual(await steps(page), []);
+      assert.deepEqual((await steps(page)).map(([, to]) => to), ["/pieces/", "/pieces/", "/pieces/"]);
       assert.equal(await page.isVisible("#ga-co-to-proof"), false);
       assert.match(await page.textContent("#ga-co-sofar"), /Shown after you give the address/);
       await typeAddress(page, ADDRESSES.DE);
@@ -538,6 +538,72 @@ for (const name of BROWSERS) {
       assert.ok((await steps(page))[2][1].includes(`id=${s.proof.pieceId}&`));
       await ctx.close();
     }
+  });
+
+  test(`${name}: the proof cannot be read: the steps and "Back to the proof" lead there all the same`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    const { page, ctx } = await open(l.browser, s, { piece: true });
+    await ctx.route(/\/proofs\/[^/]+$/, (r) => r.fulfill({ status: 500, contentType: "application/json", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: '{"error":"internal"}' }));
+    await page.reload();
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await page.waitForLoadState("networkidle");
+    const to = `/pieces/proof/?id=${s.proof.pieceId}&proof=${s.proof.proofId}&step=proof`;
+    assert.equal((await steps(page))[2]?.[1], to);
+    assert.equal(await page.isVisible("#ga-co-to-proof"), true);
+    assert.equal(await page.getAttribute("#ga-co-to-proof", "href"), to);
+    // without the piece in the address the price brings it
+    await page.goto(`${ORIGIN}/checkout/?proof=${s.proof.proofId}`);
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await typeAddress(page, ADDRESSES.DE);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('main > [data-screen="quote"]:not([hidden])');
+    assert.equal((await steps(page))[2]?.[1], to);
+    await ctx.close();
+  });
+
+  test(`${name}: the focus on a step link stays there when the picture arrives`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    const { page, ctx } = await open(l.browser, s, { piece: true });
+    let go; const held = new Promise((ok) => { go = ok; });
+    await ctx.route(/\/preview\?size=small$/, async (r) => { await held; return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: PIXEL }); });
+    await page.reload();
+    await page.waitForSelector("#ga-co-sofar >> text=Proof 1");
+    await page.focus('.ga-checkout-steps [data-step="proof"] a');
+    go();
+    await page.waitForSelector('main > [data-screen="details"] [data-co-item] img');
+    assert.equal(await active(page), "03 · Proof");
+    await ctx.close();
+  });
+
+  test(`${name}: another member in the same tab never sees the address of the one before, typed or sent`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true, env: { CART_ENABLED: "1" } });
+    const { page, ctx } = await open(l.browser, s);
+    const first = s.cookie, second = seedMember(s.db, `buyer${++n}@example.test`);
+    const cookie2 = seedSession(s.db, second).cookie;
+    for (const [cookie, proof] of [[first, s.proof.proofId], [cookie2, seedOrderableProof(s.db, second).proofId]]) assert.equal((await caller(W.default, s.env)("PUT", `/v1/cart/items/${proof}`, { cookie, body: { quantity: 1 } })).status, 200);
+    const name1 = () => page.inputValue("#ga-co-name");
+    const cart = async () => { await page.goto(`${ORIGIN}/checkout/?cart=1`); await page.waitForSelector('[data-screen="details"]:not([hidden]) #ga-co-name'); };
+    await cart();
+    await page.fill("#ga-co-name", "First Person");
+    await cart();
+    assert.equal(await name1(), "First Person", "the same member keeps it");
+    s.cookie = cookie2;
+    await cart();
+    assert.equal(await name1(), "");
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...sessionStorage })), /First Person/);
+    s.cookie = first;
+    await cart();
+    assert.equal(await name1(), "");
+    await typeAddress(page, ADDRESSES.DE);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    s.cookie = cookie2;
+    await cart();
+    assert.equal(await page.inputValue("#ga-co-line1"), "");
+    await ctx.close();
   });
 
   test(`${name}: a price that differs by country says so on the delivery page`, async (t) => {

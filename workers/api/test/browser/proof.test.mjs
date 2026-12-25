@@ -324,7 +324,8 @@ for (const name of BROWSERS) {
 
 // ── the design's states: headings, ways back, the second render, the catalogue, the safe line, a new tab ──
 const visible = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
-const view = (page, name) => page.waitForSelector(`[data-proof-view~="${name}"]:not([hidden])`, { timeout: 15000 });
+/** The state's own block: the preview beside it (a figure) is shared by two states. */
+const view = (page, name) => page.waitForSelector(`div[data-proof-view~="${name}"]:not([hidden])`, { timeout: 15000 });
 const option = (page) => page.waitForSelector('main > [data-screen="option"]:not([hidden])');
 /** A master the inline renderer does not touch: the proof stays in the queue until `state` is set. */
 const hold = (s, state = "queued") => s.env.CONSUMER_DB.raw.prepare("UPDATE master_renders SET state = ?, finished_at = NULL").run(state);
@@ -378,6 +379,7 @@ for (const name of BROWSERS) {
     await view(page, "changed");
     assert.equal(await page.textContent("#ga-proof-heading"), "The placement changed. This proof is out of date.");
     assert.deepEqual(await visible(page, '[data-proof-view="changed"] .ga-btn'), ["Render a new proof", "Use the proofed placement", "Adjust the placement"]);
+    assert.equal(await page.textContent("#ga-changed-new-label"), "New placement · Not proofed");
     assert.equal(await page.locator("#ga-changed-old .ga-sheet-safe:visible, #ga-changed-new .ga-sheet-safe:visible").count(), 2);
     const [a, b] = await page.$$eval("#ga-changed-old, #ga-changed-new", (x) => x.map((e) => e.getBoundingClientRect().width));
     assert.ok(Math.abs(a - b) < 1, "one size");
@@ -387,7 +389,7 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
-  test(`${name}: another print size after a proof needs its own proof; "Use the proofed placement" goes back to the proofed print`, async (t) => {
+  test(`${name}: another print size after a proof needs its own proof; "Use the proofed print" goes back to it`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const s = await setup();
     const [v] = CATALOG.products[0].variants;
@@ -403,8 +405,11 @@ for (const name of BROWSERS) {
     assert.equal(await page.textContent("#ga-proof-heading"), "The print changed. This proof is out of date.");
     assert.equal(await page.textContent("#ga-proof-continue-reason"), "Needs a new proof: this is not the print of Proof 1.");
     assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
+    assert.equal(await page.textContent("#ga-changed-new-label"), "New print · Not proofed");
+    assert.deepEqual(await visible(page, "#ga-proof-useold"), ["Use the proofed print"]);
     await page.click("#ga-proof-useold");
     await view(page, "ready");
+    await page.waitForFunction(() => window.__said.includes("Using the print of Proof 1."));
     assert.equal(await page.isChecked('input[value="var_test_small"]'), true);
     await ctx.close();
   });
@@ -470,6 +475,14 @@ for (const name of BROWSERS) {
     await page.click("#ga-option-retry");
     await page.waitForFunction(() => document.activeElement?.id === "ga-option-heading");
     assert.equal(await page.getAttribute("#ga-option-next", "aria-disabled"), "false");
+    // pressed twice while it loads: every print once
+    s.catalog = null; await page.reload();
+    await page.waitForFunction(() => document.activeElement?.id === "ga-option-failed");
+    s.catalog = {};
+    await page.evaluate(() => { const b = document.getElementById("ga-option-reload"); b.click(); b.click(); });
+    await page.waitForSelector(".ga-option-card");
+    await page.waitForLoadState("networkidle"); await page.waitForTimeout(200);
+    assert.equal(await page.locator(".ga-option-card").count(), 1);
     await ctx.close();
   });
 
@@ -547,6 +560,83 @@ for (const name of BROWSERS) {
     await five.page.waitForSelector('main > [data-screen="placement"]:not([hidden])');
     assert.match(await five.page.textContent("#ga-place-readout"), /112\.0%/);
     await five.ctx.close(); await one.ctx.close();
+  });
+
+  test(`${name}: a proof still being rendered is checked on after "Use the proofed placement", and beside a changed placement; a refusal there says when to ask again`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s);
+    await option(page);
+    let reads = 0;
+    s.hook = (path) => { if (/\/proofs\/[^/]+$/.test(path)) { reads++; hold(s, s.master ?? "queued"); } return null; };
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    await view(page, "queued");
+    const change = async () => { await page.click('[data-proof-view="queued"] [data-change-placement]'); await page.click('[data-scale="1"]'); await page.click("#ga-place-next"); await view(page, "changed"); };
+    await change();
+    await page.click("#ga-proof-useold");
+    await view(page, "queued");
+    // the same sentence is written once, not at every check
+    await page.evaluate(() => { window.__writes = 0; new MutationObserver((m) => { window.__writes += m.length; }).observe(document.getElementById("ga-proof-poll"), { childList: true, characterData: true, subtree: true }); });
+    const more = async () => { const from = reads; for (let i = 0; i < 100 && reads < from + 2; i++) await page.waitForTimeout(100); assert.ok(reads >= from + 2, "checks go on"); };
+    await more();
+    assert.equal(await page.evaluate(() => window.__writes), 0);
+
+    await change();
+    await page.click("#ga-proof-rerender");
+    await page.waitForFunction(() => /we make one at a time/.test(document.activeElement.textContent));
+    await more();
+    s.master = "ready";
+    await page.waitForFunction(() => window.__said.includes("Proof 1 is ready."), null, { timeout: 8000 });
+    assert.match(await page.evaluate(() => document.activeElement.innerText), /no longer being made\. You can ask for this one now\./, "the focus stays, the words are true again");
+    assert.equal(await page.textContent("#ga-proof-heading"), "The placement changed. This proof is out of date.");
+    await page.click("#ga-proof-useold");
+    await view(page, "ready");
+    await ctx.close();
+  });
+
+  test(`${name}: a refusal that arrives after going back to the print is shown there, with the focus`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 320, height: 640 } });
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await option(page);
+    let go;
+    await ctx.route(/\/proofs$/, async (r) => {
+      if (r.request().method() !== "POST") return r.fallback();
+      await new Promise((ok) => { go = ok; });
+      return r.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": ORIGIN, "access-control-allow-credentials": "true" }, body: '{"error":"render_quota","reason":"render_in_progress"}' });
+    });
+    await page.click("#ga-option-next"); await page.click("#ga-place-next");
+    while (!go) await page.waitForTimeout(20);
+    await page.click("#ga-place-back");
+    go();
+    await page.waitForFunction(() => /we make one at a time/.test(document.activeElement.textContent), null, { timeout: 5000 });
+    assert.equal(await page.isVisible('main > [data-screen="option"] [data-quota]'), true);
+    assert.ok(await noSideScroll(page));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
+  test(`${name}: on arriving at an out-of-date or failed proof the heading is in sight, below the header`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await setup();
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+      const { page, ctx } = await open(l.browser, s, { viewport });
+      const seen = async (what) => { const y = await page.$eval("#ga-proof-heading", (h) => { const r = h.getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }); assert.ok(y[0] >= 61 && y[1] <= y[2], `${what} ${viewport.width}: ${y}`); assert.equal(await active(page), "ga-proof-heading"); };
+      // the site's header: 61 px, over the page
+      await page.addStyleTag({ content: "body { padding-top: 61px; }" });
+      if (viewport.width === 1440) { await option(page); await page.click("#ga-option-next"); await page.click("#ga-place-next"); }
+      await view(page, "ready");
+      await page.click("#ga-proof-change"); await page.click('[data-scale="1"]'); await page.click("#ga-place-next");
+      await view(page, "changed");
+      await seen("changed");
+      await ctx.close();
+    }
+    hold(s, "failed");
+    const { page, ctx } = await open(l.browser, s, { viewport: { width: 320, height: 640 } });
+    await view(page, "failed");
+    assert.equal(await active(page), "ga-proof-heading");
+    await ctx.close();
   });
 
   test(`${name}: when the page stops checking by itself it says so, and "Check for the proof" starts it again`, async (t) => {

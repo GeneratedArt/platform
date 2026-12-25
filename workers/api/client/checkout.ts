@@ -33,7 +33,7 @@ const proofId = fromCart ? "cart" : (params.get("proof") ?? "");
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = () => Math.floor(Date.now() / 1000);
 
-let saved: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
+let saved: Saved = { proof_id: proofId, account: "", address: null, quote_id: null, order_id: null, refill: null };
 let quote: Quote | null = null;
 let countries: string[] = [];
 let consent: { needed: boolean; purpose: string; policy_version: string; text_hash: string } | null = null;
@@ -55,11 +55,19 @@ function show(screen: CheckoutScreen, msg?: string) {
   if (h) focusHeading(h);
 }
 
-/** The cart holds several pieces, so its first steps lead there; one print's lead to its own proof, once that is known. */
+const PIECE = /^[0-9a-f-]{36}$/;
+/** The piece of this proof: as the address names it, until its proof was not found there or the price says which it is. */
+let named = PIECE.test(params.get("piece") ?? "") ? params.get("piece") : null;
+
+/** The cart holds several pieces, so its first steps lead there; one print's lead to its own proof, or to the pieces while it is not known which. */
 function steps() {
-  const at = root.dataset.screen!;
+  const at = root.dataset.screen!, piece = item?.piece_id ?? quote?.piece_id ?? named;
   paintSteps(root, at === "earlier" ? "handoff" : at, (step) =>
-    step === "details" || step === "quote" ? location.pathname + location.search : fromCart ? "/cart/" : item && stepHref(item.piece_id, step, proofId));
+    step === "details" || step === "quote" ? location.pathname + location.search : fromCart ? "/cart/" : piece ? stepHref(piece, step, proofId) : "/pieces/");
+  for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-back-proof]"))) {
+    a.href = !fromCart && piece ? stepHref(piece, "proof", proofId) : "/pieces/";
+    if (a.id === "ga-co-to-proof") a.hidden = fromCart || !piece;
+  }
 }
 
 // ── the print being ordered ──────────────────────────────────────────────
@@ -78,7 +86,9 @@ async function loadItem(pieceId: string | null | undefined) {
     paintItem();
     picture = URL.createObjectURL(await (await consumerFetch(`${proof.artwork.preview_url}?size=small`)).blob());
     paintItem();
-  } catch { /* the words that are there stay */ }
+  } catch (e) { // the words that are there stay
+    if (!item && e instanceof ApiError && e.status === 404 && named === pieceId) { named = null; steps(); }
+  }
 }
 
 function paintItem() {
@@ -105,7 +115,6 @@ function paintItem() {
     $("ga-co-sofar")!.replaceChildren(...[["Paper", v.paper], ["Proof", `Proof ${proof.version} · ${approved ? "approved" : "not approved yet"}`], ["Print", price], ["Shipping", "Worked out from your address"], ["Tax", "Included in every price"]]
       .flatMap(([k, x]) => [words("dt", k), words("dd", x)]));
   }
-  for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-back-proof]"))) { a.href = stepHref(item.piece_id, "proof", proofId); a.hidden = false; }
   steps();
 }
 
@@ -496,12 +505,13 @@ async function start() {
     $("ga-co-back-cart")!.hidden = false;
     $("ga-co-dup")!.querySelector("span")!.textContent = "Yes, I want another copy of a print I already paid for.";
   }
-  try { saved = parseSavedCheckout(sessionStorage.getItem(savedKey(proofId)), proofId); } catch { /* no storage */ }
-
-  let session: { account: { kind: string }; has_email: boolean; email?: string };
+  let session: { account: { id: string; kind: string }; has_email: boolean; email?: string };
   try { session = await consumerJson("/v1/session"); } catch (e) { return fail(asFailure(e)); }
   if (session.account.kind !== "member" || !session.has_email || !session.email) return show("email");
   $("ga-co-email")!.textContent = session.email;
+  saved = { ...saved, account: session.account.id };
+  try { saved = parseSavedCheckout(sessionStorage.getItem(savedKey(proofId)), proofId, session.account.id); } catch { /* no storage */ }
+  store(); // another account's address is gone from this tab
 
   try {
     const cat = await consumerJson<{ shippable_countries: string[]; products?: typeof products }>("/v1/catalog");
@@ -510,7 +520,7 @@ async function start() {
   } catch (e) { return fail(asFailure(e)); }
   buildFields(saved.address ?? EMPTY_ADDRESS);
   await loadConsent();
-  void loadItem(params.get("piece"));
+  void loadItem(named);
 
   // Re-entry: an order made in this tab goes to its return page; an open quote to the summary.
   if (saved.quote_id) {

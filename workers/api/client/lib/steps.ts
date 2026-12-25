@@ -7,8 +7,9 @@ export function paintSteps(root: HTMLElement, current: string, href: (step: stri
   const items = Array.from(root.querySelectorAll<HTMLElement>("[data-step]"));
   const at = items.findIndex((li) => li.dataset.step === current);
   items.forEach((li, i) => {
-    const label = li.textContent!, to = i < at ? href(li.dataset.step!) : null;
+    const label = li.textContent!, to = i < at ? href(li.dataset.step!) : null, link = li.querySelector("a");
     if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    if (to && link) { link.href = to; return; } // the same element: it may have the focus
     li.textContent = to ? "" : label;
     if (to) { const a = document.createElement("a"); a.href = to; a.textContent = label; li.append(a); }
   });
