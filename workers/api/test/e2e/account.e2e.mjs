@@ -244,8 +244,15 @@ if (!chromium) {
         return latestCode(env, "ret@example.com");
       })();
       await page.getByLabel("6-digit code").fill(code);
-      await Promise.all([page.waitForURL((u) => u.pathname === expectPath || u.pathname === "/account/"), page.getByRole("button", { name: "Verify" }).click()]);
-      await page.waitForFunction((p) => location.pathname === p, expectPath);
+      // /account/ is already the address before the answer comes: wait for what
+      // sign-in shows there, so a wrong redirect is seen and the sign-out below
+      // cannot reach the server first.
+      const verified = page.waitForResponse((r) => r.url().endsWith("/v1/auth/email/verify"));
+      await page.getByRole("button", { name: "Verify" }).click();
+      assert.equal((await verified).status(), 200);
+      if (expectPath === "/account/") await page.locator("[data-account-signout]").waitFor();
+      else await page.waitForURL((u) => u.pathname === expectPath);
+      assert.equal(new URL(page.url()).pathname, expectPath, rt);
       await page.evaluate(async (api) => fetch(`${api}/v1/session/logout`, { method: "POST", credentials: "include" }), API);
       env.CONSUMER_DB.raw.prepare("DELETE FROM email_challenges").run();
       env.RATE_LIMIT.map.clear();
