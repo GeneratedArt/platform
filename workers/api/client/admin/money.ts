@@ -2,7 +2,7 @@
 // daily match (#79). Each row says how much, why, and what to do next. The
 // steps follow docs/release/runbooks/reconciliation.md and ops-workbench.md.
 import { api, h, announce } from "../consumer/api";
-import { amount, facts, notFound, onMore, orderLink, problem, prose, scrollTable, sentence, status, table, when, words, type Facts } from "./ui";
+import { age, amount, facts, notFound, onMore, orderLink, problem, prose, scrollTable, sentence, status, table, when, words, type Facts } from "./ui";
 
 export interface QueueItem {
   id: string;
@@ -14,10 +14,17 @@ export interface QueueItem {
   recipient_masked: string;
   flags: string[];
   dispute_due_by?: number;
+  /** When the wait of this queue began; not on All orders. */
+  waiting_since?: number;
+  attention?: { reason: string; detail_code: string | null; deadline_at: number; blocked_at: number | null }[];
+  issues?: { type: string; source: string; support_ref: string | null; photos: number }[];
+  has_print_job?: boolean;
+  refunds_waiting?: { amount_minor: number; currency: string }[];
   refunds_failed?: { amount_minor: number; currency: string; failure_code: string | null; failed_at: number; second_payment: boolean }[];
   disputes?: { amount_minor: number; currency: string; reason_code: string | null; status: string; due_by: number | null }[];
 }
 type Row = (Node | string)[];
+export const waited = (since: number | undefined) => (since === undefined ? "—" : age(Math.max(0, Math.floor((Date.now() / 1000 - since) / 60))));
 
 const REFUND_AGAIN = "Refund once more from the order. If that fails too, pay the customer another way and add a note to the order.";
 // Refund on the order only ever pays back the order's own payment.
@@ -46,26 +53,27 @@ function disputeStep(state: string, due: number | null): string {
 
 export const MONEY_TABLES: Record<string, { head: string[]; rows: (it: QueueItem) => Row[] }> = {
   refund_failed: {
-    head: ["Order", "Amount", "Why", "Failed", "Next step"],
+    head: ["Order", "Amount", "Why it is here", "Waiting", "Failed", "Next step"],
     rows: (it) => {
       const link = () => orderLink(it.id, it.order_ref);
-      if (!it.refunds_failed?.length) return [[link(), "—", prose("The order is marked refund failed, but no failed refund is owed."), "—", prose("Open the order and read its refunds.")]];
+      if (!it.refunds_failed?.length) return [[link(), "—", prose("The order is marked refund failed, but no failed refund is owed."), waited(it.waiting_since), "—", prose("Open the order and read its refunds.")]];
       return it.refunds_failed.map((r) => {
         const code = r.failure_code ?? "failed";
         const [why, next] = REFUND_CAUSES[code] ?? [code === "failed" || code === "unknown" ? "The payment provider gave no cause." : `${sentence(code)}.`];
-        return [link(), amount(r.amount_minor, r.currency), prose(r.second_payment ? `This is a second payment for the order. ${why}` : why), when(r.failed_at), prose(r.second_payment ? REFUND_SECOND : (next ?? REFUND_AGAIN))];
+        return [link(), amount(r.amount_minor, r.currency), prose(r.second_payment ? `This is a second payment for the order. ${why}` : why), waited(r.failed_at), when(r.failed_at), prose(r.second_payment ? REFUND_SECOND : (next ?? REFUND_AGAIN))];
       });
     },
   },
   disputed: {
-    head: ["Order", "Amount", "Why", "Respond by", "Next step"],
+    head: ["Order", "Amount", "Why it is here", "Waiting", "Respond by", "Next step"],
     rows: (it) => {
       const link = () => orderLink(it.id, it.order_ref);
-      if (!it.disputes?.length) return [[link(), "—", prose("The order is marked disputed, but no open dispute is recorded."), "—", prose("Check the payment at the payment provider.")]];
+      if (!it.disputes?.length) return [[link(), "—", prose("The order is marked disputed, but no open dispute is recorded."), waited(it.waiting_since), "—", prose("Check the payment at the payment provider.")]];
       return it.disputes.map((d) => [
         link(),
         amount(d.amount_minor, d.currency),
         prose(DISPUTE_CAUSES[d.reason_code ?? ""] ?? (d.reason_code ? `${sentence(d.reason_code)}.` : "The bank gave no cause.")),
+        waited(it.waiting_since),
         d.due_by ? when(d.due_by) : "No date given",
         prose(disputeStep(d.status, d.due_by)),
       ]);
@@ -116,6 +124,7 @@ export async function listMismatches(list: HTMLElement, more: HTMLElement): Prom
   let cursor: string | null = null;
   const load = async (): Promise<void> => {
     const r = await api<Reconciliation>("GET", `/v1/admin/reconciliation?state=open${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    if (!list.isConnected) return; // another list was opened meanwhile
     if (r.status === 404) return notFound();
     if (!r.ok) return list.replaceChildren(problem("The list did not load. Reload the page to try again."));
     rows.push(...r.data.items);
@@ -153,7 +162,7 @@ export async function listMismatches(list: HTMLElement, more: HTMLElement): Prom
           ? [h("p", { class: "ga-meta" }, "No open mismatch.")]
           : []),
     );
-    announce(status, `${rows.length} open mismatch${rows.length === 1 ? "" : "es"}.`);
+    if (!list.closest("[hidden]")) announce(status, `${rows.length} open mismatch${rows.length === 1 ? "" : "es"}.`);
   };
   onMore(more, load);
   await load();

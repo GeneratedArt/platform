@@ -22,8 +22,8 @@ export function money(minor: number, currency: string): string {
 export const when = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 export function age(min: number): string {
   if (min < 60) return `${min} min`;
-  if (min < 48 * 60) return `${Math.floor(min / 60)} h`;
-  return `${Math.floor(min / 1440)} d`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ${min % 60} min`;
+  return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`;
 }
 export const words = (s: string) => s.replace(/_/g, " ");
 export const sentence = (s: string) => words(s).replace(/^./, (c) => c.toUpperCase());
@@ -148,31 +148,42 @@ export interface ActionDialog<T> {
   title: string;
   opener: HTMLElement;
   fields: HTMLElement[];
+  lead?: string;
+  /** What the server will do, one sentence each. */
+  happens: string[];
+  /** The words on the button that confirms, when they say more than the label. */
+  submit?: () => string;
+  close?: string;
+  reasonLabel?: string;
+  reasonHelp?: string;
   path: string;
   /** What to send besides the reason and key, or null once a wrong field is shown. */
   body: (showError: ShowError) => Record<string, unknown> | null;
   /** True when it showed the refusal itself. */
   refused?: (r: ApiResult<T>, showError: ShowError) => boolean;
   refresh: () => Promise<void>;
-  said: (data: T) => string;
+  said: (data: T) => { text: string; warn?: boolean };
 }
 /** Asks for a reason and sends one request under one key for as long as it is open. */
 export function openDialog<T>(d: ActionDialog<T>): void {
   const key = newKey();
   const reason = h("textarea", { id: "action-reason", class: "ga-input", rows: "3", maxlength: "500", required: true });
   const errorSlot = h("div");
-  const submit = h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, d.label);
-  const cancel = h("button", { type: "button", class: "ga-btn", value: "cancel" }, "Close");
+  const submit = h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, d.submit?.() ?? d.label);
+  const cancel = h("button", { type: "button", class: "ga-btn", value: "cancel" }, d.close ?? "Close");
   const form = h(
     "form",
     { method: "dialog", novalidate: true },
     h("h2", { class: "ga-h2", id: "action-title" }, d.title),
+    d.lead ? h("p", { class: "ga-note", id: "action-lead" }, d.lead) : null,
     errorSlot,
     ...d.fields,
-    field("action-reason", "Reason", reason, "10 to 500 characters. Kept in the audit log; never shown to the customer."),
+    field("action-reason", d.reasonLabel ?? "Reason", reason, d.reasonHelp ?? "10 to 500 characters. Kept in the audit log, where other operators read it. Never shown to the customer. Do not paste customer messages, addresses or card details."),
+    h("div", { class: "ga-admin-happens", id: "action-happens" }, h("h3", { class: "ga-label" }, "What happens when you confirm"), h("ol", {}, ...d.happens.map((x) => h("li", {}, x)))),
     h("div", { class: "ga-row" }, submit, cancel),
   );
-  const dialog = h("dialog", { class: "ga-admin-dialog", "aria-labelledby": "action-title" }, form);
+  const dialog = h("dialog", { class: "ga-admin-dialog", "aria-labelledby": "action-title", "aria-describedby": d.lead ? "action-lead action-happens" : "action-happens" }, form);
+  if (d.submit) form.addEventListener("input", () => (submit.textContent = d.submit!()));
   const showError: ShowError = (...text) => {
     errorSlot.replaceChildren(problem(...text));
     errorSlot.querySelector<HTMLElement>("[role=alert]")!.focus();
@@ -195,8 +206,16 @@ export function openDialog<T>(d: ActionDialog<T>): void {
       done = true;
       await d.refresh();
       dialog.close();
-      (page!.querySelector<HTMLElement>(`[data-action="${d.action}"]`) ?? page!.querySelector<HTMLElement>("h1"))?.focus();
-      announce(status, d.said(r.data));
+      const button = page!.querySelector<HTMLElement>(`[data-action="${d.action}"]`);
+      (button ?? page!.querySelector<HTMLElement>("h1"))?.focus();
+      // The result stands beside the button that has the focus. It is announced, so it takes no focus itself.
+      const said = d.said(r.data);
+      const seen = h("p", { class: `ga-notice ga-notice--${said.warn ? "warn" : "ok"} ga-admin-result` }, said.text);
+      // The page did not load again, so its button is gone: the result goes above the error.
+      if (button) button.closest("li")?.append(seen);
+      else page!.querySelector("[role=alert]")?.before(seen);
+      seen.scrollIntoView({ block: "nearest" });
+      announce(status, said.text);
       return;
     }
     busy = false;
