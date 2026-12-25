@@ -19,6 +19,7 @@ import { nowSeconds } from "../consumer/session";
 import { assertOrderable, PieceNotFound, SampleNotOrderable } from "../consumer/pieces/guard";
 import { MasterError, processQueue, rendererFor, requestMaster, validateCrop, cropHash } from "../masters/service";
 import { emit } from "../analytics/emit";
+import { describeArtwork } from "../../client/lib/describe";
 import { approveProof, insertProof, listProofs, ownedProof, proofByCrop, type ProofView } from "../db/proofs";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
@@ -66,12 +67,14 @@ async function publicProof(db: D1Database, p: ProofView) {
   const state = proofState(p);
   const v = await variantFacts(db, p.variant_id);
   return {
-    id: p.id, version: p.version, state, crop: JSON.parse(p.crop_json),
+    id: p.id, version: p.version, state, waiting: p.m_state === "queued", crop: JSON.parse(p.crop_json),
     variant: { id: p.variant_id, size_label: v.name },
     master: { width_px: p.m_width_px, height_px: p.m_height_px, renderer_version: p.renderer_version ?? p.m_renderer_version },
     safe_inset_px: v.safe_inset_px,
     preview_url: state === "ready" || state === "approved" ? `/v1/pieces/${p.piece_id}/proofs/${p.id}/preview` : null,
     approved_at: p.approved_at,
+    // for a page that shows the print beside an order: no recipe, no kept number
+    artwork: { description: describeArtwork(p.style_id), preview_url: `/v1/pieces/${p.piece_id}/preview` },
     failure: state === "failed" ? { code: p.m_state === "expired" ? "expired" : p.m_error_code, retryable: true } : null,
   };
 }
@@ -123,7 +126,8 @@ export async function createProofHandler(c: Ctx) {
     if (e instanceof MasterError) {
       if (e.code === "invalid_crop") return c.json({ error: "invalid_crop" }, 400);
       if (e.code === "invalid_variant") return c.json({ error: "variant_unavailable" }, 409);
-      if (e.code === "rate_limited" || e.code === "render_in_progress") return c.json({ error: "render_quota" }, 429);
+      // `reason`: another render of this account is under way, or it asked for as many as one hour allows
+      if (e.code === "rate_limited" || e.code === "render_in_progress") return c.json({ error: "render_quota", reason: e.code === "rate_limited" ? "hourly_limit" : "render_in_progress" }, 429);
       if (e.code === "engine_unsupported") return c.json({ error: "engine_unsupported" }, 409);
       return c.json({ error: "proofs_closed" }, 503);
     }

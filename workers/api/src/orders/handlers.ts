@@ -539,7 +539,8 @@ export async function getOrderHandler(c: Ctx) {
       if (display === "pending" || display === "declined" || display === "abandoned") await readResult(env, attempt.id, display);
     }
   }
-  const payable = isOwner && order.status === "awaiting_payment" && order.created_at + payableSeconds(env) > now;
+  const payUntil = order.created_at + payableSeconds(env);
+  const payable = isOwner && order.status === "awaiting_payment" && payUntil > now;
   if (display === "expired" && !payable) display = null;
   if (order.status === "cancelled" && order.paid_at === null) display = null; // closed before any payment
   const ship = JSON.parse(snap.ship_to_json) as ShipTo;
@@ -555,6 +556,12 @@ export async function getOrderHandler(c: Ctx) {
     created_at: r.created_at,
   }));
   const lines = await orderLines(db, order.id);
+  // Only the owner sees the paper, the piece's id and until when the order can be paid.
+  const papers = new Map<string, string>();
+  if (isOwner) {
+    const r = await db.prepare(`SELECT DISTINCT v.id, v.paper FROM order_lines l JOIN variants v ON v.id = l.variant_id WHERE l.order_id = ?`).bind(order.id).all<{ id: string; paper: string }>();
+    for (const v of r.results ?? []) papers.set(v.id, v.paper);
+  }
   const lineRefund = (id: string) => {
     const r = (refundRows.results ?? []).find((x) => x.order_line_id === id && x.state !== "failed");
     return r ? { refund: r.state === "succeeded" ? ("done" as const) : ("pending" as const) } : {};
@@ -593,11 +600,13 @@ export async function getOrderHandler(c: Ctx) {
         total_minor: order.total_minor,
         currency: order.currency,
         created_at: order.created_at,
-        items: lines.map((l) => ({ title: l.product_title, size_label: l.size_label, qty: l.quantity, unit_minor: l.unit_amount_minor, ...lineRefund(l.id) })),
+        items: lines.map((l) => ({ title: l.product_title, size_label: l.size_label, qty: l.quantity, unit_minor: l.unit_amount_minor, paper: papers.get(l.variant_id) ?? null, ...lineRefund(l.id) })),
         shipping_minor: snap.shipping_minor,
         destination_masked: { country: ship.country, postal_code: maskPostalCode(ship.postal_code ?? "") },
         attempt: attempt ? { state: attempt.status, expires_at: attempt.expires_at } : null,
         can_resume: payable,
+        pay_until: payable ? payUntil : null,
+        piece_id: isOwner && piece ? order.piece_id : null,
         refunds,
         under_review: underReview,
         actions: { ...cx.actions, can_fix_address: isOwner && attention?.reason === "address", can_report: issues.can_report },
