@@ -3,7 +3,8 @@
 //   GET  /v1/orders/:id/issues   requireOrderAccess
 // The description is customer free text: stored in order_issues only and
 // returned only to the owner. It never reaches a log line, alert, analytics
-// event, mail or supplier payload.
+// event, mail or supplier payload. An issue an operator opened (source 'ops')
+// is internal: the customer's reads and limit leave it out.
 
 import type { Context } from "hono";
 import type { Env } from "../types";
@@ -44,7 +45,7 @@ const view = (r: IssueRow) => ({ id: r.id, type: r.type, state: r.state, created
 // the reader may report another one.
 export async function issueSummary(env: Env, o: { id: string; paid_at: number | null }): Promise<{ open_since: number | null; can_report: boolean }> {
   const r = await env.CONSUMER_DB!
-    .prepare(`SELECT COUNT(*) AS n, MIN(created_at) AS first FROM order_issues WHERE order_id = ? AND state = 'open'`)
+    .prepare(`SELECT COUNT(*) AS n, MIN(created_at) AS first FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open'`)
     .bind(o.id)
     .first<{ n: number; first: number | null }>();
   return { open_since: r?.first ?? null, can_report: o.paid_at !== null && (r?.n ?? 0) < MAX_OPEN_ISSUES };
@@ -87,7 +88,7 @@ export async function reportIssueHandler(c: Ctx) {
   const order = await findOrder(db, access.orderId);
   if (!order) return c.json({ error: "not_found" }, 404, NO_STORE);
   if (order.paid_at === null) return c.json({ error: "order_not_paid" }, 409, NO_STORE);
-  const pre = await db.prepare(`SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ? AND state = 'open'`).bind(order.id).first<{ n: number }>();
+  const pre = await db.prepare(`SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open'`).bind(order.id).first<{ n: number }>();
   if ((pre?.n ?? 0) >= MAX_OPEN_ISSUES) return c.json({ error: "issue_limit" }, 409, NO_STORE);
   const rl = await checkRateLimit(env.RATE_LIMIT, { key: `issue:${scope}`, limit: 5, windowSeconds: DAY });
   if (!rl.ok) return c.json({ error: "rate_limited", reset_at: rl.resetAt }, 429, NO_STORE);
@@ -106,7 +107,7 @@ export async function reportIssueHandler(c: Ctx) {
         `INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at)
          SELECT ?, ?, 'customer', ?, ?, 'open', ?, ?
           WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ?)
-            AND (SELECT COUNT(*) FROM order_issues WHERE order_id = ? AND state = 'open') < ?`,
+            AND (SELECT COUNT(*) FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open') < ?`,
       )
       .bind(id, o.id, body.type, body.description, scopedKey, now, o.id, o.version, o.id, MAX_OPEN_ISSUES);
     const bump = db
@@ -119,7 +120,7 @@ export async function reportIssueHandler(c: Ctx) {
           WHERE EXISTS (SELECT 1 FROM order_issues WHERE id = ?) AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ?)`,
       )
       .bind(o.id, o.version + 1, JSON.stringify({ issue_id: id, issue_type: body.type }), now, id, o.id, o.version + 1);
-    const open = await db.prepare(`SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ? AND state = 'open'`).bind(o.id).first<{ n: number }>();
+    const open = await db.prepare(`SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ? AND source = 'customer' AND state = 'open'`).bind(o.id).first<{ n: number }>();
     if ((open?.n ?? 0) >= MAX_OPEN_ISSUES) return c.json({ error: "issue_limit" }, 409, NO_STORE);
     let res: D1Result[];
     try {
@@ -146,7 +147,7 @@ export async function reportIssueHandler(c: Ctx) {
 export async function listIssuesHandler(c: Ctx) {
   const access = c.get("orderAccess");
   const rows = await c.env.CONSUMER_DB!
-    .prepare(`SELECT * FROM order_issues WHERE order_id = ? ORDER BY created_at, id`)
+    .prepare(`SELECT * FROM order_issues WHERE order_id = ? AND source = 'customer' ORDER BY created_at, id`)
     .bind(access.orderId)
     .all<IssueRow>();
   const owner = access.via === "owner";
