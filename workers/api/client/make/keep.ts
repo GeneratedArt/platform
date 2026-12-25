@@ -77,7 +77,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
   });
   const status = el("p", { id: "ga-keep-status", role: "status", "aria-live": "polite", class: "ga-keep-status" });
   const actions = el("p", { class: "ga-row ga-keep-actions" });
-  const retry = el("button", { type: "button", class: "ga-btn ga-btn--ink", id: "ga-keep-retry", hidden: "" }, "Keep it again");
+  const retry = el("button", { type: "button", class: "ga-btn ga-btn--accent", id: "ga-keep-retry", hidden: "" }, "Keep it again");
   const signIn = el("a", { class: "ga-btn", id: "ga-keep-signin", href: SIGN_IN, hidden: "" }, "Sign in");
   actions.append(retry, signIn);
   box.append(h, ol, status, actions);
@@ -91,6 +91,7 @@ export function mountKeep(container: HTMLElement, input: KeepInput, hooks: KeepH
     box.dataset.keep = s.kind;
     retry.hidden = !((s.kind === "failed" && s.retry) || s.kind === "offline");
     signIn.hidden = !(s.kind === "failed" && s.signIn);
+    signIn.classList.toggle("ga-btn--accent", retry.hidden); // the main action unless "Keep it again" is offered too
     if (!signIn.hidden) signIn.href = (typeof hooks.signInHref === "function" ? hooks.signInHref() : hooks.signInHref) ?? SIGN_IN;
     if (s.kind === "saving") { status.textContent = "Keeping your piece…"; return; }
     if (s.kind === "kept") {

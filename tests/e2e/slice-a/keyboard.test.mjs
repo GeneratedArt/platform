@@ -181,7 +181,7 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     await (await chooser).setFiles(FIXTURE); // the system's own file dialog
     await step("window", "[data-picker-heading]", /Choose one window/);
     if (!(await page.locator('[data-picker-host] input[type="radio"]:checked').count())) await use('[data-picker-host] input[type="radio"]', "Space");
-    await use("[data-picker-host] .ga-btn--primary");
+    await use("[data-picker-host] .ga-btn--accent");
     // 02 style, 03 capture
     await step("style", "#gk-h2", /Choose a painter/);
     await use('[data-next="3"]');
@@ -210,6 +210,7 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     assert.deepEqual(moving, [], "no CSS animation runs at the capture step");
     notes.push(`still frame: ${first.colours} colours, unchanged for 1.5 s, no animation frame requested`);
     await use("[data-capture]");
+    await page.locator(".gk-cap img").waitFor({ timeout: 60000 }); // drawn in short tasks (#96); Keep needs it
 
     // Keep: consent, then the piece page
     await page.locator("[data-keep-consent-purpose]").first().waitFor({ timeout: 15000 });

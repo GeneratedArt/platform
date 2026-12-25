@@ -82,7 +82,7 @@ test("correct code → grant on a new guest session; mail has the code only; not
   assert.doesNotMatch(mail.subject + mail.text + mail.html, /GA7K2QX9|ord_synthetic|http/i, "no order number, id or link in the mail");
   const { result: v, lines: vlines } = await captureLogs(() => verify(call, s.json.lookup_id, code.slice(0, 3) + "-" + code.slice(3)));
   assert.equal(v.status, 200);
-  assert.deepEqual(v.json, { ok: true });
+  assert.deepEqual(v.json, { ok: true, order: { id: "ord_synthetic_1" } });
   const tok = consumerCookieFrom(v.setCookies);
   assert.ok(tok, "guest session issued");
   assert.equal(fixtures.grants.length, 1);
@@ -90,7 +90,7 @@ test("correct code → grant on a new guest session; mail has the code only; not
   assert.equal(fixtures.grants[0].source, "lookup");
   assert.equal(env.CONSUMER_DB.q("SELECT kind FROM accounts WHERE id = ?", fixtures.grants[0].accountId)[0].kind, "guest");
   const all = [...lines, ...vlines].join("\n");
-  for (const secret of ["buyer@example.com", "GA7K2QX9", code, s.json.lookup_id, "192.0."]) {
+  for (const secret of ["ord_synthetic_1", "buyer@example.com", "GA7K2QX9", code, s.json.lookup_id, "192.0."]) {
     if (secret === "192.0.") assert.doesNotMatch(all, /"ip":"192\.0\.\d+\.\d+"/, "only the IP prefix is logged");
     else assert.equal(all.includes(secret), false, `log leaks ${secret}`);
   }

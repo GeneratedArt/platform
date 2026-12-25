@@ -173,7 +173,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
   /** Where every connection and its end is listed (REL-207 #73, /account/connections/). */
   const connectionsLink = () => el("p", { class: "ga-small" }, el("a", { href: "/account/connections/", "data-connect-connections": "" }, "Your connections"));
   const button = (label: string, onClick: () => void, primary = false, attr = "") => {
-    const b = el("button", { type: "button", class: `ga-btn${primary ? " ga-btn--ink" : ""}`, ...(attr ? { [attr]: "" } : {}) }, label);
+    const b = el("button", { type: "button", class: `ga-btn${primary ? " ga-btn--accent" : ""}`, ...(attr ? { [attr]: "" } : {}) }, label);
     b.addEventListener("click", onClick);
     return b;
   };
@@ -289,7 +289,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
 
   function renderInvite() {
     const id = `gk-i-${Math.random().toString(36).slice(2, 8)}`;
-    const input = el("input", { type: "text", id, autocomplete: "off", spellcheck: "false", "data-invite-code": "", maxlength: "128" }) as HTMLInputElement;
+    const input = el("input", { type: "text", class: "ga-input", id, autocomplete: "off", spellcheck: "false", "data-invite-code": "", maxlength: "128" }) as HTMLInputElement;
     const err = el("p", { role: "alert", class: "ga-meta", "data-invite-error": "" });
     const submit = button("Use this code", async () => {
       const code = input.value.trim();
@@ -308,7 +308,7 @@ export function mountConnectPanel(root: HTMLElement, opts: ConnectPanelOptions):
 
   function renderLeaving() {
     const scopes = el("ul", { "data-leaving-scopes": "" }, ...(provider?.scopes ?? []).map((s) => el("li", {}, s.label)));
-    const go = el("a", { class: "ga-btn ga-btn--ink", href: "#", "data-leaving-continue": "" }, `Continue to ${name()}`);
+    const go = el("a", { class: "ga-btn ga-btn--accent", href: "#", "data-leaving-continue": "" }, `Continue to ${name()}`);
     go.addEventListener("click", (e) => {
       e.preventDefault();
       location.assign(beginLeaving(provider!.key, "make", opts.originId ?? "make-connect-card"));

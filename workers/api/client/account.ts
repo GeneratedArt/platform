@@ -122,7 +122,7 @@ async function passkeySection(): Promise<HTMLElement | null> {
     else {
       const ul = h("ul", { class: "ga-list" });
       for (const p of items) {
-        const rm = h("button", { type: "button", class: "ga-link", "aria-label": `Remove passkey ${p.label ?? ""}`.trim() }, "Remove");
+        const rm = h("button", { type: "button", class: "ga-link-btn", "aria-label": `Remove passkey ${p.label ?? ""}`.trim() }, "Remove");
         rm.addEventListener("click", async () => {
           const r = await api<{ error?: string }>("DELETE", `/v1/auth/passkeys/${encodeURIComponent(p.id)}`);
           if (r.status === 204) {
@@ -199,7 +199,7 @@ async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
   } else if (list.length === 0) {
     piecesSection.append(
       h("p", { class: "ga-meta" }, "You have not kept a piece yet. A piece appears here after you keep it."),
-      h("a", { class: "ga-btn ga-btn--ink", href: "/make/" }, "Make a piece"),
+      h("a", { class: "ga-btn ga-btn--accent", href: "/make/" }, "Make a piece"),
     );
   } else {
     const ul = h("ul", { class: "ga-list" });
@@ -242,7 +242,10 @@ async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
     const h1 = root.querySelector("h1")!;
     const slot = h("div", {});
     h1.after(slot);
-    renderPasskeyPrompt(slot, () => focusHeading(root), status, () => void render());
+    // The prompt has the one red button while it is there.
+    const make = piecesSection.querySelector(".ga-btn--accent");
+    make?.classList.remove("ga-btn--accent");
+    renderPasskeyPrompt(slot, () => { make?.classList.add("ga-btn--accent"); focusHeading(root); }, status, () => void render());
   }
 }
 
@@ -341,7 +344,7 @@ function renderDeleteIntro(section: HTMLElement): void {
     const live = p.orders.filter((o) => o.effect === "finish_then_delete");
     const cancelled = p.orders.filter((o) => o.effect === "cancel_and_refund");
     const ack = h("input", { type: "checkbox", id: "acct-del-ack" });
-    const confirm = h("button", { type: "button", class: "ga-btn ga-btn--ink", disabled: true, "aria-describedby": "acct-del-why" }, "Delete my account");
+    const confirm = h("button", { type: "button", class: "ga-btn ga-btn--danger", disabled: true, "aria-describedby": "acct-del-why" }, "Delete my account");
     const cancel = h("button", { type: "button", class: "ga-btn" }, "Cancel");
     const reauth = h("div", { "data-reauth": true });
     const box = h(

@@ -118,9 +118,12 @@ sandbox has shown it.
 | 502 | `payment_provider_unavailable` |
 | 503 | `checkout_closed` |
 
-An order that is still unpaid 24 hours later (`ORDER_PAYABLE_HOURS`), with every session read back as expired, is closed as `cancelled` by the sweeper and no longer answers `open_order_exists`.
+An order that is still unpaid 24 hours later (`ORDER_PAYABLE_HOURS`), with every session read back as expired, is closed as `cancelled` by the sweeper and no longer answers `open_order_exists`. The buyer can also close it at once with the cancel route below.
+`/checkout/` never opens the payment page of the order in `open_order_exists` on its own. It reads that order,
+shows its number, total and destination beside the new price, and the buyer either pays it or cancels it for
+the new one.
 
-**`POST /v1/orders/:id/checkout`** resumes payment. It returns `{ checkout }`, or `409 not_payable` or `409 already_paid`.
+**`POST /v1/orders/:id/checkout`** resumes payment. It returns `{ checkout }`, `409 already_paid` for an order that was paid, or `409 not_payable` for one that was cancelled unpaid or is past its payable window. No new page is opened for an order that was cancelled meanwhile.
 
 ### Status: `GET /v1/orders/:id[?refresh=1]`
 
@@ -187,14 +190,17 @@ The order read gains `actions.can_report`, and an open issue adds a "Problem rep
 
 ### Cancel (#66): `POST /v1/orders/:id/cancel`
 
-This needs a member session and an `Idempotency-Key`. The body is `{ reason_code?: changed_mind|mistake|other }`.
+This needs a member session and an `Idempotency-Key`. The body is `{ reason_code?: changed_mind|mistake|other, unpaid_only?: boolean }`.
 
 | Response | Meaning |
 |---|---|
 | `200 {outcome:"cancelled", refund:{state, amount_minor, currency}\|null}` | Done |
 | `202 {outcome:"cancel_pending"}` | The supplier is being asked. Poll GET; `cancellation.state` settles. |
 | `409 {error:"cancel_refused", reason, next:"report_problem"}` | Refused |
-| `409 not_paid` | |
+| `409 already_paid` / `payment_pending` | The order was, or is being, paid at the provider. It is claimed as usual and nothing is cancelled. |
+| `502 payment_provider_unavailable` (with `order_id`) | Unpaid order: the payment page is not known to be closed. Nothing is cancelled; try again. |
+
+**An order that is not paid** is cancelled only after its payment page is expired at the provider and read back. The answer is `200 {outcome:"cancelled", refund:null}`, also on a repeat with any key. There is no `order_cancellations` row, no refund and no mail. A page opened in another tab meanwhile is closed too. A page whose id never arrived is first asked for again under its own provider key, then closed. With `unpaid_only: true`, which checkout sends, a paid order is never cancelled: `409 already_paid`. A cancel asked for by an operator or the system still refuses an unpaid order (`not_paid`). `display_state` is `null` for an order cancelled before payment.
 
 `reason` on a refusal is one of `in_production`, `shipped`, `delivered`, `supplier_refused`, `dispute_open` or `already_cancelled_or_refunded`.
 
@@ -335,6 +341,8 @@ binding; the inline driver and the sweeper cover it.
 
 - **Grant.** `attachOrderGrant(env, { accountId, orderId, source: "lookup"|"status_link", now })`
   in `src/orders/links.ts`. It is idempotent per (account, order) and refreshes the expiry.
+  A right code is answered `{ ok: true, order: { id } }`; every other answer of the verify route is unchanged
+  and names no order. The page hands the id to `/orders/view/` in `sessionStorage`, never in the address.
 - **Mail.** `registerOrderMailer(fn)` in `src/orders/mailer.ts`. Call it once at module
   load from the #33 adapter. `fn(m: OrderMail) => Promise<{ ok, code? }>`, where `m` is one of:
 

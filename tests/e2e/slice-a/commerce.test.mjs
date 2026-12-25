@@ -398,13 +398,16 @@ evidence("late expired payment: a session-expired event after the paid claim cha
 evidence("pay after cancel (#66): paid events delivered after a cancellation do not reopen, resubmit or refund twice", async (notes) => {
   need(9);
   const a = seed.accounts[9];
+  // Unpaid: its payment page is closed and the order cancelled, with nothing to refund (#66).
+  const { order: unpaid } = await orderFor(a, "payafter-u");
+  for (const key of ["cx4u", "cx4v"]) {
+    const r = await cancelReq(a, unpaid.id, idem(key));
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.json, { outcome: "cancelled", refund: null });
+  }
+  assert.equal(await status(a, unpaid.id), "cancelled");
+  // The same print can be ordered again at once.
   const { order } = await orderFor(a, "payafter");
-  // Unpaid: #66 answers 409 not_paid; an unpaid order closes by expiring its
-  // payment session (REL-403 #59), not through this route.
-  const unpaid = await cancelReq(a, order.id, idem("cx4u"));
-  assert.equal(unpaid.status, 409, unpaid.text);
-  assert.equal(unpaid.json?.error, "not_paid");
-  notes.push("unpaid cancel: 409 not_paid (#66 contract)");
   assert.equal((await hook("payment/complete", { order_id: order.id, outcome: "paid" })).status, 200);
   const cx = await cancelReq(a, order.id, idem("cx4"));
   assert.equal(cx.status, 200, cx.text);
@@ -422,9 +425,11 @@ evidence("pay after cancel (#66): paid events delivered after a cancellation do 
   assert.equal(refundsFor(cap, order.id).length, 1, "one refund for the cancellation, none for the redeliveries");
   assert.equal(mailFor(cap, "order_receipt", order.id).length, 1, "one receipt");
   assert.equal(mailFor(cap, "order_cancelled", order.id).length, 1, "one cancelled mail");
+  assert.equal(refundsFor(cap, unpaid.id).length, 0, "nothing to refund for the unpaid order");
+  assert.equal(mailFor(cap, "order_cancelled", unpaid.id).length, 0, "no cancelled mail for the unpaid order");
   const ref = await jobRef(order.id);
   assert.equal(cap.supplier.calls.filter((c) => c.op === "createOrder" && c.input?.payload?.reference === ref).length, 0, "never reached the supplier");
-  notes.push(`status ${st}; refunds 1; receipts 1; supplier creates 0`);
+  notes.push(`unpaid cancel: 200, no refund, no mail; status ${st}; refunds 1; receipts 1; supplier creates 0`);
 });
 
 evidence("concurrent delivery: five paid events at once and a return-page refresh claim once", async (notes) => {

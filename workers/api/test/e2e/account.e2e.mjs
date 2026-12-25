@@ -206,6 +206,9 @@ if (!chromium) {
     assert.equal(await focusedText(page), "Privacy");
     const row = page.locator('[data-purpose="make_artwork"]');
     await row.locator('[data-state="given"]').waitFor();
+    const receipt = row.getByRole("button", { name: "View the receipt" });
+    assert.ok((await receipt.boundingBox()).height >= 44, "a text button is a 44 px target");
+    assert.equal(await receipt.evaluate((n) => getComputedStyle(n).textDecorationLine), "underline");
     await row.getByRole("button", { name: "Withdraw" }).click();
     await page.locator('[data-purpose="make_artwork"] [data-state="withdrawn"]').waitFor();
     const status = page.locator("[data-account-status]");

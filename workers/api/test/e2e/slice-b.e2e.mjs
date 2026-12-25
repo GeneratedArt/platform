@@ -190,7 +190,7 @@ if (!playwright) {
     const { ctx, page, seen } = await open(env, v, { provider: "google_health" });
     await page.goto("/make/");
     await waitState(page, "not_open");
-    assert.equal(await page.locator(".gk-connect-actions .ga-btn--ink").textContent(), "Import a file instead");
+    assert.equal(await page.locator(".gk-connect-actions .ga-btn--accent").textContent(), "Import a file instead");
     await page.locator("[data-import-instead]").click();
     assert.equal(await activeId(page), "make-import-card");
     assert.equal(seen.some((x) => x.includes("/start")), false);
@@ -203,7 +203,7 @@ if (!playwright) {
     await page.goto("/make/");
     await waitState(page, "no_session");
     assert.equal(await page.locator("[data-connect-heading]").textContent(), "Reload to connect.");
-    assert.equal(await page.locator(".gk-connect-actions .ga-btn--ink").textContent(), "Import a file instead");
+    assert.equal(await page.locator(".gk-connect-actions .ga-btn--accent").textContent(), "Import a file instead");
     assert.equal(seen.some((x) => x.includes("/start")), false);
     assert.equal(rows(env).length, 0);
     await ctx.close();

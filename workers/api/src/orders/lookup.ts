@@ -4,7 +4,7 @@
  *   POST /v1/orders/lookup         {order_number, email, turnstile_token}
  *        → always 202 {status:'sent_if_match', lookup_id}
  *   POST /v1/orders/lookup/verify  {lookup_id, code}
- *        → 200 {ok:true} + order-scoped grant on the consumer session
+ *        → 200 {ok:true, order:{id}} + order-scoped grant on the consumer session
  *        → 400 invalid_or_expired (wrong, expired, unknown, no match: one body)
  *        → 429 locked after 5 tries
  *
@@ -162,5 +162,5 @@ export async function orderLookupVerifyHandler(c: Ctx) {
     issueSessionCookie(c, created.session);
   }
   await orderSeams()!.grants.attach(env, { accountId, orderId: row!.order_id!, source: "lookup", now });
-  return c.json({ ok: true });
+  return c.json({ ok: true, order: { id: row!.order_id! } });
 }

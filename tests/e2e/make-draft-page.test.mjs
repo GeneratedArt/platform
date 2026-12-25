@@ -199,10 +199,12 @@ test("own piece started on someone else's ?d= link: the notice goes, the address
   await page.click('[data-next="3"]');
   await waitDraft(page, 3);
   await page.click("[data-capture]");
-  await page.waitForFunction((d) => new Promise((res) => {
+  // Asked again until it is true: waitForFunction takes a promise itself for a yes.
+  const captureSaved = () => page.evaluate((d) => new Promise((res) => {
     const r = indexedDB.open("ga-make");
     r.onsuccess = () => { const g = r.result.transaction("draft").objectStore("draft").get(d); g.onsuccess = () => { r.result.close(); res(!!g.result?.capture_id); }; };
   }), id);
+  for (let i = 0; !(await captureSaved()); i++) { assert.ok(i < 100, "the capture is saved"); await page.waitForTimeout(50); }
 
   await page.reload();
   await state("restored");

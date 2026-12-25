@@ -2,17 +2,19 @@
  * /orders/lookup/ (REL-105 #78): order number + email → emailed code →
  * the order page. The page never says whether an order or address
  * exists; the copy after "Send" is the same for every pair. No value is
- * ever put in the URL; the order page is opened with the session grant.
+ * ever put in the URL; the order page is opened with the session grant and
+ * finds the order's id in this tab's sessionStorage.
  */
 import { api, h, focusHeading, announce } from "./consumer/api";
 import { turnstileToken } from "./consumer/turnstile";
+import { LOOKUP_KEY } from "./orders/handover";
 
 const root = document.querySelector<HTMLElement>("[data-order-lookup]");
 const status = document.querySelector<HTMLElement>("[data-lookup-status]");
 
 function field(id: string, label: string, attrs: Record<string, string>): [HTMLElement, HTMLInputElement] {
   const input = h("input", { id, class: "ga-input", required: true, ...attrs });
-  return [h("p", {}, h("label", { for: id, class: "ga-label" }, label), h("br"), input), input];
+  return [h("p", {}, h("label", { for: id, class: "ga-label" }, label), input), input];
 }
 
 function alert(text: string): HTMLElement {
@@ -31,7 +33,7 @@ function renderStart(error?: string): void {
     error ? alert(error) : null,
     numP,
     mailP,
-    h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Send the code"),
+    h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Send the code"),
   );
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -61,13 +63,18 @@ function renderCode(lookupId: string, state: "default" | "wrong" | "locked" = "d
     state === "wrong" ? alert("That code is not right, or it has run out. Check the latest message, or start again for a new code.") : null,
     state === "locked" ? alert("This code no longer works after 5 tries. Start again for a new code.") : null,
     state === "locked" ? null : codeP,
-    h("div", { class: "ga-row" }, state === "locked" ? null : h("button", { type: "submit", class: "ga-btn ga-btn--ink" }, "Open the order"), h("button", { type: "button", class: "ga-btn", "data-restart": true }, "Start again")),
+    h("div", { class: "ga-row" }, state === "locked" ? null : h("button", { type: "submit", class: "ga-btn ga-btn--accent" }, "Open the order"), h("button", { type: "button", class: "ga-btn", "data-restart": true }, "Start again")),
   );
   form.querySelector("[data-restart]")!.addEventListener("click", () => renderStart());
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const r = await api("POST", "/v1/orders/lookup/verify", { lookup_id: lookupId, code: code.value });
+    const r = await api<{ order?: { id: string } }>("POST", "/v1/orders/lookup/verify", { lookup_id: lookupId, code: code.value });
     if (r.status === 200) {
+      try {
+        sessionStorage.setItem(LOOKUP_KEY, r.data.order?.id ?? "");
+      } catch {
+        return renderStart("The code was right, but this browser does not let the site open the order. Open it with the link in your receipt email, or allow site data for this site and look it up again.");
+      }
       announce(status, "Opening your order.");
       location.assign("/orders/view/");
       return;

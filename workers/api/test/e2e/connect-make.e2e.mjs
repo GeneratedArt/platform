@@ -78,7 +78,7 @@ if (!playwright) {
       await page.waitForURL(`${ORIGIN}/make/`);
       await waitState(page, st);
       assert.equal(await page.locator("[data-connect-heading]").textContent(), heading);
-      assert.equal(await page.locator(".gk-connect-actions .ga-btn--ink").count(), 1, `${scenario}: one primary action`);
+      assert.equal(await page.locator(".gk-connect-actions .ga-btn--accent").count(), 1, `${scenario}: one primary action`);
       await page.waitForFunction((x) => document.querySelector("[data-connect-status]")?.textContent === x, heading);
       if (st === "partial") {
         assert.match(await page.locator("#gk-panel-wear").innerText(), /did not allow sleep\.\s+Workouts only/);
@@ -146,7 +146,7 @@ if (!playwright) {
     await page.getByText("This app is not available to your account.").waitFor();
     await page.goto("/make/"); // the person comes back on their own
     await waitState(page, "abandoned");
-    assert.equal(await page.locator(".gk-connect-actions .ga-btn--ink").textContent(), "Import a file instead");
+    assert.equal(await page.locator(".gk-connect-actions .ga-btn--accent").textContent(), "Import a file instead");
     await ctx.close();
   });
 
@@ -181,7 +181,7 @@ if (!playwright) {
       assert.match(await page.locator("#gk-panel-wear").textContent(), text, data);
       if (data === "stale") assert.equal(await page.locator("[data-refresh]").count(), 1);
       if (data === "empty") { await page.locator("[data-another-source]").click(); assert.equal(await activeId(page), "make-connect-card"); }
-      if (data === "no_device") assert.equal(await page.locator(".gk-connect-actions .ga-btn--ink").textContent(), "Import a file instead");
+      if (data === "no_device") assert.equal(await page.locator(".gk-connect-actions .ga-btn--accent").textContent(), "Import a file instead");
       if (data === "timezone") assert.match(await page.locator("[data-window=n1]").textContent(), /UTC\+1.*UTC\+2|\+01:00.*\+02:00/);
       if (data === "partial_data") {
         await page.locator("input[type=radio]").first().check();

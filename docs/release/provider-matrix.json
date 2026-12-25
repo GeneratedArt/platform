@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/provider-matrix.schema.json",
   "schema_version": 1,
-  "matrix_version": "2026-12-23.1",
+  "matrix_version": "2026-12-23.2",
   "stale_after_days": 60,
   "grades": {
     "A": "First-party source read directly.",
@@ -434,7 +434,7 @@
           "evidence_summary": "A for framework, approvals, data types, history prompt and licence text, read on developer.apple.com. Export layout, sizes and Shortcuts details are third-party or unread excerpts: C.",
           "fields": {
             "access_model": {
-              "text": "Native on-device framework only; no web, REST, OAuth or server API. A web product can only take the user's own Health export file. Plan D2: local import parsed in the browser; a native app is a later decision (REL-210 (#92)).",
+              "text": "Native on-device framework only; no web, REST, OAuth or server API. A web product can only take the user's own Health export file. Plan D2: local import parsed in the browser; no native app, decided 2026-12-23 (REL-210 (#92)).",
               "grade": "A",
               "sources": [
                 "apple-healthkit",
@@ -536,7 +536,7 @@
               ]
             }
           },
-          "feasibility": "Connect: not possible on the web. Import: medium-low until REL-209a (#30) confirms the export's existence, structure and size on current iOS. Native companion: low-medium and a later decision.",
+          "feasibility": "Connect: not possible on the web. Import: medium-low until REL-209a (#30) confirms the export's existence, structure and size on current iOS. Native companion: OWNER decided on 2026-12-23 to stay web and import (REL-210 (#92)).",
           "open_questions": [
             "Does the export menu exist on iOS 27, and what is in the zip?",
             "How do condensed workout heart rate and time offsets appear?",
@@ -571,6 +571,11 @@
               "date": "2026-12-23",
               "by": "S03",
               "change": "Licence 3.3.3(H), Guideline 2.5.1 and the 99 USD fee re-read on developer.apple.com; no cell changed."
+            },
+            {
+              "date": "2026-12-23",
+              "by": "OWNER, recorded by S03",
+              "change": "Decision: stay web and import, no native app (REL-210 (#92)). No grade changed."
             }
           ],
           "paths_possible_under_d3": [
@@ -877,7 +882,7 @@
               ]
             }
           },
-          "feasibility": "Low for this web release. Medium for a later native companion: the data model is well documented, but quotas are unpublished and sample density depends on the source app.",
+          "feasibility": "Low for this web release. OWNER decided on 2026-12-23 to stay web and import (REL-210 (#92)). A native companion would be medium: the data model is well documented, but quotas are unpublished and sample density depends on the source app.",
           "open_questions": [
             "Which wearables write HRV, respiration and sleep stages into Health Connect?",
             "Would an art product pass the health-features declaration?",
@@ -896,6 +901,11 @@
               "date": "2026-12-23",
               "by": "S03",
               "change": "Declaration page read: the health-features list is first-party (reference added). The Play policy use-case list is still unread, so the cell stays B."
+            },
+            {
+              "date": "2026-12-23",
+              "by": "OWNER, recorded by S03",
+              "change": "Decision: stay web and import, no native app (REL-210 (#92)). No grade changed."
             }
           ],
           "paths_possible_under_d3": []

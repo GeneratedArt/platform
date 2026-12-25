@@ -31,27 +31,27 @@ scripts: [/assets/js/ga-checkout.js]
   <section data-screen="signin" aria-labelledby="ga-co-signin-h" hidden>
     <h1 id="ga-co-signin-h" class="ga-h1" tabindex="-1">Sign in to order a print.</h1>
     <p class="ga-co-msg" data-msg></p>
-    <p><a class="ga-btn ga-btn--ink" data-signin href="/account/">Sign in with your email</a></p>
+    <p><a class="ga-btn ga-btn--accent" data-signin href="/account/">Sign in with your email</a></p>
   </section>
   <section data-screen="email" aria-labelledby="ga-co-email-h" hidden>
     <h1 id="ga-co-email-h" class="ga-h1" tabindex="-1">Confirm your email address first.</h1>
     <p class="ga-co-msg" data-msg>The receipt and every order update go to your email address, so it has to be confirmed before you order.</p>
-    <p><a class="ga-btn ga-btn--ink" data-signin href="/account/">Confirm my email</a></p>
+    <p><a class="ga-btn ga-btn--accent" data-signin href="/account/">Confirm my email</a></p>
   </section>
   <section data-screen="sample" aria-labelledby="ga-co-sample-h" hidden>
     <h1 id="ga-co-sample-h" class="ga-h1" tabindex="-1">Examples cannot be printed.</h1>
     <p>Examples can be viewed and kept, but not printed. Make a piece from your own data to order a print.</p>
-    <p><a class="ga-btn ga-btn--ink" href="/make/">Make a piece</a></p>
+    <p><a class="ga-btn ga-btn--accent" href="/make/">Make a piece</a></p>
   </section>
   <section data-screen="notfound" aria-labelledby="ga-co-nf-h" hidden>
     <h1 id="ga-co-nf-h" class="ga-h1" tabindex="-1">We could not find this proof.</h1>
     <p>Open the piece you want to print from your pieces and approve its proof.</p>
-    <p><a class="ga-btn ga-btn--ink" href="/pieces/">Your pieces</a></p>
+    <p><a class="ga-btn ga-btn--accent" href="/pieces/">Your pieces</a></p>
   </section>
   <section data-screen="proof" aria-labelledby="ga-co-proof-h" hidden>
     <h1 id="ga-co-proof-h" class="ga-h1" tabindex="-1">The proof needs you first.</h1>
     <p class="ga-co-msg" data-msg></p>
-    <p><a class="ga-btn ga-btn--ink" data-back-proof href="/pieces/">Back to the proof</a></p>
+    <p><a class="ga-btn ga-btn--accent" data-back-proof href="/pieces/">Back to the proof</a></p>
   </section>
   <section data-screen="closed" aria-labelledby="ga-co-closed-h" hidden>
     <h1 id="ga-co-closed-h" class="ga-h1" tabindex="-1">Ordering is not open yet.</h1>
@@ -61,7 +61,7 @@ scripts: [/assets/js/ga-checkout.js]
   <section data-screen="failed" aria-labelledby="ga-co-failed-h" hidden>
     <h1 id="ga-co-failed-h" class="ga-h1" tabindex="-1">That did not work.</h1>
     <div class="ga-notice ga-notice--err" role="alert"><span class="ga-label">Error</span><p data-msg></p></div>
-    <p><button type="button" class="ga-btn ga-btn--ink" data-retry>Try again</button></p>
+    <p><button type="button" class="ga-btn ga-btn--accent" data-retry>Try again</button></p>
   </section>
 
   <!-- 04 · details -->
@@ -93,7 +93,7 @@ scripts: [/assets/js/ga-checkout.js]
 
         <p class="ga-co-help">The print partner receives the image file, the print size, your name and delivery address. Nothing else. Your card details go only to our payment provider, on its own page.</p>
         <div class="ga-co-actions">
-          <button type="submit" class="ga-btn ga-btn--ink" id="ga-co-price">See the full price</button>
+          <button type="submit" class="ga-btn ga-btn--accent" id="ga-co-price">See the full price</button>
         </div>
       </form>
       <aside class="ga-co-side" aria-labelledby="ga-co-side-h">
@@ -133,11 +133,45 @@ scripts: [/assets/js/ga-checkout.js]
         <p class="ga-label">Total</p>
         <p class="ga-co-big" id="ga-co-total-side"></p>
         <div class="ga-co-actions">
-          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-renew" hidden>Get a new price</button>
-          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-continue" aria-describedby="ga-co-continue-reason">Continue to payment</button>
+          <button type="button" class="ga-btn ga-btn--accent" id="ga-co-renew" hidden>Get a new price</button>
+          <button type="button" class="ga-btn ga-btn--accent" id="ga-co-continue" aria-describedby="ga-co-continue-reason">Continue to payment</button>
           <p id="ga-co-continue-reason" class="ga-co-help" role="status"></p>
         </div>
       </aside>
+    </div>
+  </section>
+
+  <!-- 06 · an unpaid order already holds one of these prints: the buyer chooses -->
+  <section data-screen="earlier" aria-labelledby="ga-co-earlier-h" hidden>
+    <h1 id="ga-co-earlier-h" class="ga-h1" tabindex="-1">You already have an unpaid order.</h1>
+    <div id="ga-co-earlier-note" class="ga-notice ga-notice--warn" tabindex="-1" hidden><span class="ga-label">Note</span><p></p></div>
+    <p id="ga-co-earlier-why" class="ga-lede"></p>
+    <div class="ga-co-cells">
+      <div>
+        <h2 class="ga-h3">Earlier order</h2>
+        <dl class="ga-co-dl">
+          <dt>Order number</dt><dd id="ga-co-old-number"></dd>
+          <dt>Prints</dt><dd id="ga-co-old-prints"></dd>
+          <dt>Total</dt><dd id="ga-co-old-total"></dd>
+          <dt>Deliver to</dt><dd id="ga-co-old-to"></dd>
+        </dl>
+        <p class="ga-co-help">It keeps the full address you gave for it. The street is not shown here.</p>
+      </div>
+      <div>
+        <h2 class="ga-h3">New details</h2>
+        <dl class="ga-co-dl">
+          <dt>Order number</dt><dd>Not made yet</dd>
+          <dt>Prints</dt><dd id="ga-co-new-prints"></dd>
+          <dt>Total</dt><dd id="ga-co-new-total"></dd>
+          <dt>Deliver to</dt><dd id="ga-co-new-to"></dd>
+        </dl>
+      </div>
+    </div>
+    <p class="ga-co-help">Cancelling closes the whole earlier order and its payment page.</p>
+    <div class="ga-co-actions">
+      <button type="button" class="ga-btn ga-btn--accent" id="ga-co-replace">Cancel it and use the new details</button>
+      <button type="button" class="ga-btn" id="ga-co-pay-old">Pay the earlier order</button>
+      <button type="button" class="ga-btn" id="ga-co-earlier-back">Back to the summary</button>
     </div>
   </section>
 
@@ -161,7 +195,7 @@ scripts: [/assets/js/ga-checkout.js]
         </ul>
         <label class="ga-co-check" id="ga-co-dup" hidden><input type="checkbox" id="ga-co-dup-box"> <span>Yes, I want a second print of this proof.</span></label>
         <div class="ga-co-actions">
-          <button type="button" class="ga-btn ga-btn--ink" id="ga-co-go">Go to payment</button>
+          <button type="button" class="ga-btn ga-btn--accent" id="ga-co-go">Go to payment</button>
           <button type="button" class="ga-btn" id="ga-co-stay">Stay here</button>
         </div>
       </div>

@@ -35,13 +35,12 @@
 import { orderLines } from "../db/orderLines";
 import type { Env } from "../types";
 import { logEvent } from "../lib/log";
-import { getPaymentClient } from "../payments";
-import { PaymentError } from "../payments/types";
 import { requestCancel } from "../orders/cancel";
+import { STATUS_LABELS } from "../orders/list";
 import { eraseContactStatements, UNLINKED_ACCOUNT, unlinkErasedOrders } from "../orders/contact";
-import { fulfilCheckout } from "../orders/claim";
-import { transitionStatements, TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
+import { TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
+import { cancelUnpaid, closeUnpaid } from "../orders/unpaid";
 import { clearTitlesStatement } from "../certificates/issue";
 import type { DeletionParticipant, OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
@@ -114,43 +113,6 @@ export function orderEffect(env: Env, o: OrderLite): OrderEffect {
   }
   if (cancellable(o)) return { order_ref: o.public_number, effect: "cancel_and_refund", kept: o.paid_at === null ? [] : ["snapshot"], kept_until: null };
   return { order_ref: o.public_number, effect: "finish_then_delete", kept: KEPT, kept_until: null };
-}
-
-/** Expire the open session and read it back; true when the order may be
- *  cancelled, false when the session was paid (and has been claimed). */
-async function closeUnpaid(env: Env, orderId: string, now: number): Promise<boolean> {
-  const db = env.CONSUMER_DB!;
-  const a = await db
-    .prepare(`SELECT id, session_id, status FROM checkout_attempts WHERE order_id = ? AND status IN ('creating', 'open') LIMIT 1`)
-    .bind(orderId)
-    .first<{ id: string; session_id: string | null; status: string }>();
-  if (!a) return true;
-  if (!a.session_id) {
-    // A session may exist at the provider without its id stored yet; the
-    // step is retried by the daily job rather than guessed.
-    throw new Error("attempt_creating");
-  }
-  const client = getPaymentClient(env);
-  try {
-    await client.expireSession(a.session_id);
-  } catch (e) {
-    if (!(e instanceof PaymentError && e.code === "invalid_request")) throw e;
-  }
-  const back = await client.retrieveSession(a.session_id);
-  if (back.status === "complete") {
-    await fulfilCheckout(env, db, back, "sweeper");
-    return false;
-  }
-  if (back.status !== "expired") throw new Error("session_not_expired");
-  await db.prepare(`UPDATE checkout_attempts SET status = 'expired', closed_at = ? WHERE id = ? AND status IN ('creating', 'open')`).bind(now, a.id).run();
-  return true;
-}
-
-/** After closeUnpaid said the session can no longer be paid. */
-async function cancelUnpaid(db: D1Database, orderId: string, reason: "account_deleted" | "piece_deleted", now: number): Promise<void> {
-  const o = await db.prepare("SELECT version FROM orders WHERE id = ? AND status = 'awaiting_payment'").bind(orderId).first<{ version: number }>();
-  if (!o) return;
-  await db.batch(transitionStatements(db, { orderId, from: "awaiting_payment", to: "cancelled", version: o.version, actor: { kind: "customer" }, detail: { reason }, now }));
 }
 
 export const ordersDeletionParticipant: DeletionParticipant = {
@@ -363,6 +325,18 @@ export async function orderEffectOfPiece(env: Env, accountId: string, pieceId: s
   const unpaid = await env.CONSUMER_DB!.prepare("SELECT 1 AS x FROM orders WHERE id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) AND account_id = ? AND status = 'awaiting_payment' LIMIT 1").bind(pieceId, accountId).first();
   const k = await keptForPiece(env, accountId, pieceId);
   return { unpaid_checkout: unpaid !== null, kept: k?.kept ?? null, kept_until: k?.kept_until ?? null };
+}
+
+/** The account's orders of a piece, newest first, for the piece page. Unpaid and cancelled ones too; `paid` tells them apart. */
+export async function ordersOfPiece(env: Env, accountId: string, pieceId: string): Promise<{ id: string; public_number: string; status_label: string; paid: boolean }[]> {
+  const r = await env
+    .CONSUMER_DB!.prepare(
+      `SELECT id, public_number, status, paid_at FROM orders
+        WHERE account_id = ? AND id IN (SELECT order_id FROM order_lines WHERE piece_id = ?) ORDER BY created_at DESC, id DESC`,
+    )
+    .bind(accountId, pieceId)
+    .all<Pick<OrderLite, "id" | "public_number" | "status" | "paid_at">>();
+  return (r.results ?? []).map((o) => ({ id: o.id, public_number: o.public_number, status_label: STATUS_LABELS[o.status] ?? o.status, paid: o.paid_at !== null }));
 }
 
 // ------------------------------------------------------ master safety

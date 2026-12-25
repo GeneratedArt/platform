@@ -7,8 +7,9 @@
  * frame the visitor stops on and the image that is captured are the same pixels.
  * Every canvas is drawn at the engine's 3:4 and fitted inside its box, never stretched to it.
  */
-import { LOGICAL_H, LOGICAL_W, advance, context2d, createPlayer, createScene, isStyleId, seedFor, type Player, type RecipeV1, type StyleId } from "../engine/v1/index";
+import { LOGICAL_H, LOGICAL_W, advance, context2d, createPlayer, createScene, frameIndex, FPS, isStyleId, seedFor, type RecipeV1, type StyleId } from "../engine/v1/index";
 import { KEEP_CAPTURE_SIZE, canonicalRecipe } from "./keep-capture";
+import { inSlices } from "./slices";
 
 /** Frame shown in a style preview: 110 fixed steps, about 3.7 s into the drawing. */
 export const PREVIEW_FRAME = 110;
@@ -72,19 +73,56 @@ export function paintStylePreviews(cvs: HTMLCanvasElement[], points: number[], c
   tick();
 }
 
-/**
- * Step 3's live drawing, from OPENING_MS on. `still` (reduced motion) draws one finished frame at `periodS` and runs
- * no animation loop; seek() still redraws. Null when the style or recipe cannot be drawn.
- */
-export function startPlayer(cv: HTMLCanvasElement, points: number[], style: string, opts: { still: boolean; periodS: number }): Player | null {
-  if (!isStyleId(style) || points.length < 2) return null;
-  const recipe: RecipeV1 = canonicalRecipe(points);
-  // Thin strokes build up differently at another resolution, so no resizing to the box here.
-  cv.style.objectFit = "contain";
-  cv.width = KEEP_CAPTURE_SIZE.width; cv.height = KEEP_CAPTURE_SIZE.height;
-  const player = createPlayer(cv, { recipe, style }, opts.still ? { raf: () => 0, caf: () => {} } : {});
-  player.seek(opts.still ? Math.round(opts.periodS * 1000) : OPENING_MS);
-  return player;
+/** What step 3 needs of a player. `captureT` is the time asked for, also while that frame is being drawn. */
+export interface PreviewPlayer {
+  readonly captureT: number;
+  pause(): void;
+  play(): void;
+  /** Draw the frame at `ms`, in short tasks. */
+  seek(ms: number): void;
+  stop(): void;
+  /** Resolves when the frame last asked for is on screen (or the player was stopped). */
+  settled(): Promise<void>;
 }
 
-export type { Player };
+/**
+ * Step 3's live drawing, from OPENING_MS on. `still` (reduced motion) draws one finished frame at
+ * `periodS`, shows nothing before it is finished, and runs no animation loop. A far-away frame is
+ * drawn in short tasks (#96); `cv` is aria-busy meanwhile. Null when the style or recipe cannot be drawn.
+ */
+export function startPlayer(cv: HTMLCanvasElement, points: number[], style: string, opts: { still: boolean; periodS: number }): PreviewPlayer | null {
+  if (!isStyleId(style) || points.length < 2) return null;
+  const recipe: RecipeV1 = canonicalRecipe(points), { width, height } = KEEP_CAPTURE_SIZE;
+  // Thin strokes build up differently at another resolution, so no resizing to the box here.
+  cv.style.objectFit = "contain";
+  cv.width = width; cv.height = height;
+  // Reduced motion: the player draws out of sight, and only finished frames are copied to the page.
+  const stage = opts.still ? Object.assign(document.createElement("canvas"), { width, height }) : cv;
+  const player = createPlayer(stage, { recipe, style }, opts.still ? { raf: () => 0, caf: () => {} } : {});
+  const probe = context2d(stage), out = context2d(cv);
+  let playing = true, job = 0, target: number | null = null, done: Promise<void> = Promise.resolve();
+  const at = (frame: number) => Math.round((frame * 1000) / FPS);
+  const seek = (ms: number) => {
+    const mine = ++job, to = frameIndex(ms);
+    target = to;
+    cv.setAttribute("aria-busy", "true");
+    player.pause(); // the clock waits for the frame asked for
+    if (to < player.frame) player.seek(0); // back to the start; the painters accumulate
+    done = inSlices(player.frame, to, (f) => { if (f > player.frame) player.seek(at(f)); probe?.getImageData(0, 0, 1, 1); }, () => mine === job).then((ok) => {
+      if (!ok) return;
+      if (stage !== cv && out) { out.globalCompositeOperation = "copy"; out.drawImage(stage, 0, 0); out.globalCompositeOperation = "source-over"; }
+      target = null;
+      cv.removeAttribute("aria-busy");
+      if (playing) player.play();
+    });
+  };
+  seek(opts.still ? Math.round(opts.periodS * 1000) : OPENING_MS);
+  return {
+    get captureT() { return target === null ? player.captureT : at(target); },
+    pause() { playing = false; player.pause(); },
+    play() { playing = true; if (target === null) player.play(); },
+    seek,
+    stop() { job++; target = null; cv.removeAttribute("aria-busy"); player.stop(); },
+    async settled() { let d; do { d = done; await d; } while (d !== done); },
+  };
+}

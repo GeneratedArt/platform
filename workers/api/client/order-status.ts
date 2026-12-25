@@ -24,6 +24,7 @@ import {
   type Action, type Address, type FieldError, type OrderRead,
 } from "./checkout/model";
 import { cancelSection } from "./orders/cancel";
+import { KEPT_KEY, LOOKUP_KEY } from "./orders/handover";
 import { ordersPage } from "./orders/list";
 import { TITLE_HELP, TITLE_WARNING, UNTITLED, titleError, titleFailure } from "./verify/model";
 
@@ -104,7 +105,8 @@ async function returnPage(root: HTMLElement) {
     $("ga-ret-h")!.textContent = o.display_state === "paid" ? "Thank you." : "Back from payment";
     tone($("ga-ret-notice")!, $("ga-ret-tone")!, v.tone);
     $("ga-ret-heading")!.textContent = v.heading;
-    $("ga-ret-body")!.textContent = v.body;
+    const kept = store.get(KEPT_KEY) !== id ? "" : o.display_state === "paid" ? "You had already paid" : o.display_state === "pending" ? "The bank already has a payment" : "";
+    $("ga-ret-body")!.textContent = (kept && `This is your earlier order. ${kept} for it, so it was not cancelled and no new order was made. `) + v.body;
     $("ga-ret-number")!.textContent = o.public_number;
     $("ga-ret-item")!.textContent = itemText(o);
     $("ga-ret-total")!.textContent = formatPrice(o.total_minor, o.currency);
@@ -128,13 +130,13 @@ async function returnPage(root: HTMLElement) {
   }
 
   function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {
-    const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.href = href; el.textContent = text; return el; };
-    const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--ink" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
+    const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.href = href; el.textContent = text; return el; };
+    const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
     const view = `/orders/view/?o=${encodeURIComponent(orderId)}`;
     switch (a) {
       case "receipt": return link("View the receipt", `${view}#receipt`, true);
       case "track": return link("Track this order", view);
-      case "check": return button("Check now", () => { polls = 0; reload(); });
+      case "check": return button("Check now", () => { polls = 0; reload(); }, false);
       case "retry": return button("Try again", () => void openPaymentPage(orderId, onError));
       case "newpage": return button("Open a new payment page", () => void openPaymentPage(orderId, onError));
       case "resume": return button("Resume payment", () => void openPaymentPage(orderId, onError));
@@ -163,7 +165,10 @@ async function orderPage(root: HTMLElement) {
   // 1. A status link: take the token out of the address bar before anything else.
   const token = fragmentToken(location.hash);
   const wantReceipt = location.hash === "#receipt";
+  const q = new URLSearchParams(location.search).get("o");
   let orderId: string | null = null;
+  // A link or an address that names an order ends an earlier lookup, also when it does not open.
+  if (q !== null || location.hash.startsWith("#t=")) store.del(LOOKUP_KEY);
   if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
   if (token) {
     try {
@@ -179,17 +184,26 @@ async function orderPage(root: HTMLElement) {
         : "Try the link again in a moment. If it keeps failing, sign in or look the order up with its number.";
       return focusHeading(h);
     }
-  } else {
-    const q = new URLSearchParams(location.search).get("o");
-    orderId = isOrderId(q) ? q : null;
+  } else orderId = isOrderId(q) ? q : null;
+  // 2. The order a lookup code opened, kept in this tab for a reload.
+  let lookedUp = false;
+  if (!orderId) {
+    const kept = store.get(LOOKUP_KEY);
+    lookedUp = isOrderId(kept);
+    if (lookedUp) orderId = kept;
   }
   if (!orderId) { views(root, "notfound"); h.textContent = "Which order?"; return focusHeading(h); }
   const id = orderId;
-  $("ga-ord-band")!.hidden = store.get(VIA_KEY(id)) !== "link";
+  $("ga-ord-band")!.hidden = !lookedUp && store.get(VIA_KEY(id)) !== "link";
+  if (lookedUp) {
+    $("ga-ord-band-text")!.textContent = "Opened with the code from your email. This page shows this one order only.";
+    $("ga-ord-end")!.hidden = true; // it ends a link session, and there is none
+  }
   let lastStatus: string | null = null;
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.kind === "http" && (e.status === 404 || e.status === 401)) {
+      store.del(LOOKUP_KEY);
       views(root, "notfound"); h.textContent = "We could not open this order."; $("ga-ord-band")!.hidden = true; return focusHeading(h);
     }
     $("ga-ord-error")!.textContent = e instanceof ApiError && e.kind === "offline" ? "You are offline. Try again when you are back online." : "We could not read the order just now. Try again.";
@@ -259,6 +273,8 @@ async function orderPage(root: HTMLElement) {
       if (url) {
         const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noreferrer noopener";
         a.textContent = `Track the parcel with ${s.carrier} (opens in a new tab)`;
+        // On its way: following the (first) parcel is the page's main action.
+        if (o.status === "shipped" && !ship.querySelector("a")) a.className = "ga-btn ga-btn--accent";
         p.append(a);
       } else p.textContent = `${s.carrier}${s.tracking_number ? ` · tracking number ${s.tracking_number}` : ""}`;
       ship.append(p);

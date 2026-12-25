@@ -126,6 +126,134 @@ test("audit: the filter takes an order number as people type it, an order id or 
   assert.match(pre.headers.get("access-control-allow-headers"), /X-Order-Ref/i);
 });
 
+test("orders search: part of a number finds the order in any state for both roles, from a header; too short is refused; no role finds nothing", async () => {
+  const t = await setup();
+  const { orderId: other } = await seedOrder(t.db, t.account);
+  await driveTo(t.db, other, "delivered");
+  await seedOrder(t.db, t.account); // waits for payment: not an order the workbench lists
+  const number = (id) => t.db.q("SELECT public_number AS n FROM orders WHERE id = ?", id)[0].n;
+  t.db.raw.prepare("UPDATE orders SET public_number = 'GA-01ZZZZZZ04' WHERE id = ?").run(other);
+  const find = (who, ref) => t.get(who, "/v1/admin/orders?queue=disputed", { "X-Order-Ref": ref });
+  for (const who of [SUPPORT, ADMIN]) {
+    for (const ref of [t.number, t.number.toLowerCase(), t.number.slice(4), ` ${t.number.replace("-", " ")} `]) {
+      const r = await find(who, ref);
+      assert.deepEqual(r.json.items.map((x) => x.id), [t.orderId], ref);
+      assert.match(r.json.items[0].recipient_masked, /^.•••$/);
+    }
+    assert.deepEqual((await find(who, "olzz")).json.items.map((x) => x.id), [other], "O and L are read as 0 and 1");
+    assert.deepEqual((await find(who, "GA-0000000000")).json.items, []);
+    for (const bad of ["123", "%%%%", "GA-0000000000000", ""]) assert.equal((await find(who, bad)).status, 400, bad);
+  }
+  assert.equal(number(other), "GA-01ZZZZZZ04");
+  seedMember(t.db, "norole@example.test");
+  assert.equal((await find("norole@example.test", t.number)).status, 404);
+  assert.equal((await quiet(() => t.call("GET", "/v1/admin/orders", { cookie: t.cookie, origin: null, headers: { "X-Order-Ref": t.number } }))).status, 404);
+  const pre = await quiet(() => t.call("OPTIONS", "/v1/admin/orders", { headers: { "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "x-order-ref" } }));
+  assert.match(pre.headers.get("access-control-allow-headers"), /X-Order-Ref/i);
+});
+
+test("queues: the longest wait comes first, over pages too; a row carries its cause and no typed text", async () => {
+  const t = await setup();
+  const ids = [];
+  for (let i = 0; i < 5; i++) {
+    const { orderId } = await seedOrder(t.db, t.account);
+    await driveTo(t.db, orderId, "needs_attention");
+    t.db.raw.prepare("UPDATE orders SET created_at = ? WHERE id = ?").run(1000 + i, orderId);
+    // The oldest order has waited the shortest; two share a second.
+    t.db.raw.prepare("INSERT INTO order_attention (id, order_id, reason, detail_code, opened_at, deadline_at) VALUES (?, ?, 'address', 'rejected_address', ?, 9000000000)").run(`att_${i}`, orderId, 5000 - (i >> 1));
+    ids.push(orderId);
+  }
+  const seen = [];
+  let cursor = null;
+  do {
+    const r = await t.get(SUPPORT, `/v1/admin/orders?queue=needs_attention&limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    seen.push(...r.json.items);
+    cursor = r.json.next_cursor;
+  } while (cursor && seen.length < 20);
+  assert.deepEqual(seen.map((x) => x.id).sort(), [...ids].sort());
+  assert.deepEqual(seen.map((x) => x.waiting_since), [4998, 4999, 4999, 5000, 5000]);
+  assert.deepEqual(seen[0].attention, [{ reason: "address", detail_code: "rejected_address", deadline_at: 9000000000, blocked_at: null }]);
+
+  const ref = await t.report({ category: "damaged", order_ref: t.orderId, description: "The lower corner is bent." });
+  await t.act(SUPPORT, { action: "open_issue", reason: "asked for the street number", params: { type: "address" } });
+  const q = await t.get(SUPPORT, "/v1/admin/orders?queue=issues");
+  assert.deepEqual(q.json.items[0].issues.find((x) => x.support_ref), { type: "damage", source: "customer", support_ref: ref, photos: 0 });
+  assert.equal(q.json.items[0].issues.length, 2);
+  assert.ok(!/corner|street number/.test(q.text));
+  const all = (await t.get(SUPPORT, "/v1/admin/orders?queue=all")).json.items;
+  assert.deepEqual(all.at(-1).id, ids[0], "all orders: newest first, as before");
+  assert.ok(!("waiting_since" in all[0]));
+});
+
+test("order detail: notes by role and not by name; support reads only the notes of support; a refused action is no note", async () => {
+  const t = await setup();
+  const ship = JSON.parse(t.db.q("SELECT ship_to_json AS s FROM order_snapshots WHERE order_id = ?", t.orderId)[0].s);
+  const email = t.db.q("SELECT contact_email AS e FROM order_snapshots WHERE order_id = ?", t.orderId)[0].e;
+  const surname = ship.name.split(" ").at(-1);
+  assert.equal((await t.act(SUPPORT, { action: "note", reason: "customer called about delivery" })).status, 200);
+  assert.equal((await t.act(ADMIN, { action: "note", reason: `Mail ${email.toUpperCase()} or other@example.test: ${surname}, ${ship.line1}, ${ship.postal_code} asked twice` })).status, 200);
+  assert.equal((await t.act(SUPPORT, { action: "refund", reason: "support tries a refund" })).status, 403);
+  const read = async (who) => (await t.get(who, `/v1/admin/orders/${t.orderId}`)).json.notes;
+  const s = await read(SUPPORT);
+  assert.deepEqual(s.map((x) => [x.role, x.text]), [["support", "customer called about delivery"], ["admin", null]]);
+  assert.deepEqual(Object.keys(s[0]).sort(), ["at", "role", "text"]);
+  assert.ok((await read(ADMIN))[1].text.includes(ship.line1));
+  assert.equal((await t.get(SUPPORT, "/v1/admin/audit")).status, 403, "the audit log itself stays closed");
+});
+
+test("order detail: whatever an admin typed, support does not read it; in a support note the known details are blanked in the spellings people use", async () => {
+  const t = await setup();
+  const gb = { name: "Anna O'Neil", line1: "1 Example Road", line2: "--", city: "Example", region: "", postal_code: "SW1A 1AA", country: "GB" };
+  const de = { ...gb, name: "Test Müller", line1: "Musterstraße 1", postal_code: "10115", country: "DE" };
+  const add = t.db.raw.prepare("INSERT INTO order_addresses (order_id, seq, ship_to_json, reason, actor, created_at) VALUES (?, ?, ?, 'address_fix', 'ops', 1)");
+  add.run(t.orderId, 2, JSON.stringify(gb));
+  add.run(t.orderId, 3, JSON.stringify(de));
+  const typed = [
+    ["Send to 1 example road, SW1A1AA instead please", "Send to •••, ••• instead please"],
+    ["Musterstrasse 1 and Musterstr. 1 are the same", "••• and ••• are the same"],
+    ["Mu\u0308ller, Mueller  1  Example  Road; Example Road 1", "•••, •••  •••; ••• 1"],
+    ["Anna O\u2019Neil and ONeil at sw1a-1aa called", "••• and ••• at ••• called"],
+    ["Mail a.b@example.test about the frame - no hurry", "Mail ••• about the frame - no hurry"],
+  ];
+  const read = async (who) => (await t.get(who, `/v1/admin/orders/${t.orderId}`)).json.notes.map((x) => x.text);
+  for (const [text] of [...typed, ["New address is 7 Other Lane, Leeds LS1 4AP"]]) assert.equal((await t.act(ADMIN, { action: "note", reason: text })).status, 200);
+  assert.deepEqual(await read(SUPPORT), Array(6).fill(null));
+  assert.equal((await read(ADMIN))[5], "New address is 7 Other Lane, Leeds LS1 4AP");
+  for (const [text] of typed) assert.equal((await t.act(SUPPORT, { action: "note", reason: text })).status, 200);
+  assert.deepEqual((await read(SUPPORT)).slice(6), typed.map((x) => x[1]));
+  // Erased: nothing is known to blank by.
+  const { orderId } = await seedOrder(t.db, t.account);
+  await driveTo(t.db, orderId, "delivered");
+  t.orderId = orderId;
+  await t.act(SUPPORT, { action: "note", reason: "customer called about delivery" });
+  assert.deepEqual(await read(SUPPORT), ["customer called about delivery"]);
+  assert.equal(await W.eraseOrderContact(t.env, orderId, now()), "erased");
+  assert.deepEqual(await read(SUPPORT), [null]);
+});
+
+test("stuck: a paid order says whether it has a print job; a cancel answers with the money it refunded, also when repeated", async () => {
+  const t = await setup();
+  const { orderId: bare } = await seedOrder(t.db, t.account);
+  await driveTo(t.db, bare, "paid");
+  t.db.raw.prepare("DELETE FROM production_jobs WHERE order_id = ?").run(bare);
+  t.db.raw.exec("UPDATE orders SET updated_at = 1000");
+  const items = (await t.get(SUPPORT, "/v1/admin/orders?queue=stuck")).json.items;
+  assert.deepEqual(Object.fromEntries(items.map((x) => [x.id, x.has_print_job])), { [t.orderId]: true, [bare]: false });
+
+  const left = (await t.get(ADMIN, `/v1/admin/orders/${t.orderId}`)).json.payment.refundable_minor;
+  await t.act(ADMIN, { action: "refund", reason: "partial refund for a scuff", params: { amount_minor: 500 } });
+  const body = { action: "cancel", reason: "customer changed their mind", idempotency_key: key() };
+  for (let i = 0; i < 2; i++) assert.equal((await t.act(ADMIN, body)).json.amount_minor, left - 500);
+});
+
+test("order detail: what is left to refund counts a refund that is under way", async () => {
+  const t = await setup();
+  const left = async () => (await t.get(ADMIN, `/v1/admin/orders/${t.orderId}`)).json.payment.refundable_minor;
+  const all = await left();
+  await t.act(ADMIN, { action: "refund", reason: "partial refund for a scuff", params: { amount_minor: 100 } });
+  assert.equal(await left(), all - 100);
+});
+
 test("audit: a full refund and a cancel of an order record the amount, also when the print is cancelled first", async () => {
   for (const [action, result] of [["refund", "refund_requested"], ["cancel", "cancelled"]]) {
     const t = await setup();
