@@ -165,20 +165,22 @@ export async function connectionEventFor(db: D1Database, attemptId: string): Pro
   return db.prepare("SELECT id, choice, overridden FROM connection_events WHERE attempt_id = ?").bind(attemptId).first();
 }
 
+export interface ConnectPiece { id: string; status: string; style_id: string; kept_at: number | null }
+
 /**
  * Pieces of the account made from a connection (piece_inputs.source_class, D4: no provider
  * key on a piece) between the previous disconnect and this one. Any status, so a piece a
  * crashed deletion left in `deleting` is finished.
  */
-export async function connectPieceIds(db: D1Database, accountId: string, after: number, upTo: number): Promise<{ id: string; status: string }[]> {
+export async function connectPieceIds(db: D1Database, accountId: string, after: number, upTo: number): Promise<ConnectPiece[]> {
   const r = await db
     .prepare(
-      `SELECT p.id, p.status FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id
+      `SELECT p.id, p.status, p.style_id, p.kept_at FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id
        WHERE p.account_id = ? AND i.source_class = 'connect' AND p.created_at > ? AND p.created_at <= ?
        ORDER BY p.created_at, p.id`,
     )
     .bind(accountId, after, upTo)
-    .all<{ id: string; status: string }>();
+    .all<ConnectPiece>();
   return r.results ?? [];
 }
 

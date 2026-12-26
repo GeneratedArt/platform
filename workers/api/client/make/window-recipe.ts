@@ -8,7 +8,7 @@
  * `selectionToSignal` builds the schema v1 signal for the chosen window only, so
  * `windowSummary` (D4) can be taken from it.
  */
-import { coverageBand, durationBand, parseSignalV1, windowSummary, type TimeSeriesV1, type WindowSummary } from "../../src/signals/schema";
+import { GAP_FACTOR, MIN_GAP_S, coverageBand, durationBand, parseSignalV1, windowSummary, type TimeSeriesV1, type WindowSummary } from "../../src/signals/schema";
 import { coverageOf, MIN_SAMPLES } from "./window-segment";
 import type { Series, WindowCandidate, WindowSelection } from "./window-types";
 
@@ -149,10 +149,25 @@ export function selectionToSignal(series: Series, c: WindowCandidate, sel: Windo
   return { signal, summary: windowSummary(signal) };
 }
 
-/** Points for the trace drawing (aria-hidden): downsampled values of the candidate, 0..1. */
-export function tracePoints(series: Series, c: WindowCandidate, max = 300): number[] {
-  const vals: number[] = [];
-  const step = Math.max(1, Math.ceil((c.i1 - c.i0) / (max * 2)));
-  for (let i = c.i0; i < c.i1; i += step) vals.push(series.v[i]);
-  return normalise(vals).slice(0, max);
+/**
+ * The trace drawing (aria-hidden): runs of points in 0..1, x by time, so a gap (coverageOf's rule)
+ * is an open space between two runs. Without times, x is the row. Drawing only: the recipe's
+ * points come from `trimToRecipe`.
+ */
+export function traceRuns(series: Series, c: WindowCandidate, max = 300): { x: number; y: number }[][] {
+  const { t, v } = series;
+  const gap = series.timed ? Math.max(GAP_FACTOR * c.expected_interval_s, MIN_GAP_S) : Infinity;
+  const step = Math.max(1, Math.ceil((c.i1 - c.i0) / max));
+  const runs: number[][] = [];
+  for (let i = c.i0; i < c.i1; i++) {
+    const starts = i === c.i0 || t[i] - t[i - 1] > gap;
+    if (starts) runs.push([]);
+    const ends = i === c.i1 - 1 || t[i + 1] - t[i] > gap;
+    if ((starts || ends || (i - c.i0) % step === 0) && Number.isFinite(v[i])) runs[runs.length - 1].push(i);
+  }
+  const sorted = runs.flat().map((i) => v[i]).sort((a, b) => a - b);
+  const lo = sorted[Math.floor(sorted.length * 0.02)], hi = sorted[Math.floor(sorted.length * 0.98)];
+  if (!(hi > lo)) return [];
+  const x0 = series.timed ? t[c.i0] : c.i0, span = (series.timed ? t[c.i1 - 1] : c.i1 - 1) - x0;
+  return runs.filter((r) => r.length).map((r) => r.map((i) => ({ x: ((series.timed ? t[i] : i) - x0) / span, y: Math.max(0, Math.min(1, (v[i] - lo) / (hi - lo))) })));
 }

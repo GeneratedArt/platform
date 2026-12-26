@@ -79,7 +79,9 @@ test("windowListToPicker: newest first, Night/Workout numbering, no zone, covera
     assert.equal(c.zone, null, "the provider's zone name (location) is never passed on");
     assert.ok(Number.isNaN(c.coverage));
     assert.equal(c.coverage_band, null);
+    assert.equal(c.quality, "unread", "nothing is said about a signal that was not read");
   }
+  assert.deepEqual(cand.windowListToPicker({ ...list, missing: ["exercise"] }, "Mock", now).missing, ["exercise"]);
   const seg = loadModule("client/make/window-segment.ts", "segment-72");
   return seg.then((s) => assert.equal(s.coverageWords(Number.NaN, 0), "Coverage is known once the window is read"));
 });

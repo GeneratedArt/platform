@@ -52,7 +52,7 @@ export function mountEntry(root: HTMLElement, opts: EntryOptions): Entry {
         try { emit(p); } catch { /* analytics never blocks the flow */ }
         opts.onChoose(p);
       }
-      const h = panels.get(p)?.querySelector<HTMLElement>(HEADING);
+      const h = [...(panels.get(p)?.querySelectorAll<HTMLElement>(HEADING) ?? [])].find((x) => !x.hidden); // the import heading is hidden once a file is read
       if (h) focusHeading(h);
     });
   }

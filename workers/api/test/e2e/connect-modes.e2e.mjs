@@ -51,9 +51,13 @@ if (!playwright) {
   /** leaving → synthetic Google → back → the window list; checks the scope list against the record. */
   async function grantedPath(page, g) {
     await waitState(page, "leaving");
-    const labels = await page.locator("[data-leaving-scopes] li").allTextContents();
+    const labels = (await page.locator("[data-leaving-scopes] li strong").allTextContents()).map((s) => `${s} (read only)`);
     assert.deepEqual(labels, googleHealth.scopes.map((s) => s.label), "the leaving screen lists the adapter's scopes");
     assert.equal(labels.length, RECORD.scopes.length, "as many as the verification record");
+    for (const li of await page.locator("[data-leaving-scopes] li").allTextContents()) assert.match(li, /read only(Used only to find|Your artwork is drawn from)/, "each permission has its reason");
+    const notice = await page.locator("#gk-panel-wear").innerText();
+    for (const re of [/^You are leaving for Google to sign in to Fitbit or Pixel Watch\./, /Not requested: location, write access, your profile, or access while you are away\./, /shows a google\.com address/, /Your browser asks Google for the list of your nights and workouts\./, /access ends and we ask Google to revoke it/]) assert.match(notice, re);
+    assert.doesNotMatch(notice, /nothing is read until/i, "the list is fetched on return");
     await page.locator("[data-leaving-continue]").click();
     await page.waitForURL((u) => u.hostname === "accounts.google.com");
     const auth = new URLSearchParams(g.calls.authorize.at(-1));

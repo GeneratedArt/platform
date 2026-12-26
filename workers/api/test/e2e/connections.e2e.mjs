@@ -150,6 +150,10 @@ if (!chromium) {
       await dialog.waitFor();
       assert.equal((await active(page)).text, "Disconnect Mock provider (synthetic data)", "focus moves to the dialog heading");
       assert.equal(await dialog.locator("input[type=radio]:checked").count(), 0, "no option preselected");
+      assert.equal(await dialog.locator("[data-piece-count]").getAttribute("data-piece-count"), "2", "the import piece is not counted");
+      assert.deepEqual((await dialog.locator("[data-piece-list] a").evaluateAll((as) => as.map((a) => new URL(a.href).searchParams.get("id")))).sort(), [s.pieces.c1, s.pieces.c2].sort());
+      await dialog.locator("[data-piece-list] img").nth(1).waitFor();
+      assert.match(await dialog.innerText(), /an unpaid order is cancelled\. A paid order goes on, and we keep the print file it needs\./);
       const confirm = dialog.locator("[data-confirm]");
       assert.equal(await confirm.isDisabled(), true);
       const why = dialog.locator("[data-confirm-reason]");
@@ -232,12 +236,106 @@ if (!chromium) {
     const row = page.locator('[data-provider="mock"][data-kind="lost_access"]');
     await row.waitFor();
     await row.locator("[data-reconnect]", { hasText: "Reconnect" }).waitFor();
-    assert.match(await row.locator("[data-reconnect]").getAttribute("href"), /\/v1\/connect\/mock\/start\?return=connections$/);
+    // Reconnect opens the leaving notice first; the way out is the notice's own button.
+    await row.locator("[data-reconnect]").click();
+    assert.match((await active(page)).text, /^You are leaving for the mock provider\.$/);
+    assert.match(await row.locator("[data-leaving-continue]").getAttribute("href"), /\/v1\/connect\/mock\/start\?return=connections$/);
+    assert.match(await row.locator("[data-leaving]").innerText(), /We ask for read access to one window/);
+    await row.locator("[data-cancel]").click();
+    assert.equal((await active(page)).text, "Reconnect", "Stay here gives focus back");
+    assert.equal(await page.locator("[data-leaving]").count(), 0);
     assert.equal(await page.locator("[data-disconnect]").count(), 0);
     assert.equal(await page.locator("[data-disconnect-dialog]").count(), 0);
     const a = env.CONSUMER_DB.raw.prepare("SELECT status, revoke_reason, disconnected_at FROM connect_attempts WHERE id = ?").get(s.attemptId);
     assert.deepEqual({ ...a }, { status: "revoked", revoke_reason: "provider_401", disconnected_at: null });
     assert.equal(env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) n FROM pieces").get().n, 3);
+    await ctx.close();
+  });
+
+  for (const [why, words] of [["after_import", /This connection was for one window/], ["consent_withdrawn", /You withdrew your consent/], [null, /This connection has ended\./]]) {
+    test(`access already over (${why ?? "expired"}): says why, links to Make and Your pieces, and the button names the choice, not a disconnect`, async () => {
+      const env = envFor();
+      const s = await seed(env);
+      const db = env.CONSUMER_DB.raw;
+      if (why) db.prepare("UPDATE connect_attempts SET status = 'revoked', revoked_at = 1, revoke_reason = ? WHERE id = ?").run(why, s.attemptId);
+      else db.prepare("UPDATE connect_attempts SET token_expires_at = 1 WHERE id = ?").run(s.attemptId);
+      const { ctx } = await newContext(env, 390, s.token);
+      const page = await ctx.newPage();
+      await page.goto("/account/connections/");
+      const row = page.locator('[data-kind="ended_choose"]');
+      await row.waitFor();
+      assert.match(await row.innerText(), words);
+      assert.match(await row.innerText(), /You have 2 pieces you kept from a connected wearable\./);
+      assert.deepEqual(await row.locator("a.ga-btn").evaluateAll((as) => as.map((a) => a.getAttribute("href"))), ["/make/", "/pieces/"]);
+      const b = row.locator("[data-disconnect]");
+      assert.equal(await b.textContent(), "Keep or delete these pieces");
+      await b.click();
+      await row.locator('input[value="keep"]').check();
+      await row.getByRole("button", { name: "Save this choice" }).click();
+      await page.locator('[data-kind="disconnected"]').waitFor();
+      await page.waitForFunction(() => document.querySelector("[data-connections-status]").textContent === "Your choice is recorded. 2 pieces made from it are kept.");
+      await ctx.close();
+    });
+  }
+
+  test("access over and no piece kept from a wearable: nothing to choose, so no button for it", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    env.CONSUMER_DB.raw.prepare("UPDATE connect_attempts SET status = 'revoked', revoke_reason = 'after_import' WHERE id = ?").run(s.attemptId);
+    env.CONSUMER_DB.raw.prepare("UPDATE piece_inputs SET source_class = 'import'").run();
+    const { ctx } = await newContext(env, 390, s.token);
+    const page = await ctx.newPage();
+    await page.goto("/account/connections/");
+    await page.getByText("You have no pieces from a connected wearable.").waitFor();
+    assert.equal(await page.locator("[data-disconnect]").count(), 0);
+    await ctx.close();
+  });
+
+  /** An attempt that was disconnected with Keep after the seeded pieces were made: they are then older than this connection. */
+  function keptEarlier(env, s) {
+    const db = env.CONSUMER_DB.raw, now = Math.floor(Date.now() / 1000);
+    db.prepare("UPDATE pieces SET created_at = ?").run(now - 500);
+    db.prepare(`INSERT INTO connect_attempts (id, account_id, session_id_hash, provider, state_hash, status, return_to, scopes_requested, scopes_granted, consent_event_id, created_at, expires_at, revoked_at, revoke_reason, disconnected_at, pieces_choice)
+      VALUES ('earlier', ?, 'h', 'mock', 'earlier', 'revoked', 'make', '[]', '[]', 'e', ?, ?, ?, 'user_disconnect', ?, 'keep')`).run(s.acct, now - 600, now, now - 300, now - 300);
+  }
+
+  test("pieces from before an earlier disconnect: said to exist and to stay; with none newer there is no choice, and none is claimed", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    keptEarlier(env, s);
+    const { ctx } = await newContext(env, 390, s.token);
+    const page = await ctx.newPage();
+    await page.goto("/account/connections/");
+    await page.locator("[data-disconnect]").click();
+    const dialog = page.locator("[data-disconnect-dialog]");
+    assert.match(await dialog.innerText(), /You have no pieces from a connected wearable since you last disconnected Mock provider \(synthetic data\), so there is nothing to choose\.\s+2 older pieces, from before an earlier disconnect, are not part of this\. They stay in Your pieces unless you delete them there\./);
+    assert.equal(await dialog.locator("input").count(), 0);
+    await dialog.locator("[data-confirm]").click();
+    const row = page.locator('[data-kind="disconnected"]');
+    await row.waitFor();
+    await page.waitForFunction(() => document.querySelector("[data-connections-status]").textContent);
+    assert.doesNotMatch(await page.locator("main").innerText(), /were deleted|are kept|0 pieces/);
+    assert.equal(env.CONSUMER_DB.raw.prepare("SELECT COUNT(*) n FROM pieces").get().n, 3);
+    await ctx.close();
+  });
+
+  test("one newer piece beside two older ones: the choice is about the one", async () => {
+    const env = envFor();
+    const s = await seed(env);
+    keptEarlier(env, s);
+    env.CONSUMER_DB.raw.prepare("UPDATE pieces SET created_at = ? WHERE id = ?").run(Math.floor(Date.now() / 1000) - 10, s.pieces.c2);
+    const { ctx } = await newContext(env, 390, s.token);
+    const page = await ctx.newPage();
+    await page.goto("/account/connections/");
+    await page.locator("[data-disconnect]").click();
+    const dialog = page.locator("[data-disconnect-dialog]");
+    assert.match(await dialog.innerText(), /This is about 1 piece you kept from a connected wearable since you last disconnected .*:[\s\S]*1 older piece, from before an earlier disconnect, is not part of this\. It stays in Your pieces/);
+    assert.match(await dialog.innerText(), /What should happen to this piece\?/);
+    await dialog.getByLabel("Delete it").check();
+    await dialog.locator("[data-confirm]").click();
+    await page.locator('[data-kind="disconnected"]').waitFor();
+    assert.match(await page.locator('[data-kind="disconnected"]').innerText(), /Pieces made from it were deleted\.\s+1 older piece, from before an earlier disconnect/);
+    assert.deepEqual(env.CONSUMER_DB.raw.prepare("SELECT id FROM pieces").all().map((r) => r.id).sort(), [s.pieces.c1, s.pieces.imp].sort());
     await ctx.close();
   });
 

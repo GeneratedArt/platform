@@ -21,6 +21,8 @@ export interface ImportPanelOptions {
   deviceZone?: string;
   /** Called with the parsed series and the source line for the picker. */
   onSeries: (series: Series, sourceLine: string) => void;
+  /** The visitor gives up the window list that followed the read, for another file or night: the shell takes it away. */
+  onReopen?: () => void;
   /** Error sink (REL-604a / clientErrors): code and row only. */
   reportError?: (code: ImportErrorCode, row?: number) => void;
   /**
@@ -137,10 +139,22 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   let appleIndex: { file: File; index: AppleIndex } | null = null;
   const appleClient = () => (apple ??= new AppleClient(APPLE_WORKER_URL));
   const focusHead = () => head.focus();
+  /** A new view of the panel, with its heading and advice. */
+  const clearBody = () => { body.textContent = ""; for (const n of [head, lede, aside, truth]) n.hidden = false; };
+  /** The file is read and the picker follows: what is left is the result line and the ways to change the choice. */
+  function showRead(...more: HTMLElement[]) {
+    body.textContent = "";
+    for (const n of [head, lede, aside, truth]) n.hidden = true;
+    const again = h("button", { type: "button", class: "ga-btn", "data-import-again": "" }, "Choose another file");
+    again.addEventListener("click", () => { opts.onReopen?.(); showDefault("").focus(); });
+    const row = h("div", { class: "ga-row" });
+    row.append(...more, again);
+    body.append(row);
+  }
 
   /** `main`: choosing a file is the main action here; beside an error it is the error's own button. */
   function showDefault(message = "", main = true) {
-    body.textContent = "";
+    clearBody();
     file = null;
     scan = null;
     const zone = h("div", { class: "gk-drop", "data-drop": "" });
@@ -181,7 +195,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   }
 
   function showProgress(f: File, cancelRead: () => void = () => opts.client.cancel(), unit = "rows read") {
-    body.textContent = "";
+    clearBody();
     alertEl.textContent = "";
     const box = h("div", { class: "gk-import-progress" });
     box.append(h("p", { class: "gk-import-name" }, `${f.name} · ${mbText(f.size)} · read in this browser`));
@@ -233,7 +247,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   function showColumns() {
     if (!scan || !file) return;
     const s = scan;
-    body.textContent = "";
+    clearBody();
     statusEl.textContent = "";
     const form = h("form", { class: "gk-columns" });
     form.append(h("h3", {}, "Which column holds the signal?"));
@@ -299,7 +313,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     // Yield between building the series and drawing the picker so neither shares one long task.
     await new Promise((res) => setTimeout(res, 0));
     if (!shown?.isConnected) return; // Cancel, or another file, during the pauses above
-    body.textContent = "";
+    showRead();
     statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} readings${r.skipped ? `; ${r.skipped.toLocaleString("en-GB")} rows without a usable value or time were skipped` : ""}.`;
     opts.onSeries(series, `${f.name} · read in this browser`);
   }
@@ -354,7 +368,7 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
   function showAppleWindows(chosen?: string) {
     if (!appleIndex) return;
     const { file: f, index } = appleIndex;
-    body.textContent = "";
+    clearBody();
     statusEl.textContent = `${index.windows.length} nights and workouts found in the export.`;
     const form = h("form", { class: "gk-columns", "data-apple-windows": "" });
     form.append(h("h3", {}, "Which night or workout?"));
@@ -402,11 +416,10 @@ export function mountImportPanel(root: HTMLElement, opts: ImportPanelOptions) {
     const series = await fromColumnsSliced({ ...r, timed: true }, { kind: "heart_rate", unit: "count/min", source_class: "import", deviceZone });
     await new Promise((res) => setTimeout(res, 0));
     if (!shown?.isConnected) return;
-    body.textContent = "";
     statusEl.textContent = `Read ${r.n.toLocaleString("en-GB")} heart-rate readings for ${appleWindowLabel(w)}.`;
     const change = h("button", { type: "button", class: "ga-btn", "data-apple-change": "" }, "Choose a different night or workout");
-    change.addEventListener("click", () => showAppleWindows(w.id));
-    body.append(change);
+    change.addEventListener("click", () => { opts.onReopen?.(); showAppleWindows(w.id); });
+    showRead(change);
     opts.onSeries(series, `${f.name} · ${appleWindowLabel(w)} · read in this browser`);
   }
 

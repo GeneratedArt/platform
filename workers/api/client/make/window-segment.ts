@@ -367,7 +367,9 @@ const QUALITY_WORDS: Record<WindowCandidate["quality"], string> = {
   steady: "Steady signal",
   out_of_range: "Some readings outside the usual range",
   short: "Shorter than 15 minutes",
+  unread: "Known once the window is read",
 };
+const qualityWords = (c: WindowCandidate) => (c.quality === "steady" && c.gap_seconds_total > 0 ? "Usable, with gaps" : QUALITY_WORDS[c.quality]);
 
 /**
  * Text summary in the issue's order: label; weekday and date in the window's own zone;
@@ -393,7 +395,8 @@ export function summarise(c: WindowCandidate, locale = "en-GB", deviceZone?: str
   if (changed) zoneNote = `${zoneNote ? zoneNote + " " : ""}The UTC offset changes inside this window, so each end is shown with its own offset. The duration is elapsed time.`;
   const duration = durationWords(c.end_s - c.start_s);
   const coverage = coverageWords(c.coverage, c.gap_seconds_total, c.gap_count);
-  const quality = QUALITY_WORDS[c.quality];
-  const sentence = [label, a.date, timeRange, duration, coverage, quality].join(". ") + "." + (zoneNote ? " " + zoneNote : "");
+  const quality = qualityWords(c);
+  // Not read yet: the coverage words already say so, and "Known once…" alone would not say of what.
+  const sentence = [label, a.date, timeRange, duration, coverage, ...(c.quality === "unread" ? [] : [quality])].join(". ") + "." + (zoneNote ? " " + zoneNote : "");
   return { label, date: a.date, timeRange, duration, coverage, quality, zoneNote, sentence };
 }

@@ -298,7 +298,7 @@ for (const name of BROWSERS) {
     assert.ok(await noSideScroll(page));
     if (AXE) assert.deepEqual(await axe(page), [], "axe: offline");
     await ctx.setOffline(false);
-    await page.waitForFunction(() => /back online/.test(document.getElementById("ga-keep-status").textContent));
+    await page.waitForFunction(() => /You are back online/.test(document.getElementById("ga-keep-status").textContent));
     await page.focus("#ga-keep-retry");
     await page.keyboard.press("Enter");
     await state(page, "kept");

@@ -77,6 +77,12 @@ test("coverage matches the REL-301 quality() rule and maps to words and bands", 
   assert.equal(M.coverageWords(0.9, 600, 2), "Mostly complete, two gaps");
 });
 
+test("signal words: steady without gaps, usable with gaps", () => {
+  const word = (hole) => { const c = M.segmentWindows(series(hrRuns([{ start: T0, seconds: 8 * H, every: 60, hole }]))).candidates.at(-1); return M.summarise(c, "en-GB").quality; };
+  assert.equal(word(undefined), "Steady signal");
+  assert.equal(word([T0 + 3 * H, T0 + 3 * H + 600]), "Usable, with gaps");
+});
+
 test("durationWords", () => {
   assert.equal(M.durationWords(7 * H + 40 * 60), "7 h 40 min");
   assert.equal(M.durationWords(50 * 60), "50 min");

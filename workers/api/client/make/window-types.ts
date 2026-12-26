@@ -62,7 +62,8 @@ export interface WindowCandidate {
   gap_count: number;
   gap_seconds_total: number;
   expected_interval_s: number;
-  quality: "steady" | "out_of_range" | "short";
+  /** `unread`: a connect window listed but not read yet. */
+  quality: "steady" | "out_of_range" | "short" | "unread";
   state: CandidateState;
   /** Why the candidate cannot be chosen, for `empty` and `stale`. */
   reason?: string;
@@ -88,6 +89,8 @@ export interface PickerInput {
   status: PickerStatus;
   /** For `stale`: last sync in words, e.g. "2 days ago". */
   last_sync_words?: string;
+  /** Connect: what the visitor did not allow to be listed, so the picker can say what is absent. */
+  missing?: ("sleep" | "exercise")[];
   /** Runs dropped for having fewer than 8 samples. */
   dropped_runs?: number;
 }
