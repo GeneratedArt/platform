@@ -67,6 +67,45 @@
 [data-step="3"]:has([data-keep-own-host]:not([hidden]) :is(.ga-btn--accent:not([disabled], [hidden]), [data-keep="saving"])) [data-next="4"]:not([disabled]),
 [data-keep-step]:has(:is(#ga-keep-retry, #ga-keep-signin):not([hidden])) [data-keep-own]:not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
 
+[data-draft-notice] .ga-h3 { margin-top: 40px; }
+/* Keep (board B1 keep, B3 saving): the form with what is stored beside the draft, then the four steps. */
+[data-keep-own-host]:not([hidden]) { margin-top: 48px; padding-top: 40px; border-top: 1px solid var(--ga-rule); }
+.gk-keep-step > .ga-lede { margin-top: 12px; }
+.gk-keep-step .ga-h3, .gk-keep-code .ga-h2 { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; }
+.gk-keep-step [data-keep-note] { margin: 0 0 24px; }
+[data-keep-form] > [data-keep-note] { margin: 24px 0 0; }
+.gk-keep-stored { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.gk-keep-stored h4 { margin: 0; font-weight: 400; }
+.gk-keep-stored ul { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
+.gk-keep-stored li + li { margin-top: 6px; }
+.gk-keep-consent { min-width: 0; margin: 40px 0 0; padding: 0; border: 0; }
+.gk-keep-consent legend { padding: 0; }
+.gk-keep-consent > p { margin: 0 0 16px; }
+.gk-keep-purpose { padding: 8px 0 14px; border-top: 1px solid var(--ga-rule); }
+[data-keep-consent-body] > :last-child { padding-bottom: 8px; border-bottom: 1px solid var(--ga-rule); }
+.gk-keep-purpose label { display: flex; align-items: center; gap: 12px; min-height: var(--ga-target); font-weight: 500; cursor: pointer; }
+.gk-keep-purpose input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ga-ink); }
+.gk-keep-purpose p { margin: 0 0 0 34px; text-wrap: pretty; }
+.gk-keep-mail { margin-top: 24px; }
+.gk-keep-mail .ga-input, .gk-keep-code .ga-input { max-width: 440px; }
+.gk-keep-mail p { margin: 8px 0 0; }
+[data-keep-form] > .ga-row { margin-top: 24px; }
+[data-keep-form] > .ga-row p { flex: 1 1 240px; margin: 0; }
+.gk-keep-draft p { margin: 0 0 14px; }
+.gk-keep-draft [data-clear-failed] { margin: 14px 0 0; }
+.gk-keep-draft .ga-confirm > p { margin: 10px 0 14px; }
+.ga-keep { margin-top: 28px; }
+#ga-keep-h, .gk-keep-code h3, [data-keep-note] { scroll-margin-top: 132px; }
+.ga-keep-status { margin: 0 0 16px; font-size: 14px; }
+.ga-keep-steps { margin: 0; padding: 0; list-style-position: inside; border: 1px solid var(--ga-ink); max-width: 80ch; }
+.ga-keep-steps li { padding: 12px 18px; font-size: 14px; }
+.ga-keep-steps li + li { border-top: 1px solid var(--ga-rule); }
+.ga-keep-state { font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.ga-keep-state[data-state="done"] { color: var(--ga-ok); }
+.ga-keep-state[data-state="not_done"] { color: var(--ga-err); }
+.ga-keep-actions { margin: 16px 0 0; }
+@media (max-width: 600px) { .gk-keep-step [data-keep-own], .ga-keep-actions .ga-btn { width: 100%; } }
+
 /* /make/how/ (moved from an inline <style> so the consumer CSP needs no 'unsafe-inline' for style-src) */
 .gh-row { display: grid; grid-template-columns: 40px minmax(140px, 0.6fr) minmax(0, 1.6fr) auto; gap: 20px; align-items: baseline; padding: 18px 0; }
 .gk-verdict.is-pending { border-color: var(--ga-warn); color: var(--ga-warn); }

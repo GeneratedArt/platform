@@ -11,12 +11,14 @@
 import { api, getSession, h, focusHeading, announce, type SessionView } from "./consumer/api";
 import { resultLine } from "./consumer/result-line";
 import { mountCodeEntry } from "./consumer/code-entry";
-import { mountConsentList } from "./consumer/consent-receipt";
+import { mountConsentList, type ConsentRow } from "./consumer/consent-receipt";
 import { mountExportBlock } from "./consumer/export-block";
 import { clearLocalDraft, loadDraft } from "./consumer/draft-store";
-import { forgetKeepKeys } from "./consumer/keep-scope";
-import { SIGNED_OUT_EVENT, signedOut } from "./lib/accountSlot";
-import { describe, viewHref, type PieceSummary } from "./pieces/model";
+import { clearControl, clearDevice, clearedText } from "./consumer/clear-device";
+import { forgetKeepKeys, signKeepIntent } from "./consumer/keep-scope";
+import { SIGNED_OUT_EVENT, signedIn, signedOut } from "./lib/accountSlot";
+import { consumerFetch } from "./lib/consumerApi";
+import { describe, proofHref, viewHref, type PieceSummary } from "./pieces/model";
 import { turnstileAvailable, turnstileToken } from "./consumer/turnstile";
 import { addPasskey, armPasskeyAutofill, listPasskeys, passkeySignInButton, promptDismissed, renderPasskeyPrompt } from "./consumer/passkeys";
 
@@ -55,15 +57,19 @@ function notOpen(title: string, why: string): HTMLElement {
   );
 }
 
-function afterSignIn(viaEmail: boolean): Promise<void> {
+async function afterSignIn(viaEmail: boolean): Promise<void> {
   // /pieces/, /pieces/proof/ and /orders/ link here with `next`; the rest use `return_to`. Same allow-list for both.
   const q = new URLSearchParams(location.search);
   const back = page === "home" ? safeReturnTo(q.get("return_to") ?? q.get("next")) : null;
   if (back) {
+    // The Keep that sent the visitor here is finished on /make/, for this member only.
+    if (back.startsWith("/make/")) await signKeepIntent(await getSession());
     location.assign(back);
-    return Promise.resolve();
+    return;
   }
-  return render({ offerPasskey: viaEmail }).then(() => announce(status, "Signed in."));
+  if (!viaEmail) signedIn(); // the code entry has said so itself
+  await render({ offerPasskey: viaEmail });
+  announce(status, "Signed in.");
 }
 
 /** `session`: a guest's, if there is one. It needs no bot check, so email sign-in works without a key. */
@@ -167,50 +173,112 @@ const HOME_ORDERS = 3;
 const isoDate = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
 const loadFailed = (what: string) => h("p", { role: "alert", class: "ga-notice ga-notice--warn" }, `Your ${what} could not be loaded. Nothing was changed. Reload the page to try again.`);
 
-/** The newest orders, only called with the `orders` flag on; /orders/ has the full list. */
-async function ordersSection(): Promise<HTMLElement> {
-  const sec = h("section", { "aria-labelledby": "acct-orders" }, h("h2", { id: "acct-orders", class: "ga-h3" }, "Orders"));
-  const r = await api<{ orders?: OrderSummary[] }>("GET", "/v1/orders");
-  const orders = Array.isArray(r.data.orders) ? r.data.orders : [];
-  if (!r.ok && r.status !== 404) sec.append(loadFailed("orders"));
-  else if (!orders.length) sec.append(h("p", { class: "ga-meta" }, "No orders yet. An order appears here once a print has been paid for."));
-  else {
-    const ul = h("ul", { class: "ga-list" });
-    for (const o of orders.slice(0, HOME_ORDERS)) {
-      const name = [o.item.name, o.item.size_label].filter(Boolean).join(" · ");
-      ul.append(h("li", {}, h("a", { href: `/orders/view/?o=${encodeURIComponent(o.id)}` }, name), " ", h("span", { class: "ga-meta" }, `${o.status_label} · placed ${isoDate(o.placed_at)}`)));
-    }
-    sec.append(ul, h("a", { href: "/orders/" }, "All your orders"));
+/** One of the four cells: heading and count, then what it holds, then its ways on at the foot. */
+function cell(id: string, title: string, count: string | null, body: (Node | null)[], actions: (Node | null)[] = []): HTMLElement {
+  return h(
+    "section",
+    { class: "ga-cell ga-acct-cell", "aria-labelledby": id },
+    h("div", { class: "ga-acct-head" }, h("h2", { id, class: "ga-h4" }, title), count ? h("span", { class: "ga-meta" }, count) : null),
+    ...body,
+    actions.some(Boolean) ? h("div", { class: "ga-row ga-acct-actions" }, ...actions) : null,
+  );
+}
+const closedCell = (id: string, title: string, why: string) =>
+  cell(id, title, null, [h("div", { class: "ga-notopen" }, h("span", { class: "ga-label" }, "NOT OPEN YET"), h("p", { class: "ga-small" }, why))]);
+const button = (href: string, text: string, accent = false) => h("a", { class: `ga-btn${accent ? " ga-btn--accent" : ""}`, href }, text);
+/** `more`: the answer holds the first page only, so the count is a floor. */
+const counted = (n: number, more: boolean, one: string, many: string) => (more ? `more than ${n} ${many}` : `${n} ${n === 1 ? one : many}`);
+
+/** The newest kept piece with its picture; /pieces/ has the rest. */
+async function piecesCell(): Promise<HTMLElement> {
+  const id = "acct-pieces", title = "Your pieces";
+  const r = await api<{ pieces?: PieceSummary[]; next_cursor?: string | null }>("GET", "/v1/pieces");
+  if (!r.ok && r.status !== 404) return cell(id, title, null, [loadFailed("pieces")]);
+  const list = r.ok && Array.isArray(r.data.pieces) ? r.data.pieces : [];
+  if (!list.length) {
+    return cell(id, title, "0 pieces", [h("p", { class: "ga-small" }, "You have not kept a piece yet. A piece appears here after you keep it.")], [button("/make/", "Make a piece", true)]);
   }
-  return sec;
+  const p = list[0], text = describe(p);
+  const frame = h("span", { class: "ga-acct-art" });
+  void consumerFetch(p.preview_url)
+    .then(async (res) => frame.append(h("img", { src: URL.createObjectURL(await res.blob()), alt: "" })))
+    .catch(() => frame.append(h("span", { class: "ga-meta" }, "No preview")));
+  return cell(
+    id,
+    title,
+    counted(list.length, !!r.data.next_cursor, "piece", "pieces"),
+    [
+      h(
+        "ul",
+        { class: "ga-acct-newest" },
+        h(
+          "li",
+          {},
+          frame,
+          h(
+            "div",
+            {},
+            h("a", { href: viewHref(p.id) }, text),
+            h("p", { class: "ga-meta" }, h("span", { class: "ga-pill" }, p.is_sample ? "Example" : "Kept"), p.kept_at ? ` Kept ${isoDate(p.kept_at)}` : null),
+          ),
+        ),
+      ),
+    ],
+    [button("/pieces/", "Open your pieces"), flags.orders && p.orderable ? button(proofHref(p.id), "Make a print") : null],
+  );
+}
+
+/** The newest orders, only read with the `orders` flag on; /orders/ has the full list. */
+async function ordersCell(): Promise<HTMLElement> {
+  const id = "acct-orders", title = "Orders";
+  if (!flags.orders) return closedCell(id, title, "Ordering a print opens with the first release. Your orders will be listed here.");
+  const r = await api<{ orders?: OrderSummary[]; next_cursor?: string | null }>("GET", "/v1/orders");
+  if (!r.ok && r.status !== 404) return cell(id, title, null, [loadFailed("orders")]);
+  const orders = Array.isArray(r.data.orders) ? r.data.orders : [];
+  if (!orders.length) return cell(id, title, "0 orders", [h("p", { class: "ga-small" }, "No orders yet. An order appears here once a print has been paid for.")]);
+  const ul = h("ul", { class: "ga-list" });
+  for (const o of orders.slice(0, HOME_ORDERS)) {
+    const name = [o.item.name, o.item.size_label].filter(Boolean).join(" · ");
+    ul.append(h("li", {}, h("a", { href: `/orders/view/?o=${encodeURIComponent(o.id)}` }, name), " ", h("span", { class: "ga-meta" }, `${o.status_label} · placed ${isoDate(o.placed_at)}`)));
+  }
+  return cell(id, title, counted(orders.length, !!r.data.next_cursor, "order", "orders"), [ul], [button("/orders/", "Open your orders")]);
+}
+
+function connectionsCell(): HTMLElement {
+  const id = "acct-connections", title = "Connections";
+  if (!flags.connections) return closedCell(id, title, "Connecting a wearable is invite-only for now.");
+  return cell(id, title, null, [h("p", { class: "ga-small" }, "The wearable accounts you have connected, and the way to disconnect each one.")], [button("/account/connections/", "Manage connections")]);
+}
+
+/** What is agreed to now; the texts, receipts and "Withdraw" are on /account/privacy/. */
+async function privacyCell(): Promise<HTMLElement> {
+  const id = "acct-privacy", title = "Privacy";
+  const open = [button("/account/privacy/", "Privacy and consents")];
+  const r = await api<{ consents?: ConsentRow[] }>("GET", "/v1/consents");
+  if (!r.ok || !Array.isArray(r.data.consents)) return cell(id, title, null, [loadFailed("consents")], open);
+  const rows = r.data.consents;
+  if (!rows.length) return cell(id, title, "0 consents", [h("p", { class: "ga-small" }, "No consents on record yet. Each one is listed here when you give it, and can be withdrawn in one action.")], open);
+  return cell(
+    id,
+    title,
+    counted(rows.length, false, "consent", "consents"),
+    [h("ul", { class: "ga-list ga-acct-consents" }, ...rows.map((c) => h("li", {}, h("span", {}, c.purpose), h("span", { class: "ga-meta" }, c.state === "given" ? "active" : "withdrawn"))))],
+    open,
+  );
 }
 
 async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
   if (!root) return;
-  const pieces = await api<{ pieces?: PieceSummary[] }>("GET", "/v1/pieces");
-  const list = pieces.ok && Array.isArray(pieces.data.pieces) ? pieces.data.pieces : [];
-  const draft = await api<{ draft: { draft_id: string } }>("GET", "/v1/drafts/current");
-  let otherDevice = false;
-  if (draft.ok) otherDevice = !(await loadDraft(draft.data.draft.draft_id).catch(() => null));
-
-  const piecesSection = h("section", { "aria-labelledby": "acct-pieces" }, h("h2", { id: "acct-pieces", class: "ga-h3" }, "Your pieces"));
-  if (!pieces.ok && pieces.status !== 404) {
-    piecesSection.append(loadFailed("pieces"));
-  } else if (list.length === 0) {
-    piecesSection.append(
-      h("p", { class: "ga-meta" }, "You have not kept a piece yet. A piece appears here after you keep it."),
-      h("a", { class: "ga-btn ga-btn--accent", href: "/make/" }, "Make a piece"),
-    );
-  } else {
-    const ul = h("ul", { class: "ga-list" });
-    for (const p of list) ul.append(h("li", {}, h("a", { href: viewHref(p.id) }, describe(p)), p.kept_at ? h("span", { class: "ga-meta" }, ` Kept ${isoDate(p.kept_at)}`) : null));
-    piecesSection.append(ul, h("a", { href: "/pieces/" }, "All your pieces"));
-  }
+  const elsewhere = async () => {
+    const draft = await api<{ draft: { draft_id: string } }>("GET", "/v1/drafts/current");
+    return draft.ok && !(await loadDraft(draft.data.draft.draft_id).catch(() => null));
+  };
+  const [piecesSection, orders, privacy, otherDevice] = await Promise.all([piecesCell(), ordersCell(), privacyCell(), elsewhere()]);
 
   const passkeys = await passkeySection();
   const parts: (HTMLElement | null)[] = [
     h("h1", { class: "ga-h1", tabindex: "-1" }, "Your account"),
-    h("p", { class: "ga-meta" }, s.email ? `Signed in as ${s.email}` : "Signed in with your email."),
+    h("p", { class: "ga-lede" }, `${s.email ? `Signed in as ${s.email}` : "Signed in with your email"}. Everything you have kept or ordered is here, with your connections and your consents.`),
     otherDevice
       ? h(
           "section",
@@ -225,13 +293,8 @@ async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
           ),
         )
       : null,
-    piecesSection,
-    flags.orders
-      ? await ordersSection()
-      : notOpen("Orders", "Ordering a print opens with the first release. Your orders will be listed here."),
-    flags.connections ? h("a", { href: "/account/connections/" }, "Connections") : notOpen("Connections", "Connecting a wearable is invite-only for now."),
+    h("div", { class: "ga-cells ga-cells--380 ga-acct-cells" }, piecesSection, orders, connectionsCell(), privacy),
     passkeys,
-    h("section", { "aria-labelledby": "acct-privacy" }, h("h2", { id: "acct-privacy", class: "ga-h3" }, "Privacy"), h("p", {}, h("a", { href: "/account/privacy/" }, "Consents, receipts, clear this device and delete your account"))),
     await signOutButton(),
   ];
   root.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
@@ -252,12 +315,8 @@ async function renderHome(s: SessionView, offerPasskey = false): Promise<void> {
 async function renderPrivacy(s: SessionView): Promise<void> {
   if (!root) return;
   const consents = h("div", { "data-consents": true });
-  const clear = h("button", { type: "button", class: "ga-btn" }, "Clear this device");
-  clear.addEventListener("click", async () => {
-    await clearLocalDraft().catch(() => undefined);
-    forgetKeepKeys();
-    await api("DELETE", "/v1/drafts/current");
-    announce(status, "This device is cleared. No draft is left in this browser.");
+  const clear = clearControl(async () => {
+    announce(status, clearedText(await clearDevice()));
     status?.focus();
   });
   const exp = h("section", { "aria-labelledby": "acct-export", "data-export": true });
@@ -281,7 +340,7 @@ async function renderPrivacy(s: SessionView): Promise<void> {
       "section",
       { "aria-labelledby": "acct-device" },
       h("h2", { id: "acct-device", class: "ga-h3" }, "This device"),
-      h("p", { class: "ga-meta" }, "A piece you have not kept lives only in this browser. Clearing removes it here and removes the step it was at from our side."),
+      h("p", { class: "ga-meta" }, "A piece you have not kept lives only in this browser, for up to 30 days. Clearing removes it here and removes the step it was at from our side."),
       clear,
     ),
     exp,

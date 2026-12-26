@@ -137,16 +137,19 @@ test("/connect/ page script runs: session shown for a signed-in maker; Connect a
   try {
     await page.goto(origin() + "/connect/");
     await page.waitForFunction(() => /Signed in as synthetic-maker/.test(document.getElementById("ga-connect-status")?.textContent || ""), null, { timeout: 8000 });
-    assert.ok(await page.evaluate(() => !document.getElementById("ga-logout-btn").classList.contains("d-none")));
+    assert.deepEqual(await page.evaluate(() => ["ga-logout-btn", "ga-connect-dashboard", "ga-connect-btn"].map((id) => document.getElementById(id).hidden)), [false, false, true]);
+    assert.doesNotMatch(await page.innerText("main"), /[{}]|avatar_url/, "the session is not printed");
+    assert.match(await page.innerText("main"), /Two separate sign-ins[\s\S]*Signing in to one does not sign you in to the other/i);
+    assert.match(await page.innerText("main"), /Signing is free/);
   } finally { await context.close(); }
   const s = await strictPage();
   try {
     await s.page.goto(origin() + "/connect/");
     await s.page.waitForFunction(() => !!window.GAAuth, null, { timeout: 8000 });
     await s.page.click("#ga-connect-btn");
-    await s.page.waitForFunction(() => !document.getElementById("ga-connect-status").classList.contains("d-none"), null, { timeout: 8000 });
+    await s.page.waitForFunction(() => !document.getElementById("ga-connect-status").hidden, null, { timeout: 8000 });
     const t = await s.page.textContent("#ga-connect-status");
-    assert.match(t, /Requesting wallet signature|Sign-in failed/);
+    assert.match(t, /Waiting for your wallet|Sign-in failed\. No wallet was found/);
   } finally { await s.context.close(); }
 });
 

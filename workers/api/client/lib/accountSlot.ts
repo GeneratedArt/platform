@@ -162,6 +162,14 @@ export function signedOut(): void {
   window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
 }
 
+/** Fired on window when a consumer signs in on the page (email code or passkey). */
+export const SIGNED_IN_EVENT = "ga:signed-in";
+/** The page-load read is out of date and the header redraws with the member links. */
+export function signedIn(): void {
+  dropSessionRead();
+  window.dispatchEvent(new Event(SIGNED_IN_EVENT));
+}
+
 /** POST /v1/session/logout (contract §3); 204 then the signed-out header. */
 export async function signOutConsumer(api: string): Promise<boolean> {
   try {

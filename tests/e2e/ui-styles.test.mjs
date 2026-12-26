@@ -329,6 +329,7 @@ test("'Use a different email address' is an underlined text button of 44 px, cle
   await b.waitFor();
   assert.ok((await b.boundingBox()).height >= 44);
   assert.deepEqual(await css(page, "[data-change-email]", "textDecorationLine", "borderTopWidth", "backgroundColor"), { textDecorationLine: "underline", borderTopWidth: "0px", backgroundColor: CLEAR });
+  await page.mouse.move(0, 0); // a red button under the pointer is lighter
   assert.deepEqual(await reds(page), ["Verify"]);
   await context.close();
 });

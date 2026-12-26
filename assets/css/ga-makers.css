@@ -15,3 +15,11 @@
 .mk-list { border-top: 1px solid var(--ga-ink); }
 .ga-pill.mk-ok { border-color: var(--ga-ok); color: var(--ga-ok); } .ga-pill.mk-bad, td.mk-bad { border-color: var(--ga-err); color: var(--ga-err); }
 @media (max-width: 600px) { .mk-row { grid-template-columns: 1fr auto; } .mk-row > :nth-child(2) { display: none; } }
+
+/* /connect/: two sign-ins side by side. */
+.mk-signin { padding: 24px; }
+.mk-signin p { margin: 8px 0 0; } .mk-signin > .ga-label { margin: 0 0 14px; }
+.mk-signin .ga-notice { margin-top: 16px; overflow-wrap: anywhere; font-size: 14px; }
+.mk-signin-actions { margin-top: auto; padding-top: 20px; }
+.mk-signin-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; margin-top: 24px; align-items: start; }
+@media (max-width: 600px) { .mk-signin { padding: 20px 16px; } .mk-signin .ga-btn { width: 100%; } }

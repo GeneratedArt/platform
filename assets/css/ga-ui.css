@@ -175,6 +175,11 @@ html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
 /* Something the platform cannot do yet. Calm, specific, never toast-like. */
 .ga-unavail { border: 1px dashed var(--ga-mute); padding: 12px 14px; font-size: 13px; color: var(--ga-mute); text-wrap: pretty; }
 .ga-unavail > .ga-label { display: block; color: var(--ga-ink); margin-bottom: 4px; }
+.ga-notopen { border: 1px dashed var(--ga-mute); padding: 14px 18px; max-width: 80ch; }
+.ga-notopen > .ga-label { display: block; color: var(--ga-ink); margin-bottom: 6px; }
+.ga-notopen > p { margin: 6px 0 0; }
+/* A question asked in place, such as "Delete your account?". */
+.ga-confirm { border: 1px solid var(--ga-ink); padding: 18px; max-width: 80ch; }
 /* Synthetic preview data. Hatched, labelled, never mixed with real rows. */
 .ga-example { position: relative; border: 1px solid var(--ga-rule); background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(10,10,10,0.035) 9px 10px); padding: 34px 18px 18px; }
 .ga-example::before { content: "Example · not real data"; position: absolute; top: 0; left: 0; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; }
@@ -269,3 +274,27 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 @media (prefers-reduced-motion: reduce) { .ga-pulse { animation: none; } }
 /* Card actions on /dashboard/projects/ (REL-601, #95): 44 px targets. */
 .ga-card-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ── /account/: four cells ─────────────────────────────────────────── */
+.ga-acct-cells { margin: 0 0 28px; }
+@media (min-width: 860px) { .ga-acct-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-account-root] > section + section, [data-account-root] > * + [data-account-signout], [data-passkeys] ul { margin-top: 28px; }
+/* An address can be longer than a phone is wide. */
+[data-account-root] > .ga-lede, .ga-form p { overflow-wrap: anywhere; }
+.ga-signin .ga-input { max-width: 440px; }
+.ga-acct-cell { padding: 24px; min-width: 0; }
+.ga-acct-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.ga-acct-cell p { margin: 0; }
+.ga-acct-actions { margin-top: auto; padding-top: 20px; }
+.ga-acct-cell .ga-list { list-style: none; margin: 0; padding: 0; border-top-color: var(--ga-rule); }
+.ga-acct-cell .ga-list > li { padding: 8px 0; overflow-wrap: anywhere; }
+.ga-acct-consents > li { display: flex; justify-content: space-between; gap: 12px; font-family: var(--ga-font-mono); font-size: 12px; }
+.ga-acct-newest { list-style: none; margin: 0; padding: 0; }
+.ga-acct-newest > li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ga-acct-newest p { margin-top: 10px; }
+.ga-acct-art { display: block; aspect-ratio: 3 / 4; border: 1px solid var(--ga-rule); }
+.ga-acct-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 600px) {
+  .ga-acct-cell { padding: 20px 16px; }
+  .ga-acct-actions > .ga-btn { width: 100%; }
+}

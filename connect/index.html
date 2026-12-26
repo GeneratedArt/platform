@@ -1,6 +1,5 @@
 ---
 layout: ga
-legacy_grid: true
 permalink: /connect/
 title: "Maker sign-in — GeneratedArt"
 meta_title: "Maker sign-in — GeneratedArt"
@@ -8,37 +7,50 @@ meta_description: |
   Sign in to GeneratedArt by signing a Sign-In-with-Ethereum (SIWE) message
   with your wallet. No password, no email, no platform-held keys.
 sub_title: "Sign in with your wallet."
+styles: [/assets/css/ga-makers.css]
 ---
 
-<section class="wrapper">
-  <div class="container py-14 py-md-16">
-    <div class="row gx-lg-8 gx-xl-12">
-      <div class="col-lg-7 mx-auto text-center">
-        <p class="ga-eyebrow">Maker sign-in</p>
-        <h1 class="ga-h1">Making generative projects? Maker sign-in uses a wallet.</h1>
-        <p class="lead mb-8">
-          GeneratedArt uses Sign-In-with-Ethereum (SIWE). Your wallet signs a
-          message proving you control the address. We never see, hold, or
-          store a private key.
-        </p>
-        <p class="ga-meta mb-8">Here to make a piece from a moment or see your orders? <a href="/account/">Sign in to your account</a> instead; it does not use a wallet.</p>
+<main class="ga-wrap ga-main">
+  <p class="ga-eyebrow">For makers</p>
+  <h1 class="ga-h1">Making generative projects? Maker sign-in uses a wallet.</h1>
+  <p class="ga-lede">This page is for artists and developers who publish projects on GeneratedArt. If you are here to make, keep or order a piece, you do not need a wallet. Use your email instead.</p>
 
-        <div id="ga-connect-status" class="alert alert-info d-none" role="status"></div>
-
-        <div class="d-flex justify-content-center gap-3 mb-6">
-          <button id="ga-connect-btn" class="btn btn-accent rounded-0">
-            Connect wallet
-          </button>
-          <button id="ga-logout-btn" class="btn btn-outline-primary rounded-0 d-none">
-            Sign out
-          </button>
-        </div>
-
-        <pre id="ga-connect-result" class="text-start small bg-light p-4 d-none" style="border:1px solid var(--ga-rule);"></pre>
+  <div class="ga-cells ga-cells--380">
+    <section class="ga-cell mk-signin" aria-labelledby="ga-connect-wallet">
+      <p class="ga-label">Makers</p>
+      <h2 class="ga-h4" id="ga-connect-wallet">Sign in with a wallet</h2>
+      <p class="ga-small">You sign a short message to show that the wallet is yours. Signing is free and sends no transaction. We never see or store a private key.</p>
+      <p class="ga-small ga-muted">Your projects, datasets and editions belong to the wallet.</p>
+      <div id="ga-connect-status" class="ga-notice" role="status" tabindex="-1" hidden></div>
+      <div class="ga-row mk-signin-actions">
+        <button type="button" id="ga-connect-btn" class="ga-btn ga-btn--accent">Connect a wallet</button>
+        <a id="ga-connect-dashboard" class="ga-btn" href="/dashboard/" hidden>Open your dashboard</a>
+        <button type="button" id="ga-logout-btn" class="ga-btn" hidden>Sign out</button>
       </div>
+    </section>
+    <section class="ga-cell mk-signin" aria-labelledby="ga-connect-email">
+      <p class="ga-label">Making or buying a piece</p>
+      <h2 class="ga-h4" id="ga-connect-email">Sign in with your email</h2>
+      <p class="ga-small">We send a 6-digit code to your address. There is no password and nothing to install.</p>
+      <p class="ga-small ga-muted">Your pieces, orders and consents belong to the email account.</p>
+      <div class="ga-row mk-signin-actions">
+        <a class="ga-btn" href="/account/">Go to email sign-in</a>
+        <a class="ga-btn" href="/make/">Make a piece</a>
+      </div>
+    </section>
+  </div>
+
+  <div class="mk-signin-notes">
+    <div class="ga-notice">
+      <p class="ga-label">Two separate sign-ins</p>
+      <p>A maker wallet and an email account are not connected to each other. Signing in to one does not sign you in to the other.</p>
+    </div>
+    <div class="ga-unavail">
+      <span class="ga-label">Not open yet</span>
+      Linking a wallet to an email account.
     </div>
   </div>
-</section>
+</main>
 
 <script type="module" src="{{ '/assets/js/ga-auth.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/ga-connect.js' | relative_url }}"></script>
