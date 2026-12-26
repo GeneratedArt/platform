@@ -101,7 +101,7 @@ export function buildTimeline(i: TimelineInput): TimelineEntry[] {
   if (i.issues_open) extra.push({ key: "issue", state: "problem", at: i.issues_open.at, label: "Problem reported", detail: null });
   if (i.under_review) extra.push({ key: "issue", state: "problem", at: null, label: "Under review", detail: null });
   if (i.refund) {
-    const label = i.refund.state === "done" ? "Refunded" : i.refund.state === "failed" ? "Refund delayed" : "Refund pending";
+    const label = i.refund.state === "done" ? "Refunded" : i.refund.state === "failed" ? "Refund failed" : "Refund pending";
     extra.push({ key: "refund", state: i.refund.state === "failed" ? "problem" : "done", at: i.refund.at, label, detail: null });
   }
 
@@ -144,7 +144,7 @@ export async function loadTimeline(
   env: Env,
   o: OrderRow,
   extra: { issues_open?: number | null; under_review: boolean; refunds: { state: "pending" | "done" | "failed"; created_at: number }[]; delivery_days: { min: number | null; max: number | null } },
-): Promise<{ timeline: TimelineEntry[]; shipments: ShipmentView[]; delivery: DeliveryView }> {
+): Promise<{ timeline: TimelineEntry[]; shipments: ShipmentView[]; delivery: DeliveryView; reprint: { since: number } | null }> {
   const db = env.CONSUMER_DB!;
   // After a reprint the steps are those of the new print, from its start. One
   // that was closed or refused is not being printed: the print before it counts.
@@ -210,5 +210,5 @@ export async function loadTimeline(
     delivered_at: f?.delivered_at ?? null,
     basis: f?.delivered_basis ?? null,
   };
-  return { timeline, shipments, delivery };
+  return { timeline, shipments, delivery, reprint: reprint ? { since: job.created_at } : null };
 }

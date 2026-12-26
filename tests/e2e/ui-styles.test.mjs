@@ -94,8 +94,9 @@ test("a shipped order: Track the parcel is the one red button, 44 px and inside 
   for (const [status, want] of [["shipped", ["Track the parcel with Carrier 1 (opens in a new tab)"]], ["delivered", []]]) for (const width of WIDTHS) {
     const { page, context } = await open(`/orders/view/?o=${id}`, { width, routes: { [`GET /v1/orders/${id}`]: { status: 200, json: { order: order(status) } }, [`GET /v1/orders/${id}/issues`]: { status: 200, json: { issues: [] } } } });
     await page.waitForSelector("#ga-ord-ship a");
+    assert.equal(await page.locator("#ga-ord-notice #ga-ord-track:visible").count(), want.length, "in the notice at the top");
     assert.deepEqual(await reds(page), want, `${status} at ${width}`);
-    if (want.length) assert.ok((await page.locator("#ga-ord-ship a").first().boundingBox()).height >= 44);
+    if (want.length) assert.ok((await page.locator("#ga-ord-track").boundingBox()).height >= 44);
     assert.equal((await css(page, "#ga-ord-ship p:last-of-type a", "textDecorationLine")).textDecorationLine, "underline");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${status} at ${width}`);
     await context.close();
@@ -273,6 +274,7 @@ test("sign-in, code and lookup: the ring of a focused field stays clear of the l
     await l.page.fill("#lookup-email", "visitor@example.com");
     await l.page.evaluate(() => { document.body.dataset.gaTurnstileMock = "1"; });
     await l.page.click("form .ga-btn--accent");
+    await l.page.click("text=Enter the code");
     await l.page.waitForSelector("#lookup-code");
     assert.ok(await gap(l.page, "lookup-code") >= 1, `lookup code at ${width}`);
     await l.context.close();
