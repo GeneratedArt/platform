@@ -211,6 +211,23 @@ test("reprint on a delivered order with an open issue, submitted twice: one seq-
   assert.equal(t.db.q("SELECT status FROM orders WHERE id = ?", t.orderId)[0].status, "in_production");
 });
 
+test("an issue an operator opened is internal: not in the customer's list or timeline, and it takes none of their three reports", async () => {
+  const t = await setup();
+  for (let i = 0; i < 3; i++) assert.equal((await t.act(t.S(), { action: "open_issue", reason: `SENTINEL-OPS-${i} seems difficult`, idempotency_key: key(), params: { type: "damage" } })).status, 200);
+  const mine = (path) => t.call("GET", `/v1/orders/${t.orderId}${path}`, { cookie: t.cookie });
+  const list = await mine("/issues");
+  assert.deepEqual(list.json.issues, []);
+  const o = await mine("");
+  assert.ok(!o.text.includes("SENTINEL-OPS"));
+  assert.equal(o.json.order.timeline.some((e) => e.label === "Problem reported"), false);
+  assert.equal(o.json.order.actions.can_report, true);
+  const rep = await quiet(() => t.call("POST", `/v1/orders/${t.orderId}/issues`, { cookie: t.cookie, headers: { "Idempotency-Key": "own-report-0123456789" }, body: { type: "damage", description: "my own words" } }));
+  assert.equal(rep.status, 201, rep.text);
+  assert.deepEqual((await mine("/issues")).json.issues.map((i) => i.description), ["my own words"]);
+  const ops = await t.get(t.S(), `/v1/admin/orders/${t.orderId}`);
+  assert.equal(JSON.stringify(ops.json).match(/SENTINEL-OPS-\d/g).length >= 3, true, "operators still read theirs");
+});
+
 test("note, open_issue and resolve_issue: one applied row each, in the same batch as the change", async () => {
   const t = await setup();
   const note = await t.act(t.S(), { action: "note", reason: "customer called about delivery", idempotency_key: key() });

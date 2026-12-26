@@ -184,7 +184,7 @@ The request is `{ type: damage|not_received|address|other, description }`, with 
 | `422 invalid_request` | Bad body or missing key |
 | `429 rate_limited` | 5 a day per session |
 
-`GET /v1/orders/:id/issues` returns `{ issues: [{id, type, state, created_at, closed_at, description?}] }`. Only the owner gets `description`.
+`GET /v1/orders/:id/issues` returns `{ issues: [{id, type, state, created_at, closed_at, description?}] }`. Only the owner gets `description`. An issue an operator opened is internal: it is not in this list or the timeline, and does not count towards the 3.
 
 The order read gains `actions.can_report`, and an open issue adds a "Problem reported" `issue` entry to the timeline.
 
