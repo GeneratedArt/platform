@@ -793,7 +793,7 @@ if (!ready) {
     await ctx.close();
   });
 
-  test("open an issue: the dialog says that the customer can read the text, as their order page shows it", async () => {
+  test("open an issue: the dialog says that the customer does not see it, and their order page leaves it out", async () => {
     const t = await setup();
     const { page, ctx } = await open(t, SUPPORT);
     await page.goto(`/admin/orders/view/#${t.orderId}`);
@@ -803,7 +803,9 @@ if (!ready) {
     assert.doesNotMatch(text, /Never shown to the customer/);
     await t.act(SUPPORT, "open_issue", { type: "damage" }, "The corner looks bent");
     const own = await quiet(() => t.call("GET", `/v1/orders/${t.orderId}/issues`, { cookie: t.cookie }));
-    assert.equal(own.json.issues[0].description, "The corner looks bent");
+    assert.equal(t.db.q("SELECT COUNT(*) AS n FROM order_issues WHERE order_id = ?", t.orderId)[0].n, 1, "the issue was opened");
+    assert.equal(own.status, 200);
+    assert.deepEqual(own.json.issues, []);
     await ctx.close();
   });
 
