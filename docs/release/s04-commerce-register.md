@@ -9,23 +9,25 @@ sandbox or live call has been made.
 ## State of the code
 
 Every S04 pull request is merged. Before the next deploy, apply consumer
-migrations 0048 to 0052 and maker migration 0022, then the catalogue file
+migrations 0048 to 0053 and maker migration 0022, then the catalogue file
 (`workers/api/scripts/catalog_apply.mjs`).
 
 ## Review of 23 December
 
 An outside review reproduced defects in merged and open S04 work. They were
 fixed in #363, #364, #349 and #352. Its tests are on main in
-`workers/api/test/review/`, which no CI job runs. Of those on S04 work, five
-fail on main. The first is an open question; the others show no open defect:
+`workers/api/test/review/`, which no CI job runs. Of those on S04 work, four
+fail on main, and none shows an open defect:
 
 | Test | Why it fails |
 |---|---|
-| #348 a sample of one regional product opens the others | Waits for the owner (O6) |
 | #61 a cancel that paid back only a part is in a queue | The rest is now refunded, so nothing is left for a queue |
 | #80 a cancel in the new hold after a restore | It uses an order older than the hold it tests; `orders.restore-print.test.mjs` covers the case |
 | #352 payment page of an older order expires | It throws an error class from another bundle; it passes with the matching one |
 | #352 an order written after 0051 by the older Worker | It first checks that the order has no line; the database now writes one |
+
+Owner decision of 23 December: every supplier product needs its own approved
+sample; one sample no longer opens the other regions (#83).
 
 ## Issues
 
@@ -47,7 +49,7 @@ fail on main. The first is an open question; the others show no open defect:
 | #67 Exceptions | Failure refund, operator routes | Address change on a paused supplier order | S1, O4 |
 | #68 Order page | Order list and timeline | None | O5 |
 | #79 Ledger match | Both directions, after a restore, live print under a closed job | None | P2, S1 |
-| #83 Sample | Checklist, nothing sells without an approved sample, a new region voids the approval | None | O6 |
+| #83 Sample | Checklist, nothing sells without an approved sample of that supplier product (0053) | None | O6 |
 | #84 Notices | Notices, a delivery check for each print | None | O5 |
 | #85 Support | Intake, photo storage and removal | None | O5 |
 | #86 Certificates | Registry, rendered pages checked, none after a full refund | None | O7 |
@@ -102,7 +104,7 @@ Check in the sandbox:
 | O3 | Cancellation hold; days to report damage and days to ask for a reprint, both shorter than the supplier's | 45 minutes; the others unset | `ORDER_HOLD_MINUTES`, `_data/commerce.json`, `REPRINT_WINDOW_DAYS` |
 | O4 | Hours before an unresolved problem is refunded automatically; who receives alerts; the supplier cost rise that raises a warning | 120 hours; nobody; 1000 basis points | `ATTENTION_AUTO_REFUND_HOURS`, `SUPPLIER_COST_ALERT_BP` |
 | O5 | Sending domain and support mailbox; the wording of #320, #334 and #346 | Unset | #33 |
-| O6 | The spend for a sample print of each size, then measure and sign it; whether one approved sample covers every region and supplier product, or each needs its own | No size approved | `sample-checklist.md` |
+| O6 | The spend for a sample print of each supplier product of a size (three today: EU, UK, US), then measure and sign each | No product approved | `sample-checklist.md` |
 | O7 | Certificate wording, whether the card shows the number, and what it says for several prints | Draft wording; none for several prints | #86 |
 | O8 | For the cart: shipping as one charge, the highest rate among the prints; at most 10 prints, 5 copies each | As stated, switched off | `CART_ENABLED` |
 

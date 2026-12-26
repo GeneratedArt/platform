@@ -13,7 +13,7 @@ test("#348: a region with another supplier product, added by catalog_apply after
   const env = makeEnv({ CONSUMER_DB: db, REQUIRE_SAMPLE_APPROVAL: "1" });
   const call = caller(W.default, env);
   const us = async () => (await call("GET", "/v1/catalog?country=US")).json.products[0].variants[0].available;
-  db.raw.exec(approveSql(VARIANT_ID, "r", 1));
+  db.raw.exec(approveSql(VARIANT_ID, "SYN-GICLEE-30X40-EU", "r", 1));
   console.log("US before the row:", await us());
   db.raw.exec(buildSql(CATALOG).join("\n"));
   console.log("after:", await us(), JSON.stringify(db.q("SELECT sample_approved_at a FROM variants")), JSON.stringify(db.q("SELECT region, supplier_sku, size_label FROM variant_regions")));

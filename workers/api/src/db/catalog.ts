@@ -72,7 +72,7 @@ export interface CatalogData {
   own_rates?: string[];
 }
 
-/** What is for sale (catalogue, quotes): with REQUIRE_SAMPLE_APPROVAL=1, only prints whose sample the owner approved (#83). */
+/** What is for sale (catalogue, quotes): with REQUIRE_SAMPLE_APPROVAL=1, only supplier products whose sample the owner approved (#83, 0053). */
 export const loadSaleCatalog = (env: { CONSUMER_DB?: D1Database; REQUIRE_SAMPLE_APPROVAL?: string }) =>
   loadCatalog(env.CONSUMER_DB!, env.REQUIRE_SAMPLE_APPROVAL === "1");
 
@@ -95,7 +95,7 @@ export async function loadCatalog(db: D1Database, approvedOnly = false): Promise
     db.prepare(
       `SELECT vr.variant_id, vr.region, vr.supplier, vr.supplier_sku, vr.size_label, vr.unit_amount_minor,
               CASE WHEN vr.available = 1 AND COALESCE(sc.sku_exists, 1) = 1 AND COALESCE(sc.available, 1) = 1
-                    ${approvedOnly ? "AND (SELECT sample_approved_at FROM variants WHERE id = vr.variant_id) IS NOT NULL" : ""}
+                    ${approvedOnly ? "AND EXISTS (SELECT 1 FROM sample_approvals a WHERE a.variant_id = vr.variant_id AND a.supplier = vr.supplier AND a.supplier_sku = vr.supplier_sku AND a.approved_at IS NOT NULL)" : ""}
                    THEN 1 ELSE 0 END AS available
          FROM variant_regions vr
          LEFT JOIN supplier_sku_checks sc
