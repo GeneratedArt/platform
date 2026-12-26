@@ -17,10 +17,12 @@ scripts: [/assets/js/ga-order-status.js]
   <ol class="ga-checkout-steps" aria-label="Steps">
     <li>04 · Delivery</li><li>05 · Summary</li><li aria-current="step">06 · Payment</li>
   </ol>
+  <p class="ga-checkout-step">Step 6 of 6 · Payment</p>
   <h1 id="ga-ret-h" class="ga-h1" tabindex="-1">Back from payment</h1>
   <p data-view-only="loading">Reading the order from our server…</p>
 
-  <div data-view-only="result" hidden>
+  <div data-view-only="result" class="ga-co-layout" hidden>
+    <div>
     <div id="ga-ret-notice" class="ga-notice" tabindex="-1">
       <span class="ga-label" id="ga-ret-tone"></span>
       <p id="ga-ret-heading" class="ga-co-strong"></p>
@@ -28,11 +30,17 @@ scripts: [/assets/js/ga-order-status.js]
     </div>
     <div class="ga-co-actions ga-co-next" id="ga-ret-actions"></div>
     <p id="ga-ret-poll" class="ga-co-help" role="status"></p>
+    </div>
     <aside class="ga-co-side" aria-labelledby="ga-ret-panel-h">
       <h2 id="ga-ret-panel-h" class="ga-h3">Your order</h2>
+      <figure id="ga-ret-art" class="ga-ord-art ga-co-item" hidden>
+        <img id="ga-ret-art-img" alt="" hidden>
+        <figcaption id="ga-ret-art-text" class="ga-co-help"></figcaption>
+      </figure>
       <dl class="ga-co-dl">
         <dt>Order number</dt><dd id="ga-ret-number"></dd>
         <dt>Item</dt><dd id="ga-ret-item"></dd>
+        <dt id="ga-ret-paper-t">Paper</dt><dd id="ga-ret-paper"></dd>
         <dt>Total</dt><dd id="ga-ret-total"></dd>
         <dt>Deliver to</dt><dd id="ga-ret-to"></dd>
         <dt>Read from</dt><dd>The order record on our server</dd>

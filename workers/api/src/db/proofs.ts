@@ -7,11 +7,12 @@ export interface ProofRow {
 }
 /** A proof with the live state of its master. */
 export interface ProofView extends ProofRow {
+  style_id: string;
   m_state: "queued" | "rendering" | "ready" | "failed" | "expired";
   m_error_code: string | null; m_width_px: number; m_height_px: number; m_renderer_version: string | null; m_preview_key: string | null;
 }
 
-const VIEW = `SELECT p.*, m.state AS m_state, m.error_code AS m_error_code, m.width_px AS m_width_px, m.height_px AS m_height_px,
+const VIEW = `SELECT p.*, pc.style_id, m.state AS m_state, m.error_code AS m_error_code, m.width_px AS m_width_px, m.height_px AS m_height_px,
   m.renderer_version AS m_renderer_version, m.preview_key AS m_preview_key
   FROM proofs p JOIN master_renders m ON m.id = p.master_id JOIN pieces pc ON pc.id = p.piece_id AND pc.status = 'kept'`;
 

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
-import { seedMember, seedSession } from "./helpers/env.mjs";
+import { seedAccount, seedMember, seedSession } from "./helpers/env.mjs";
 import { paidOrder, loadCommerceWorker, seedOrder, driveTo } from "./fixtures/commerce/builders.mjs";
 
 const W = await loadCommerceWorker();
@@ -150,4 +150,32 @@ test("the owner who opens a mailed link while signed in stays the owner; someone
   const other = seedSession(t.db, seedMember(t.db, "someone-else@example.test")).cookie;
   const seen = await read(`${link}; ${other}`);
   assert.deepEqual([seen.destination.name, seen.actions.can_cancel], [null, false]);
+});
+
+test("pay_until, piece_id and paper: the owner's read only; link, code and guest readers get null; another account gets 404", async () => {
+  const t = await paidOrder({ deliver: false, env: { ORDER_PAYABLE_HOURS: "48" } });
+  const at = `/v1/orders/${t.orderId}`, read = async (cookie) => (await t.call("GET", at, { cookie, origin: null })).json?.order;
+  const piece = t.db.raw.prepare("SELECT piece_id FROM orders WHERE id = ?").get(t.orderId).piece_id;
+  const seen = (o) => [o.pay_until, o.piece_id, o.items.map((i) => i.paper)];
+  // the server's own window, counted from the order
+  const own = await read(t.cookie);
+  assert.deepEqual(seen(own), [own.created_at + 48 * 3600, piece, ["Cotton rag, matte"]]);
+
+  const link = await exchange(t, tokenOf(await W.mintStatusLink(t.env, t.orderId)));
+  const code = seedSession(t.db, seedAccount(t.db, "guest"));
+  t.db.raw.prepare("INSERT INTO order_grants (account_id, order_id, source, created_at, expires_at) VALUES ((SELECT account_id FROM sessions ORDER BY rowid DESC LIMIT 1), ?, 'lookup', 1, 9999999999)").run(t.orderId);
+  for (const cookie of [`__Host-ga_o=${accessCookie(link.setCookies)}`, code.cookie]) {
+    const o = await read(cookie);
+    assert.deepEqual([o.can_resume, ...seen(o)], [false, null, null, [null]]);
+    assert.ok(!JSON.stringify(o).includes(piece));
+  }
+  const stranger = seedSession(t.db, seedMember(t.db, "stranger-fields@example.test"));
+  assert.equal((await t.call("GET", at, { cookie: stranger.cookie, origin: null })).status, 404);
+
+  t.db.raw.prepare("UPDATE orders SET created_at = created_at - 48 * 3600 WHERE id = ?").run(t.orderId);
+  assert.deepEqual([(await read(t.cookie)).can_resume, (await read(t.cookie)).pay_until], [false, null], "over");
+  await t.deliverWebhook();
+  assert.deepEqual(seen(await read(t.cookie)), [null, piece, ["Cotton rag, matte"]], "paid: nothing left to pay");
+  t.db.raw.prepare("UPDATE pieces SET status = 'deleting' WHERE id = ?").run(piece);
+  assert.equal((await read(t.cookie)).piece_id, null, "a deleted piece is not linked");
 });

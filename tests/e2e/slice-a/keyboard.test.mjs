@@ -227,7 +227,7 @@ test(`${SPEC} · ${PROJECT}`, { skip: skip ?? false, timeout: 180000 }, async ()
     await use("#ga-option-next");
     await step("placement", "#ga-place-heading", /Place the artwork/);
     await use("#ga-place-next");
-    await step("proof", "#ga-proof-heading", /Check the proof/);
+    await step("proof", "#ga-proof-heading", /Your proof is being rendered|Check the proof/);
     await page.locator("#ga-proof-ack:not([disabled])").waitFor({ timeout: 40000 });
     await use("#ga-proof-ack", "Space");
     await use("#ga-proof-approve");

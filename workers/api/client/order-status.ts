@@ -19,11 +19,12 @@ import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import {
   EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, countryName, dateWithZone, deliverTo, deliveryText,
-  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, returnView,
-  safeTrackingUrl, statusWords, timelineOf,
-  type Action, type Address, type FieldError, type OrderRead,
+  errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, paymentWaits, returnView,
+  safeTrackingUrl, statusWords, timelineOf, unpaidCancelText,
+  type Action, type Address, type CancelOutcome, type FieldError, type OrderRead,
 } from "./checkout/model";
-import { cancelSection } from "./orders/cancel";
+import { proofHref, viewHref } from "./pieces/model";
+import { cancelSection, cancelUnpaid } from "./orders/cancel";
 import { KEPT_KEY, LOOKUP_KEY } from "./orders/handover";
 import { ordersPage } from "./orders/list";
 import { TITLE_HELP, TITLE_WARNING, UNTITLED, titleError, titleFailure } from "./verify/model";
@@ -67,6 +68,37 @@ async function openPaymentPage(orderId: string, onError: (e: unknown) => void) {
   } catch (e) { onError(e); }
 }
 
+/** After a cancel that did not go through: the state the server gave as its reason wins over an older read of the payment. */
+function afterCancel(o: OrderRead, r?: CancelOutcome): string {
+  if (!r) return "";
+  if (r === "payment_pending" && o.status === "awaiting_payment") o.display_state = "pending";
+  return r === "failed" && o.status !== "awaiting_payment" ? "" : unpaidCancelText(r);
+}
+
+/**
+ * The description, and the picture when the read gives one (owner, piece
+ * kept). A picture that cannot be read leaves the words.
+ */
+function artworkPainter(prefix: string) {
+  let artUrl: string | null = null;
+  return async (a: OrderRead["artwork"]) => {
+    const img = $<HTMLImageElement>(`${prefix}-img`)!;
+    $(prefix)!.hidden = !a;
+    if (!a) return;
+    $(`${prefix}-text`)!.textContent = a.description;
+    if (!a.preview_url) { img.hidden = true; img.removeAttribute("src"); artUrl = null; return; }
+    if (a.preview_url === artUrl) return;
+    artUrl = a.preview_url;
+    try {
+      const blob = await (await consumerFetch(a.preview_url)).blob();
+      img.alt = a.description;
+      const url = URL.createObjectURL(blob);
+      img.onload = img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url; img.hidden = false;
+    } catch { img.hidden = true; artUrl = null; }
+  };
+}
+
 // ── /checkout/return/ ───────────────────────────────────────────────────
 async function returnPage(root: HTMLElement) {
   const q = new URLSearchParams(location.search).get("o");
@@ -85,6 +117,7 @@ async function returnPage(root: HTMLElement) {
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
   let polls = 0;
   let last: string | null = null;
+  const paintArtwork = artworkPainter("ga-ret-art");
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.kind === "http" && e.status === 404) {
@@ -98,22 +131,27 @@ async function returnPage(root: HTMLElement) {
     $("ga-ret-retry")!.focus();
   };
 
-  async function load(focus: boolean) {
+  async function load(focus: boolean, tried?: CancelOutcome) {
     let o: OrderRead;
     try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}?refresh=1`)).order; } catch (e) { return fail(e); }
-    const v = returnView(o);
+    const notCancelled = afterCancel(o, tried);
+    const v = returnView(o, tz);
     $("ga-ret-h")!.textContent = o.display_state === "paid" ? "Thank you." : "Back from payment";
     tone($("ga-ret-notice")!, $("ga-ret-tone")!, v.tone);
     $("ga-ret-heading")!.textContent = v.heading;
     const kept = store.get(KEPT_KEY) !== id ? "" : o.display_state === "paid" ? "You had already paid" : o.display_state === "pending" ? "The bank already has a payment" : "";
-    $("ga-ret-body")!.textContent = (kept && `This is your earlier order. ${kept} for it, so it was not cancelled and no new order was made. `) + v.body;
+    $("ga-ret-body")!.textContent = notCancelled + (kept && `This is your earlier order. ${kept} for it, so it was not cancelled and no new order was made. `) + v.body;
     $("ga-ret-number")!.textContent = o.public_number;
     $("ga-ret-item")!.textContent = itemText(o);
+    const paper = [...new Set(o.items.map((i) => i.paper).filter(Boolean))].join(", ");
+    $("ga-ret-paper")!.textContent = paper;
+    $("ga-ret-paper")!.hidden = $("ga-ret-paper-t")!.hidden = !paper;
+    void paintArtwork(o.items.length === 1 ? o.artwork : null); // several pieces: no single picture stands for them
     $("ga-ret-total")!.textContent = formatPrice(o.total_minor, o.currency);
     $("ga-ret-to")!.textContent = deliverTo(o);
     const box = $("ga-ret-actions")!;
     box.textContent = "";
-    for (const a of v.actions) box.append(actionControl(a, id, fail, () => void load(true)));
+    for (const a of v.actions) box.append(actionControl(a, o, fail, (r) => void load(true, r)));
     views(root, "result");
     const key = `${o.display_state}:${o.status}`;
     if (focus || key !== last) {
@@ -129,7 +167,8 @@ async function returnPage(root: HTMLElement) {
     } else pollNote.textContent = v.poll ? (o.display_state === "checking" ? "We still cannot read the payment." : "Still waiting for the bank.") + " Use “Check now”, or come back later: the order page will show it." : "";
   }
 
-  function actionControl(a: Action, orderId: string, onError: (e: unknown) => void, reload: () => void): HTMLElement {
+  function actionControl(a: Action, o: OrderRead, onError: (e: unknown) => void, reload: (r?: CancelOutcome) => void): HTMLElement {
+    const orderId = o.id;
     const link = (text: string, href: string, primary = false) => { const el = document.createElement("a"); el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.href = href; el.textContent = text; return el; };
     const button = (text: string, fn: () => void, primary = true) => { const el = document.createElement("button"); el.type = "button"; el.className = `ga-btn${primary ? " ga-btn--accent" : ""}`; el.textContent = text; el.addEventListener("click", fn); return el; };
     const view = `/orders/view/?o=${encodeURIComponent(orderId)}`;
@@ -140,6 +179,13 @@ async function returnPage(root: HTMLElement) {
       case "retry": return button("Try again", () => void openPaymentPage(orderId, onError));
       case "newpage": return button("Open a new payment page", () => void openPaymentPage(orderId, onError));
       case "resume": return button("Resume payment", () => void openPaymentPage(orderId, onError));
+      case "cancel": return button("Cancel this order", async () => {
+        for (const b of Array.from($("ga-ret-actions")!.querySelectorAll("button"))) b.disabled = true;
+        announce("Cancelling the order.");
+        reload(await cancelUnpaid(orderId));
+      }, false);
+      case "piece": return link("Back to your piece", viewHref(o.piece_id!), true);
+      case "again": return link("Start a new order", proofHref(o.piece_id!));
     }
   }
 
@@ -212,41 +258,26 @@ async function orderPage(root: HTMLElement) {
   };
 
   const cancel = cancelSection(id, tz, store, () => load(false));
-  let artUrl: string | null = null;
-  // The description for every reader; the picture only when the read gives one
-  // (owner, piece kept). A picture that cannot be read leaves the words.
-  async function paintArtwork(o: OrderRead) {
-    const a = o.artwork ?? null, img = $<HTMLImageElement>("ga-ord-art-img")!;
-    $("ga-ord-art")!.hidden = !a;
-    if (!a) return;
-    $("ga-ord-art-text")!.textContent = a.description;
-    if (!a.preview_url) { img.hidden = true; img.removeAttribute("src"); artUrl = null; return; }
-    if (a.preview_url === artUrl) return;
-    artUrl = a.preview_url;
-    try {
-      const blob = await (await consumerFetch(a.preview_url)).blob();
-      img.alt = a.description;
-      const url = URL.createObjectURL(blob);
-      img.onload = img.onerror = () => URL.revokeObjectURL(url);
-      img.src = url; img.hidden = false;
-    } catch { img.hidden = true; artUrl = null; }
-  }
+  const paintArtwork = artworkPainter("ga-ord-art");
 
-  async function load(initial: boolean) {
+  async function load(initial: boolean, tried?: CancelOutcome) {
     let o: OrderRead;
-    try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}`)).order; } catch (e) { return fail(e); }
+    // `refresh`: an unpaid order is asked about at the provider, so a payment the bank is confirming is not offered to be paid again or cancelled.
+    try { o = (await consumerJson<{ order: OrderRead }>(`/v1/orders/${id}?refresh=1`)).order; } catch (e) { return fail(e); }
     h.textContent = `Order ${o.public_number}`;
     // The owner who opened a mailed link reads as the owner: the band's "you see this through a link" is not true for them.
     if (o.destination?.name != null) $("ga-ord-band")!.hidden = true;
     $("ga-ord-pill")!.textContent = statusWords(o.status).replace(/\.$/, "");
     $("ga-ord-number")!.textContent = o.public_number;
     $("ga-ord-checked")!.textContent = `Checked ${dateWithZone(nowS(), tz)}`;
-    const n = orderNotice(o);
+    const notCancelled = afterCancel(o, tried);
+    const n = orderNotice(o, tz);
     tone($("ga-ord-notice")!, $("ga-ord-tone")!, n.tone);
     $("ga-ord-notice-h")!.textContent = n.heading;
-    $("ga-ord-notice-b")!.textContent = n.body;
+    $("ga-ord-notice-b")!.textContent = notCancelled + n.body;
     const pay = $<HTMLAnchorElement>("ga-ord-pay")!;
-    pay.hidden = !o.can_resume;
+    pay.hidden = !o.can_resume || paymentWaits(o);
+    $("ga-ord-unpaid-cancel")!.hidden = pay.hidden;
 
     // timeline: an ordered list; the current step carries aria-current and a written status
     const ol = $("ga-ord-timeline")!;
@@ -300,7 +331,7 @@ async function orderPage(root: HTMLElement) {
     ]) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); }
 
     cancel.paint(o); // #66/#68
-    void paintArtwork(o); // #68
+    void paintArtwork(o.artwork); // #68
 
     // #67: the correction form only for the owner of an order held for its address
     const fixing = o.attention?.reason === "address" && !!o.actions?.can_fix_address;
@@ -578,6 +609,13 @@ async function orderPage(root: HTMLElement) {
   $("ga-ord-retry")!.addEventListener("click", () => void load(true));
   $("ga-ord-print")!.addEventListener("click", () => window.print());
   $("ga-ord-pay")!.addEventListener("click", (ev) => { ev.preventDefault(); void openPaymentPage(id, fail); });
+  $("ga-ord-unpaid-cancel")!.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    btn.disabled = true;
+    announce("Cancelling the order.");
+    try { await load(false, await cancelUnpaid(id)); } finally { btn.disabled = false; }
+    if (root.dataset.view === "order") $("ga-ord-notice")!.focus();
+  });
   $("ga-ord-rc-text")!.addEventListener("click", async () => {
     try {
       const res = await consumerFetch(`/v1/orders/${id}/receipt?format=text`);

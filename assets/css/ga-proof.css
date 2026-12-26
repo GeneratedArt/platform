@@ -1,6 +1,4 @@
 /* REL-308 (#54): print option, placement and proof. Loaded after ga-pieces.css. */
-.ga-proof-steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0 0 1.5rem; padding: 0; font-size: .875rem; }
-.ga-proof-steps [aria-current="step"] { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 .ga-proof-layout { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .ga-proof-thumb { margin: 0; }
 .ga-proof-thumb-art { aspect-ratio: 3 / 4; background: #f1eee7; }
@@ -13,7 +11,22 @@
 .ga-proof-notice { padding: .75rem 1rem; border: 1px solid currentColor; }
 .ga-proof-notopen { padding: .75rem 1rem; border: 1px dashed var(--ga-rule, #b9b5ab); margin: 1rem 0; }
 .ga-sheet { position: relative; aspect-ratio: 3 / 4; width: 100%; max-width: 28rem; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--ga-rule, #d9d6cf); }
-.ga-sheet-small { max-width: 12rem; }
+/* A placement: the part inside the trim over a faint copy of the whole artwork. */
+.ga-sheet-stage { max-width: 28rem; padding: clamp(1.25rem, 6vw, 2.5rem); overflow: hidden; background: #f1eee7; }
+.ga-sheet-stage .ga-sheet { overflow: visible; background: none; box-shadow: none; }
+.ga-sheet-ghost { opacity: .3; }
+.ga-sheet-clip { position: absolute; inset: 0; overflow: hidden; background: #fff; }
+.ga-sheet-legend { list-style: none; margin: .75rem 0 0; padding: 0; font-size: .875rem; }
+.ga-sheet-legend li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; padding: .25rem 0; }
+.ga-sheet-legend li::before { content: ""; margin-top: .65em; border-top: 2px solid #111; }
+.ga-sheet-legend [data-line="safe"]::before { border-top-style: dashed; }
+.ga-sheet-legend [data-line="faint"]::before { height: .75rem; margin-top: .3em; border: 1px solid var(--ga-rule, #d9d6cf); background: #f1eee7; }
+.ga-proof-preview { margin: 0; }
+#ga-proof-poll { margin-bottom: 1rem; }
+.ga-proof-preview figcaption, .ga-proof-pair figcaption { margin-top: .5rem; font-size: .875rem; }
+.ga-proof .ga-notice { margin: 0 0 1.25rem; }
+.ga-proof :is(h1, .ga-notice, .ga-proof-notice) { scroll-margin-top: 80px; } /* focus moves to these: clear of the header */
+.ga-proof .ga-notice .ga-btn { margin-top: .75rem; }
 .ga-sheet-art { position: absolute; }
 .ga-sheet-art img { display: block; width: 100%; height: 100%; }
 .ga-sheet-full { inset: 0; }
@@ -26,10 +39,10 @@
 .ga-place-readout { padding: .75rem 1rem; background: #f1eee7; }
 .ga-proof-progress li[data-done="true"]::marker { content: "✓  "; }
 .ga-proof-progress li[aria-current="step"] { font-weight: 700; }
-.ga-proof-pair { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1rem 0; }
+.ga-proof-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 28rem)); gap: 1.5rem; margin: 1rem 0; }
 .ga-proof-pair figure { margin: 0; }
 .ga-proof-toggles { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .75rem; }
 .ga-proof-toggles label, .ga-proof-ack { display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; }
 .ga-proof-ack input, .ga-proof-toggles input { width: 1.25rem; height: 1.25rem; }
 .ga-proof-continue { margin-top: 2rem; }
-@media (max-width: 760px) { .ga-proof-layout { grid-template-columns: 1fr; } .ga-sheet { max-width: none; } }
+@media (max-width: 760px) { .ga-proof-layout { grid-template-columns: 1fr; } .ga-sheet, .ga-sheet-stage { max-width: none; } .ga-proof-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .ga-proof-pair .ga-sheet-stage { padding: .75rem; } }

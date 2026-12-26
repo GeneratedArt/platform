@@ -253,7 +253,7 @@ test("GET /v1/orders/:id: same 404 body for unknown id, other account and no ses
   const o = r.json.order;
   assert.equal(o.display_state, "abandoned");
   assert.deepEqual(o.destination_masked, { country: "DE", postal_code: "10•••" });
-  assert.deepEqual(o.items, [{ title: "Giclée print", size_label: "30 × 40 cm", qty: 1, unit_minor: 1234 }].map((x) => ({ ...x, title: o.items[0].title })));
+  assert.deepEqual(o.items, [{ title: "Giclée print", size_label: "30 × 40 cm", qty: 1, unit_minor: 1234, paper: "Cotton rag, matte" }].map((x) => ({ ...x, title: o.items[0].title })));
   assert.equal(o.can_resume, true);
   // #68: the owner's own destination carries the full postal code; the
   // street, email and provider hosts never appear.

@@ -96,7 +96,7 @@ export function countryName(code: string, locale = "en"): string {
 
 // ── quote ────────────────────────────────────────────────────────────────
 export interface Quote {
-  id: string; state: "open" | "redeemed" | "expired" | "superseded"; proof_id: string;
+  id: string; state: "open" | "redeemed" | "expired" | "superseded"; proof_id: string; piece_id?: string;
   variant: { id: string; size_label: string | null }; currency: string;
   /** Every print of the order (#89); one for an order of a single print. */
   lines?: Array<{ proof_id: string; variant: { id: string; size_label: string | null }; quantity: number; unit_minor: number }>;
@@ -177,21 +177,21 @@ export function orderKey(store: KV, quoteId: string, random: () => string): stri
 }
 
 /** What survives a reload or an expired price in this tab: never amounts. */
-export interface Saved { proof_id: string; address: Address | null; quote_id: string | null; order_id: string | null; refill: Refill | null }
+export interface Saved { proof_id: string; /** Whose it is: another account in the same tab starts empty. */ account: string; address: Address | null; quote_id: string | null; order_id: string | null; refill: Refill | null }
 /** The prints put back in the cart to price order `order_id` again: they leave it if that order is paid after all. */
 export interface Refill { order_id: string; proof_ids: string[] }
 export const savedKey = (proofId: string) => `ga.checkout.${proofId}`;
-export function parseSavedCheckout(raw: string | null, proofId: string): Saved {
-  const empty: Saved = { proof_id: proofId, address: null, quote_id: null, order_id: null, refill: null };
+export function parseSavedCheckout(raw: string | null, proofId: string, account: string): Saved {
+  const empty: Saved = { proof_id: proofId, account, address: null, quote_id: null, order_id: null, refill: null };
   if (!raw) return empty;
   try {
     const o = JSON.parse(raw);
-    if (!o || o.proof_id !== proofId) return empty;
+    if (!o || o.proof_id !== proofId || o.account !== account) return empty;
     const address = o.address && typeof o.address === "object"
       ? normalise(Object.fromEntries(FIELDS.map((f) => [f.field, typeof o.address[f.field] === "string" ? o.address[f.field] : ""])) as unknown as Address)
       : null;
     const refill = isOrderId(o.refill?.order_id) && Array.isArray(o.refill.proof_ids) ? { order_id: o.refill.order_id, proof_ids: o.refill.proof_ids.filter(isProofId) } : null;
-    return { proof_id: proofId, address, refill, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
+    return { proof_id: proofId, account, address, refill, quote_id: isQuoteId(o.quote_id) ? o.quote_id : null, order_id: isOrderId(o.order_id) ? o.order_id : null };
   } catch { return empty; }
 }
 
@@ -232,9 +232,11 @@ export interface TimelineEntry { key: string; state: "done" | "current" | "upcom
 export interface OrderRead {
   id: string; public_number: string; status: string; display_state: DisplayState;
   total_minor: number; currency: string; created_at: number;
-  items: Array<{ title: string; size_label: string | null; qty: number; unit_minor: number; refund?: "pending" | "done" }>;
+  items: Array<{ title: string; size_label: string | null; qty: number; unit_minor: number; paper?: string | null; refund?: "pending" | "done" }>;
   shipping_minor: number; destination_masked: { country: string; postal_code: string } | null;
   attempt: { state: string; expires_at: number | null } | null; can_resume: boolean;
+  /** Owner only: until when an unpaid order can be paid; the piece of an order of one print, while it is kept. */
+  pay_until?: number | null; piece_id?: string | null;
   refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number }>;
   under_review?: boolean;
   timeline?: TimelineEntry[];
@@ -269,20 +271,34 @@ export function cancelFailure(status: number, code: string): string {
   return "We could not cancel just now. The order is unchanged. Try again.";
 }
 
-export type Action = "receipt" | "track" | "check" | "retry" | "newpage" | "resume";
+/** Until when an unpaid order can be paid: the server's time, not that of the payment page. */
+const payUntil = (o: OrderRead, tz?: string) => (o.can_resume && o.pay_until ? ` You can pay until ${dateWithZone(o.pay_until, tz)}. After that the order closes by itself.` : "");
+/** The bank has the payment, or we cannot read it just now: nothing to pay again or to cancel. */
+export const paymentWaits = (o: OrderRead) => o.display_state === "pending" || o.display_state === "checking";
+
+export type CancelOutcome = "cancelled" | "already_paid" | "payment_pending" | "failed";
+/** What to say when an unpaid order was not cancelled; "" when it was. */
+export const unpaidCancelText = (r: CancelOutcome): string => ({
+  cancelled: "",
+  already_paid: "The order was not cancelled: it had already been paid. ",
+  payment_pending: "The order was not cancelled: the bank already has a payment for it. ",
+  failed: "We could not cancel just now. The order is unchanged. Try again. ",
+})[r];
+
+export type Action = "receipt" | "track" | "check" | "retry" | "newpage" | "resume" | "cancel" | "piece" | "again";
 export interface ReturnView { tone: "ok" | "info" | "warn" | "error"; heading: string; body: string; actions: Action[]; poll: boolean }
 
 /** /checkout/return/: one result from `display_state`, never from the address the page was opened with. */
-export function returnView(o: OrderRead): ReturnView {
+export function returnView(o: OrderRead, tz?: string): ReturnView {
   switch (o.display_state) {
     case "paid": return { tone: "ok", heading: "Payment received. Your print is ordered.", body: "A receipt is on its way to your email. Production starts 30 to 60 minutes after payment; until then you can cancel from the order page.", actions: ["receipt", "track"], poll: false };
     case "pending": return { tone: "info", heading: "We are confirming with the bank. You do not need to pay again.", body: "This page checks again on its own. It can take a few minutes.", actions: ["check"], poll: true };
     case "checking": return { tone: "info", heading: "We are checking your payment.", body: "Your order is saved. Wait for the result before you pay again. This page checks again on its own.", actions: ["check"], poll: true };
-    case "declined": return { tone: "error", heading: "The payment did not go through.", body: "Nothing was charged. Try again with the same or another card; there is only ever one open payment page for this order.", actions: o.can_resume ? ["retry"] : ["track"], poll: false };
-    case "expired": return { tone: "warn", heading: "The payment page timed out.", body: "Nothing was charged. Your order is saved; a new payment page opens for the same order.", actions: o.can_resume ? ["newpage"] : ["track"], poll: false };
-    case "abandoned": return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged. Resume when you are ready; the same payment page opens again while it is valid.", actions: o.can_resume ? ["resume"] : ["track"], poll: false };
+    case "declined": return { tone: "error", heading: "The payment did not go through.", body: "Nothing was charged. Try again with the same or another card; there is only ever one open payment page for this order." + payUntil(o, tz), actions: o.can_resume ? ["retry"] : ["track"], poll: false };
+    case "expired": return { tone: "warn", heading: "The payment page timed out.", body: "Nothing was charged. Your order is saved; a new payment page opens for the same order." + payUntil(o, tz), actions: o.can_resume ? ["newpage"] : ["track"], poll: false };
+    case "abandoned": return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged. Resume when you are ready; the same payment page opens again while it is valid." + payUntil(o, tz), actions: o.can_resume ? ["resume", "cancel"] : ["track"], poll: false };
     default:
-      if (o.status === "cancelled") return { tone: "info", heading: "This order is cancelled. Nothing was charged.", body: "Its payment page is closed. You can order the print again from its proof.", actions: ["track"], poll: false };
+      if (o.status === "cancelled") return { tone: "info", heading: "This order is cancelled. Nothing was charged.", body: `Its payment page is closed.${o.piece_id ? " Your piece and its approved proof are kept, so you can order the print again." : ""}`, actions: o.piece_id ? ["piece", "again"] : ["track"], poll: false };
       return { tone: "info", heading: o.status === "paid_unfulfillable" ? "Payment received. We need to look at this order." : "This order can no longer be paid here.", body: "Open the order page for its current state.", actions: ["track"], poll: false };
   }
 }
@@ -336,7 +352,7 @@ export const STEP_WORDS: Record<TimelineEntry["state"], string> = { done: "Done"
 export interface Notice { tone: "ok" | "info" | "warn" | "error"; heading: string; body: string }
 
 /** The one state notice on /orders/view/: refunds and review first, then the status. */
-export function orderNotice(o: OrderRead): Notice {
+export function orderNotice(o: OrderRead, tz?: string): Notice {
   const refunds = o.refunds ?? [];
   if (refunds.some((r) => r.state === "failed")) return { tone: "error", heading: "The refund did not go through.", body: "This is ours to fix. You do not need to pay again or order again." };
   if (refunds.some((r) => r.state === "pending")) return { tone: "info", heading: "Your refund is on its way.", body: `${formatPrice(refunds.filter((r) => r.state === "pending").reduce((s, r) => s + r.amount_minor, 0), o.currency)} is being returned to the card you paid with. Banks usually take 5 to 10 working days to show it.` };
@@ -347,7 +363,10 @@ export function orderNotice(o: OrderRead): Notice {
     const sum = refunds.reduce((s, r) => s + r.amount_minor, 0);
     return { tone: "ok", heading: sum >= o.total_minor ? "Refunded in full." : "Partly refunded.", body: `${formatPrice(sum, o.currency)} was returned to the card you paid with.` };
   }
-  if (o.status === "awaiting_payment") return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged." };
+  if (o.status === "awaiting_payment") {
+    if (paymentWaits(o)) return { tone: "info", heading: returnView(o).heading, body: "Your order is saved. Wait for the result before you pay again. It can take a few minutes; “Refresh status” checks again." };
+    return { tone: "warn", heading: "Your order is saved. It is not paid yet.", body: "Nothing was charged." + payUntil(o, tz) };
+  }
   return { tone: o.status === "delivered" ? "ok" : "info", heading: statusWords(o.status), body: o.status === "paid" ? "Until production starts you can cancel and get a full refund." : "" };
 }
 
