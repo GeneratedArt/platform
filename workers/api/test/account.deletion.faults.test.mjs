@@ -128,6 +128,20 @@ test("a print delivered after the dispute was lost: the 60 days start at the del
   assert.deepEqual(files(t), []);
 });
 
+test("a delivery that only the supplier's callback reported counts too", async () => {
+  const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
+  await closeDispute(t, await dispute(t), "lost");
+  await deleteAccount(t);
+  const closed = t.db.q("SELECT closed_at c FROM disputes")[0].c, delivered = closed + 59 * DAY;
+  t.db.raw.exec("DROP TRIGGER IF EXISTS production_jobs_state_guard");
+  t.db.raw.prepare("UPDATE production_jobs SET state = 'delivered', updated_at = ?").run(delivered);
+  t.db.raw.exec("UPDATE job_fulfilment SET delivered_at = NULL");
+  await daily(t, closed + 60 * DAY);
+  assert.equal(contact(t).snap.e, t.email);
+  await daily(t, delivered + 60 * DAY);
+  assert.equal(contact(t).snap.e, null);
+});
+
 test("a reprint: the 60 days start at its delivery, not at the first one", async () => {
   const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
   const first = nowS(), second = first + 50 * DAY;
@@ -257,6 +271,21 @@ test("a piece saved after the deletion, while an order still keeps the account: 
   await retention(env);
   fx.orders.length = 0;
   assert.deepEqual([n(env, "pieces"), n(env, "accounts")], [0, 1]);
+  assert.deepEqual([...env.CONSUMER_BUCKET.keys("recipes/"), ...env.CONSUMER_BUCKET.keys("previews/")], []);
+});
+
+test("a save that is under way when the account is deleted writes nothing", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const m = await person(env, call);
+  const db = env.CONSUMER_DB, real = db.batch.bind(db);
+  db.batch = async (stmts) => {
+    db.batch = real;
+    raw(env).prepare("UPDATE accounts SET deletion_state = 'pending_orders' WHERE id = ?").run(m.acct);
+    return real(stmts);
+  };
+  const r = await quiet(() => keep(call, m.cookie));
+  assert.equal(r.status, 401, r.text);
+  assert.equal(n(env, "pieces"), 0);
   assert.deepEqual([...env.CONSUMER_BUCKET.keys("recipes/"), ...env.CONSUMER_BUCKET.keys("previews/")], []);
 });
 

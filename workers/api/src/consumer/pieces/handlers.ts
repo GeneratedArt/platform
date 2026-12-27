@@ -174,7 +174,11 @@ export async function createPieceHandler(c: Ctx) {
   } catch (e) {
     // A concurrent request with the same key won the UNIQUE claim: resume it.
     const raced = await byIdempotencyKey(db, consumer.accountId, idem);
-    if (!raced) throw e;
+    if (!raced) {
+      const a = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(consumer.accountId).first<{ deletion_state: string }>();
+      if (a?.deletion_state !== "active") return err(c, 401, "unauthenticated"); // deleted while this save was on its way
+      throw e;
+    }
     if (raced.kept_number !== d.kept_number) return err(c, 409, "idempotency_conflict");
     if (raced.status === "saving" && !(await completeKeep(env, consumer.accountId, raced.id, d, preview.png))) return err(c, 409, "idempotency_conflict");
     const done = await ownedKept(db, raced.id, consumer.accountId);

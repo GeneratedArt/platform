@@ -300,7 +300,7 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - `200 {request_ref, category, order_id, state: received|in_review|resolved|closed, resolution: reprint|refund|none|null, policy, photo_count, created_at}`. It never includes the description or internal notes.
 - Anything else gets `404 not_found`.
 
-**Deletion.** A purged photo leaves a `deletion_ledger` row (`support_photo`). Deleting an account deletes its requests and their photos and closes the `order_issues` row that such a request opened (`account_deleted`), unless another open request uses it. A report made on the order page stays open. A request whose order has an open dispute stays until the dispute closes; the daily support purge then deletes it. A guest with an unanswered request is not purged as stale.
+**Deletion.** A purged photo leaves a `deletion_ledger` row (`support_photo`). Deleting an account deletes its requests and their photos and closes the `order_issues` row that such a request opened (`account_deleted`), once that request is gone and no open request uses it. A report made on the order page stays open. A request whose order has an open dispute stays until the dispute closes; the daily support purge then deletes it. A guest with an unanswered request is not purged as stale.
 
 **Mail.** `support_received` sends the reference, the reply time (if set) and the support link only. Its idempotency key is `support:{ref}`.
 

@@ -360,7 +360,8 @@ export async function secureOrderedMasters(env: Env, by: { accountId?: string; p
          JOIN production_jobs j ON j.order_id = o.id
          LEFT JOIN job_fulfilment f ON f.job_id = j.id
         WHERE ${where} AND f.master_copied_at IS NULL
-          AND (o.status IN ('paid', 'in_hold') OR (o.status IN ('needs_attention', 'disputed') AND j.state NOT IN ('cancelled', 'failed', 'delivered')))`,
+          AND (o.status IN ('paid', 'in_hold', 'disputed') OR (o.status = 'needs_attention' AND j.state NOT IN ('cancelled', 'failed', 'delivered')))
+          AND NOT (${FINISHED_SQL} AND j.state IN ('cancelled', 'failed', 'delivered'))`,
     )
     .bind(by.pieceId ?? by.accountId)
     .all<{ order_id: string; job_id: string }>();
