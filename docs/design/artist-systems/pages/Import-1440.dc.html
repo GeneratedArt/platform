@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make · Import a file</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+.d{border-top:1px solid #181917}
+.d>summary{margin-left:18px;padding:12px 0;min-height:44px;cursor:pointer;list-style-position:outside}
+.d>summary>h2{display:inline;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.d>summary>h3{display:inline;font:600 16px/24px Inter,system-ui,sans-serif}
+.d>summary>span{display:block;margin-top:2px;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #D9D6CC;vertical-align:top}
+.t thead th{border-bottom:1px solid #181917}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+progress{appearance:none;-webkit-appearance:none;border:1px solid #181917;background:#F8F7F2}
+progress::-webkit-progress-bar{background:#F8F7F2}
+progress::-webkit-progress-value{background:#181917}
+progress::-moz-progress-bar{background:#181917}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <nav aria-label="Main" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="MakeStart-1440.dc.html" aria-current="page" style="padding: 12px; text-decoration: underline; text-underline-offset: 6px; font-weight: 600">Make</a>
+        <a href="Moments-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Artist Systems</a>
+        <a href="Edition-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Editions</a>
+        <a href="ArtistHome-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">For artists</a>
+        <a href="Pieces-1440.dc.html" style="padding: 10px 16px; text-decoration: none; font-weight: 500; border: 1px solid #181917">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; display: flex; flex-direction: column; gap: 40px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Step 1 of 5 · Import my file</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Your file stays in this browser.</h1>
+      <p style="margin: 8px 0 0">Using <strong style="font-weight: 600">After the Bend v1.2</strong> · <a href="Moments-1440.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a></p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
+      <div style="flex: 2 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+        <section id="file" tabindex="-1" aria-label="Your file" style="box-sizing: border-box; min-height: 226px; background: #FFFFFF; border: 1px solid #181917; padding: 24px">
+          <sc-if value="{{ choose }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Choose a file.</h2>
+              <sc-if value="{{ gone }}" hint-placeholder-val="{{ false }}"><p id="gone" style="margin: 0">race.csv was removed. Nothing from it was kept.</p></sc-if>
+              <p id="works" style="margin: 0">After the Bend needs a CSV or JSON file with a time for each kilometre, at least 12 in a row.</p>
+              <button type="button" id="pick" aria-describedby="{{ pickBy }}" onClick="{{ read }}" style="margin-top: 8px; min-height: 52px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Choose a file</button>
+              <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Simulation: this picks race.csv. No file of yours is opened.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ reading }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 20px; align-items: flex-start">
+              <h2 id="reading" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Reading race.csv</h2>
+              <div style="align-self: stretch; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+                <sc-if value="{{ moving }}" hint-placeholder-val="{{ true }}"><progress value="{{ row }}" max="21" aria-label="Reading race.csv" style="flex: 1 1 200px; min-width: 0; height: 16px"></progress><span style="min-width: 12ch; text-align: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; line-height: 22px">Row {{ row }} of 21</span></sc-if>
+                <sc-if value="{{ calm }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; flex: 1 1 260px">This takes about two seconds.</p></sc-if>
+                <button type="button" onClick="{{ cancel }}" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Cancel</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+              <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">race.csv · 1 KB</p>
+              <h2 id="result" tabindex="-1" style="margin: 0; max-width: 22em; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px"><sc-if value="{{ fits }}" hint-placeholder-val="{{ true }}">We read 21 kilometres with split times. Kilometre 9 has no time.</sc-if><sc-if value="{{ misfit }}" hint-placeholder-val="{{ false }}">Read this way, the file does not fit.</sc-if></h2>
+              <p style="margin: 0"><sc-if value="{{ fits }}" hint-placeholder-val="{{ true }}">Next you pick 12 kilometres in a row. You can leave kilometre 9 out, or keep the gap.</sc-if><sc-if value="{{ misfit }}" hint-placeholder-val="{{ false }}">Change a choice below, or go back to our guess.</sc-if></p>
+              <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px">
+                <sc-if value="{{ fits }}" hint-placeholder-val="{{ true }}"><a href="Window-1440.dc.html" style="padding: 13px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Choose the moment</a></sc-if><sc-if value="{{ misfit }}" hint-placeholder-val="{{ false }}"><button type="button" aria-disabled="true" aria-describedby="mapping" onClick="{{ toReason }}" style="min-height: 52px; padding: 0 24px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif">Choose the moment</button></sc-if>
+                <button type="button" onClick="{{ other }}" style="min-height: 52px; padding: 0 24px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Use another file</button>
+              </div>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We use it only to draw here, because you chose it. Nothing has been saved or sent.</p>
+              <details class="d" id="how" style="align-self: stretch; margin-top: 8px; border-top-color: #D9D6CC">
+                <summary><h3>Change how we read it</h3><span>{{ guess }}</span></summary>
+                <div style="padding: 8px 0 4px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+                  <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We guessed this from the first row. Change anything that is wrong.</p>
+                  <div style="align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px">
+                    <div style="display: flex; flex-direction: column; gap: 4px"><label for="c1" style="font-size: 14px; line-height: 20px; font-weight: 600">Distance column</label><select id="c1" value="{{ c1 }}" onChange="{{ set_c1 }}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>km</option><option>split</option><option>heart_rate</option><option>start</option></select></div>
+                    <div style="display: flex; flex-direction: column; gap: 4px"><label for="u1" style="font-size: 14px; line-height: 20px; font-weight: 600">Distance unit</label><select id="u1" value="{{ u1 }}" onChange="{{ set_u1 }}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>Kilometres</option><option>Miles</option></select></div>
+                    <div style="display: flex; flex-direction: column; gap: 4px"><label for="c2" style="font-size: 14px; line-height: 20px; font-weight: 600">Split time column</label><select id="c2" value="{{ c2 }}" onChange="{{ set_c2 }}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>split</option><option>km</option><option>heart_rate</option><option>start</option></select></div>
+                    <div style="display: flex; flex-direction: column; gap: 4px"><label for="u2" style="font-size: 14px; line-height: 20px; font-weight: 600">Split time unit</label><select id="u2" value="{{ u2 }}" onChange="{{ set_u2 }}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>Seconds</option><option>Minutes:seconds</option><option>Decimal minutes</option></select></div>
+                  </div>
+                  <div id="mapping" tabindex="-1" role="status"><sc-if value="{{ fits }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">As we guessed it, row 1 is: kilometre 1, 318 seconds, 5:18</p></sc-if><sc-if value="{{ misfit }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; border: 1px solid #7A4B00; padding: 12px 16px"><strong style="font-weight: 600; color: #7A4B00">This does not fit yet.</strong> {{ why }}</p></sc-if></div>
+                  <sc-if value="{{ misfit }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ reset }}" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Go back to our guess</button></sc-if>
+                  <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">"start" gives the clock time. "heart_rate" is not used: After the Bend does not draw it.</p>
+                </div>
+              </details>
+            </div>
+          </sc-if>
+          <sc-if value="{{ cancelled }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+              <h2 id="stopped" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Reading cancelled.</h2>
+              <p style="margin: 0">Nothing from race.csv was kept.</p>
+              <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px">
+                <button type="button" onClick="{{ read }}" style="min-height: 52px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Read race.csv again</button>
+                <button type="button" onClick="{{ another }}" style="min-height: 52px; padding: 0 24px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Choose another file</button>
+              </div>
+            </div>
+          </sc-if>
+          <p role="status" style="margin: 0; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap">{{ said }}</p>
+        </section>
+
+        <section aria-label="Help with your file" style="border-bottom: 1px solid #181917">
+          <details class="d">
+            <summary id="types" tabindex="0"><h2>Files we can read</h2><span>5 types, 2 of them for After the Bend</span></summary>
+            <div style="padding: 8px 0 24px; display: flex; flex-direction: column; gap: 16px">
+              <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; text-align: left">
+                <thead><tr><th scope="col" style="width: 26%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">File</th><th scope="col" style="width: 42%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">What we use</th><th scope="col" style="width: 32%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">After the Bend</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row" style="font-weight: 600">CSV</th><td>The columns you choose</td><td>Yes, with splits</td></tr>
+                  <tr><th scope="row" style="font-weight: 600">JSON</th><td>The fields you choose</td><td>Yes, with splits</td></tr>
+                  <tr><th scope="row" style="font-weight: 600">GPX</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+                  <tr><th scope="row" style="font-weight: 600">TCX</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Health export ZIP</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+                </tbody>
+              </table>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Largest file: 60 MB on a computer, 20 MB on a phone (illustrative).</p>
+              <p style="margin: 0">Only have heart rate? No Artist System takes it yet. <a href="Moments-1440.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">See Flow, an example with made-up numbers</a></p>
+            </div>
+          </details>
+          <details class="d">
+            <summary id="export" tabindex="0"><h2>How to export your file</h2><span>3 steps</span></summary>
+            <div style="padding: 8px 0 24px; display: flex; flex-direction: column; gap: 16px">
+              <ol style="margin: 0; padding: 0 0 0 24px; display: flex; flex-direction: column; gap: 12px">
+                <li>Open the activity where you recorded it, on a computer if you can.</li>
+                <li>Look for "Export" or "Download". Pick CSV with one row for each kilometre, often called splits or laps.</li>
+                <li>Bring that file here. Leave it as it is; we work out the columns, and you can change them.</li>
+              </ol>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">An export button is not a permission. Bring only a file that is yours to use.</p>
+            </div>
+          </details>
+          <details class="d">
+            <summary id="invite" tabindex="0"><h2>Connect a wearable</h2><span>invited accounts only</span></summary>
+            <div style="padding: 8px 0 24px; display: flex; flex-direction: column; gap: 16px">
+              <sc-if value="{{ asked }}" hint-placeholder-val="{{ true }}">
+                <dl style="margin: 0; border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+                  <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 160px; font-weight: 600">Source</dt><dd style="margin: 0; flex: 1 1 260px">The one device named in your invitation.</dd></div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 160px; font-weight: 600">What it would read</dt><dd style="margin: 0; flex: 1 1 260px">Heart rate and time, for one activity you pick. No splits, so not for After the Bend.</dd></div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 160px; font-weight: 600">Where it goes</dt><dd style="margin: 0; flex: 1 1 260px">To be agreed. You see the exact place before anything is read.</dd></div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 10px 0"><dt style="flex: 0 0 160px; font-weight: 600">Expires</dt><dd style="margin: 0; flex: 1 1 260px">End of day 14 (illustrative).</dd></div>
+                </dl>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center">
+                  <button type="button" onClick="{{ decline }}" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Decline</button>
+                  <p style="margin: 0; flex: 1 1 260px; font-size: 14px; line-height: 20px; color: #51534F">Allowing is not open yet. Nothing is connected or asked of your device.</p>
+                </div>
+              </sc-if>
+              <sc-if value="{{ declined }}" hint-placeholder-val="{{ false }}">
+                <p id="declined" tabindex="-1" style="margin: 0"><strong style="font-weight: 600">Declined.</strong> Nothing was read or connected. After the Bend v1.2 is still chosen. <a href="#file" style="font-weight: 600; display: inline-block; padding: 10px 0">Go on with a file</a></p>
+              </sc-if>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <aside aria-label="Your system" style="flex: 1 1 320px; max-width: 420px">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 16px">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>After the Bend by Mira Vale, from made-up times. Step 2 shows yours.</figcaption>
+        </figure>
+      </aside>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1056}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Import-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '', calm = false;
+try { hash = GA_HASH; } catch (e) {}
+try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+this.state = { step: hash === '#reading' ? 'reading' : 'choose', row: 1, calm: calm, gone: false, said: '', declined: false, c1: 'km', u1: 'Kilometres', c2: 'split', u2: 'Seconds' };
+}
+componentDidMount() {
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+if (hash === '#reading') { this.start(); this.arrive('reading', 'file'); return; }
+var open = { '#types': ['types', 'export'], '#export': ['export'], '#invite': ['invite'] }[hash];
+if (!open) return;
+open.forEach(function (id) { var el = document.getElementById(id); if (el) el.parentNode.open = true; });
+this.arrive(hash.slice(1));
+}
+componentDidUpdate() {
+var h = this.hold;
+if (!h) return;
+this.hold = null;
+window.scrollBy(0, h.el.getBoundingClientRect().top - h.y);
+}
+componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.next); }
+focus(id) {
+clearTimeout(this.next);
+this.next = setTimeout(function () { var el = document.getElementById(id); if (el) el.focus(); }, 60);
+}
+arrive(id, part) {
+clearTimeout(this.next);
+this.next = setTimeout(function () {
+var el = document.getElementById(id), box = document.getElementById(part || id);
+if (!el || !box) return;
+var at = box.getBoundingClientRect(), top = at.top + window.scrollY - 8;
+window.scrollTo(0, part ? Math.max(0, Math.min(top, top + at.height + 24 - window.innerHeight)) : top);
+el.focus({ preventScroll: true });
+}, 160);
+}
+start() {
+var self = this, from = Date.now();
+clearInterval(this.timer);
+this.timer = setInterval(function () {
+var part = (Date.now() - from) / 2000;
+if (part < 1) { if (!self.state.calm) self.setState({ row: 1 + Math.floor(part * 21) }); return; }
+clearInterval(self.timer);
+var at = document.activeElement, box = document.getElementById('file');
+var here = !at || at === document.body || (box && box.contains(at));
+if (!here) self.hold = { el: at, y: at.getBoundingClientRect().top };
+self.setState({ step: 'done', said: here ? '' : 'race.csv is read. We read 21 kilometres with split times. Kilometre 9 has no time.' });
+if (here) self.focus('result');
+}, 90);
+}
+renderVals() {
+var self = this, s = this.state;
+var guess = { c1: 'km', u1: 'Kilometres', c2: 'split', u2: 'Seconds' };
+var go = function (step, id, more) { return function () { clearInterval(self.timer); self.setState(Object.assign({ step: step, row: 1, said: '', gone: false }, guess, more)); self.focus(id); }; };
+var holds = { km: 'kilometre numbers', split: 'split times', heart_rate: 'heart rate', start: 'clock times' };
+var why = s.c1 === s.c2 ? 'Both fields use the same column. Choose one for distance and one for the split time.'
+: s.c1 !== 'km' ? 'The column "' + s.c1 + '" holds ' + holds[s.c1] + ', not distance.'
+: s.c2 !== 'split' ? 'The column "' + s.c2 + '" holds ' + holds[s.c2] + ', not split times.'
+: s.u1 === 'Miles' ? 'Each row would be a mile. After the Bend needs kilometres.'
+: s.u2 === 'Minutes:seconds' ? 'The first value is 318, which is not written as minutes:seconds.'
+: s.u2 === 'Decimal minutes' ? 'The first value would be 318 minutes for one kilometre.' : '';
+var put = function (k) { return function (e) { var c = {}; c[k] = e.target.value; self.setState(c); }; };
+return {
+choose: s.step === 'choose', reading: s.step === 'reading', done: s.step === 'done', cancelled: s.step === 'cancelled',
+gone: s.gone, pickBy: s.gone ? 'gone works' : 'works',
+row: s.row, calm: s.calm, moving: !s.calm, said: s.said,
+read: function () { self.setState({ step: 'reading', row: 1, gone: false, said: '' }); self.start(); self.focus('reading'); },
+cancel: go('cancelled', 'stopped'), another: go('choose', 'pick'), other: go('choose', 'pick', { gone: true }),
+c1: s.c1, u1: s.u1, c2: s.c2, u2: s.u2,
+set_c1: put('c1'), set_u1: put('u1'), set_c2: put('c2'), set_u2: put('u2'),
+guess: '"' + s.c1 + '" as ' + s.u1.toLowerCase() + ', "' + s.c2 + '" as ' + s.u2.toLowerCase(),
+fits: !why, misfit: !!why, why: why,
+toReason: function () { var el = document.getElementById('how'); if (el) el.open = true; self.focus('mapping'); },
+reset: function () { self.setState(guess); self.focus('mapping'); },
+asked: !s.declined, declined: s.declined,
+decline: function () { self.setState({ declined: true }); self.focus('declined'); }
+};
+}
+}
+</script>
+</body>
+</html>

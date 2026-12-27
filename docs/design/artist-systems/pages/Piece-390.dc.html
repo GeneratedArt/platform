@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Piece P17 · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="padding: 8px 16px 48px; display: flex; flex-direction: column; gap: 32px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <a href="Pieces-390.dc.html" style="align-self: flex-start; padding: 10px 0">Back to your pieces</a>
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: #EFEDE5; padding: 24px; display: flex; justify-content: center">
+          <sc-if value="{{two}}" hint-placeholder-val="{{true}}">
+            <img src="art/p17.svg" alt="A full ribbon of fine orange and violet lines crossing a cream sheet, dipping twice and rising towards the right edge." style="display: block; width: 100%; max-width: 264px; aspect-ratio: 4 / 5; object-fit: cover; box-shadow: 0 6px 16px rgba(24,25,23,0.18)">
+          </sc-if>
+          <sc-if value="{{one}}" hint-placeholder-val="{{false}}">
+            <img src="art/p17-b.svg" alt="A sparser ribbon of orange and violet lines following the same path across a cream sheet." style="display: block; width: 100%; max-width: 264px; aspect-ratio: 4 / 5; object-fit: cover; box-shadow: 0 6px 16px rgba(24,25,23,0.18)">
+          </sc-if>
+        </div>
+        <figcaption aria-live="polite" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">
+          <sc-if value="{{two}}" hint-placeholder-val="{{true}}"><span>Shown: capture 2 at 0:14, your chosen still</span></sc-if>
+          <sc-if value="{{one}}" hint-placeholder-val="{{false}}"><span>Shown: capture 1 at 0:09, not the chosen still</span></sc-if>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Piece P17 · day 10 of order O42</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em"><sc-if value="{{kept}}" hint-placeholder-val="{{ true }}">Your piece is saved.</sc-if><sc-if value="{{gone}}" hint-placeholder-val="{{ false }}">Deletion of P17 is requested.</sc-if></h1>
+      <p style="margin: 0; font-size: 18px; line-height: 26px"><a href="Model-390.dc.html">After the Bend</a>, an Artist System by Mira Vale. Drawn by code with <strong style="font-weight: 600">v1.2</strong>, from the moment you chose in race.csv.</p>
+      <sc-if value="{{kept}}" hint-placeholder-val="{{ true }}"><span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Saved to your account · 1 link shared</span></sc-if><sc-if value="{{gone}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Requested · not finished</span></sc-if>
+      <sc-if value="{{kept}}" hint-placeholder-val="{{ true }}"><a href="Edition-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 16px; text-align: center">Make a print</a>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Opens the print: its size, what is included and what is still to be confirmed. Nothing is ordered by this button, and order O42 does not change.</p></sc-if><sc-if value="{{gone}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">You can withdraw until the end of day 10 in <a href="Privacy-390.dc.html#r3" style="font-weight: 600">data and privacy</a>. Proof 3 stays for order O42.</p></sc-if>
+      <p style="margin: 0; color: #51534F">P17 stays on v1.2. A later version, or the system being retired, does not change it.</p>
+    </div>
+
+    <section aria-labelledby="pf" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="pf" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Proofs and order</h2>
+      <div class="tw"><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 30%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Record</th>
+          <th scope="col" style="width: 70%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Where it stands</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px; border-bottom: 1px solid #D9D6CC">Proof 2</th><td style="padding: 12px; border-bottom: 1px solid #D9D6CC; color: #51534F">Superseded when the crop changed. Cannot be ordered.</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px; border-bottom: 1px solid #D9D6CC">Proof 3</th><td style="padding: 12px; border-bottom: 1px solid #D9D6CC"><span style="color: #1E5E3A; font-weight: 600">Approved.</span> Fit, whole picture on a 30 × 40 cm sheet.</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px; border-bottom: 1px solid #D9D6CC">Order O42</th><td style="padding: 12px; border-bottom: 1px solid #D9D6CC">Paid once. Replacement, job 2, is being printed from proof 3.</td></tr>
+        </tbody>
+      </table></div>
+      <div style="display: flex; gap: 0 24px; flex-wrap: wrap">
+        <a href="Proof-390.dc.html#approved" style="font-weight: 500; padding: 10px 0">Open proof 3</a>
+        <a href="Order-390.dc.html" style="font-weight: 500; padding: 10px 0">Open order O42</a>
+        <a href="Verify-390.dc.html" style="font-weight: 500; padding: 10px 0">Check certificate C-0042</a>
+      </div>
+    </section>
+
+    <section id="captures" aria-labelledby="cp" style="border-top: 1px solid #181917; padding-top: 20px; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="cp" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Compare your two captures</h2>
+      <p style="margin: 0; color: #51534F">Same moment, same system version. Capture 1 stopped earlier, so fewer lines had been drawn.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <button type="button" onClick="{{show1}}" aria-pressed="{{one}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px">
+          <img src="art/p17-b.svg" alt="Capture 1, the sparser ribbon." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; box-sizing: border-box; border: 1px solid #181917">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 1 · 0:09<br>not chosen</span>
+          <span style="font-weight: 600; text-decoration: underline">Show at the top</span>
+        </button>
+        <button type="button" onClick="{{show2}}" aria-pressed="{{two}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px">
+          <img src="art/p17.svg" alt="Capture 2, the fuller ribbon." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; box-sizing: border-box; border: 1px solid #181917">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 2 · 0:14<br>chosen</span>
+          <span style="font-weight: 600; text-decoration: underline">Show at the top</span>
+        </button>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Looking here changes nothing. To print capture 1 you would need a new proof. Order O42 keeps proof 3.</p>
+    </section>
+
+    <section aria-labelledby="st" style="border-top: 1px solid #181917; padding-top: 20px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="st" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What is stored, and what goes if you delete</h2>
+      <sc-if value="{{kept}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: #51534F">Only you can open this page. A share link has been on since day 5: anyone who has it can see the picture, the system and the artist, but not your name.</p><a href="Privacy-390.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Manage or stop sharing</a></sc-if><sc-if value="{{gone}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #51534F">Only you can open this page. The share link is off since day 10.</p></sc-if><p style="margin: 0; color: #51534F">We do not give Mira Vale your file or your name.</p>
+      <div class="tw"><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 52%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Stored now</th>
+          <th scope="col" style="width: 48%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">If you delete P17</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Captures 1 and 2</strong>, as pictures</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC">Deleted</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Drawing recipe</strong>: the line heights, up to 600 points with no units, and your choices, on system v1.2. Their shape can still say something about your run.</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC">Deleted. The piece cannot be drawn again from here.</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">race.csv is not stored.</strong> It was read in your browser.</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC">Not touched. It is on your device.</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Share link 1</strong>, <sc-if value="{{kept}}" hint-placeholder-val="{{ true }}">on since day 5</sc-if><sc-if value="{{gone}}" hint-placeholder-val="{{ false }}">off since day 10</sc-if></th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC">Switched off</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Proof 2</strong>, superseded</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC">Deleted</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Proof 3 and its print file</strong>, also with the printer for job 2</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC; font-weight: 600">Stays while O42 is open, and for 60 days after it is finished.</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 400; padding: 12px; border-bottom: 1px solid #D9D6CC"><strong style="font-weight: 600">Order and payment record</strong> of O42</th><td style="vertical-align: top; padding: 12px; border-bottom: 1px solid #D9D6CC; font-weight: 600">Stays. How long: To be agreed.</td></tr>
+        </tbody>
+      </table></div>
+      <sc-if value="{{idle}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <button type="button" onClick="{{ask}}" ref="{{askRef}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Delete P17</button>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">We ask once more before anything is deleted.</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{asking}}" hint-placeholder-val="{{false}}">
+        <div role="group" aria-labelledby="dq" style="border: 1px solid #181917; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h3 id="dq" tabindex="-1" ref="{{focusHere}}" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Delete piece P17?</h3>
+          <p style="margin: 0">Your replacement is still printed and sent. The print file goes 60 days after O42 is finished. After that we cannot print or replace this edition again. Prints you already have are yours to keep.</p>
+          <button type="button" onClick="{{keep}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Keep P17</button>
+          <button type="button" onClick="{{remove}}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #181917; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Request deletion</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{gone}}" hint-placeholder-val="{{false}}">
+        <p role="status" tabindex="-1" ref="{{focusHere}}" style="margin: 0; border: 1px solid #181917; background: #FFFFFF; padding: 16px"><strong style="font-weight: 600">Deletion requested, not finished yet (simulated).</strong> The recipe and pictures go at the end of day 10. Until then you can withdraw in <a href="Privacy-390.dc.html#r3" style="font-weight: 600">data and privacy</a>. You get a receipt.</p>
+      </sc-if>
+      <a href="Privacy-390.dc.html" style="align-self: flex-start; font-weight: 500; padding: 10px 0">Open data and privacy</a>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Find an order</a><a href="Support-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Help</a><a href="Privacy-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="display: inline-flex; align-items: center; min-height: 44px">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3444}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Piece-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { menu: false, step: 'idle', shown: 2 };
+var self = this;
+this.back = false;
+this.focusHere = function (el) { if (el) el.focus(); };
+this.askRef = function (el) { if (el && self.back) { self.back = false; el.focus(); } };
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id) setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+el.scrollIntoView();
+if (el.tabIndex < 0) { el.tabIndex = -1; el.style.outline = 'none'; }
+el.focus();
+}, 60);
+}
+renderVals() {
+var s = this.state;
+var self = this;
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+one: s.shown === 1, two: s.shown === 2,
+show1: function () { self.setState({ shown: 1 }); },
+show2: function () { self.setState({ shown: 2 }); },
+idle: s.step === 'idle', asking: s.step === 'ask', gone: s.step === 'gone', kept: s.step !== 'gone',
+focusHere: this.focusHere, askRef: this.askRef,
+ask: function () { self.setState({ step: 'ask' }); },
+keep: function () { self.back = true; self.setState({ step: 'idle' }); },
+remove: function () { self.setState({ step: 'gone' }); }
+};
+}
+}
+</script>
+</body>
+</html>

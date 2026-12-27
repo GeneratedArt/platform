@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operations · Queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:14px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left;font-weight:400}
+.t thead th{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500;border-bottom:1px solid #181917}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="OpsQueue-1440.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Operations</span></a>
+      <nav aria-label="Operations" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="OpsQueue-1440.dc.html" aria-current="page" style="padding: 12px 12px 9px; text-decoration: none; font-weight: 600; border-bottom: 3px solid #181917">Queue</a>
+        <a href="Reconcile-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Reconcile</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 40px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-end; justify-content: space-between">
+      <div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 16px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Signed in as Order care · day 10</p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Three cases need you</h1>
+        <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 34em">One is due today. Six more belong to other roles: you can read them, not act on them.</p>
+      </div>
+      <p style="margin: 0; flex: 0 1 300px; font-size: 14px; line-height: 20px; color: #51534F">List read from the server at 10:40, day 10. Deadlines are illustrative: real ones are to be agreed.</p>
+    </section>
+
+    <section aria-labelledby="mine" style="max-width: 1280px; margin: 0 auto; padding: 0 24px 56px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="mine" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Yours · Order care</h2>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 34%">Case and reason</th>
+          <th scope="col" style="width: 11%">Deadline</th>
+          <th scope="col" style="width: 29%">What you can do</th>
+          <th scope="col" style="width: 26%">Next customer update</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-3 · Stuck payment, order O41</strong><br>The buyer came back from the payment page. The payment service has not said paid or failed.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 10 · Payment page opened, quote accepted.<br>day 10 · Case opened by the system: no answer after the return.</details></th>
+            <td><strong style="font-weight: 600; color: #AA3029">day 10<br>Due today</strong></td>
+            <td>
+              <sc-if value="{{c3Idle}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{askPayment}}" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 16px; min-height: 44px; cursor: pointer">Ask the payment service again</button><div style="margin-top: 8px; font-size: 14px; line-height: 20px; color: #51534F">Only reads the state. It cannot charge anyone.</div></sc-if>
+              <sc-if value="{{c3Sent}}" hint-placeholder-val="{{ false }}"><div id="c3-result" tabindex="-1" role="status"><strong style="font-weight: 600; color: #7A4B00">Asked. Outcome unknown.</strong><br>This action is off until an answer arrives.</div></sc-if>
+            </td>
+            <td><strong style="font-weight: 600">Today</strong><br>"We are still checking your payment. Please do not pay again."</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-5 · Undelivered, order O39</strong><br>The carrier is returning the parcel. Reason given: address not found.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 7 · Parcel handed to the carrier.<br>day 9 · Carrier reported the return. Case opened.</details></th>
+            <td><strong style="font-weight: 600">day 11</strong><br>Tomorrow</td>
+            <td>
+              <sc-if value="{{c5Idle}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{askAddress}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 16px; min-height: 44px; cursor: pointer">Ask the buyer to check the address</button><div style="margin-top: 8px; font-size: 14px; line-height: 20px; color: #51534F">The buyer enters it. You see only part of the postal code and the country.</div></sc-if>
+              <sc-if value="{{c5Sent}}" hint-placeholder-val="{{ false }}"><div id="c5-result" tabindex="-1" role="status"><strong style="font-weight: 600; color: #7A4B00">Request sent. Outcome unknown.</strong><br>This action is off until delivery of the message is confirmed.</div></sc-if>
+            </td>
+            <td><strong style="font-weight: 600">By day 11</strong><br>"Your parcel is coming back to us. Please check the address."</td>
+          </tr>
+          <tr>
+            <th scope="row" style="background: #EFEDE5"><strong style="font-weight: 600">C-7 · Damaged print, order O42</strong><br>The first print arrived damaged. Replacement job 2 is being printed.<br><a href="#c-7" style="display: inline-block; padding: 11px 0">Open below, with history</a></th>
+            <td style="background: #EFEDE5"><strong style="font-weight: 600">day 12</strong><br>In 2 days</td>
+            <td style="background: #EFEDE5"><sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">Send the buyer an update, ask the print partner for news, or pass the case on.</sc-if><sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">The update is sent. Any actions left are in the open case below.</sc-if></td>
+            <td style="background: #EFEDE5"><sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600">By day 12</strong><br>"Your replacement is being printed."</sc-if><sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">When job 2 is handed to the carrier</strong><br>Last update sent, day 10.</sc-if></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="c-7" aria-labelledby="c7h" style="background: #EFEDE5; border-top: 1px solid #181917; border-bottom: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 56px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+        <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Open case · C-7</p>
+            <h2 id="c7h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Replacement for order O42</h2>
+            <p style="margin: 0; max-width: 44em">Reason: damaged print, reported on day 9 with two photos. The replacement is confirmed. Job 2 is a new job on the original entitlement, certificate C-0042. It is not a new sale.</p>
+          </div>
+
+          <div style="background: #FFFFFF; border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+            <h3 id="c7-next" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px"><sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">Next customer update, due by day 12</sc-if><sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">Update sent, day 10</sc-if></h3>
+            <p style="margin: 0; max-width: 40em">"Your replacement is being printed from the same proof. It costs you nothing. We will write again when it has been handed to the carrier."</p>
+            <sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><strong style="font-weight: 600">Next customer update:</strong> when job 2 is handed to the carrier.</p></sc-if>
+            <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 16px">
+                <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                  <sc-if value="{{sendLater}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{send}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Send this update</button></sc-if>
+                  <sc-if value="{{sendNow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{send}}" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Send this update</button></sc-if>
+                  <sc-if value="{{canPrinter}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{askPrinter}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Ask the print partner for news</button></sc-if>
+                  <sc-if value="{{canPass}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{passOn}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Pass to Print review</button></sc-if>
+                </div>
+                <sc-if value="{{askedPrinter}}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Print partner asked, day 10.</strong></p></sc-if>
+                <sc-if value="{{askedPass}}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Print review asked to take the case, day 10.</strong></p></sc-if>
+                <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The update goes to the buyer's email. You do not see the email address.</p></sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{unknown}}" hint-placeholder-val="{{ false }}">
+              <div id="c7-result" tabindex="-1" style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+                <p role="status" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">{{sentWhat}} Outcome unknown.</strong> The server has not confirmed it yet. All actions on this case are off, so nothing goes out twice.</p>
+                <button type="button" onClick="{{check}}" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Check the outcome</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+              <div id="c7-done" tabindex="-1" style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+                <p role="status" style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Confirmed, day 10.</strong> {{doneWhat}} The case stays open until job 2 is delivered.</p>
+                <sc-if value="{{anyLeft}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{again}}" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Back to the actions</button></sc-if>
+              </div>
+            </sc-if>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">History</h3>
+            <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+              <li style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid #181917"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F">day 9</span><span><strong style="font-weight: 600">Buyer</strong> reported a damaged print and added two photos.</span></li>
+              <li style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid #D9D6CC"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F">day 9</span><span><strong style="font-weight: 600">Order care</strong> asked Print review to look at the photos.</span></li>
+              <li style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid #D9D6CC"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F">day 10</span><span><strong style="font-weight: 600">Print review</strong> recorded transport damage and allowed one replacement.</span></li>
+              <li style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid #D9D6CC"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F">day 10</span><span><strong style="font-weight: 600">Print partner</strong> accepted job 2, from the same proof 3.</span></li>
+              <sc-if value="{{hasLog}}" hint-placeholder-val="{{ false }}"><sc-for list="{{log}}" as="e" hint-placeholder-count="0"><li style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid #D9D6CC"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F">day 10</span><span><strong style="font-weight: 600">Order care</strong> {{e.text}}</span></li></sc-for></sc-if>
+            </ol>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Entries are added, never edited or removed.</p>
+          </div>
+        </div>
+
+        <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 32px">
+          <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Responsible role</span>
+            <span style="font-weight: 600; font-size: 18px">Order care (you) · day 12</span>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">A second reprint is not yours to order: one replacement is already in production.</span>
+          </div>
+          <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">What your role sees</span>
+            <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+              <thead><tr><th scope="col" style="width: 40%">Fact</th><th scope="col" style="width: 60%">Order care</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Buyer</th><td>A. E.</td></tr>
+                <tr><th scope="row">Going to</th><td>80••, Switzerland</td></tr>
+                <tr><th scope="row">Email</th><td>Hidden. Write through the case.</td></tr>
+                <tr><th scope="row">Run data and private title</th><td>Hidden from every operations role</td></tr>
+                <tr><th scope="row">Payment</th><td>Paid. Card details hidden.</td></tr>
+                <tr><th scope="row">Artist earnings</th><td>Hidden. Finance only.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Also open on this order</span>
+            <span>A partial refund is requested, not confirmed. Finance decides it by day 12 (illustrative).</span>
+            <a href="Reconcile-1440.dc.html" style="align-self: flex-start; padding: 12px 0">Compare the records of O42 (Finance)</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section aria-labelledby="others" style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="others" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Other roles · view only</h2>
+      <p style="margin: 0; color: #51534F; max-width: 44em">You see that the case exists, why, and what the customer is told. Amounts, names and documents stay with the responsible role.</p>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 34%">Case and reason</th>
+          <th scope="col" style="width: 13%">Responsible role</th>
+          <th scope="col" style="width: 9%">Deadline</th>
+          <th scope="col" style="width: 22%">What that role can do</th>
+          <th scope="col" style="width: 22%">Next customer update</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-4 · Supplier hold, order O40</strong><br>The print partner stopped the job: the approved paper is out of stock.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 8 · Job sent to the print partner.<br>day 9 · Print partner stopped the job.</details></th>
+            <td>Print review</td><td>day 11</td><td>Wait for paper, or ask the buyer to approve a new proof. The paper is never swapped silently.</td><td><strong style="font-weight: 600">By day 11</strong><br>"Printing is paused. We will tell you why and what you can choose."</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-6 · Refund failed, order O38</strong><br>The bank sent the refund back. The money is still owed to the buyer.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 6 · Refund confirmed and sent.<br>day 9 · Returned by the bank.</details></th>
+            <td>Finance</td><td>day 11</td><td>Try the refund again once, or ask for another way to pay it.</td><td><strong style="font-weight: 600">By day 11</strong><br>"Your refund did not arrive. We still owe it to you."</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-9 · Rights withdrawal, After the Bend v1.1</strong><br>The owner of a paper texture used in v1.1 withdrew permission.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 10 · Withdrawal received.<br>day 10 · New pieces with v1.1 stopped.</details></th>
+            <td>Rights review</td><td>day 12</td><td>Keep the stop or lift it.</td><td><strong style="font-weight: 600">None due</strong><br>v1.1 was never offered as a print, so no order uses it. O42 uses v1.2.</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-8 · Unmatched royalty, order O37</strong><br>An artist line points to an order with no matching payment.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 1 entry</summary>day 8 · Found by the daily comparison. The line does not count yet.</details></th>
+            <td>Finance</td><td>day 13</td><td>Match the line, or add a correcting line. Lines are never edited.</td><td><strong style="font-weight: 600">None for the buyer</strong><br>The artist is told by day 13.</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-1 · System rights, After the Bend v1.3</strong><br>The new version lists a texture without a licence document.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 1 entry</summary>day 7 · Sent to Rights review with the release.</details></th>
+            <td>Rights review</td><td>day 14</td><td>Ask the artist for the document, clear it, or refuse the release.</td><td><strong style="font-weight: 600">None due</strong><br>v1.3 is not released.</td>
+          </tr>
+          <tr>
+            <th scope="row"><strong style="font-weight: 600">C-2 · Specimen, unframed print 30 × 40 cm</strong><br>The sample for v1.3 has no note of the light it was viewed in.<details><summary style="cursor: pointer; padding: 11px 0; text-decoration: underline">History, 2 entries</summary>day 6 · Sample arrived.<br>day 7 · Record saved, incomplete.</details></th>
+            <td>Print review</td><td>day 14</td><td>Complete the record, then accept or refuse the sample.</td><td><strong style="font-weight: 600">None due</strong><br>v1.3 cannot be ordered.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3082}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('OpsQueue-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 'ready', act: 'send', log: [], c3: false, c5: false };
+}
+componentDidMount() {
+const id = GA_HASH.slice(1);
+if (id) setTimeout(() => { const el = document.getElementById(id); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); }, 60);
+}
+renderVals() {
+const s = this.state;
+const focus = (id) => setTimeout(() => { const n = document.getElementById(id); if (n) n.focus(); }, 0);
+const start = (act) => () => { this.setState({ step: 'unknown', act }); focus('c7-result'); };
+const sent = { send: 'Update sent.', printer: 'Question sent to the print partner.', pass: 'Case passed to Print review.' };
+const done = { send: 'The email to the buyer was sent.', printer: 'The print partner has the question.', pass: 'Print review has been asked to take the case.' };
+const entry = { send: 'sent the buyer the update on job 2.', printer: 'asked the print partner for news.', pass: 'asked Print review to take the case.' };
+const used = (act) => s.log.some((e) => e.act === act);
+return {
+notSent: !used('send'),
+isSent: used('send'),
+sendLater: !used('send') && !s.c3,
+sendNow: !used('send') && s.c3,
+canPrinter: !used('printer'),
+askedPrinter: used('printer'),
+canPass: !used('pass'),
+askedPass: used('pass'),
+anyLeft: s.log.length < 3,
+hasLog: s.log.length > 0,
+log: s.log,
+ready: s.step === 'ready',
+unknown: s.step === 'unknown',
+done: s.step === 'done',
+sentWhat: sent[s.act],
+doneWhat: done[s.act],
+send: start('send'),
+askPrinter: start('printer'),
+passOn: start('pass'),
+check: () => { this.setState({ step: 'done', log: [...s.log, { act: s.act, text: entry[s.act] }] }); focus('c7-done'); },
+again: () => { this.setState({ step: 'ready' }); focus('c7-next'); },
+c3Idle: !s.c3,
+c3Sent: s.c3,
+askPayment: () => { this.setState({ c3: true }); focus('c3-result'); },
+c5Idle: !s.c5,
+c5Sent: s.c5,
+askAddress: () => { this.setState({ c5: true }); focus('c5-result'); }
+};
+}
+}
+</script>
+</body>
+</html>

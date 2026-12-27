@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Start a new Artist System · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px">
+    <h1 style="margin: 0 0 48px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">New Artist System · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 64px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F">Not eligible · you opened trained version 2, whose record is incomplete</h2>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Trained version 2 cannot be used yet</h3>
+          <p style="margin: 0"><strong style="font-weight: 600; color: #AA3029">Not eligible: 1 of 3 checks failed.</strong> Six of its 46 training pictures have no licence on file, so nothing made with it may be sold or printed.</p>
+          <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917">
+            <li style="border-bottom: 1px solid #D9D6CC; padding: 10px 0; display: flex; justify-content: space-between; gap: 16px"><span>Base model licence</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #1E5E3A">On file</span></li>
+            <li style="border-bottom: 1px solid #D9D6CC; padding: 10px 0; display: flex; justify-content: space-between; gap: 16px"><span>Your own pictures, 40 of 46</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #1E5E3A">Owned</span></li>
+            <li style="border-bottom: 1px solid #D9D6CC; padding: 10px 0; display: flex; justify-content: space-between; gap: 16px"><span>Pictures by someone else, 6 of 46</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #AA3029">Licence missing</span></li>
+          </ul>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Use trained version 1</button>
+            <a href="Provenance-1440.dc.html" style="font-weight: 600; border: 1px solid #181917; padding: 11px 20px; text-decoration: none">Add the licences</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> use the eligible version, or add the six licences and ask for a new check.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Trained version 2 cannot be used yet".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F">Name taken · you pressed "Create draft" with a name you already use</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="taken" style="font-weight: 600">Working name</label>
+            <input id="taken" type="text" value="After the Bend" aria-invalid="true" aria-describedby="taken-err" style="font: inherit; color: #181917; background: #FFFFFF; border: 2px solid #AA3029; border-radius: 0; padding: 0 16px; height: 52px; box-sizing: border-box; width: 100%">
+            <span id="taken-err" style="color: #AA3029; font-weight: 600">You already have a system called After the Bend.</span>
+          </div>
+          <p style="margin: 0; color: #51534F">No draft was made. Your method, drawn by code, is still chosen. To change After the Bend itself, start a new version of it instead.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Create draft and open Studio</button>
+            <a href="Studio-1440.dc.html" style="font-weight: 600; border: 1px solid #181917; padding: 11px 20px; text-decoration: none">Open After the Bend</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> type another name and press "Create draft" again.<br><strong style="font-weight: 600">Focus goes to:</strong> the Working name field, with the message read out.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F">Draft restored · you left this page before creating, then came back</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div role="status" style="background: #FFFFFF; border: 1px solid #181917; padding: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between">
+            <span style="flex: 1 1 260px"><strong style="font-weight: 600; color: #1E5E3A">Your choices are back.</strong> They were kept in this browser only.</span>
+            <button type="button" style="font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 9px 16px; min-height: 44px; cursor: pointer">Clear and start again</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="restored" style="font-weight: 600">Working name</label>
+            <input id="restored" type="text" value="Untitled system" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; padding: 0 16px; height: 52px; box-sizing: border-box; width: 100%">
+          </div>
+          <button type="button" aria-pressed="true" style="font: inherit; text-align: left; background: #FFFFFF; color: #181917; border: 3px solid #181917; border-radius: 0; padding: 16px 18px; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+            <span style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Hybrid: AI texture, line drawn by code</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Chosen</span></span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Runs in the buyer's browser</span>
+          </button>
+          <div><button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Create draft and open Studio</button></div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> carry on, or clear the choices and start again.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading; the "Your choices are back" message is read out.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F">Signed out · your session ended while you were choosing</h2>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Sign in to create this draft</h3>
+          <p style="margin: 0">You have been signed out. Nothing is broken, and no draft was made. Your name and method are kept in this browser.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Sign in and come back here</button>
+            <button type="button" style="font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Keep choosing</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> sign in; you return to this page with the same choices.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Sign in to create this draft", then back to "Create draft".</p>
+
+        <h2 style="margin: 36px 0 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F">Offline · the connection dropped before the draft was made</h2>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <p role="status" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">You are offline. No draft was made.</strong> The starter still draws here, because it runs in your browser.</p>
+          <div><button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: pointer">Try again</button></div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> try again when you are back online. Trying twice makes one draft, not two.<br><strong style="font-weight: 600">Focus goes to:</strong> stays on the button you pressed.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1358}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('NewSystem-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

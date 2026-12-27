@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pieces · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Pieces · states</h1>
+      <p style="margin: 0; color: #51534F; max-width: 44em">The two groups fail separately. A problem with the account never hides a draft on this device, and a cleared browser never touches a saved piece. <a href="Pieces-1440.dc.html">Open the default screen</a></p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(540px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section aria-labelledby="s1" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s1" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">LOADING</strong> · the page asked the account for saved pieces</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Saved to your account</h3>
+          <div aria-busy="true" style="display: flex; gap: 20px; align-items: flex-start">
+            <div aria-hidden="true" style="width: 120px; aspect-ratio: 4 / 5; background: #EFEDE5; flex: none"></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+              <p role="status" style="margin: 0; font-weight: 600">Getting your saved pieces</p>
+              <p style="margin: 0; color: #51534F">Drafts on this device are already shown above. They do not wait for this.</p>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> resume a draft, or wait. The space is held so nothing jumps.<br><strong style="font-weight: 600">Focus goes to:</strong> stays where it was; the status is announced once.</p>
+      </section>
+
+      <section aria-labelledby="s2" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s2" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">EMPTY</strong> · signed in, nothing made and nothing saved</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">No pieces yet</h3>
+          <p style="margin: 0; color: #51534F">A piece starts with a moment of your own. If you tried an example, it is not here: made-up numbers are never kept.</p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <a href="MakeStart-1440.dc.html#own" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Make a piece</a>
+            <a href="Moments-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px">See Artist Systems</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> make a first piece.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading, as on any page load.</p>
+      </section>
+
+      <section aria-labelledby="s3" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s3" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">DEVICE DRAFT CLEARED</strong> · the browser removed its stored data</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">On this device</h3>
+          <div style="border: 1px dashed #7A4B00; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+            <p style="margin: 0; font-weight: 600; color: #7A4B00">No drafts in this browser</p>
+            <p style="margin: 0">If you had a draft here, it is gone: 30 days passed since your last change, or the browser cleared it. We never had a copy, so we cannot bring it back.</p>
+            <p style="margin: 0; color: #51534F">Your file is still where you keep it. The same file, system version and moment give the same drawing. Saved pieces are not affected.</p>
+          </div>
+          <a href="Import-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Import the file again</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> import again, then save to the account early.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading. The page cannot know a draft was lost, so it says "if".</p>
+      </section>
+
+      <section aria-labelledby="s4" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s4" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SIGNED OUT</strong> · no session on this browser; nothing is broken</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Saved to your account</h3>
+          <p style="margin: 0">You are signed out. Sign in to see saved pieces. Drafts on this device stay above without signing in.</p>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 360px"><label for="em" style="font-size: 14px; line-height: 20px; font-weight: 500">Email</label><input id="em" type="email" autocomplete="email" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+          <button type="button" style="align-self: flex-start; font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; padding: 0 24px; min-height: 48px; cursor: pointer">Email me a sign-in code</button>
+          <a href="Orders-1440.dc.html" style="align-self: flex-start; padding: 10px 0">Only looking for an order? Use the receipt number</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> sign in with a code, or carry on with a draft.<br><strong style="font-weight: 600">Focus goes to:</strong> after signing in, the "Saved to your account" heading.</p>
+      </section>
+
+      <section aria-labelledby="s5" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s5" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">ERROR</strong> · signed in, but the account did not answer</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Saved to your account</h3>
+          <div role="alert" style="border: 1px solid #AA3029; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+            <p style="margin: 0; font-weight: 600; color: #AA3029">We could not load your saved pieces</p>
+            <p style="margin: 0">This is a fault on our side. It does not mean they are gone, and you are still signed in.</p>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; padding: 0 24px; min-height: 48px; cursor: pointer">Try again</button>
+            <a href="Orders-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px">Find an order instead</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> try again, or reach an order by receipt number.<br><strong style="font-weight: 600">Focus goes to:</strong> after a failed retry, back to "Try again"; the alert is read out.</p>
+      </section>
+
+      <section aria-labelledby="s6" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s6" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OFFLINE</strong> · this device lost its connection</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <p role="status" style="margin: 0; background: #EFEDE5; padding: 12px 16px"><strong style="font-weight: 600">You are offline.</strong> Drafts on this device still open. Saved pieces need a connection.</p>
+          <div style="display: flex; gap: 20px; align-items: flex-start">
+            <img src="art/p17-b.svg" alt="A sparse ribbon of orange and violet lines crossing a cream sheet." style="display: block; width: 104px; aspect-ratio: 4 / 5; object-fit: cover; border: 1px dashed #51534F; flex: none">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+              <span style="font-weight: 600">Draft from race.csv</span>
+              <a href="Capture-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Resume the draft</a>
+              <span id="so" style="color: #51534F">Saving to your account waits for a connection.</span>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep working on the draft; save when back online.<br><strong style="font-weight: 600">Focus goes to:</strong> stays where it was, both when the connection goes and when it returns.</p>
+      </section>
+
+      <section aria-labelledby="s7" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s7" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SYSTEM RETIRED</strong> · the artist and studio closed After the Bend to new pieces</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; gap: 20px; align-items: flex-start">
+          <img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream sheet, rising towards the right edge." style="display: block; width: 136px; aspect-ratio: 4 / 5; object-fit: cover; flex: none">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Saved · proof 3 approved</span>
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Piece P17</h3>
+            <span>After the Bend v1.2 · <span style="color: #7A4B00; font-weight: 600">system retired</span></span>
+            <span style="color: #51534F">P17 stays yours and unchanged. New pieces cannot be started with this system.</span>
+            <a href="Piece-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Open P17</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> open the piece to see which actions remain.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading. The change is not announced as an error.</p>
+      </section>
+
+      <section aria-labelledby="s8" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s8" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">DELETE CONFIRMATION</strong> · "Delete the draft" was pressed</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px">
+          <div role="group" aria-labelledby="dq" style="border: 1px solid #181917; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <h3 id="dq" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Delete this draft from this browser?</h3>
+            <p style="margin: 0; color: #51534F">It is the only copy. Your file race.csv and your saved piece P17 are not touched.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <button type="button" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Keep the draft</button>
+              <button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #181917; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Delete the draft</button>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep it, or delete it for good.<br><strong style="font-weight: 600">Focus goes to:</strong> the question; "Keep" returns to "Delete the draft"; "Delete" goes to the result message.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1954}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Pieces-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

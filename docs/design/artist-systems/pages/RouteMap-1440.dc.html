@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Route map · Two entrances, one release</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:4px 12px 4px 0;border-bottom:1px solid #D9D6CC;vertical-align:middle;text-align:left;font-weight:400}
+.t thead th{padding:8px 12px 8px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500;color:#51534F;border-bottom:1px solid #181917}
+.t td:first-child,.r{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px}
+.t th a{display:inline-block;padding:10px 0;font-weight:500}
+.w td,.w th{padding:14px 20px 14px 0;vertical-align:top}
+.w tbody th{font-weight:600}
+.w td:first-child{font-family:inherit}
+.s{display:inline-block;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;padding:2px 8px;color:#181917;border:1px solid #181917;white-space:nowrap}
+.s1{background:#181917;color:#F8F7F2}
+.s3{border-style:dashed}
+.s4{border-width:0 0 1px;border-style:dotted;padding:2px 0}
+dt .s{margin-right:8px}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <nav aria-label="Start points" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="Main.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Buyer start</a>
+        <a href="ArtistHome-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Artist start</a>
+        <a href="OpsQueue-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Operations start</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 40px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Route map · 33 frame IDs, 38 screens</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Two entrances, one release.</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em">A buyer comes in from a moment or from an artist. An artist comes in by invitation. Both paths reach the same record: After the Bend v1.2.</p>
+      <p style="margin: 0; color: #51534F; max-width: 46em">Days are counted twice. The release has its own days, from draft to live. The order has others: its day 1 is the day it was paid, after v1.2 went live.</p>
+    </section>
+
+    <section aria-labelledby="key" style="border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC; background: #EFEDE5">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="key" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">What the status words mean</h2>
+        <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px 32px; font-size: 14px; line-height: 20px">
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><dt><span class="s s1">Current</span> <span class="r">9 frame IDs</span></dt><dd style="margin: 0">A page exists in the code and works without a switch or an invitation. Artist pages need the maker sign-in.</dd></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><dt><span class="s">Preview</span> <span class="r">2 frame IDs</span></dt><dd style="margin: 0">A page exists and says that it shows examples, or things you cannot buy.</dd></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><dt><span class="s s3">Gated</span> <span class="r">11 frame IDs</span></dt><dd style="margin: 0">A page and its server code exist, behind a switch, an invitation, or a sign-in that is not set up.</dd></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><dt><span class="s s4">Proposed</span> <span class="r">11 frame IDs</span></dt><dd style="margin: 0">No such page exists yet. Only the design does.</dd></div>
+        </dl>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F; max-width: 60em">The status is about the page in the code on 27 December 2026, not about this design: every screen here still has to be built or changed. The live site was not checked. A screen's name opens its design. A01, A09, B10, B15 and B16 have two screens each.</p>
+      </div>
+    </section>
+
+    <div style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 0 64px">
+
+      <section aria-labelledby="buyer-in" style="display: flex; flex-direction: column; gap: 16px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Entrance 1</p>
+        <h2 id="buyer-in" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">The buyer comes in</h2>
+        <h3 style="margin: 8px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">From a moment: "I ran a marathon"</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>B01</td><th scope="row"><a href="Main.dc.html">Home</a></th><td class="r">/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B02</td><th scope="row"><a href="Moments-1440.dc.html">Moments</a></th><td class="r">/moments/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B03</td><th scope="row"><a href="Model-1440.dc.html">Artist System page</a></th><td class="r">/moments/model/{slug}/</td><td><span class="s s4">Proposed</span></td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin: 16px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">From an artist: "What does Mira Vale make?"</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>A01</td><th scope="row"><a href="Artist-1440.dc.html">The artist's page</a></th><td class="r">/artist/{slug}/</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>B03</td><th scope="row"><a href="Model-1440.dc.html">Artist System page</a></th><td class="r">/moments/model/{slug}/</td><td><span class="s s4">Proposed</span></td></tr>
+          </tbody>
+        </table>
+        <div style="flex: 1 1 88px; margin-left: 24px; border-left: 2px solid #181917; padding: 24px 0 24px 20px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 14px; line-height: 20px; color: #51534F">
+          <p style="margin: 0; max-width: 28em">Up to this point the buyer has seen an example only. Nothing personal has been asked for.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="artist-in" style="display: flex; flex-direction: column; gap: 16px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Entrance 2</p>
+        <h2 id="artist-in" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">The artist comes in</h2>
+        <h3 style="margin: 8px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">From an invitation by the studio</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>A01</td><th scope="row"><a href="ArtistHome-1440.dc.html">For artists</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A02</td><th scope="row"><a href="Overview-1440.dc.html">Overview</a></th><td class="r">/dashboard/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>A03</td><th scope="row"><a href="NewSystem-1440.dc.html">New Artist System</a></th><td class="r">/models/new/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>A04</td><th scope="row"><a href="Studio-1440.dc.html">Mapping editor</a></th><td class="r">/studio/ (code editor today)</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A05</td><th scope="row"><a href="Provenance-1440.dc.html">Provenance record</a></th><td class="r">/datasets/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>A06</td><th scope="row"><a href="TestBench-1440.dc.html">Test bench</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A07</td><th scope="row"><a href="PrintApproval-1440.dc.html">Print approval</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A08</td><th scope="row"><a href="Terms-1440.dc.html">Terms and shares</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A09</td><th scope="row"><a href="Release-1440.dc.html">Submit and release</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A09</td><th scope="row"><a href="ReleaseNext-1440.dc.html">Review and publish</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+          </tbody>
+        </table>
+        <div style="flex: 1 1 88px; margin-left: 24px; border-left: 2px solid #181917; padding: 24px 0 24px 20px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 14px; line-height: 20px; color: #51534F">
+          <p style="margin: 0; max-width: 28em">The artist publishes, and only after tests, print approval, accepted shares and the studio's review.</p>
+        </div>
+      </section>
+    </div>
+
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px">
+      <section aria-labelledby="meet" style="border: 2px solid #181917; background: #FFFFFF; padding: 32px; display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: center">
+        <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; flex: 0 0 auto; width: 232px; max-width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+        <div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Where both paths meet</p>
+          <h2 id="meet" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 46px; letter-spacing: -0.01em">After the Bend v1.2</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 28px">An Artist System by Mira Vale, with Tomas Reyes. Drawn by code, no AI image.</p>
+          <p style="margin: 0; color: #51534F; max-width: 34em">The buyer's page and the artist's release read one record. When v1.3 comes, piece P17 and order O42 stay on v1.2.</p>
+        </div>
+        <ul style="flex: 1 1 280px; list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #181917"><a href="Model-1440.dc.html" style="display: flex; flex-direction: column; padding: 14px 0; text-decoration: none"><span style="font-weight: 600; text-decoration: underline">What the buyer sees</span><span style="font-size: 14px; line-height: 20px; color: #51534F">B03 · the system's public page</span></a></li>
+          <li style="border-top: 1px solid #181917; border-bottom: 1px solid #181917"><a href="Release-1440.dc.html" style="display: flex; flex-direction: column; padding: 14px 0; text-decoration: none"><span style="font-weight: 600; text-decoration: underline">What the artist released</span><span style="font-size: 14px; line-height: 20px; color: #51534F">A09 · the same version, with its review</span></a></li>
+        </ul>
+      </section>
+    </div>
+
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 0 64px">
+
+      <section aria-labelledby="buyer-on" style="display: flex; flex-direction: column; gap: 16px">
+        <div aria-hidden="true" style="height: 48px; margin-left: 24px; border-left: 2px solid #181917"></div>
+        <h2 id="buyer-on" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">The buyer goes on to order O42</h2>
+        <h3 style="margin: 8px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Make</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>B04</td><th scope="row"><a href="MakeStart-1440.dc.html">Choose a source</a></th><td class="r">/make/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B05</td><th scope="row"><a href="Import-1440.dc.html">Import and connect</a></th><td class="r">/make/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B06</td><th scope="row"><a href="Window-1440.dc.html">Choose the moment</a></th><td class="r">/make/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B07</td><th scope="row"><a href="Compare-1440.dc.html">Compare treatments</a></th><td class="r">/make/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B08</td><th scope="row"><a href="Capture-1440.dc.html">Capture a still</a></th><td class="r">/make/</td><td><span class="s s1">Current</span></td></tr>
+            <tr><td>B09</td><th scope="row"><a href="Save-1440.dc.html">Save, or end the example</a></th><td class="r">/make/</td><td><span class="s s3">Gated</span></td></tr>
+          </tbody>
+        </table>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">An example stops at B09. It can never be saved, priced or ordered. In B05 the wearable connection is gated. Importing a file works today, but no reader for kilometre splits exists yet.</p>
+        <h3 style="margin: 16px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Keep and approve</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>B10</td><th scope="row"><a href="Pieces-1440.dc.html">Your pieces</a></th><td class="r">/pieces/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B10</td><th scope="row"><a href="Piece-1440.dc.html">Piece P17</a></th><td class="r">/pieces/view/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B11</td><th scope="row"><a href="Edition-1440.dc.html">Editions: the print</a></th><td class="r">/objects/</td><td><span class="s">Preview</span></td></tr>
+            <tr><td>B12</td><th scope="row"><a href="Proof-1440.dc.html">Proof 3</a></th><td class="r">/pieces/proof/</td><td><span class="s s3">Gated</span></td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin: 16px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Order and receive</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>B13</td><th scope="row"><a href="Checkout-1440.dc.html">Checkout</a></th><td class="r">/checkout/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B14</td><th scope="row"><a href="Return-1440.dc.html">Return from payment</a></th><td class="r">/checkout/return/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B15</td><th scope="row"><a href="Orders-1440.dc.html">Orders and lookup</a></th><td class="r">/orders/, /orders/lookup/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B15</td><th scope="row"><a href="Order-1440.dc.html">Order O42</a></th><td class="r">/orders/view/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B16</td><th scope="row"><a href="Support-1440.dc.html">Report a problem</a></th><td class="r">/support/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B16</td><th scope="row"><a href="Verify-1440.dc.html">Certificate check</a></th><td class="r">/verify/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>B17</td><th scope="row"><a href="Privacy-1440.dc.html">Data and privacy</a></th><td class="r">/account/privacy/</td><td><span class="s s3">Gated</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="artist-on" style="display: flex; flex-direction: column; gap: 16px">
+        <div aria-hidden="true" style="height: 48px; margin-left: 24px; border-left: 2px solid #181917"></div>
+        <h2 id="artist-on" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">The sale comes back to the artist</h2>
+        <h3 style="margin: 8px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Earn</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>A10</td><th scope="row"><a href="Earnings-1440.dc.html">Earnings and sales</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>A11</td><th scope="row"><a href="Payouts-1440.dc.html">Payouts</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top: 16px; background: #EFEDE5; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">One line from piece to payment</h3>
+          <ol style="margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 22px">
+            <li style="border-top: 1px solid #181917; padding: 10px 0; display: flex; gap: 16px"><span class="r" style="flex: 0 0 104px; padding-top: 2px">P17</span><span>The piece, capture 2, drawn with v1.2</span></li>
+            <li style="border-top: 1px solid #D9D6CC; padding: 10px 0; display: flex; gap: 16px"><span class="r" style="flex: 0 0 104px; padding-top: 2px">Proof 3</span><span>The sheet the buyer approved. Proof 2 is superseded</span></li>
+            <li style="border-top: 1px solid #D9D6CC; padding: 10px 0; display: flex; gap: 16px"><span class="r" style="flex: 0 0 104px; padding-top: 2px">Quote Q2</span><span>€116.00 in all, reviewed after Q1 expired</span></li>
+            <li style="border-top: 1px solid #D9D6CC; padding: 10px 0; display: flex; gap: 16px"><span class="r" style="flex: 0 0 104px; padding-top: 2px">Order O42</span><span>Paid once. Print job 2 replaces the damaged print</span></li>
+            <li style="border-top: 1px solid #D9D6CC; padding: 10px 0; display: flex; gap: 16px"><span class="r" style="flex: 0 0 104px; padding-top: 2px">Statement</span><span>Mira Vale €12.60, Tomas Reyes €5.40. The replacement is not a new sale</span></li>
+          </ol>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">All amounts are illustrative. The artist sees "O42" and nothing about the buyer.</p>
+        </div>
+        <h3 style="margin: 16px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Operations check both sides</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>O01</td><th scope="row"><a href="OpsQueue-1440.dc.html">Queue</a></th><td class="r">/admin/orders/</td><td><span class="s s3">Gated</span></td></tr>
+            <tr><td>O02</td><th scope="row"><a href="Reconcile-1440.dc.html">Reconcile O42</a></th><td class="r">/admin/orders/view/</td><td><span class="s s3">Gated</span></td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin: 16px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Later: sketches, not part of the first release</h3>
+        <table class="t" style="width: 100%; font-size: 16px; line-height: 24px">
+          <thead><tr><th scope="col" style="width: 10%">ID</th><th scope="col" style="width: 36%">Screen</th><th scope="col" style="width: 34%">Route</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+          <tbody>
+            <tr><td>A12</td><th scope="row"><a href="Collab-1440.dc.html">Collaborate and retire</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>B18</td><th scope="row"><a href="Gift-1440.dc.html">Gift invitation</a></th><td class="r">none yet</td><td><span class="s s4">Proposed</span></td></tr>
+            <tr><td>B19</td><th scope="row"><a href="Products-1440.dc.html">Further products</a></th><td class="r">/objects/cloth/, /objects/jewellery/</td><td><span class="s">Preview</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section aria-labelledby="states" style="border-top: 1px solid #181917">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 64px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="states" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">State map: nine things that move separately</h2>
+        <p style="margin: 0; color: #51534F; max-width: 44em">No screen shows one single "done". Each state below has its own words, and moves only when the party named here says so.</p>
+        <table class="t w" style="width: 100%; font-size: 15px; line-height: 22px; margin-top: 8px">
+          <thead><tr><th scope="col" style="width: 15%">What</th><th scope="col" style="width: 33%">Its states</th><th scope="col" style="width: 24%">What moves it</th><th scope="col" style="width: 28%">In this story</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">System version</th><td>Draft → tests passed → in review → changes requested or approved → scheduled or live → paused or retired</td><td>The artist submits. A studio reviewer decides. Then the artist publishes</td><td>v1.2 is released. v1.3 changes nothing already made</td></tr>
+            <tr><th scope="row">Proof</th><td>Being made → ready → approved, or superseded</td><td>The buyer approves. A new crop, print or version needs a new proof</td><td>Proof 2 superseded, proof 3 approved</td></tr>
+            <tr><th scope="row">Price</th><td>Valid → accepted, or expired → new price reviewed</td><td>The server's clock, then the buyer's review</td><td>Q1 expired, Q2 reviewed</td></tr>
+            <tr><th scope="row">Payment</th><td>Checking → paid, declined, cancelled, expired, or still uncertain</td><td>The server, after the payment service answers. Never the return page</td><td>Checking, then paid once</td></tr>
+            <tr><th scope="row">Production</th><td>On hold → sent to print → printed → handed to the carrier</td><td>The print site's report</td><td>Job 1 done, job 2 being printed</td></tr>
+            <tr><th scope="row">Delivery</th><td>On its way → delayed → delivered, returned or lost</td><td>The carrier's report. An estimate stays an estimate</td><td>Delivered day 8, damage reported day 9</td></tr>
+            <tr><th scope="row">Remedy</th><td>Requested → confirmed or refused → done</td><td>Print review for a replacement, Finance for a refund (a second operator is an assumption), with a reason</td><td>Replacement confirmed. The €20 credit is requested only</td></tr>
+            <tr><th scope="row">Artist's line</th><td>Pending → held or available → paid. Corrections are added as new lines</td><td>The order's state and the agreed terms</td><td>€18.00 for O42, in two shares</td></tr>
+            <tr><th scope="row">Payout</th><td>Started → paid, failed or returned. Still owed until paid</td><td>The payout service's confirmation, never a planned date</td><td>Batch 1 fails once, then is paid</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="parts" style="background: #EFEDE5; border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 56px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="parts" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Parts, widths and states</h2>
+        <dl style="margin: 0; border-bottom: 1px solid #181917; font-size: 15px; line-height: 22px">
+          <div style="display: flex; flex-wrap: wrap; gap: 0 32px; border-top: 1px solid #181917"><dt style="flex: 0 0 216px; padding: 11px 0; font-weight: 600">Component library</dt><dd style="flex: 1 1 560px; margin: 0; display: flex; flex-wrap: wrap; gap: 0 24px"><a href="Library-Tokens-1440.dc.html" style="padding: 11px 0">Tokens</a><a href="Library-Components-1440.dc.html" style="padding: 11px 0">Components</a><a href="Library-Components2-1440.dc.html" style="padding: 11px 0">Components, part 2</a><a href="Library-States-1440.dc.html" style="padding: 11px 0">States</a><a href="Library-Access-1440.dc.html" style="padding: 11px 0">Access</a></dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 32px; border-top: 1px solid #D9D6CC"><dt style="flex: 0 0 216px; padding: 11px 0; font-weight: 600">Tablet, 768 px</dt><dd style="flex: 1 1 560px; margin: 0; display: flex; flex-wrap: wrap; gap: 0 24px"><a href="Proof-768.dc.html" style="padding: 11px 0">Proof</a><a href="Order-768.dc.html" style="padding: 11px 0">Order</a><a href="Earnings-768.dc.html" style="padding: 11px 0">Earnings</a><a href="Reconcile-768.dc.html" style="padding: 11px 0">Reconcile</a></dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 32px; border-top: 1px solid #D9D6CC"><dt style="flex: 0 0 216px; padding: 11px 0; font-weight: 600">Small phone, 320 px</dt><dd style="flex: 1 1 560px; margin: 0; display: flex; flex-wrap: wrap; gap: 0 24px"><a href="Home-320.dc.html" style="padding: 11px 0">Home</a><a href="MakeStart-320.dc.html" style="padding: 11px 0">Choose a source</a><a href="Proof-320.dc.html" style="padding: 11px 0">Proof</a><a href="Orders-320.dc.html" style="padding: 11px 0">Orders</a><a href="Support-320.dc.html" style="padding: 11px 0">Report a problem</a><a href="Earnings-320.dc.html" style="padding: 11px 0">Earnings</a></dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 32px; border-top: 1px solid #D9D6CC"><dt style="flex: 0 0 216px; padding: 11px 0; font-weight: 600">Phone, text at 200%</dt><dd style="flex: 1 1 560px; margin: 0; display: flex; flex-wrap: wrap; gap: 0 24px"><a href="Proof-LargeText.dc.html" style="padding: 11px 0">Proof</a><a href="Order-LargeText.dc.html" style="padding: 11px 0">Order</a><a href="Earnings-LargeText.dc.html" style="padding: 11px 0">Earnings</a></dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 32px; border-top: 1px solid #D9D6CC"><dt style="flex: 0 0 216px; padding: 11px 0; font-weight: 600">Other states of a screen</dt><dd style="flex: 1 1 560px; margin: 0; display: flex; flex-wrap: wrap; gap: 0 24px"><a href="Moments-States.dc.html" style="padding: 11px 0">Moments</a><a href="MakeStart-States.dc.html" style="padding: 11px 0">Choose a source</a><a href="Import-States.dc.html" style="padding: 11px 0">Import</a><a href="Window-States.dc.html" style="padding: 11px 0">Choose the moment</a><a href="Compare-States.dc.html" style="padding: 11px 0">Compare</a><a href="Save-States.dc.html" style="padding: 11px 0">Save</a><a href="Pieces-States.dc.html" style="padding: 11px 0">Your pieces</a><a href="Piece-States.dc.html" style="padding: 11px 0">Piece P17</a><a href="Edition-States.dc.html" style="padding: 11px 0">Editions</a><a href="Checkout-States.dc.html" style="padding: 11px 0">Checkout</a><a href="Return-States.dc.html" style="padding: 11px 0">Return</a><a href="Orders-States.dc.html" style="padding: 11px 0">Orders</a><a href="Order-States.dc.html" style="padding: 11px 0">Order O42, day by day</a><a href="Support-States.dc.html" style="padding: 11px 0">Report a problem</a><a href="Verify-States.dc.html" style="padding: 11px 0">Certificate check</a><a href="Privacy-States.dc.html" style="padding: 11px 0">Data and privacy</a><a href="ArtistHome-States.dc.html" style="padding: 11px 0">For artists</a><a href="Overview-States.dc.html" style="padding: 11px 0">Overview</a><a href="NewSystem-States.dc.html" style="padding: 11px 0">New Artist System</a><a href="Provenance-States.dc.html" style="padding: 11px 0">Provenance</a><a href="TestBench-States.dc.html" style="padding: 11px 0">Test bench</a><a href="PrintApproval-States.dc.html" style="padding: 11px 0">Print approval</a><a href="Terms-States.dc.html" style="padding: 11px 0">Terms and shares</a><a href="Payouts-States.dc.html" style="padding: 11px 0">Payouts</a><a href="OpsQueue-States.dc.html" style="padding: 11px 0">Queue</a><a href="Reconcile-States.dc.html" style="padding: 11px 0">Reconcile</a></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; font-size: 14px; line-height: 20px; color: #51534F">GeneratedArt · route map for the design handoff · what is still open is listed in the handoff and the decision log</div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4897}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('RouteMap-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

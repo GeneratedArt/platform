@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Save · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section aria-labelledby="s1" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s1" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">WRONG CODE</strong> · the server refused the six digits</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0 0 4px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">1. Sign in with an email code</h3>
+          <label for="c1" style="font-weight: 600">Six-digit code</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <input id="c1" type="text" inputmode="numeric" value="482913" aria-invalid="true" aria-describedby="e1" style="width: 176px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid #AA3029; background: #FFFFFF; color: #181917; font: 500 22px/28px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em">
+            <button type="button" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Check the code</button>
+          </div>
+          <p id="e1" role="alert" style="margin: 0; color: #AA3029; font-weight: 600">That code does not match. Check the newest email and type it again. Your piece is still here.</p>
+          <button type="button" style="align-self: flex-start; min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Send a new code</button>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> correct the code, or ask for a new one.<br><strong style="font-weight: 600">Focus goes to:</strong> the code field. The digits stay so they can be corrected.</p>
+      </section>
+
+      <section aria-labelledby="s2" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s2" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">EXPIRED CODE</strong> · the right digits, typed too late</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">1. Sign in with an email code</h3>
+          <p role="alert" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">This code has expired.</strong> It was the right one, but it can no longer be used. Your piece is still on this device.</p>
+          <button type="button" style="align-self: flex-start; min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Send a new code</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">It goes to a•••@example.com. A code works for 10 minutes (illustrative).</p>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> send a new code.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Send a new code" button.</p>
+      </section>
+
+      <section aria-labelledby="s3" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s3" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SENT AGAIN</strong> · the person asked for a new code</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0 0 4px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">1. Sign in with an email code</h3>
+          <p role="status" style="margin: 0"><strong style="font-weight: 600">New code sent to a•••@example.com.</strong> Only the newest code works. If it is not there, look in spam.</p>
+          <label for="c3" style="font-weight: 600">Six-digit code</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <input id="c3" type="text" inputmode="numeric" value="" style="width: 176px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: 500 22px/28px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em">
+            <button type="button" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Check the code</button>
+          </div>
+          <button type="button" style="align-self: flex-start; min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Use another email</button>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> type the newest code, or use another email.<br><strong style="font-weight: 600">Focus goes to:</strong> the empty code field; the message is read out.</p>
+      </section>
+
+      <section aria-labelledby="s4" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s4" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OTHER DEVICE</strong> · the person signed in on a phone, but made the piece on a laptop</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">You are signed in, but no unsaved piece is on this device.</h3>
+          <p style="margin: 0">Until it is saved, a piece exists only in the browser where you made it. Go back to that browser, type the code there and press Save privately.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Pieces-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 10px 20px">See your saved pieces</a>
+            <a href="MakeStart-1440.dc.html#own" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 10px 20px">Start a new piece here</a>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We cannot see or fetch a piece that was not saved.</p>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> return to the first device, or start again here.<br><strong style="font-weight: 600">Focus goes to:</strong> this heading.</p>
+      </section>
+
+      <section aria-labelledby="s5" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s5" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">WAITING FOR THE RECEIPT</strong> · Save privately was pressed; the server has not answered</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="align-self: flex-start; border: 1px solid #7A4B00; color: #7A4B00; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">On this device only · not saved yet</span>
+          <p role="status" style="margin: 0"><strong style="font-weight: 600">Sending. Not saved yet.</strong> Waiting for the server to confirm. Your copy on this device stays.</p>
+          <button type="button" aria-disabled="true" style="align-self: flex-start; min-height: 48px; padding: 0 24px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: not-allowed">Saving P17</button>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> wait. If the page closes now, the piece is still on this device.<br><strong style="font-weight: 600">Focus goes to:</strong> stays on the button, then moves to the receipt.</p>
+      </section>
+
+      <section aria-labelledby="s6" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s6" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OFFLINE</strong> · the connection dropped before the piece was sent</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="align-self: flex-start; border: 1px solid #7A4B00; color: #7A4B00; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">On this device only · not saved yet</span>
+          <p role="status" style="margin: 0"><strong style="font-weight: 600">You are offline. P17 was not sent.</strong> It is kept in this browser. Clearing this browser's data would remove it.</p>
+          <button type="button" style="align-self: flex-start; min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Try to save again</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We do not save by ourselves when you are back online. You press the button.</p>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> reconnect, then try to save again. The ticks stay.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Try to save again" button.</p>
+      </section>
+
+      <section aria-labelledby="s7" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s7" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SAVE FAILED</strong> · the server answered that it did not store the piece</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="align-self: flex-start; border: 1px solid #7A4B00; color: #7A4B00; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">On this device only · not saved yet</span>
+          <p role="alert" style="margin: 0"><strong style="font-weight: 600; color: #AA3029">The save failed. Nothing is lost.</strong> P17 and both captures are still on this device, and you are still signed in.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Try to save again</button>
+            <a href="Support-1440.dc.html#other" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px">Get help</a>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Trying again cannot make a second copy. It is still piece P17.</p>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> try again, or get help and keep this browser open.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Try to save again" button; the message is read out.</p>
+      </section>
+
+      <section aria-labelledby="s8" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s8" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">ALREADY SAVED</strong> · the person came back to this step after the receipt</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <img src="art/p17.svg" alt="Piece P17: a ribbon of fine orange and violet lines across a cream sheet." style="display: block; flex: none; width: 128px; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box">
+          <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <span style="align-self: flex-start; border: 1px solid #1E5E3A; color: #1E5E3A; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">Saved to your account · private</span>
+            <p style="margin: 0"><strong style="font-weight: 600">P17 is already saved, with both captures. Capture 2 is chosen.</strong> There is nothing more to do here.</p>
+            <a href="Piece-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Open your piece</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> open the piece. No second copy is made.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading.</p>
+      </section>
+
+      <section aria-labelledby="s9" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s9" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">RESTORED</strong> · the tab closed while the person looked for the code, then opened again</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <div role="status" style="background: #EFEDE5; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+            <strong style="font-weight: 600">P17 is still here, with both captures. Capture 2 is chosen.</strong>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">It was kept in this browser. It is not saved to an account yet, and you need to tick the boxes again.</span>
+          </div>
+          <label for="c9" style="font-weight: 600">Six-digit code sent to a•••@example.com</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <input id="c9" type="text" inputmode="numeric" value="" style="width: 176px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: 500 22px/28px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em">
+            <button type="button" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Check the code</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> type the code, tick the boxes, save.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading; the restored message is read out after it.</p>
+      </section>
+
+      <section aria-labelledby="s11" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s11" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">RADIAL</strong> · the person chose radial on Compare, and captured the ring</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <img src="art/p17-radial.svg" alt="Piece P17: an uneven ring of fine lines, orange inside and violet at the rim, on a cream sheet." style="display: block; flex: none; width: 160px; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box">
+          <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">What is saved</h3>
+            <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px">
+              <li><strong style="font-weight: 600">A recipe</strong>: the distances from the centre, up to 600 points with no units, and your choices. Enough to draw the piece again</li>
+              <li><strong style="font-weight: 600">Treatment</strong>: radial</li>
+              <li><strong style="font-weight: 600">Both stills</strong>: capture 1 (0:09) and capture 2 (0:14, your chosen one)</li>
+              <li><strong style="font-weight: 600">The system version</strong>: After the Bend v1.2</li>
+            </ul>
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · the rest of this story follows P17 as a ribbon</p>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> sign in, agree and save, as with ribbon.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading, as on any page load.</p>
+      </section>
+
+      <section aria-labelledby="s10" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="s10" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">EXAMPLE ENDING</strong> · the person came through with the example, not their own run</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <figure style="margin: 0; flex: none; width: 160px; display: flex; flex-direction: column; gap: 8px">
+            <img src="art/ribbon.svg" alt="Example: a ribbon of fine orange and violet lines dipping and rising across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box">
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><span style="border: 1px solid #181917; padding: 0 6px">Example</span></figcaption>
+          </figure>
+          <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">This is an example.</h3>
+            <p style="margin: 0">It was drawn from made-up times, so it cannot be saved, quoted or ordered.</p>
+            <a href="MakeStart-1440.dc.html#own" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 20px">Make mine with this system</a>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px">
+              <button type="button" style="font: inherit; background: none; color: #181917; cursor: pointer; border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 10px 16px">Preview sample print</button>
+              <a href="Moments-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 10px 16px">Try another</a>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 22px"><strong style="font-weight: 600">Next:</strong> make your own, see the example on a 30 × 40 cm sheet in place, or try another.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "This is an example."</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2664}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Save-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

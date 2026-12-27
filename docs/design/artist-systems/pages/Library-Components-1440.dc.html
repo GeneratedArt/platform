@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · components · part 1 of 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.t tfoot th,.t tfoot td{border-top:1px solid #181917;border-bottom:0;font-weight:600}
+.c{border-top:1px solid #181917;padding-top:24px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px 48px;align-items:start}
+.i{display:flex;flex-direction:column;gap:12px}
+.i p{margin:0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.cap{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.p{margin:0;border-top:1px solid #D9D6CC;font-size:14px;line-height:20px}
+.p div{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid #D9D6CC}
+.p dt{flex:0 0 112px;font:500 13px/20px 'JetBrains Mono',ui-monospace,monospace}
+.p dd{margin:0}
+.u{font-size:14px;line-height:20px;color:#51534F}
+.u a{font-weight:600}
+@media (max-width:960px){.c{grid-template-columns:minmax(0,1fr)}}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · components</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em">The parts the screens share, 1 to 14. Each specimen is taken from the screen named beside it, with the same words and figures; long lists are cut to a few rows. Properties are proposals for the build.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" style="padding: 10px 0">Tokens</a>
+        <a href="Library-Components-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">Components</a>
+        <a href="Library-States-1440.dc.html" style="padding: 10px 0">States</a>
+        <a href="Library-Access-1440.dc.html" style="padding: 10px 0">Access</a>
+      </nav>
+      <nav aria-label="Parts of this board" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Components-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">1 to 14 · badge to confirmation</a>
+        <a href="Library-Components2-1440.dc.html" style="padding: 10px 0">15 to 18 · live preview, pay bar, sections, release strip</a>
+      </nav>
+    </div>
+
+    <section id="availability" aria-labelledby="n1" class="c">
+      <div class="i">
+        <p class="cap">1 of 18</p>
+        <h2 id="n1" class="h2">Availability badge</h2>
+        <p>Says whether something can be had, why not, and what the person can do instead. A badge never stands without its reason.</p>
+        <dl class="p">
+          <div><dt>status</dt><dd>preview only, being checked, invited accounts only, proposed, retired</dd></div>
+          <div><dt>headline</dt><dd>the fact in three or four words</dd></div>
+          <div><dt>reason</dt><dd>one or two sentences, always given</dd></div>
+          <div><dt>nextAction</dt><dd>one link or button that works today</dd></div>
+        </dl>
+        <p class="u">From <a href="Model-1440.dc.html">Artist System page</a>. Also on Edition, Choose a source, Print approval.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-start">
+        <div style="border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 8px; max-width: 30em">
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Preview only</span>
+            <span style="font-weight: 600">Price not published</span>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You can make and keep a piece. Ordering a print is closed until the print and the sale terms are confirmed. <a href="Edition-1440.dc.html">See the print we are preparing</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="system-card" aria-labelledby="n2" class="c">
+      <div class="i">
+        <p class="cap">2 of 18</p>
+        <h2 id="n2" class="h2">Artist System card</h2>
+        <p>Introduces one Artist System: whose it is, which version, what it takes and what you can get. The brief calls it the artist or model card.</p>
+        <dl class="p">
+          <div><dt>name, version</dt><dd>After the Bend, v1.2</dd></div>
+          <div><dt>artist</dt><dd>always named with the system</dd></div>
+          <div><dt>pictures</dt><dd>one or two, labelled "Example" when the numbers are made up</dd></div>
+          <div><dt>facts</dt><dd>takes, processed, method, you can get</dd></div>
+          <div><dt>action</dt><dd>open the system; make mine with it</dd></div>
+          <div><dt>size</dt><dd>full, or small with one picture</dd></div>
+        </dl>
+        <p class="u">From <a href="Moments-1440.dc.html">Moments</a>. Small form on Choose a source, Overview.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+        <figure style="flex: 1 1 320px; margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+            <img src="art/radial.svg" alt="Fine rings wound around an open centre, violet at the outer edge and pale orange inside, slightly lopsided." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>Ribbon and radial · the same 12 made-up split times</figcaption>
+        </figure>
+        <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Artist System · make your own with it</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">After the Bend</h3>
+          <p style="margin: 0; font-size: 18px; line-height: 28px">An Artist System by <strong style="font-weight: 600">Mira Vale</strong> · v1.2</p>
+          <p style="margin: 0; color: #51534F; max-width: 32em">A race drawn as one band of fine lines. A slower kilometre lifts the line. The artist chose the colours; they do not stand for anything you did.</p>
+          <dl style="margin: 0; border-top: 1px solid #181917; font-size: 15px; line-height: 22px">
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 96px; color: #51534F">Takes</dt><dd style="margin: 0">12 split times, one per kilometre</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 96px; color: #51534F">Processed</dt><dd style="margin: 0">In this browser</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 96px; color: #51534F">Method</dt><dd style="margin: 0">Drawn by code, no AI image</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 96px; color: #51534F">You can get</dt><dd style="margin: 0">A piece to keep. An unframed print is in preview; ordering is closed.</dd></div>
+          </dl>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <a href="Model-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px">Open the system</a>
+            <a href="MakeStart-1440.dc.html#own" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 24px">Make mine with it</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="input-row" aria-labelledby="n3" class="c">
+      <div class="i">
+        <p class="cap">3 of 18</p>
+        <h2 id="n3" class="h2">Input compatibility row</h2>
+        <p>One row per file type: what we use from it, and whether this Artist System can draw from it. Can we read it, and can the system draw it, are two answers.</p>
+        <dl class="p">
+          <div><dt>source</dt><dd>CSV, JSON, GPX, TCX, health export ZIP</dd></div>
+          <div><dt>weUse</dt><dd>the parts read today, never more</dd></div>
+          <div><dt>fits</dt><dd>"Yes" with the condition, or "No" with the reason</dd></div>
+          <div><dt>system</dt><dd>the system named in the column head</dd></div>
+        </dl>
+        <p class="u">From <a href="Import-1440.dc.html">Import my file</a>. Outcomes on its states board.</p>
+      </div>
+      <div>
+        <table class="t" style="width: 100%; max-width: 640px; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+          <thead><tr><th scope="col" style="width: 26%">File</th><th scope="col" style="width: 42%">What we use</th><th scope="col" style="width: 32%">After the Bend</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">CSV</th><td>The columns you choose</td><td>Yes, with splits</td></tr>
+            <tr><th scope="row">JSON</th><td>The fields you choose</td><td>Yes, with splits</td></tr>
+            <tr><th scope="row">GPX</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+            <tr><th scope="row">TCX</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+            <tr><th scope="row">Health export ZIP</th><td>Heart rate and time only</td><td>No: no splits</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="legend" aria-labelledby="n4" class="c">
+      <div class="i">
+        <p class="cap">4 of 18</p>
+        <h2 id="n4" class="h2">Mapping legend</h2>
+        <p>Separates marks that come from the data from marks the artist chose. It sits next to the picture it explains. It is live here: change kilometre 7.</p>
+        <dl class="p">
+          <div><dt>fromData</dt><dd>input part, the mark it moves, and the direction</dd></div>
+          <div><dt>fromArtist</dt><dd>choice, and that it stands for nothing in the data</dd></div>
+          <div><dt>change</dt><dd>optional: one value before and after</dd></div>
+          <div><dt>treatment</dt><dd>ribbon or radial; the wording follows it</dd></div>
+        </dl>
+        <p class="u">From <a href="Model-1440.dc.html">Artist System page</a>. As two tables on Compare.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+        <figure style="flex: 1 1 260px; max-width: 300px; margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+            <sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}">
+              <img src="art/ribbon-base-hl.svg" alt="The ribbon with a pale blue band standing over its seventh part, where the line makes a small bump." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+            </sc-if>
+            <sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}">
+              <img src="art/ribbon-changed.svg" alt="The same ribbon. Inside the pale blue band the line now rises to a tall narrow peak; the rest is as before." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+            </sc-if>
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span><span style="color: #1755C8">Blue band</span> = kilometre 7. The band is a guide, not part of the print.</figcaption>
+        </figure>
+        <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 24px">
+          <div style="border-top: 3px solid #1755C8; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1755C8; text-transform: uppercase; letter-spacing: 0.06em">Blue · from the data</span>
+            <span style="font-weight: 600; font-size: 18px">Line height</span>
+            <span style="color: #51534F">Each kilometre takes the same width. A longer split lifts the line in that part.</span>
+          </div>
+          <div style="border-top: 3px solid #AA3029; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Red · from the artist</span>
+            <span style="font-weight: 600; font-size: 18px">Colour, texture, line count, curve</span>
+            <span style="color: #51534F">Mira Vale chose these. They do not stand for anything you did. The band opens and closes along the sheet, so compare two kilometres at its middle.</span>
+          </div>
+          <div aria-live="polite">
+            <sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}"><button type="button" ref="{{ slowRef }}" onClick="{{ makeSlow }}" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; padding: 12px 20px; min-height: 48px; cursor: pointer; text-align: left">Make kilometre 7 slower (294 s → 338 s)</button></sc-if>
+            <sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+              <p style="margin: 0; max-width: 34em; border-left: 3px solid #1755C8; padding-left: 16px">Only kilometre 7 moved: a slower split lifts the line there. Colour and texture did not change; the artist fixed them.</p>
+              <button type="button" ref="{{ backRef }}" onClick="{{ putBack }}" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; padding: 12px 20px; min-height: 48px; cursor: pointer">Put it back</button>
+            </div></sc-if>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quality" aria-labelledby="n5" class="c">
+      <div class="i">
+        <p class="cap">5 of 18</p>
+        <h2 id="n5" class="h2">Quality summary</h2>
+        <p>Tells the person what is in the part they chose, in words, before anything is drawn. A gap is called missing and never shown as zero.</p>
+        <dl class="p">
+          <div><dt>verdict</dt><dd>gap, gap kept, no gap, or not ready to draw</dd></div>
+          <div><dt>finding</dt><dd>one sentence that names the kilometre</dd></div>
+          <div><dt>offer</dt><dd>a window that works; or keeping the gap, by the artist's rule</dd></div>
+          <div><dt>facts</dt><dd>coverage, pauses, duplicates, range, recorded time, clock time</dd></div>
+        </dl>
+        <p class="u">From <a href="Window-1440.dc.html">Choose the moment</a>.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+        <div style="flex: 1 1 340px; min-width: 0; box-sizing: border-box; background: #FFFFFF; border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Gap in this window</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Kilometre 9 is missing, not zero.</h3>
+          <p style="margin: 0">We do not guess if you paused or lost the signal. Kilometres 10 to 21 have no gap.</p>
+          <button type="button" style="min-height: 52px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Use kilometres 10 to 21</button>
+          <button type="button" style="min-height: 52px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Keep the gap, drawn dashed</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The line then holds the height of kilometre 8.</p>
+        </div>
+        <dl style="flex: 1 1 340px; min-width: 0; margin: 0; border-top: 1px solid #181917">
+          <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 12px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 120px; font-weight: 600">Coverage</dt><dd style="margin: 0; flex: 1 1 200px">11 of 12 kilometres have a time.</dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 12px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 120px; font-weight: 600">Pauses</dt><dd style="margin: 0; flex: 1 1 200px">None marked in the file. Kilometre 9 may hide one; the file does not say.</dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 12px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 120px; font-weight: 600">Duplicates</dt><dd style="margin: 0; flex: 1 1 200px">None. Each kilometre appears once.</dd></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0 24px; padding: 12px 0"><dt style="flex: 0 0 120px; font-weight: 600">Range</dt><dd style="margin: 0; flex: 1 1 200px">From 5:01 at kilometre 12 to 5:22 at kilometre 10.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="contact-sheet" aria-labelledby="n6" class="c">
+      <div class="i">
+        <p class="cap">6 of 18</p>
+        <h2 id="n6" class="h2">Capture contact sheet</h2>
+        <p>The stills a person has kept from one drawing, and which one is chosen. A new still is chosen at once. Choosing never deletes the others. It is live here.</p>
+        <dl class="p">
+          <div><dt>captures</dt><dd>number, second, picture, alt text</dd></div>
+          <div><dt>chosen</dt><dd>one capture, or none yet</dd></div>
+          <div><dt>onChoose</dt><dd>sets the chosen still; no new drawing</dd></div>
+          <div><dt>justAdded</dt><dd>the capture to announce; the same second is not added twice</dd></div>
+        </dl>
+        <p class="u">From <a href="Capture-1440.dc.html">Capture</a>. Compare form on the piece page.</p>
+      </div>
+      <div style="max-width: 420px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid #181917; padding-bottom: 8px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Shortlist</h3>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">2 captures</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <button type="button" onClick="{{pick1}}" aria-pressed="{{c1}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px">
+            <img src="art/p17-b.svg" alt="Capture 1: a sparse ribbon of a few orange and violet lines on a cream sheet, early in the drawing." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 1 · 0:09</span>
+            <sc-if value="{{c1}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+            <sc-if value="{{c2}}" hint-placeholder-val="{{true}}"><span style="font-size: 14px; line-height: 28px; font-weight: 600; text-decoration: underline">Choose this one</span></sc-if>
+          </button>
+          <button type="button" onClick="{{pick2}}" aria-pressed="{{c2}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px">
+            <img src="art/p17.svg" alt="Capture 2: a fuller ribbon of many fine orange and violet lines rising and falling across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 2 · 0:14</span>
+            <sc-if value="{{c2}}" hint-placeholder-val="{{true}}"><span style="align-self: flex-start; background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+            <sc-if value="{{c1}}" hint-placeholder-val="{{false}}"><span style="font-size: 14px; line-height: 28px; font-weight: 600; text-decoration: underline">Choose this one</span></sc-if>
+          </button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">If a render fails, your captures stay.</p>
+      </div>
+    </section>
+
+    <section id="proof-viewer" aria-labelledby="n7" class="c">
+      <div class="i">
+        <p class="cap">7 of 18</p>
+        <h2 id="n7" class="h2">Proof viewer</h2>
+        <p>Shows the exact sheet that will be printed, with the four lines that matter and a warning in millimetres. Fit and Fill are live here.</p>
+        <dl class="p">
+          <div><dt>proof</dt><dd>number, and what it replaces</dd></div>
+          <div><dt>sheet, trim</dt><dd>30 × 40 cm after cutting</dd></div>
+          <div><dt>safeArea</dt><dd>5 mm inside the cut, illustrative</dd></div>
+          <div><dt>placement</dt><dd>fit or fill, plus X and Y in mm</dd></div>
+          <div><dt>zoom</dt><dd>100, 150 or 200%</dd></div>
+          <div><dt>outside</dt><dd>millimetres past the safe area, per side</dd></div>
+          <div><dt>limit</dt><dd>millimetres past the cut that the artist allows, per side</dd></div>
+          <div><dt>onMake</dt><dd>asks for a new proof of a changed placement</dd></div>
+        </dl>
+        <p class="u">From <a href="Proof-1440.dc.html">Proof</a>. A related sheet drawing is on Print approval.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div role="group" aria-label="Placement" style="display: flex">
+          <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}"><div style="display: flex"><button type="button" aria-pressed="true" ref="{{placeRef}}" onClick="{{pickFit}}" style="min-height: 44px; padding: 0 20px; font: inherit; font-weight: 600; background: #181917; color: #F8F7F2; border: 1px solid #181917; cursor: pointer">Fit · on</button><button type="button" aria-pressed="false" onClick="{{pickFill}}" style="min-height: 44px; padding: 0 20px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-left: 0; cursor: pointer">Fill</button></div></sc-if>
+          <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}"><div style="display: flex"><button type="button" aria-pressed="false" onClick="{{pickFit}}" style="min-height: 44px; padding: 0 20px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-right: 0; cursor: pointer">Fit</button><button type="button" aria-pressed="true" ref="{{placeRef}}" onClick="{{pickFill}}" style="min-height: 44px; padding: 0 20px; font: inherit; font-weight: 600; background: #181917; color: #F8F7F2; border: 1px solid #181917; cursor: pointer">Fill · on</button></div></sc-if>
+        </div>
+        <figure style="margin: 0; background: #EFEDE5; padding: 32px 40px; display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start">
+          <div style="flex: 1 1 300px; max-width: 360px; min-width: 0">
+            <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-align: center">Paper border at the top · 19 mm</span>
+                <div style="position: relative; width: 100%; aspect-ratio: 306 / 406; background: #FFFFFF; outline: 1px solid #8A867A; overflow: hidden">
+                  <img src="art/p17.svg" alt="Your piece, shown whole: a ribbon of fine orange and violet lines crossing a cream ground from edge to edge, with white paper all round it." style="position: absolute; left: 2.61%; top: 5.36%; width: 94.78%; aspect-ratio: 4 / 5; object-fit: cover; display: block; outline: 2px dotted #1755C8">
+                  <div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; border: 2px solid #181917"></div>
+                  <div aria-hidden="true" style="position: absolute; inset: 1.97% 2.61%; border: 2px dashed #181917"></div>
+                </div>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-align: center">Paper border at the bottom · 19 mm</span>
+              </div>
+            </sc-if>
+            <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-align: center">No paper border · the picture runs off the sheet</span>
+                <div style="position: relative; width: 100%; aspect-ratio: 306 / 406; background: #FFFFFF; outline: 1px solid #8A867A">
+                  <img src="art/p17.svg" alt="Your piece enlarged to cover the whole sheet: the ribbon of orange and violet lines now runs past the dashed safe-area line at the left and the right." style="position: absolute; left: -3.07%; top: 0; width: 106.14%; height: 100%; object-fit: cover; display: block">
+                  <div aria-hidden="true" style="position: absolute; left: -3.07%; top: 0; width: 106.14%; height: 100%; overflow: hidden"><div style="position: absolute; inset: 0.74% 3.82%; box-shadow: 0 0 0 99px rgba(239,237,229,0.75)"></div></div>
+                  <div aria-hidden="true" style="position: absolute; inset: 0; outline: 1px solid #8A867A"></div>
+                  <div aria-hidden="true" style="position: absolute; left: -3.07%; top: 0; width: 106.14%; height: 100%; box-sizing: border-box; border: 2px dotted #1755C8"></div>
+                  <div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; border: 2px solid #181917"></div>
+                  <div aria-hidden="true" style="position: absolute; inset: 1.97% 2.61%; border: 2px dashed #181917"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: 16px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029"><span>Left · 17 mm outside</span><span style="text-align: right">Right · 17 mm outside</span></div>
+              </div>
+            </sc-if>
+          </div>
+          <figcaption style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 16px; font-size: 14px; line-height: 20px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">The four lines</span>
+            <div style="display: flex; gap: 12px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 32px; margin-top: 9px; border-top: 1px solid #8A867A"></span><span><strong style="font-weight: 600">Thin grey = outer sheet edge.</strong> The paper before it is cut.</span></div>
+            <div style="display: flex; gap: 12px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 32px; margin-top: 9px; border-top: 2px solid #181917"></span><span><strong style="font-weight: 600">Solid = trim.</strong> Where the sheet is cut to 30 × 40 cm.</span></div>
+            <div style="display: flex; gap: 12px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 32px; margin-top: 9px; border-top: 2px dashed #181917"></span><span><strong style="font-weight: 600">Dashed = safe area, 5 mm inside.</strong> Keep anything that matters inside it.</span></div>
+            <div style="display: flex; gap: 12px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 32px; margin-top: 9px; border-top: 2px dotted #1755C8"></span><span><strong style="font-weight: 600">Dotted blue = image boundary.</strong> The edge of your picture.</span></div>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; border-top: 1px solid #D9D6CC; padding-top: 12px">Illustrative measure. The drawing is not to print scale.</span>
+          </figcaption>
+        </figure>
+        <div role="status">
+          <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Fit · inside the safe area</span><p style="margin: 0; font-size: 18px; line-height: 28px">The full image fits inside the trim. A border of the paper shows all round: 19 mm at the top and bottom, 5 mm at the sides.</p></div></sc-if>
+          <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; border: 1px solid #181917; padding: 16px"><span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Warning · Fill</span><p style="margin: 0; font-size: 18px; line-height: 28px; font-weight: 500">Part of the artwork is outside the safe area: about 17 mm at the left and 17 mm at the right.</p></div></sc-if>
+        </div>
+      </div>
+    </section>
+
+    <section id="cost" aria-labelledby="n8" class="c">
+      <div class="i">
+        <p class="cap">8 of 18</p>
+        <h2 id="n8" class="h2">Cost and delivery summary</h2>
+        <p>Every part of the price and of the delivery before the person pays. Unknown policy is written as "to be agreed", never left out.</p>
+        <dl class="p">
+          <div><dt>quote</dt><dd>number and how long it holds</dd></div>
+          <div><dt>lines</dt><dd>print, discount, shipping, tax, total</dd></div>
+          <div><dt>currency</dt><dd>EUR</dd></div>
+          <div><dt>delivery</dt><dd>going to, service, arrives, import duties</dd></div>
+          <div><dt>estimate</dt><dd>marks a day range as an estimate</dd></div>
+          <div><dt>previous</dt><dd>the old quote, when it changed</dd></div>
+        </dl>
+        <p class="u">From <a href="Checkout-1440.dc.html">Checkout</a>. As paid amounts on Order.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px">
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 66%">Quote Q2 · illustrative</th><th scope="col" style="width: 34%; text-align: right">EUR</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 400">Print</th><td style="text-align: right">€100.00</td></tr>
+              <tr><th scope="row" style="font-weight: 400">Discount</th><td style="text-align: right">−€10.00</td></tr>
+              <tr><th scope="row" style="font-weight: 400">Shipping</th><td style="text-align: right">€8.00</td></tr>
+              <tr><th scope="row" style="font-weight: 400">Tax, added to the price</th><td style="text-align: right">€18.00</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row" style="font-size: 18px">Total to pay</th><td style="font-size: 18px; text-align: right">€116.00</td></tr></tfoot>
+          </table>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F"><strong style="font-weight: 600; color: #181917">Valid for 30 minutes</strong> (illustrative). If it runs out, nothing is charged and you review a new price.</span>
+        </div>
+        <div style="flex: 1 1 360px; border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0"><strong style="flex: 0 0 112px; font-weight: 600">Going to</strong><p style="margin: 0; flex: 1 1 200px">A. E.<br>Example Street 1<br>8000 Exampletown<br>Switzerland</p></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D6CC"><strong style="flex: 0 0 112px; font-weight: 600">Service</strong><p style="margin: 0; flex: 1 1 200px">Standard parcel with tracking</p></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D6CC"><strong style="flex: 0 0 112px; font-weight: 600">Arrives</strong><p style="margin: 0; flex: 1 1 200px">Between day 7 and day 11 <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.06em">estimate</span><br><span style="font-size: 14px; line-height: 20px; color: #51534F">Counted from the day you pay. Illustrative, and not a promise.</span></p></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D6CC"><strong style="flex: 0 0 112px; font-weight: 600">Import duties</strong><p style="margin: 0; flex: 1 1 200px">Who pays them: to be agreed.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="saved-state" aria-labelledby="n9" class="c">
+      <div class="i">
+        <p class="cap">9 of 18</p>
+        <h2 id="n9" class="h2">Saved-state indicator</h2>
+        <p>Says where the piece exists right now. "Saved" appears only after the server confirms it.</p>
+        <dl class="p">
+          <div><dt>place</dt><dd>this device only, or your account</dd></div>
+          <div><dt>progress</dt><dd>not saved, sending, saved, failed</dd></div>
+          <div><dt>visibility</dt><dd>private, or how many links are shared</dd></div>
+          <div><dt>receipt</dt><dd>what was kept, once confirmed</dd></div>
+        </dl>
+        <p class="u">From <a href="Save-1440.dc.html">Save privately</a>. Also on Your pieces and the piece page.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 24px; align-items: flex-start; max-width: 640px">
+        <span style="border: 1px solid #7A4B00; color: #7A4B00; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">On this device only · not saved yet</span>
+        <span style="border: 1px solid #1E5E3A; color: #1E5E3A; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">Saved to your account · private</span>
+        <div style="background: #FFFFFF; border: 1px solid #181917; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #1E5E3A">Receipt · confirmed by the server</span>
+          <strong style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">P17 is saved privately.</strong>
+          <span>Recipe, both captures (capture 2 chosen) and After the Bend v1.2, in the account of a•••@example.com. You can open it on any device where you sign in.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="timeline" aria-labelledby="n10" class="c">
+      <div class="i">
+        <p class="cap">10 of 18</p>
+        <h2 id="n10" class="h2">Status timeline</h2>
+        <p>What has happened to an order, in the order it happened. Past events stay; a remedy is added as a new step. "Requested" is never "confirmed".</p>
+        <dl class="p">
+          <div><dt>day</dt><dd>counted from the paid day</dd></div>
+          <div><dt>event</dt><dd>payment, hold, production, dispatch, delivery, problem, remedy</dd></div>
+          <div><dt>state</dt><dd>one word or short phrase, always written</dd></div>
+          <div><dt>detail</dt><dd>one or two sentences</dd></div>
+          <div><dt>current</dt><dd>marks the one step that is happening now</dd></div>
+        </dl>
+        <p class="u">From <a href="Order-1440.dc.html">Order O42</a>, three of its seven steps. Also on Return and Payouts.</p>
+      </div>
+      <ol style="list-style: none; margin: 0; padding: 0; max-width: 680px; border-bottom: 1px solid #181917">
+        <li style="display: grid; grid-template-columns: 64px 12px minmax(0, 1fr); gap: 4px 20px; padding: 16px 0; border-top: 1px solid #181917">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 1</span>
+          <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Payment</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Paid</span></div>
+            <span style="color: #51534F">€116.00 paid once (illustrative). Nothing has been charged since.</span>
+          </div>
+        </li>
+        <li style="display: grid; grid-template-columns: 64px 12px minmax(0, 1fr); gap: 4px 20px; padding: 16px 0; border-top: 1px solid #D9D6CC">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 9</span>
+          <span aria-hidden="true" style="width: 12px; height: 12px; background: #AA3029; margin-top: 6px"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Problem reported</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Damaged print</span></div>
+            <span style="color: #51534F">You reported it with two photos. Case C-7.</span>
+          </div>
+        </li>
+        <li aria-current="step" style="display: grid; grid-template-columns: 64px 12px minmax(0, 1fr); gap: 4px 20px; padding: 16px 0; border-top: 1px solid #D9D6CC">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 10</span>
+          <span aria-hidden="true" style="width: 8px; height: 8px; border: 2px solid #181917; background: #FFFFFF; margin-top: 6px"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Remedy</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Now · in production</span></div>
+            <span>Replacement confirmed. Job 2 is being printed from the same proof 3.</span>
+            <span style="color: #51534F">A replacement is a new job on the original order, at no charge.</span>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="provenance" aria-labelledby="n11" class="c">
+      <div class="i">
+        <p class="cap">11 of 18</p>
+        <h2 id="n11" class="h2">Provenance panel</h2>
+        <p>How a system version was made, what it may be used for, and who confirmed each line. One open row blocks release. It does not prove ownership by itself.</p>
+        <dl class="p">
+          <div><dt>version</dt><dd>one record for each version</dd></div>
+          <div><dt>rows</dt><dd>method, AI image, material, processing, allowed uses, attribution</dd></div>
+          <div><dt>status</dt><dd>declared, evidence on file, agreed, missing, to be agreed</dd></div>
+          <div><dt>verdict</dt><dd>complete, or how many rows are open</dd></div>
+        </dl>
+        <p class="u">From <a href="Provenance-1440.dc.html">Provenance</a>. Twelve rows when AI makes part of the picture.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <p style="margin: 0; font-size: 20px; line-height: 30px; max-width: 34em"><strong style="font-weight: 600; color: #1E5E3A">Complete.</strong> <span style="color: #51534F">After the Bend is drawn by code. No AI image and no training, so its record is short.</span></p>
+        <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+          <thead><tr><th scope="col" style="width: 22%">Item</th><th scope="col" style="width: 54%">What the record says</th><th scope="col" style="width: 24%">Status</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Method</th><td>Drawn by code. Mira Vale wrote the drawing rules.</td><td style="font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row">AI image</th><td>None. No AI tool helped write the code.</td><td style="font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row">Material</th><td>One paper-grain texture, made and owned by Mira Vale.</td><td style="font-weight: 600; color: #1E5E3A">Evidence on file</td></tr>
+            <tr><th scope="row">Processing</th><td>Runs in the buyer's browser. Nothing goes to an AI service.</td><td style="font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row">Allowed uses</th><td>Pieces on screen and one unframed print, 30 × 40 cm sheet.</td><td style="font-weight: 600; color: #1E5E3A">Agreed</td></tr>
+            <tr><th scope="row">Attribution</th><td>"After the Bend by Mira Vale, with Tomas Reyes"</td><td style="font-weight: 600; color: #1E5E3A">Agreed by both</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="earnings" aria-labelledby="n12" class="c">
+      <div class="i">
+        <p class="cap">12 of 18</p>
+        <h2 id="n12" class="h2">Earnings breakdown</h2>
+        <p>Every step from the print price to one artist's share, so the sum can be checked by hand. Orders appear only as a reference: nothing about the person who bought.</p>
+        <dl class="p">
+          <div><dt>orderRef</dt><dd>O42, never a name</dd></div>
+          <div><dt>basis</dt><dd>merchandise less discount; shipping and tax left out</dd></div>
+          <div><dt>rate, pool</dt><dd>20% of the basis, illustrative</dd></div>
+          <div><dt>shares</dt><dd>70% and 30%, illustrative</dd></div>
+          <div><dt>sources</dt><dd>release, contract, proof</dd></div>
+          <div><dt>state</dt><dd>pending, held, available, paid</dd></div>
+        </dl>
+        <p class="u">From <a href="Earnings-1440.dc.html#o42">Earnings and sales</a>.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+          <thead><tr>
+            <th scope="col" style="width: 21%; padding: 12px">Line</th>
+            <th scope="col" style="width: 15%; padding: 12px; text-align: right">Merchandise</th>
+            <th scope="col" style="width: 12%; padding: 12px; text-align: right">Discount</th>
+            <th scope="col" style="width: 12%; padding: 12px; text-align: right">Eligible basis</th>
+            <th scope="col" style="width: 7%; padding: 12px; text-align: right">Rate</th>
+            <th scope="col" style="width: 11%; padding: 12px; text-align: right">Artist pool</th>
+            <th scope="col" style="width: 11%; padding: 12px; text-align: right; background: #EFEDE5">Mira Vale 70% (you)</th>
+            <th scope="col" style="width: 11%; padding: 12px; text-align: right">Tomas Reyes 30%</th>
+          </tr></thead>
+          <tbody><tr>
+            <th scope="row" style="padding: 12px">1 · Sale accrual</th>
+            <td style="padding: 12px; text-align: right">€100.00</td>
+            <td style="padding: 12px; text-align: right">−€10.00</td>
+            <td style="padding: 12px; text-align: right">€90.00</td>
+            <td style="padding: 12px; text-align: right">20%</td>
+            <td style="padding: 12px; text-align: right">€18.00</td>
+            <td style="padding: 12px; text-align: right; background: #EFEDE5">€12.60</td>
+            <td style="padding: 12px; text-align: right">€5.40</td>
+          </tr></tbody>
+        </table>
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Eligible basis = merchandise less discount · pool = basis × rate · the 20% rate and the 70 / 30 split are illustrative</p>
+      </div>
+    </section>
+
+    <section id="adjustment" aria-labelledby="n13" class="c">
+      <div class="i">
+        <p class="cap">13 of 18</p>
+        <h2 id="n13" class="h2">Adjustment row</h2>
+        <p>A correction added below the line it changes. The first line is never edited. Until it is confirmed, it does not count.</p>
+        <dl class="p">
+          <div><dt>linkedTo</dt><dd>the line it corrects</dd></div>
+          <div><dt>kind</dt><dd>partial credit, returned transfer</dd></div>
+          <div><dt>state</dt><dd>requested, or confirmed</dd></div>
+          <div><dt>amounts</dt><dd>signed, with a real minus sign</dd></div>
+          <div><dt>revised</dt><dd>the new total, with its condition in words</dd></div>
+        </dl>
+        <p class="u">From <a href="Earnings-1440.dc.html#o42">Earnings and sales</a>. Same pattern on Payouts.</p>
+      </div>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+        <thead><tr>
+          <th scope="col" style="width: 38%">Line</th>
+          <th scope="col" style="width: 15%; text-align: right">Eligible basis</th>
+          <th scope="col" style="width: 15%; text-align: right">Artist pool</th>
+          <th scope="col" style="width: 16%; text-align: right; background: #EFEDE5">Mira Vale 70% (you)</th>
+          <th scope="col" style="width: 16%; text-align: right">Tomas Reyes 30%</th>
+        </tr></thead>
+        <tbody><tr>
+          <th scope="row" style="font-weight: 400"><span style="font-weight: 600">2 · Partial credit</span><br><span style="font-size: 13px; color: #7A4B00">Requested, not confirmed · linked to line 1</span></th>
+          <td style="text-align: right">−€20.00</td><td style="text-align: right">−€4.00</td><td style="text-align: right; background: #EFEDE5">−€2.80</td><td style="text-align: right">−€1.20</td>
+        </tr></tbody>
+        <tfoot><tr>
+          <th scope="row">Revised earnings, if line 2 is confirmed</th>
+          <td style="text-align: right">€70.00</td><td style="text-align: right">€14.00</td><td style="text-align: right; background: #EFEDE5">€9.80</td><td style="text-align: right">€4.20</td>
+        </tr></tfoot>
+      </table>
+    </section>
+
+    <section id="confirmation" aria-labelledby="n14" class="c">
+      <div class="i">
+        <p class="cap">14 of 18</p>
+        <h2 id="n14" class="h2">Confirmation dialog</h2>
+        <p>Asks once before something that is hard to undo. It opens in the page where the button was, not over it, so nothing is hidden and nothing traps the keyboard. It is live here.</p>
+        <dl class="p">
+          <div><dt>question</dt><dd>names the thing: "Delete piece P17?"</dd></div>
+          <div><dt>consequence</dt><dd>what goes, what stays, what is lost</dd></div>
+          <div><dt>keep</dt><dd>first button; changes nothing</dd></div>
+          <div><dt>confirm</dt><dd>says the act: "Request deletion", never "OK"</dd></div>
+          <div><dt>result</dt><dd>requested or done, in those words</dd></div>
+        </dl>
+        <p class="u">From <a href="Piece-1440.dc.html">Piece P17</a>. Also on Your pieces and Reconcile.</p>
+      </div>
+      <div style="max-width: 680px; min-height: 212px">
+        <sc-if value="{{idle}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center">
+            <button type="button" onClick="{{ask}}" ref="{{askRef}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Delete P17</button>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">We ask once more before anything is deleted.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
+          <div role="group" aria-labelledby="dq" style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+            <h3 id="dq" tabindex="-1" ref="{{focusHere}}" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Delete piece P17?</h3>
+            <p style="margin: 0">Your replacement is still printed and sent. The print file goes 60 days after O42 is finished. After that we cannot print or replace this edition again. Prints you already have are yours to keep.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <button type="button" onClick="{{keep}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Keep P17</button>
+              <button type="button" onClick="{{remove}}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #181917; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Request deletion</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{gone}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <p role="status" tabindex="-1" ref="{{focusHere}}" style="margin: 0; border: 1px solid #181917; background: #FFFFFF; padding: 16px"><strong style="font-weight: 600">Deletion requested, not finished yet (simulated).</strong> The recipe and pictures go at the end of day 10. Until then you can withdraw in <a href="Privacy-1440.dc.html" style="font-weight: 600">data and privacy</a>. You get a receipt.</p>
+            <button type="button" onClick="{{keep}}" style="min-height: 44px; padding: 0; background: none; border: 0; color: #181917; text-decoration: underline; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Library: start this specimen again</button>
+          </div>
+        </sc-if>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7825}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-Components-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { slow: false, chosen: 2, mode: 'fit', step: 'ask' };
+var self = this;
+this.used = false;
+this.back = false;
+this.legend = false;
+this.place = false;
+this.legRef = function (el) { if (el && self.legend) { self.legend = false; el.focus(); } };
+this.placeRef = function (el) { if (el && self.place) { self.place = false; el.focus(); } };
+this.focusHere = function (el) { if (el && self.used) el.focus(); };
+this.askRef = function (el) { if (el && self.back) { self.back = false; el.focus(); } };
+}
+renderVals() {
+var s = this.state;
+var self = this;
+return {
+isSlow: s.slow, isBase: !s.slow,
+slowRef: this.legRef, backRef: this.legRef, placeRef: this.placeRef,
+makeSlow: function () { self.legend = true; self.setState({ slow: true }); },
+putBack: function () { self.legend = true; self.setState({ slow: false }); },
+c1: s.chosen === 1, c2: s.chosen === 2,
+pick1: function () { self.setState({ chosen: 1 }); },
+pick2: function () { self.setState({ chosen: 2 }); },
+isFit: s.mode === 'fit', isFill: s.mode === 'fill',
+pickFit: function () { self.place = s.mode !== 'fit'; self.setState({ mode: 'fit' }); },
+pickFill: function () { self.place = s.mode !== 'fill'; self.setState({ mode: 'fill' }); },
+idle: s.step === 'idle', asking: s.step === 'ask', gone: s.step === 'gone',
+focusHere: this.focusHere, askRef: this.askRef,
+ask: function () { self.used = true; self.setState({ step: 'ask' }); },
+keep: function () { self.used = true; self.back = true; self.setState({ step: 'idle' }); },
+remove: function () { self.used = true; self.setState({ step: 'gone' }); }
+};
+}
+}
+</script>
+</body>
+</html>

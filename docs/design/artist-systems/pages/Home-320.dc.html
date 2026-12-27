@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home on a small phone · menu open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.mb{background:#F8F7F2;color:#181917}.mb[aria-expanded="true"]{background:#181917;color:#F8F7F2}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #181917">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px">
+      <a href="Home-320.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" class="mb" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="min-height: 44px; padding: 0 16px; border: 1px solid #181917; border-radius: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 500"><sc-if value="{{ menu }}" hint-placeholder-val="{{ true }}">Close menu</sc-if><sc-if value="{{ shut }}" hint-placeholder-val="{{ false }}">Menu</sc-if></button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ true }}">
+    <nav id="menu" aria-label="Main" style="padding: 0 16px 8px">
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <li style="border-top: 1px solid #D9D6CC"><a href="Home-320.dc.html" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>Home</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">You are here</span></a></li>
+        <li style="border-top: 1px solid #D9D6CC"><a href="MakeStart-320.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Make</a></li>
+        <li style="border-top: 1px solid #D9D6CC"><a href="Moments-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Artist Systems</a></li>
+        <li style="border-top: 1px solid #D9D6CC"><a href="Edition-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Editions</a></li>
+        <li style="border-top: 1px solid #D9D6CC"><a href="ArtistHome-390.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500"><span>For artists</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">Maker sign-in</span></a></li>
+        <li style="border-top: 1px solid #D9D6CC"><a href="Pieces-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Account</a></li>
+      </ul>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 24px">
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: #E4DFD3; padding: 16px 16px 0; display: flex; justify-content: center; align-items: flex-end; border-bottom: 10px solid #B9AE9C">
+          <div style="background: #FFFFFF; padding: 10px; box-shadow: 0 12px 28px rgba(24,25,23,0.22); width: 50%; margin-bottom: 16px">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+        </div>
+        <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Illustrative mockup · unframed print, no frame included · 12 synthetic splits · colour chosen by the artist</figcaption>
+      </figure>
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">After the Bend · an Artist System by Mira Vale · v1.2</p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Turn a moment into a print.</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 26px; color: #51534F">An artist builds a way of drawing an experience. You bring the moment: a race, a climb, a first night on stage. The print that arrives is the one you approved.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <a href="Compare-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 16px; min-height: 24px; text-align: center">Try an example</a>
+        <a href="MakeStart-320.dc.html#own" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 16px; min-height: 24px; text-align: center">Use my own data</a>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The example uses made-up numbers. Nothing is asked of you and nothing leaves this browser.</p>
+      </div>
+
+      <div style="border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+        <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Preview only</span>
+        <span style="font-weight: 600">You can make and keep a piece today.</span>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Ordering a print is closed until the print, your country and the sale terms are confirmed. <a href="Edition-390.dc.html">See the print we are preparing</a></p>
+      </div>
+    </section>
+
+    <section style="border-top: 1px solid #D9D6CC; padding: 48px 16px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Start from a moment</p>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What happened?</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+        <li style="border-top: 1px solid #181917"><a href="Model-390.dc.html" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>I ran a marathon.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">1 system</span></a></li>
+        <li style="border-top: 1px solid #181917"><a href="Moments-390.dc.html#moment-2" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>I didn't sleep.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">example</span></a></li>
+        <li style="border-top: 1px solid #181917"><a href="Moments-390.dc.html#moment-3" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>My heart, during my wedding.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">example</span></a></li>
+        <li style="border-top: 1px solid #181917"><a href="Moments-390.dc.html#moment-4" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>I climbed in the Himalaya.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">example</span></a></li>
+        <li style="border-top: 1px solid #181917"><a href="Moments-390.dc.html#moment-5" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>I dove to −50 m.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">example</span></a></li>
+        <li style="border-top: 1px solid #181917"><a href="Moments-390.dc.html#moment-6" style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; text-decoration: none; font-size: 17px; font-weight: 500"><span>I sang my first song on a stage.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; flex: none">example</span></a></li>
+      </ul>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">"Example" is one of our six house styles, shown with made-up numbers. "System" is an Artist System: an artist's own way of drawing a moment, reviewed by the studio, that you can make your own edition with.</p>
+    </section>
+
+    <section style="border-top: 1px solid #D9D6CC; padding: 48px 16px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Or start from an artist we work with</p>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Who drew it?</h2>
+      <a href="Model-390.dc.html" style="border: 1px solid #181917; text-decoration: none; display: flex; gap: 12px; padding: 12px; align-items: flex-start">
+        <img src="art/radial.svg" alt="The same twelve splits drawn as rings around a centre, violet outside and orange inside." style="width: 72px; aspect-ratio: 4 / 5; object-fit: cover; flex: none">
+        <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">After the Bend</span>
+          <span>Mira Vale · v1.2</span>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Drawn by code, no AI image · takes split times · unframed print</span>
+          <span style="font-weight: 600; text-decoration: underline">Open the system</span>
+        </span>
+      </a>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC; padding: 48px 16px; display: flex; flex-direction: column; gap: 24px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">You can always see what came from you and what came from the artist.</h2>
+      <div style="border-top: 3px solid #1755C8; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">From your moment</span>
+        <span style="font-weight: 600; font-size: 17px">The height of the line</span>
+        <span style="color: #51534F">A slower kilometre lifts the line. Each kilometre takes the same width.</span>
+      </div>
+      <div style="border-top: 3px solid #AA3029; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">From the artist</span>
+        <span style="font-weight: 600; font-size: 17px">Colour, texture and the number of lines</span>
+        <span style="color: #51534F">Mira Vale chose the warm reds and the violet. They do not stand for anything you did.</span>
+      </div>
+      <div style="border-top: 3px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">From you, at the end</span>
+        <span style="font-weight: 600; font-size: 17px">The instant you keep and where it sits on the sheet</span>
+        <span style="color: #51534F">You pause the drawing, pick a still, and approve a proof of the exact print.</span>
+      </div>
+    </section>
+
+    <section style="border-top: 1px solid #D9D6CC; padding: 48px 16px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">For artists</p>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Make a system with the studio. See why each sale paid what it did.</h2>
+      <p style="margin: 0; color: #51534F">The studio invites and reviews every artist. Together we map an input to a mark, test it on made-up data and approve the print. Every statement line links to the release and the proof it came from. Terms and rates are not set yet; the example below is illustrative.</p>
+      <div class="tw"><table class="t" style="width: 100%; table-layout: fixed; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <caption style="caption-side: top; text-align: left; padding-bottom: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Order O42 · illustrative</caption>
+        <thead><tr>
+          <th scope="col" style="width: 38%; text-align: left; padding: 10px 6px 10px 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Line</th>
+          <th scope="col" style="width: 29%; text-align: right; padding: 10px 6px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Basis</th>
+          <th scope="col" style="width: 33%; text-align: right; padding: 10px 10px 10px 6px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Artist pool</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 6px 10px 10px; border-bottom: 1px solid #D9D6CC">Sale</th><td style="text-align: right; padding: 10px 6px; border-bottom: 1px solid #D9D6CC">€90.00</td><td style="text-align: right; padding: 10px 10px 10px 6px; border-bottom: 1px solid #D9D6CC">€18.00</td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 6px 10px 10px; border-bottom: 1px solid #D9D6CC">Later credit, if confirmed</th><td style="text-align: right; padding: 10px 6px; border-bottom: 1px solid #D9D6CC">−€20.00</td><td style="text-align: right; padding: 10px 10px 10px 6px; border-bottom: 1px solid #D9D6CC">−€4.00</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row" style="text-align: left; padding: 10px 6px 10px 10px; font-weight: 600">Earned after the credit</th><td style="text-align: right; padding: 10px 6px; font-weight: 600">€70.00</td><td style="text-align: right; padding: 10px 10px 10px 6px; font-weight: 600">€14.00</td></tr></tfoot>
+      </table></div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <a href="Studio-390.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 16px; min-height: 24px; text-align: center">Open Studio</a>
+        <a href="Earnings-320.dc.html" style="text-decoration: underline; font-weight: 600; padding: 10px 0; min-height: 24px; text-align: center">See a sample statement</a>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 24px; flex-wrap: wrap"><a href="Orders-320.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-320.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":4291}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Home-320.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+state = { menu: true };
+renderVals() {
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+shut: !this.state.menu
+};
+}
+}
+</script>
+</body>
+</html>

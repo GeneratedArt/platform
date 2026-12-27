@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Provenance record · After the Bend v1.2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Overview-1440.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 8px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <nav aria-label="Studio" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="Overview-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Overview</a>
+        <a href="NewSystem-1440.dc.html" aria-current="true" style="padding: 12px 12px 9px; text-decoration: none; font-weight: 600; border-bottom: 3px solid #181917">My systems</a>
+        <a href="Studio-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Studio</a>
+        <a href="Release-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Releases</a>
+        <a href="Earnings-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Earnings</a>
+        <a href="Payouts-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav aria-label="Release v1.2, six steps" style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px 4px">
+      <ol role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px">
+        <sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><li style="flex: 36 1 156px"><a href="Studio-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Draft</span></a></li></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><li style="flex: 36 1 156px"><a href="Studio-1440.dc.html#tested" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li></sc-if>
+        <sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><li style="flex: 112 1 80px"><a href="TestBench-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">2. Tests <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Not started</span></a></li></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><li style="flex: 112 1 80px"><a href="TestBench-1440.dc.html#fixed" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">2. Tests <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li></sc-if>
+        <li style="flex: 110 1 82px"><a href="#record" aria-current="step" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid #181917; text-decoration: none; font-weight: 600">3. Sources <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li>
+        <sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><li style="flex: 20 1 172px"><a href="PrintApproval-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">4. Print <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Not started</span></a></li></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><li style="flex: 20 1 172px"><a href="PrintApproval-1440.dc.html#approved" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">4. Print <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li></sc-if>
+        <sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><li style="flex: 23 1 217px"><a href="Terms-1440.dc.html#accepted" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></a></li></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><li style="flex: 23 1 217px"><a href="Terms-1440.dc.html#done" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></a></li></sc-if>
+        <sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><li style="flex: 20 1 172px"><a href="Release-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Not started</span></a></li></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><li style="flex: 20 1 172px"><a href="Release-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">See the release</span></a></li></sc-if>
+      </ol>
+      <div style="min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px">
+        <p style="margin: 0"><sc-if value="{{soon}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600">Next:</strong> <a href="TestBench-1440.dc.html" style="padding: 10px 0; font-weight: 600">run the eight tests</a></sc-if><sc-if value="{{late}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">Next:</strong> <a href="Release-1440.dc.html" style="padding: 10px 0; font-weight: 600">go to release v1.2</a></sc-if></p>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Release v1.2 · step 3 of 6</span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: flex-start">
+      <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">My systems · After the Bend · v1.2 · day 3</p>
+        <h1 id="done" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Provenance record</h1>
+        <p style="margin: 0; font-size: 20px; line-height: 30px; max-width: 34em"><strong style="font-weight: 600; color: #1E5E3A">Complete.</strong> <span style="color: #51534F">After the Bend is drawn by code. No AI image and no training, so its record is short.</span></p>
+        <table id="record" tabindex="-1" class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; margin-top: 8px">
+          <thead><tr>
+            <th scope="col" style="width: 22%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Item</th>
+            <th scope="col" style="width: 56%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">What the record says</th>
+            <th scope="col" style="width: 22%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Status</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Method</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Drawn by code. Mira Vale wrote the drawing rules.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">AI image</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">None. No AI tool helped write the code.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Material</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">One paper-grain texture, made and owned by Mira Vale.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Evidence on file</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Processing</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Runs in the buyer's browser. Nothing goes to an AI service.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Declared</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Allowed uses</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Pieces on screen and one unframed print, 30 × 40 cm sheet.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Agreed</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Attribution</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">"After the Bend by Mira Vale, with Tomas Reyes"</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Agreed by both</td></tr>
+          </tbody>
+        </table>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+          <a href="TestBench-1440.dc.html" style="font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; padding: 13px 24px; text-decoration: none">Continue to test bench</a>
+          <a href="Studio-1440.dc.html" style="font-weight: 600; border: 1px solid #181917; padding: 13px 24px; text-decoration: none">Start a new version in Studio</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F; max-width: 46em">The record belongs to v1.2. A change makes a new version with its own record. It shows what was declared and what is on file; it does not prove ownership by itself.</p>
+      </div>
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 16px"><img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="border: 1px solid #181917; color: #181917; padding: 0 6px">Example</span> After the Bend v1.2 · drawn by code, no AI image</p>
+        <div style="border-top: 3px solid #181917; margin-top: 32px; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+          <p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Buyers' data is never used for training.</p>
+          <p style="margin: 0; color: #51534F">Not by you, not by the studio, not by a service. There is no switch to turn it on.</p>
+        </div>
+      </div>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Example only · not part of After the Bend v1.2</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px; max-width: 22em">What the record looks like when AI makes part of the picture</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 28px; color: #51534F; max-width: 40em">In this hybrid variant, an AI texture sits behind the line drawn by code. Mira Vale made and approved the texture in advance. A buyer's numbers only ever move the line.</p>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start">
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+              <div role="img" aria-label="The orange and violet ribbon laid over a mottled grey-green ground, like stained paper." style="position: relative; aspect-ratio: 4 / 5; overflow: hidden; isolation: isolate">
+                <svg aria-hidden="true" width="100%" height="100%" style="position: absolute; inset: 0; display: block"><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="5" seed="7"></feTurbulence><feColorMatrix type="matrix" values="0.5 0 0 0 0.48  0.36 0 0 0 0.6  0.4 0 0 0 0.56  0 0 0 0 1"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#grain)"></rect></svg>
+                <img src="art/ribbon.svg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply">
+              </div>
+            </div>
+            <p style="margin: -8px 0 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="border: 1px solid #181917; color: #181917; padding: 0 6px">Example</span> Hybrid variant · texture is a stand-in drawn for this design</p>
+            <dl style="margin: 0; font-size: 15px; line-height: 22px">
+              <div style="border-top: 1px solid #181917; padding: 10px 0"><dt style="font-weight: 600">In front: the line</dt><dd style="margin: 0; color: #51534F">Drawn by code from twelve made-up times. A longer kilometre lifts it.</dd></div>
+              <div style="border-top: 1px solid #D9D6CC; padding: 10px 0"><dt style="font-weight: 600">Behind: the texture</dt><dd style="margin: 0; color: #51534F">AI image, made once. It stands for nothing in the data.</dd></div>
+            </dl>
+          </div>
+
+          <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+            <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+              <thead><tr>
+                <th scope="col" style="width: 22%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Texture record</th>
+                <th scope="col" style="width: 56%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">What the record says · fictional</th>
+                <th scope="col" style="width: 22%; text-align: left; padding: 12px 16px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Status</th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Base model</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">"Base E", an invented name. Its licence allows images for sale.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Licence on file</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Version</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Base E, version 2. Fixed for this texture.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Recorded</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Training method</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">A small style add-on, trained on the artist's scans. Base E itself is unchanged.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Recorded</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Material</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">40 scans of stained paper: 40 owned by Mira Vale, 0 licensed from others.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Owned</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Consent scope</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Mira Vale agrees to this add-on for this system only. Not for other artists or the studio's own use.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Given, can be withdrawn</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Exclusions</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">No buyers' data, no people, no work by other artists.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Checked by a reviewer</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Evidence</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">List of the 40 scans, signed statement of authorship, copy of the Base E licence.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">3 of 3 on file</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Allowed uses</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Pieces on screen and one unframed print. Nothing else.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Agreed</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Attribution</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Buyers read: "Line drawn by code. Texture made with AI by Mira Vale."</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Agreed</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Processing</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">The scans went to a reviewed service once, to make the texture. No buyer data is ever sent.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Service reviewed</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Retention</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">How long the service keeps the scans and the add-on. No written answer yet.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #7A4B00">To be agreed</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Cost ceiling</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">500 compute tokens, illustrative. Work stops there. No cost for each piece.</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC; font-weight: 600; color: #1E5E3A">Set</td></tr>
+              </tbody>
+            </table>
+            <div style="border: 1px solid #181917; background: #FFFFFF; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center">
+              <p style="margin: 0; flex: 1 1 360px"><strong style="font-weight: 600; color: #7A4B00">Commercial release blocked: 1 of 12 rows is open.</strong> Retention needs a written answer from the service. Private drafts still work.</p>
+              <button type="button" aria-disabled="true" aria-describedby="why-blocked" style="font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; border-radius: 0; padding: 11px 20px; min-height: 48px; cursor: not-allowed">Send to review · blocked</button>
+              <span id="why-blocked" style="flex: 1 1 100%; font-size: 14px; line-height: 20px; color: #51534F">"Send to review" opens when every row has its evidence.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">What stops a release</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px 24px">
+        <div style="border-top: 3px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Missing evidence</h3><p style="margin: 0; color: #51534F">A row without evidence blocks sale and print. You can keep drafting while you find it.</p></div>
+        <div style="border-top: 3px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Rights withdrawn</h3><p style="margin: 0; color: #51534F">New pieces and new orders stop. A person looks at each order already paid.</p></div>
+        <div style="border-top: 3px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Code written with AI help</h3><p style="margin: 0; color: #51534F">Not refused. It goes to a separate review of the code, and the picture is still drawn by code.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2796}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Provenance-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+/* #done: a later page looks back. Steps 1 to 4 are done then. */
+this.late = GA_HASH === '#done';
+}
+componentDidMount() {
+if (!this.late) return;
+setTimeout(() => { const el = document.getElementById('done'); if (el) { el.style.outline = 'none'; el.focus(); } }, 60);
+}
+renderVals() {
+return { late: this.late, soon: !this.late };
+}
+}
+</script>
+</body>
+</html>

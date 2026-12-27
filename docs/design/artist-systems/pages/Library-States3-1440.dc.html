@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · states · part 3 of 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.h3{margin:0;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.cap{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.cap b{font-weight:500;color:#181917;text-transform:uppercase;letter-spacing:.06em}
+.b{border-top:1px solid #181917;padding-top:24px;display:flex;flex-direction:column;gap:32px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:40px 32px;align-items:start}
+.s{display:flex;flex-direction:column;gap:12px;min-width:0}
+.x{box-sizing:border-box;border:1px solid #181917;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.x p{margin:0}
+.w{background:#FFFFFF}
+.sm{font-size:14px;line-height:20px;color:#51534F}
+.new{display:inline-block;border:1px dashed #51534F;padding:0 6px;color:#51534F}
+.na{margin:0;border-top:1px solid #D9D6CC}
+.na div{display:flex;gap:24px;padding:10px 0;border-bottom:1px solid #D9D6CC}
+.na dt{flex:0 0 280px;font-weight:600}
+.na dd{margin:0}
+.red{display:inline-flex;align-items:center;box-sizing:border-box;min-height:48px;padding:0 24px;background:#AA3029;color:#FFFFFF;border:1px solid #AA3029;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+a.red:hover{color:#FFFFFF}
+.out{display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;padding:0 20px;background:#FFFFFF;color:#181917;border:1px solid #181917;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.blk{background:#181917;color:#FFFFFF}
+.off{box-sizing:border-box;min-height:48px;padding:0 24px;background:#EFEDE5;color:#51534F;border:1px dashed #51534F;font:600 16px/24px Inter,system-ui,sans-serif;cursor:not-allowed}
+.ring{outline:3px solid #1755C8;outline-offset:3px}
+.tag{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;border:1px solid currentColor;padding:2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.lab{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.pill{border:1px solid currentColor;font-weight:600;font-size:14px;line-height:20px;padding:3px 10px}
+.ok{color:#1E5E3A}.warn{color:#7A4B00}.bad{color:#AA3029}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · states</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 40em">Each component in every state it can be in, cut from the screens. A state that cannot happen is listed with the reason, so nobody designs it by accident. Parts 15 to 18 stand with their states in <a href="Library-Components2-1440.dc.html">components, part 2</a>.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" style="padding: 10px 0">Tokens</a>
+        <a href="Library-Components-1440.dc.html" style="padding: 10px 0">Components</a>
+        <a href="Library-States-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">States</a>
+        <a href="Library-Access-1440.dc.html" style="padding: 10px 0">Access</a>
+      </nav>
+      <nav aria-label="Parts of this board" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-States-1440.dc.html" style="padding: 10px 0">1 to 5 · badge, card, input row, legend, quality</a>
+        <a href="Library-States2-1440.dc.html" style="padding: 10px 0">6 to 10 · captures, proof, cost, saved state, timeline</a>
+        <a href="Library-States3-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">11 to 14 · provenance, earnings, adjustment, confirmation</a>
+      </nav>
+    </div>
+
+    <section aria-labelledby="s11" class="b">
+      <h2 id="s11" class="h2">11 · Provenance panel</h2>
+      <p style="margin: 0; max-width: 46em">States marked "hybrid example" show a made-up variant with an AI texture. They are not part of After the Bend v1.2.</p>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · three of six rows</p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF"><thead><tr><th scope="col" style="width: 28%">Item</th><th scope="col" style="width: 42%">What the record says</th><th scope="col" style="width: 30%">Status</th></tr></thead><tbody><tr><th scope="row">Method</th><td>Drawn by code. Mira Vale wrote the drawing rules.</td><td class="ok" style="font-weight: 600">Declared</td></tr><tr><th scope="row">AI image</th><td>None. No AI tool helped write the code.</td><td class="ok" style="font-weight: 600">Declared</td></tr><tr><th scope="row">Processing</th><td>Runs in the buyer's browser. Nothing goes to an AI service.</td><td class="ok" style="font-weight: 600">Declared</td></tr></tbody></table></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on the action below the rows</p><div style="padding: 6px"><a class="red ring" href="TestBench-1440.dc.html">Continue to test bench</a></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · hybrid example</p><div class="x w"><p><strong class="warn" style="font-weight: 600">Commercial release blocked: 1 of 12 rows is open.</strong> Retention needs a written answer from the service. Private drafts still work.</p><button type="button" class="off" aria-disabled="true" aria-describedby="vw">Send to review · blocked</button><p id="vw" class="sm">"Send to review" opens when every row has its evidence.</p></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · waits for a person, not a machine</p><div class="x"><h3 class="h3">Code review: waiting for a reviewer</h3><p><strong style="font-weight: 600">Not refused, not approved yet.</strong> An AI tool helped write this sketch's code. The picture is still drawn by code, and it is not an AI image.</p></div></div>
+        <div class="s"><p class="cap"><b>Empty</b> · hybrid example, no evidence</p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF"><thead><tr><th scope="col" style="width: 28%">Item</th><th scope="col" style="width: 48%">What is needed</th><th scope="col" style="width: 24%">Status</th></tr></thead><tbody><tr><th scope="row">Material</th><td>A signed statement that you made the 40 scans.</td><td class="bad" style="font-weight: 600">Missing</td></tr></tbody></table><button type="button" class="red" style="align-self: flex-start">Add evidence</button></div>
+        <div class="s"><p class="cap"><b>Stale</b> · hybrid example, a permission has ended</p><div class="x" style="background: #EFEDE5"><h3 class="h3 bad">Permission withdrawn · sales on hold</h3><p>The record stays, with the withdrawal added as a new line. Statements are not rewritten.</p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · a file did not finish</p><div class="x" style="align-items: stretch"><label for="ev" style="font-weight: 600">Signed statement for the 40 scans</label><input id="ev" type="text" value="statement.pdf" readonly="{{yes}}" aria-invalid="true" aria-describedby="eve" style="font: inherit; color: #181917; background: #FFFFFF; border: 2px solid #AA3029; border-radius: 0; padding: 0 16px; height: 52px; box-sizing: border-box; width: 100%"><span id="eve" class="bad" style="font-weight: 600">Upload stopped. The file was not saved.</span><p style="color: #51534F">The row still counts as missing, so release stays blocked.</p></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · every row is answered</p><p style="margin: 0; font-size: 20px; line-height: 30px"><strong class="ok" style="font-weight: 600">Complete.</strong> <span style="color: #51534F">After the Bend is drawn by code. No AI image and no training, so its record is short.</span></p></div>
+      </div>
+      <dl class="na">
+        <div><dt>Active, selected: does not apply</dt><dd>The rows are a record to read. A change makes a new version with its own record.</dd></div>
+        <div><dt>Restored: does not apply</dt><dd>Rows are saved one by one on the server. Nothing waits on the device.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s12" class="b">
+      <h2 id="s12" class="h2">12 · Earnings breakdown</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · O42, line 1, short form</p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums"><thead><tr><th scope="col" style="width: 34%">Line</th><th scope="col" style="width: 22%; text-align: right">Basis</th><th scope="col" style="width: 20%; text-align: right">Pool</th><th scope="col" style="width: 24%; text-align: right; background: #EFEDE5">You, 70%</th></tr></thead><tbody><tr><th scope="row">1 · Sale accrual</th><td style="text-align: right">€90.00</td><td style="text-align: right">€18.00</td><td style="text-align: right; background: #EFEDE5">€12.60</td></tr></tbody></table><p class="sm" style="margin: 0">State: <strong class="warn" style="font-weight: 600">Pending</strong>. Rate and shares are illustrative.</p></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on a source link</p><div class="x"><strong style="font-weight: 600">1 · Sale accrual</strong><p style="display: flex; gap: 20px"><a href="Release-1440.dc.html">After the Bend v1.2</a><a class="ring" href="Earnings-1440.dc.html#contract-a">Contract A</a><a href="Earnings-1440.dc.html#proof-3">Proof 3</a></p></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · a line is in dispute</p><div class="x" style="background: #EFEDE5"><span class="warn" style="font-weight: 600">Held · disputed line</span><h3 class="h3">€12.60 is held until a person decides</h3><p>Only this line is held. No decision date is promised.</p></div></div>
+        <div class="s"><p class="cap"><b>Selected</b> · a filter is set</p><div style="display: flex; flex-direction: column; gap: 6px"><label for="fs" class="cap" style="color: #181917">State</label><select id="fs" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option>Pending</option><option>All states</option><option>Held</option><option>Available</option><option>Paid</option></select></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · a view that could name a buyer</p><div style="display: flex; flex-direction: column; gap: 6px"><span class="cap" style="color: #181917">Territory</span><span class="sm" style="min-height: 44px; display: flex; align-items: center">Hidden: too few orders to show safely.</span></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · a balance is on its way <span class="new">New here</span></p><div aria-busy="true" style="border: 1px solid #D9D6CC; background: #EFEDE5; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px"><span class="lab">Pending</span><span style="font-size: 18px; line-height: 26px; font-weight: 600">Loading balance</span></div><p class="sm" style="margin: 0">Overview shows this form for compute tokens. Money uses the same one.</p></div>
+        <div class="s"><p class="cap"><b>Empty</b> · nothing has cleared</p><div style="border-top: 1px solid #181917; padding-top: 18px; display: flex; flex-direction: column; gap: 8px"><span class="lab">Available</span><span style="font: 600 40px/44px 'Space Grotesk', Inter, sans-serif">€0.00</span><span class="sm">Cleared and ready to be paid out. Nothing has cleared yet.</span></div></div>
+        <div class="s"><p class="cap"><b>Stale</b> · Payouts, the provider does not answer</p><div class="x" style="background: #EFEDE5"><span class="warn" style="font-weight: 600">Last known: transfer 2 initiated, day 25</span><h3 class="h3">We cannot check this transfer right now</h3><p>The €12.60 may or may not have arrived. We keep it as owed until we know.</p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Overview, earnings did not answer</p><div style="border-top: 1px solid #181917; padding-top: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><span class="lab">Money owed to you</span><span style="font-size: 18px; line-height: 26px; font-weight: 600">Not loaded</span><span class="sm">This does not mean zero. A failed load changes nothing you are owed.</span><button type="button" class="out">Load earnings again</button></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · Payouts, confirmed on day 26</p><div class="x" style="background: #EFEDE5"><span class="ok" style="font-weight: 600">Paid</span><h3 class="h3">€12.60 was paid to •••• 7731</h3></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Restored: does not apply</dt><dd>A statement is read from the server each time. Only the filters could be remembered; that is not designed yet.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s13" class="b">
+      <h2 id="s13" class="h2">13 · Adjustment row</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Earnings, requested</p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums"><thead><tr><th scope="col" style="width: 52%">Line</th><th scope="col" style="width: 24%; text-align: right">Basis</th><th scope="col" style="width: 24%; text-align: right; background: #EFEDE5">You, 70%</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 400"><span style="font-weight: 600">2 · Partial credit</span><br><span class="warn" style="font-size: 13px">Requested, not confirmed · linked to line 1</span></th><td style="text-align: right">−€20.00</td><td style="text-align: right; background: #EFEDE5">−€2.80</td></tr></tbody></table><p class="sm" style="margin: 0">Your share is still €12.60. It is €9.80 only if this is confirmed.</p></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on its order link</p><div class="x"><strong style="font-weight: 600">2 · Partial credit</strong><p style="display: flex; gap: 20px"><a href="Earnings-1440.dc.html#proof-3">Proof 3</a><a class="ring" href="Earnings-1440.dc.html#o42">O42</a></p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Payouts, money sent back</p><div style="border: 1px solid #181917; background: #FFFFFF"><div style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 26 · transfer 2 to •••• 7731, <span style="white-space: nowrap">+€12.60</span></span><span class="ok" style="font-weight: 600">Paid</span></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Day 28 · transfer 2 sent back, <span style="white-space: nowrap">−€12.60</span></span><span class="bad" style="font-weight: 600">Returned</span></div></div><p class="sm" style="margin: 0">The paid line is not erased. A second line takes it back.</p></div>
+        <div class="s"><p class="cap"><b>Success</b> · the credit is confirmed <span class="new">New here</span></p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums"><thead><tr><th scope="col" style="width: 52%">Line</th><th scope="col" style="width: 24%; text-align: right">Basis</th><th scope="col" style="width: 24%; text-align: right; background: #EFEDE5">You, 70%</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 400"><span style="font-weight: 600">2 · Partial credit</span><br><span class="ok" style="font-size: 13px">Confirmed · linked to line 1</span></th><td style="text-align: right">−€20.00</td><td style="text-align: right; background: #EFEDE5">−€2.80</td></tr></tbody></table><p class="sm" style="margin: 0">Revised earnings: €9.80. In the simulation this credit is never confirmed.</p></div>
+      </div>
+      <dl class="na">
+        <div><dt>Active, selected: does not apply</dt><dd>A row cannot be edited or picked.</dd></div>
+        <div><dt>Unavailable: does not apply</dt><dd>The artist does not make adjustments, so there is no control to close.</dd></div>
+        <div><dt>Loading: does not apply</dt><dd>It arrives with its statement, never on its own.</dd></div>
+        <div><dt>Empty: does not apply</dt><dd>No adjustment means no row. There is no "€0.00 adjustment" line.</dd></div>
+        <div><dt>Stale, restored: does not apply</dt><dd>Lines are never edited. A change of mind is another line.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s14" class="b">
+      <h2 id="s14" class="h2">14 · Confirmation dialog</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · before the question</p><div style="display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center"><button type="button" class="out">Delete P17</button><span class="sm">We ask once more before anything is deleted.</span></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · the question is open</p><div role="group" aria-labelledby="dq" class="x w"><h3 id="dq" class="h3">Delete piece P17?</h3><p>Your replacement is still printed and sent. The print file goes 60 days after O42 is finished. After that we cannot print or replace this edition again. Prints you already have are yours to keep.</p><div style="display: flex; gap: 12px; flex-wrap: wrap"><button type="button" class="out">Keep P17</button><button type="button" class="out blk">Request deletion</button></div></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · one Tab after the question</p><div class="x w"><h3 class="h3">Delete piece P17?</h3><div style="display: flex; gap: 16px; flex-wrap: wrap; padding: 6px"><button type="button" class="out ring">Keep P17</button><button type="button" class="out blk">Request deletion</button></div></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · Reconcile, sent and no answer yet</p><div class="x w"><h3 class="h3 warn">Hold sent. Outcome unknown.</h3><p>The refund may or may not be held. Reprint, refund and hold are all off, for every operator, until we know.</p><button type="button" class="out">Check the outcome</button></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Piece P17</p><div class="x w" style="border-color: #AA3029; gap: 8px"><p class="bad" style="font-weight: 600">We could not confirm the deletion</p><p>Treat P17 as still saved. Asking again is safe: it is the same request, not a second one.</p><button type="button" class="red">Ask again</button></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · Piece P17</p><p style="margin: 0; border: 1px solid #181917; background: #FFFFFF; padding: 16px"><strong style="font-weight: 600">Deletion requested, not finished yet (simulated).</strong> The recipe and pictures go at the end of day 10. Until then you can withdraw in <a href="Privacy-1440.dc.html" style="font-weight: 600">data and privacy</a>. You get a receipt.</p></div>
+      </div>
+      <dl class="na">
+        <div><dt>Selected: does not apply</dt><dd>Nothing is chosen in advance. "Keep" comes first, but no button is pressed for the person.</dd></div>
+        <div><dt>Unavailable: does not apply</dt><dd>If the act is not possible, the button that opens the question says why. The question does not open.</dd></div>
+        <div><dt>Empty: does not apply</dt><dd>The question always names one thing.</dd></div>
+        <div><dt>Stale, restored: does not apply</dt><dd>Leaving the page closes the question and changes nothing.</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4650}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-States3-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, hold: function () {} };
+}
+}
+</script>
+</body>
+</html>

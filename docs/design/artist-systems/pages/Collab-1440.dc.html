@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sketch · Working together and retiring a system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{text-align:left;vertical-align:top;padding:12px 16px;border-bottom:1px solid #D9D6CC}
+.t tbody th{font-weight:600}
+.t thead th{border-bottom:1px solid #181917;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <div style="background: #EFEDE5; border-bottom: 1px dashed #181917">
+    <p style="max-width: 1280px; margin: 0 auto; padding: 16px 24px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Sketch · not part of the first release</p>
+  </div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 56px">
+    <div style="display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-end">
+      <div style="flex: 1.3 1 520px; display: flex; flex-direction: column; gap: 16px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Work together, change roles, retire a system</h1>
+        <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 36em">Each change says what it does to open orders, previews, new orders and authorised replacements, one by one, in the place where the decision is made.</p>
+        <p style="margin: 0; color: #51534F; max-width: 40em">The effects are proposals. After the Bend is an Artist System by Mira Vale. The scenes happen after the release of v1.2 and are not in the order of the main simulation.</p>
+      </div>
+      <div style="flex: 1 1 380px; border-top: 3px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-weight: 600; font-size: 22px; line-height: 28px">Contract A is frozen</span>
+        <span>Order O42 was sold under contract A: v1.2, Mira Vale 70%, Tomas Reyes 30%. Nothing on this board changes that, including a later refund on O42.</span>
+        <a href="Terms-1440.dc.html#accepted" style="align-self: flex-start; padding: 10px 0">Open contract A</a>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 40px; align-items: start">
+
+      <section aria-labelledby="c1" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="c1" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">1 · Invite and decline · what Tomas sees</h2>
+        <div style="background: #FFFFFF; border: 1px dashed #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">Mira Vale invites you to work on v1.3</h3>
+          <p style="margin: 0">Your part: the paper texture. Your offered share: 40% of the artist pool, under a new contract B. The share is illustrative.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px"><button type="button" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Accept 40%</button><button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Decline</button></div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You do not have to give a reason. No answer never counts as a yes.</p>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917">
+            <thead><tr><th scope="col" style="width: 28%">Affects</th><th scope="col" style="width: 36%">If you accept</th><th scope="col" style="width: 36%">If you decline</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open orders</th><td>No change. O42 stays under contract A.</td><td>No change. O42 stays under contract A.</td></tr>
+              <tr><th scope="row">Previews</th><td>v1.2 stays open to try. v1.3 opens only at its release.</td><td>v1.2 stays open to try. v1.3 stays in Studio.</td></tr>
+              <tr><th scope="row">New orders</th><td>v1.2 stays under contract A. v1.3 uses contract B once released.</td><td>v1.2 stays under contract A. v1.3 cannot be released with your texture.</td></tr>
+              <tr><th scope="row">Authorised replacements</th><td>No change. Made from the approved print file.</td><td>No change. Made from the approved print file.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> accept or decline. After a decline, Mira can remove the texture or make a new offer.<br><strong style="font-weight: 600">Focus goes to:</strong> the line that confirms the answer.</p>
+      </section>
+
+      <section aria-labelledby="c2" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="c2" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">2 · Change shares that are still pending · what Mira sees</h2>
+        <div style="background: #EFEDE5; border: 1px dashed #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">Tomas has not answered yet</h3>
+          <p style="margin: 0">You offered 60 / 40. A new offer replaces it, and the old one can no longer be accepted.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="c-a" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Mira Vale (you), %</label><input id="c-a" type="number" value="65" style="box-sizing: border-box; width: 100%; min-height: 48px; font: inherit; font-weight: 600; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917"></div>
+            <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="c-b" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Tomas Reyes, %</label><input id="c-b" type="number" value="35" style="box-sizing: border-box; width: 100%; min-height: 48px; font: inherit; font-weight: 600; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917"></div>
+          </div>
+          <p style="margin: 0; font-weight: 600; color: #1E5E3A">Adds up to 100%</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Replace the offer</button>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 36%">Affects</th><th scope="col" style="width: 64%">If you replace the offer</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open orders</th><td>No change. O42 stays at 70 / 30.</td></tr>
+              <tr><th scope="row">Previews</th><td>No change.</td></tr>
+              <tr><th scope="row">New orders</th><td>v1.2 stays at 70 / 30. v1.3 waits until Tomas accepts 65 / 35.</td></tr>
+              <tr><th scope="row">Authorised replacements</th><td>No change.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> Tomas gets one new request. If Tomas accepted 60 / 40 first, the change is refused and Mira is told.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Tomas has not answered yet".</p>
+      </section>
+
+      <section aria-labelledby="c3" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="c3" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">3 · Dispute · Tomas questions one line, before any payout</h2>
+        <div style="background: #FFFFFF; border: 1px dashed #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€5.40 is held while a person checks</h3>
+          <p style="margin: 0">Your share of O42 is now <strong style="font-weight: 600; color: #7A4B00">Held</strong>, not lost. The amount is illustrative. Mira is told that a dispute is open on this line.</p>
+          <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917">
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #D9D6CC"><span>Your dispute</span><span style="font-weight: 600">Received</span></li>
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #D9D6CC"><span>Who decides, and by when</span><span style="font-weight: 600">To be agreed</span></li>
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 12px 0"><span>Result</span><span style="font-weight: 600">None yet</span></li>
+          </ul>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Add a note to the case</button>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917">
+            <thead><tr><th scope="col" style="width: 36%">Affects</th><th scope="col" style="width: 64%">While the dispute is open</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open orders</th><td>Still made and delivered. The buyer is not involved.</td></tr>
+              <tr><th scope="row">Previews</th><td>No change.</td></tr>
+              <tr><th scope="row">New orders</th><td>Continue. A dispute about who owns the work is different: it pauses new orders.</td></tr>
+              <tr><th scope="row">Authorised replacements</th><td>Still made. They create no new sale and no new share.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait or add a note. A correction is a new line. The first line is never rewritten.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "€5.40 is held while a person checks".</p>
+      </section>
+
+      <section aria-labelledby="c4" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="c4" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">4 · Transfer a role · Mira hands the lead to Tomas</h2>
+        <div style="background: #EFEDE5; border: 1px dashed #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">Make Tomas the lead of After the Bend</h3>
+          <p style="margin: 0">The lead edits the system, approves prints and sends a version for review. The role moves. The shares and the credit "by Mira Vale" do not.</p>
+          <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Lead now</span><span style="font-weight: 600">Mira Vale</span></li>
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 12px 16px"><span>Lead after Tomas accepts</span><span style="font-weight: 600">Tomas Reyes</span></li>
+          </ul>
+          <p style="margin: 0">Until Tomas accepts, you stay the lead. There is never a moment without one.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Ask Tomas to take the lead</button>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 36%">Affects</th><th scope="col" style="width: 64%">Once Tomas accepts</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open orders</th><td>No change. Same print, same 70 / 30.</td></tr>
+              <tr><th scope="row">Previews</th><td>No change.</td></tr>
+              <tr><th scope="row">New orders</th><td>v1.2 continues under contract A. Tomas approves later versions.</td></tr>
+              <tr><th scope="row">Authorised replacements</th><td>Use the approval you already gave. Tomas is not asked again.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait for Tomas, or withdraw the request. If Tomas declines, nothing moves.<br><strong style="font-weight: 600">Focus goes to:</strong> the line that says the request was sent.</p>
+      </section>
+    </div>
+
+    <section aria-labelledby="c5" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="c5" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">5 · Retire a system · what Mira reads before confirming; in this scene Mira is still the lead</h2>
+      <div style="background: #FFFFFF; border: 1px dashed #181917; padding: 28px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+        <div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 20px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">Retire After the Bend</h3>
+          <div style="display: flex; gap: 20px; align-items: flex-start">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet." style="width: 132px; aspect-ratio: 4 / 5; object-fit: cover; flex: none">
+            <p style="margin: 0">Retiring stops new pieces. It does not take back a print, a kept piece or money already earned.</p>
+          </div>
+          <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column">
+            <legend style="padding: 0 0 4px; font-weight: 600">Choose how far to go</legend>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 44px"><input type="radio" name="c-end" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Pause: no new orders, can be reopened</label>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 44px"><input type="radio" name="c-end" checked style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Retire: no new pieces; new orders to be agreed</label>
+          </fieldset>
+          <p style="margin: 0">Both artists must confirm. Whether the studio must confirm too, and how much notice buyers get: to be agreed.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Ask Tomas to confirm</button>
+        </div>
+        <div style="flex: 1.7 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+          <div role="region" aria-label="What retiring affects, table" tabindex="0" style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 660px; font-size: 15px; line-height: 22px; border: 1px solid #181917">
+            <thead><tr><th scope="col" style="width: 21%">Affects</th><th scope="col" style="width: 16%">Pause</th><th scope="col" style="width: 16%">Retire</th><th scope="col" style="width: 47%">What retiring means</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open orders</th><td>Finished</td><td style="font-weight: 600; color: #1E5E3A">Finished</td><td>Every paid order is made from its approved proof and delivered. Shares are paid under the contract it was sold with.</td></tr>
+              <tr><th scope="row">Previews</th><td>Stay open</td><td style="font-weight: 600; color: #AA3029">Stopped</td><td>The system page stays, marked "Retired", with no "Try an example". People keep their saved pieces and can look at them.</td></tr>
+              <tr><th scope="row">New orders</th><td>Stopped until reopened</td><td style="font-weight: 600; color: #7A4B00">To be agreed</td><td>No order from a new piece. A new order of a kept piece or an approved proof: to be agreed.</td></tr>
+              <tr><th scope="row">Authorised replacements</th><td>Still made</td><td style="font-weight: 600; color: #1E5E3A">Still made</td><td>A damaged print can be made again from the approved print file. If that is no longer possible, the buyer is offered another remedy, never a silent new drawing.</td></tr>
+            </tbody>
+          </table></div>
+          <p style="margin: 0"><strong style="font-weight: 600">What stays as it was:</strong> contract A, past statements, the certificate of O42 and the name of the version, v1.2.</p>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> Tomas confirms or says no. The system stays open until the server records both answers.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Retire After the Bend".</p>
+    </section>
+
+    <section aria-labelledby="c6" style="display: flex; flex-direction: column; gap: 20px">
+      <h2 id="c6" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Can start when</h2>
+      <table class="t" style="width: 100%; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr><th scope="col" style="width: 60%">Condition</th><th scope="col" style="width: 26%">Who decides</th><th scope="col" style="width: 14%">State</th></tr></thead>
+        <tbody>
+          <tr><td>A contract between the studio and each artist exists, with shares, notice, leaving and retiring written in it.</td><td>Owner and artists, with legal advice</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+          <tr><td>Each order keeps its own contract, version and shares, and a test shows that no later change can reach them.</td><td>Engineering lead</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+          <tr><td>It is settled who decides a dispute, how long it may take and what is held meanwhile.</td><td>Owner and artists</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+          <tr><td>It is settled what each role may do, and what happens when a lead cannot be reached.</td><td>Owner and artists</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+          <tr><td>Approved print files are kept long enough to make a replacement after a system has been retired.</td><td>Owner and privacy reviewer</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+          <tr><td>The rule for ordering a kept piece or an approved proof after a system is retired is written down.</td><td>Owner and artists</td><td style="font-weight: 600; color: #7A4B00">Open</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3373}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Collab-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

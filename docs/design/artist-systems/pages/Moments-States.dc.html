@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moments · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Moments · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">LOADING</strong> · the page opened, the systems are on their way</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px" aria-busy="true">
+          <p role="status" style="margin: 0; font-weight: 600">Loading the Artist Systems. You can already pick a moment.</p>
+          <div style="display: flex; gap: 24px; align-items: flex-start">
+            <div style="flex: 0 0 200px; background: #EFEDE5; border: 1px solid #D9D6CC; aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">Loading picture</div>
+            <div aria-hidden="true" style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 8px"><span style="height: 28px; width: 70%; background: #E4DFD3"></span><span style="height: 16px; width: 50%; background: #EFEDE5"></span><span style="height: 16px; background: #EFEDE5"></span><span style="height: 16px; width: 85%; background: #EFEDE5"></span></div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> pick a moment or a filter now; it is applied when the systems arrive.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. It stays where it was, and the result line is read out once.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">NO RESULT</strong> · two filters rule each other out</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div style="background: #181917; color: #F8F7F2; padding: 14px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-size: 18px; font-weight: 500">I climbed in the Himalaya.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace">Chosen</span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 240px">
+            <label for="s-artist" style="font-size: 14px; line-height: 20px; font-weight: 600">Artist</label>
+            <select id="s-artist" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option>Mira Vale</option><option>Anyone</option><option>House style</option></select>
+          </div>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <h3 style="margin: 0; font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Nothing here matches all of that.</h3>
+            <p style="margin: 0; color: #51534F">Mira Vale's system draws a marathon, not a climb. The climb is shown in one house style, as an example.</p>
+            <button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; min-height: 48px; padding: 0 24px">Clear filters</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> clear the filters, or change one of them.<br><strong style="font-weight: 600">Focus goes to:</strong> stays on the select that was changed. After "Clear filters" it goes to the result line.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SERVICE FAILURE</strong> · the list of systems did not answer</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div role="alert" style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">We can't load the Artist Systems right now.</h3>
+            <p style="margin: 0; color: #51534F">This is a fault on our side. The examples below come with the page, so they still work. Your filters are kept.</p>
+          </div>
+          <div style="display: flex"><button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; min-height: 48px; padding: 0 24px">Retry</button></div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><svg viewBox="0 0 120 120" role="img" aria-label="Thick strokes in red, orange and violet flowing side by side across a cream square." style="display: block; width: 100%; background: #EDE6D6"><g fill="none" stroke-width="7" stroke-linecap="round"><path d="M-5 36C20 12 38 58 66 38S104 18 126 34" stroke="#F6AA60"></path><path d="M-5 46C20 22 38 68 66 48S104 28 126 44" stroke="#EC6E32"></path><path d="M-5 66C20 42 38 88 66 68S104 48 126 64" stroke="#C4303C"></path><path d="M24 62C36 66 46 94 66 78S104 58 126 74" stroke="#8C2878"></path><path d="M30 92C40 100 50 110 66 98S104 78 126 94" stroke="#2A226E"></path></g></svg><figcaption style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between"><span style="font-weight: 600">Flow</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></figcaption></figure>
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><svg viewBox="0 0 120 120" role="img" aria-label="Overlapping translucent washes of rose, gold and plum." style="display: block; width: 100%; background: #F6EEDF"><g fill-opacity="0.55"><path d="M58 14C88 10 104 38 92 62S50 88 34 66 30 18 58 14Z" fill="#D9738A"></path><path d="M30 40C52 26 86 44 88 72S56 112 32 100 8 54 30 40Z" fill="#E3A94A"></path><path d="M74 42C100 44 112 72 98 92S56 104 48 82 48 40 74 42Z" fill="#A83C68"></path></g></svg><figcaption style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between"><span style="font-weight: 600">Pigment</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></figcaption></figure>
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><svg viewBox="0 0 120 120" role="img" aria-label="Points of pale green light sinking through deep blue." style="display: block; width: 100%; background: #10203C"><g fill="none" stroke-linecap="round"><path d="M8 10C40 18 80 4 114 12M12 24C44 32 78 18 110 26" stroke="#DDF3EE" stroke-width="2.6" stroke-dasharray="0 8"></path><path d="M20 38C48 46 74 32 102 40M28 50C50 57 72 46 94 52" stroke="#9FDCD5" stroke-width="2.4" stroke-dasharray="0 7"></path><path d="M36 62C52 68 70 60 86 64M42 74C54 79 68 72 80 76M48 86C56 90 66 85 74 88" stroke="#5FB3B8" stroke-width="2.2" stroke-dasharray="0 6"></path></g><circle cx="61" cy="104" r="2.6" fill="#F6C27A"></circle></svg><figcaption style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between"><span style="font-weight: 600">Light</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></figcaption></figure>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> look at an example, or press Retry. An example cannot be saved, quoted or ordered.<br><strong style="font-weight: 600">Focus goes to:</strong> stays put when the fault appears; it is read out. After a Retry that works, the result line.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">RESTORED</strong> · back from the page of After the Bend</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div style="background: #181917; color: #F8F7F2; padding: 14px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-size: 18px; font-weight: 500">I ran a marathon.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace">Chosen</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between">
+            <p role="status" style="margin: 0; font-weight: 600">Showing one Artist System and one example.</p>
+            <button type="button" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; min-height: 44px; padding: 0 16px">Clear filters</button>
+          </div>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 20px; display: flex; gap: 24px; align-items: flex-start">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet." style="flex: 0 0 180px; width: 180px; aspect-ratio: 4 / 5; object-fit: cover">
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+              <span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example picture</span>
+              <h3 style="margin: 0; font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">After the Bend</h3>
+              <p style="margin: 0">An Artist System by Mira Vale · v1.2</p>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Takes 12 split times · in this browser · unframed print in preview</p>
+              <a href="Model-1440.dc.html" style="margin-top: 8px; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px; outline: 3px solid #1755C8; outline-offset: 3px">Open the system</a>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> carry on from the same place, with the same moment and filters.<br><strong style="font-weight: 600">Focus goes to:</strong> "Open the system", the link that was used to leave (the blue ring).</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">NO SYSTEM YET</strong> · the moment has only an example</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div style="background: #181917; color: #F8F7F2; padding: 14px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-size: 18px; font-weight: 500">I didn't sleep.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace">Chosen</span></div>
+          <div style="display: flex; gap: 24px; align-items: flex-start">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Blurred fields of indigo, violet and pale blue drifting into one another." style="display: block; flex: 0 0 180px; width: 180px; background: #C9CCDF"><g style="filter: blur(9px)"><circle cx="26" cy="92" r="40" fill="#2A2F6E"></circle><circle cx="94" cy="78" r="34" fill="#5B4A96"></circle><circle cx="52" cy="40" r="22" fill="#8F9BD0"></circle><circle cx="84" cy="22" r="15" fill="#F3EFE4"></circle></g></svg>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+              <h3 style="margin: 0; font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">No Artist System for this choice yet.</h3>
+              <p style="margin: 0; color: #51534F">This is how the house style Diffuse could draw it, with made-up numbers.</p>
+              <span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span>
+              <button type="button" style="margin-top: 8px; font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; min-height: 44px; padding: 0 16px">Clear filters</button>
+            </div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> look at the example, or clear the filters to see the system that can be used.<br><strong style="font-weight: 600">Focus goes to:</strong> stays on the chosen moment.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OFFLINE</strong> · this device lost its connection</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div role="status" style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">You are offline.</h3>
+            <p style="margin: 0; color: #51534F">What has already loaded still works: the moments, the filters and the examples. The system below may have changed since you opened this page.</p>
+          </div>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; gap: 16px; align-items: center">
+            <img src="art/radial.svg" alt="Fine rings wound around an open centre, violet outside and pale orange inside." style="flex: 0 0 96px; width: 96px; aspect-ratio: 4 / 5; object-fit: cover">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">After the Bend</span><span>Mira Vale · v1.2 · example picture</span><span style="font-size: 14px; line-height: 20px; color: #7A4B00; font-weight: 600">Its page opens when you are back online</span></div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep looking. The page checks again by itself when the connection returns.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. The message is read out.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1785}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Moments-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Payouts (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button[aria-controls="menu"][aria-expanded="true"]{background:#181917!important;color:#F8F7F2!important}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px">
+      <a href="Overview-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <button type="button" aria-expanded="{{menuOpen}}" aria-controls="menu" onClick="{{toggleMenu}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer; flex: none"><sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}">Menu</sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">Close menu</sc-if></button>
+    </div>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Studio" style="padding: 0 16px 8px">
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #D9D6CC"><a href="Overview-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Overview</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="NewSystem-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">My systems</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Studio-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Studio</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Release-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Releases</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Earnings-390.dc.html" aria-current="true" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>Earnings</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">This section</span></a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Payouts-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Settings</a></li>
+        </ul>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 32px 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Earnings · Mira Vale</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Payouts</h1>
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 6px 10px">Illustrative · EUR only · no payout timing has been set · later moment in the simulation: O42 can be paid out</p>
+    </section>
+
+    <section aria-label="Balances" style="padding: 0 16px 32px">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr)); gap: 20px 16px">
+        <div style="border-top: 3px solid #181917; padding-top: 10px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Owed to you</span>
+          <sc-if value="{{notPaid}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60</span></sc-if>
+          <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span></sc-if>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Stays here until the provider confirms it was paid.</span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Held</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">No hold applies now.</span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Paid</span>
+          <sc-if value="{{notPaid}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span></sc-if>
+          <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60</span></sc-if>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Confirmed by the provider.</span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Next batch</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 34px; color: #7A4B00">To be agreed</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">A scheduled day is not a payment.</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC; padding: 28px 16px 32px; display: flex; flex-direction: column; gap: 20px">
+      <div ref="{{stateRef}}" tabindex="-1" role="status">
+        <sc-if value="{{failed}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600; color: #AA3029">Failed · still owed</span><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Batch 1: €12.60 did not reach you</h2><p style="margin: 0">The bank says the account ending 4410 is closed. The €12.60 is still yours and still owed. Choose another account, then retry.</p></div>
+        </sc-if>
+        <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600; color: #7A4B00">Ready to retry · still owed</span><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Batch 1: €12.60 can be sent again</h2><p style="margin: 0">The new account ends 7731. Nothing has been sent to it yet. Transfer 1 is closed as failed, so a retry cannot pay you twice.</p></div>
+        </sc-if>
+        <sc-if value="{{moving}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600; color: #7A4B00">Transfer initiated · not paid yet</span><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Batch 1: €12.60 is on its way</h2><p style="margin: 0">Transfer 2 to the account ending 7731 has started. It counts as paid only when the provider confirms it. You do not need to do anything.</p></div>
+        </sc-if>
+        <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600; color: #1E5E3A">Paid</span><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Batch 1: €12.60 was paid</h2><p style="margin: 0">The provider confirmed transfer 2 to the account ending 7731 on day 26. The failed transfer stays in the history.</p></div>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{failed}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><button type="button" onClick="{{change}}" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 12px; min-height: 52px; cursor: pointer">Change account at the provider</button><span style="font-size: 14px; line-height: 20px; color: #51534F">Opens the payout provider's own page. In this simulation it comes straight back.</span></div>
+        </sc-if>
+        <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{retry}}" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 12px; min-height: 52px; cursor: pointer">Retry €12.60 to •••• 7731</button>
+        </sc-if>
+        <sc-if value="{{moving}}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{confirm}}" style="background: transparent; color: #181917; border: 1px dashed #181917; font: inherit; font-weight: 600; padding: 8px 12px; min-height: 52px; cursor: pointer">Simulation: let the provider confirm</button>
+        </sc-if>
+        <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{restart}}" style="background: transparent; color: #181917; border: 1px dashed #181917; font: inherit; font-weight: 600; padding: 0 12px; min-height: 52px; cursor: pointer">Simulation: start again</button>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">History of batch 1</h3>
+        <ol style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+          <li style="padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 21</span><span style="color: #51534F">Not sent</span></span><span>Batch 1 formed: €12.60 from order O42</span></li>
+          <li style="padding: 12px; border-top: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 22</span><span style="font-weight: 600; color: #7A4B00">Initiated</span></span><span>Transfer 1 to •••• 4410</span></li>
+          <li style="padding: 12px; border-top: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 23</span><span style="font-weight: 600; color: #AA3029">Failed</span></span><span>Transfer 1 to •••• 4410. Account closed. €12.60 still owed.</span></li>
+          <sc-if value="{{has4}}" hint-placeholder-val="{{ false }}"><li style="padding: 12px; border-top: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 24</span><span style="color: #51534F">Changed</span></span><span>You changed the account from •••• 4410 to •••• 7731</span></li></sc-if>
+          <sc-if value="{{has5}}" hint-placeholder-val="{{ false }}"><li style="padding: 12px; border-top: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 25</span><span style="font-weight: 600; color: #7A4B00">Initiated</span></span><span>Transfer 2, the retry, to •••• 7731</span></li></sc-if>
+          <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}"><li style="padding: 12px; border-top: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">Day 26</span><span style="font-weight: 600; color: #1E5E3A">Paid</span></span><span>Transfer 2 to •••• 7731, confirmed by the provider</span></li></sc-if>
+        </ol>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Lines are only added. Changing your account never rewrites where an earlier transfer went.</p>
+      </div>
+    </section>
+
+    <section aria-label="Your payout setup" style="padding: 32px 16px 0; display: flex; flex-direction: column; gap: 24px">
+      <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #51534F">Where money goes</span>
+        <sc-if value="{{failed}}" hint-placeholder-val="{{ true }}"><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">•••• 4410</span><span style="font-weight: 600; color: #AA3029">Closed, needs a new account</span></span></sc-if>
+        <sc-if value="{{has4}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">•••• 7731</span><span style="font-weight: 600; color: #1E5E3A">In use since day 24</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Before: •••• 4410, closed</span></span></sc-if>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">Bank account. The studio sees the last four digits only.</span>
+      </div>
+      <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Identity and tax setup</span>
+        <span style="display: flex; justify-content: space-between; gap: 16px"><span>Identity</span><span style="font-weight: 600; color: #1E5E3A">Complete</span></span>
+        <span style="display: flex; justify-content: space-between; gap: 16px"><span>Tax details</span><span style="font-weight: 600; color: #1E5E3A">Complete</span></span>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">The payout provider hosts this step. You give your documents and tax details to them. The studio learns only whether each part is complete.</span>
+        <button type="button" onClick="{{review}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 12px; min-height: 48px; cursor: pointer">Review setup at the provider</button>
+        <sc-if value="{{setup}}" hint-placeholder-val="{{ false }}"><p ref="{{setupRef}}" tabindex="-1" role="status" style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Nothing changed.</strong> In this simulation the provider's page comes straight back. Both parts are still complete.</p></sc-if>
+      </div>
+    </section>
+
+    <section style="padding: 40px 16px 0; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What is in batch 1</h2>
+      <div style="border: 1px solid #181917; background: #FFFFFF; padding: 12px; display: flex; flex-direction: column">
+        <span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 600">1 · Sale accrual</span><span style="font-weight: 600">€12.60</span></span>
+        <span style="display: flex; flex-wrap: wrap; gap: 0 20px"><a href="Earnings-390.dc.html#o42" style="display: inline-block; padding: 10px 0">Order O42</a><a href="Terms-390.dc.html#money" style="display: inline-block; padding: 10px 0">Contract A</a></span>
+        <span style="display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #181917; padding-top: 12px; font-weight: 600"><span>Batch 1 total</span><span>€12.60</span></span>
+      </div>
+      <p style="margin: 0; color: #51534F">The €20 credit on O42 is requested, not confirmed, so it is not in this batch. If it is confirmed, a new line of −€2.80 is added. How it is recovered after a payout is to be agreed. Tomas Reyes is paid separately.</p>
+    </section>
+
+    <section style="padding: 40px 16px 0; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What can hold a payout</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+        <li style="padding: 12px 0; border-bottom: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Setup incomplete</span><span>Cleared when you finish it at the provider.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Now: does not apply</span></li>
+        <li style="padding: 12px 0; border-bottom: 1px solid #D9D6CC; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Disputed line</span><span>Cleared when a person has reviewed that line. Other lines go on.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Now: does not apply</span></li>
+        <li style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Rights concern</span><span>Cleared when a person decides on the concern.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Now: does not apply</span></li>
+      </ul>
+    </section>
+
+    <section style="padding: 40px 16px 40px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Rules still open</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+        <li style="padding: 12px 0; border-bottom: 1px solid #D9D6CC; display: flex; flex-direction: column"><span>Smallest amount that is paid out (threshold)</span><span style="font-weight: 600; color: #7A4B00">To be agreed</span></li>
+        <li style="padding: 12px 0; border-bottom: 1px solid #D9D6CC; display: flex; flex-direction: column"><span>When the next batch is formed</span><span style="font-weight: 600; color: #7A4B00">To be agreed</span></li>
+        <li style="padding: 12px 0; border-bottom: 1px solid #D9D6CC; display: flex; flex-direction: column"><span>Who pays transfer fees</span><span style="font-weight: 600; color: #7A4B00">To be agreed</span></li>
+        <li style="padding: 12px 0; display: flex; flex-direction: column"><span>A refund that comes after a payout</span><span style="font-weight: 600; color: #7A4B00">To be agreed</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3173}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Payouts-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 'failed', setup: false, menu: false };
+this.stateRef = { current: null };
+this.setupRef = { current: null };
+}
+go(step) {
+this.setState({ step });
+setTimeout(() => { if (this.stateRef.current) this.stateRef.current.focus(); }, 60);
+}
+renderVals() {
+const p = this.state.step;
+return {
+menuOpen: this.state.menu, menuClosed: !this.state.menu,
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+failed: p === 'failed',
+changed: p === 'changed',
+moving: p === 'moving',
+paid: p === 'paid',
+notPaid: p !== 'paid',
+has4: p !== 'failed',
+has5: p === 'moving' || p === 'paid',
+stateRef: this.stateRef,
+setup: this.state.setup,
+setupRef: this.setupRef,
+review: () => { this.setState({ setup: true }); setTimeout(() => { if (this.setupRef.current) this.setupRef.current.focus(); }, 60); },
+change: () => this.go('changed'),
+retry: () => this.go('moving'),
+confirm: () => this.go('paid'),
+restart: () => this.go('failed')
+};
+}
+}
+</script>
+</body>
+</html>

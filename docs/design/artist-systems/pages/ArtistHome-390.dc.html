@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For artists · Make a system with the studio (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+html{scroll-padding-top:24px}
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.d{border-top:1px solid #181917}
+.d>summary{padding:12px 0 12px 17px;text-indent:-17px;min-height:44px;cursor:pointer;list-style-position:inside}
+.d>summary>h2{display:inline;font:600 20px/26px 'Space Grotesk',Inter,sans-serif}
+.d>summary>span{display:block;margin-top:2px;text-indent:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+input[aria-invalid="true"]{border:2px solid #AA3029 !important}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" aria-controls="menu" style="flex: none; min-height: 44px; padding: 0; background: transparent; color: #181917; border: 1px solid #181917; border-radius: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer"><sc-if value="{{menuShut}}" hint-placeholder-val="{{ true }}"><span style="display: block; padding: 9px 16px">Menu</span></sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><span style="display: block; padding: 9px 16px; background: #181917; color: #F8F7F2">Close menu</span></sc-if></button>
+    </div>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Main" style="padding: 0 16px 8px">
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #D9D6CC"><a href="MakeStart-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Make</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Moments-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Artist Systems</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Edition-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Editions</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="ArtistHome-390.dc.html" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>For artists</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">You are here</span></a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Pieces-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Account</a></li>
+        </ul>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 24px 16px 32px; display: flex; flex-direction: column; gap: 20px">
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #E4DFD3; padding: 20px 16px 0; display: flex; justify-content: center; border-bottom: 10px solid #B9AE9C">
+          <div style="background: #FFFFFF; padding: 10px; box-shadow: 0 12px 28px rgba(24,25,23,0.22); width: 40%; margin-bottom: 16px">
+            <img src="art/radial.svg" alt="Fine rings around an open centre on a cream sheet, violet at the outside and orange inside, wider at the upper left." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+        </div>
+        <figcaption style="display: flex; flex-direction: column; gap: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917">Demo release · After the Bend, an Artist System by Mira Vale with Tomas Reyes · v1.2</span><span>Example, made-up splits · illustrative mockup</span></figcaption>
+      </figure>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <p style="flex: 1; min-width: 0; margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">For artists · by invitation</p>
+        <button type="button" aria-expanded="{{ allState }}" aria-controls="{{ parts }}" onClick="{{ toggleAll }}" style="flex: none; margin: -13px 0; font: inherit; font-weight: 600; color: #181917; background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; padding: 0; min-height: 44px; cursor: pointer"><sc-if value="{{ notAll }}" hint-placeholder-val="{{ true }}">Open all</sc-if><sc-if value="{{ all }}" hint-placeholder-val="{{ false }}">Close all</sc-if></button>
+      </div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Make a system with the studio.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 27px; color: #51534F">You write the way a moment is drawn. The studio invites each artist, reviews each system and has the print made. Your name and version stay on every piece.</p>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <a href="Overview-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 20px; text-align: center">Sign in as a maker</a>
+        <a href="#release-needs" onClick="{{ toNeeds }}" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px; text-align: center">What a release needs</a>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">For artists who have accepted an invitation. Looking for a print you ordered? <a href="Orders-390.dc.html">Find an order</a></p>
+
+      <form aria-labelledby="inv-h" onSubmit="{{check}}" novalidate style="border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{notMissing}}" hint-placeholder-val="{{ true }}"><span>Not checked yet</span></sc-if><sc-if value="{{missing}}" hint-placeholder-val="{{ false }}"><span>Not found</span></sc-if></span>
+        <h2 id="inv-h" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Your invitation status</h2>
+        <label for="inv-code" style="font-size: 14px; line-height: 20px">Invitation code, from the studio's letter</label>
+        <input id="inv-code" type="text" autocomplete="off" value="{{code}}" onChange="{{setCode}}" aria-invalid="{{bad}}" aria-describedby="inv-err inv-note" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px; box-sizing: border-box">
+        <button type="submit" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 44px; cursor: pointer">Check status</button>
+        <div>
+        <div id="inv-err" role="status" style="font-size: 14px; line-height: 20px">
+          <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-bottom: 8px; color: #AA3029">Enter the code from your letter.</span></sc-if>
+          <sc-if value="{{missing}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-bottom: 8px"><strong style="display: block; font-weight: 600; font-size: 16px; line-height: 24px">We found no invitation for this code</strong><span style="color: #AA3029">Not found: check the code against the studio's letter.</span></span></sc-if>
+        </div>
+        <p id="inv-note" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You will see one answer: waiting for you, accepted, expired or not found. Checking does not accept it.</p>
+        </div>
+        <sc-if value="{{missing}}" hint-placeholder-val="{{ false }}">
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+            <p style="margin: 0">No letter? The studio invites artists itself and there is no open sign-up. You can send a link to your work. That is not an invitation, and we cannot promise a reply.</p>
+            <a href="#write-work" onClick="{{toWork}}" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Send the studio a link to your work</a>
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Simulation: every code gives this answer. The other three are drawn on the states board.</p>
+          </div>
+        </sc-if>
+      </form>
+    </section>
+
+    <div id="release-needs" onToggleCapture="{{ sync }}" style="margin: 0 16px; border-bottom: 1px solid #181917">
+    <details class="d" id="needs" open="{{ o.needs }}">
+      <summary><h2>What a release needs</h2><span>6 things · all before the first order</span></summary>
+      <div style="padding: 4px 0 24px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; color: #51534F">All six, before anyone can order a print. If one is missing, the system stays private or preview only, and you are told which one.</p>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">1. A mapping in plain words</span><span style="color: #51534F">Which input moves which mark, what you decided, and what happens when a value is missing.</span></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">2. Tests passed</span><span style="color: #51534F">Eight made-up data sets, including a gap and a very short one. You never work with a buyer's data.</span></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">3. Sources on record</span><span style="color: #51534F">Who made each texture or trained part, and proof that it may be sold as a print.</span></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">4. A print you approved</span><span style="color: #51534F">You set the crop limits and check trim, paper and scale. The studio checks a printed specimen.</span></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">5. Terms and shares accepted</span><span style="color: #51534F">Each collaborator accepts their share, and the shares add up to 100% of the artist pool.</span></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">6. A studio review</span><span style="color: #51534F">A person reads it and approves it, or asks for changes in writing. You can reply to each note.</span></li>
+      </ol>
+      <p style="margin: 0; color: #51534F">The studio reviews your system; it does not edit it. A new version goes out only when you submit it.</p>
+      <a href="Release-390.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">See a release in review</a>
+      </div>
+    </details>
+
+    <details class="d" id="shared" open="{{ o.shared }}">
+      <summary><h2 id="share-h">How one order would be shared</h2><span>example, illustrative · not an offer</span></summary>
+      <div style="padding: 4px 0 24px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 6px 10px">Illustrative · no rate, split or payout date is set</p>
+      <p style="margin: 0">Order O42 is made up. The buyer paid €116.00: €90.00 for the print after a €10.00 discount, €8.00 shipping and €18.00 tax. In this example only the €90.00 counts towards the artist pool.</p>
+      <div class="tw"><table class="t" aria-labelledby="share-h" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+        <thead><tr>
+          <th scope="col" style="width: 31%; text-align: left; padding: 10px 4px 10px 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">O42</th>
+          <th scope="col" style="width: 22%; text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Sale</th>
+          <th scope="col" style="width: 24%; text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Credit*</th>
+          <th scope="col" style="width: 23%; text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">After</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 10px; border-bottom: 1px solid #D9D6CC">Eligible basis</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€90.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€20.00</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC">€70.00</td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 600; padding: 10px 4px 10px 10px; border-bottom: 1px solid #181917">Artist pool, 20%</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-weight: 600">€18.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-weight: 600">−€4.00</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #181917; font-weight: 600">€14.00</td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 10px; border-bottom: 1px solid #D9D6CC">Mira Vale, 70%</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€12.60</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€2.80</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC">€9.80</td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 10px">Tomas Reyes, 30%</th><td style="text-align: right; padding: 10px 4px">€5.40</td><td style="text-align: right; padding: 10px 4px">−€1.20</td><td style="text-align: right; padding: 10px 8px 10px 4px">€4.20</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">* Only if the buyer gets €20.00 back on the print and the credit is confirmed. It is added as a new line; the first line is never edited.</p>
+      <p style="margin: 0; font-weight: 600">This shows the arithmetic. It is not an offer, and it says nothing about what you might earn.</p>
+      <a href="Earnings-390.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">See the sample statement</a>
+      </div>
+    </details>
+
+    <details class="d" id="signins" open="{{ o.signins }}">
+      <summary><h2>Two sign-ins, kept apart</h2><span>wallet for makers · email for buyers</span></summary>
+      <div style="padding: 4px 0 24px; display: flex; flex-direction: column; gap: 24px">
+      <p style="margin: 0; color: #51534F">Making systems and buying prints are separate accounts today. If you do both, you use both. Signing in to one never opens the other.</p>
+      <div style="border-top: 3px solid #181917; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Maker sign-in, with your wallet</h3>
+        <p style="margin: 0">You approve one message in the wallet linked to your maker account. It proves the account is yours. It pays nothing and moves nothing.</p>
+        <p style="margin: 0; color: #51534F">Opens Studio, releases and earnings. The wallet is not where print earnings are paid.</p>
+        <a href="Overview-390.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px; text-align: center">Sign in as a maker</a>
+      </div>
+      <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Buyer sign-in, with an email code</h3>
+        <p style="margin: 0">You type the code we send to your email address. No wallet is needed to make, keep or order a piece.</p>
+        <p style="margin: 0; color: #51534F">Opens your pieces, orders and privacy choices. Artists never see a buyer's email address.</p>
+        <a href="Pieces-390.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px; text-align: center">Sign in by email</a>
+      </div>
+      </div>
+    </details>
+
+    <details class="d" id="{{wrId}}" open="{{ o.write }}">
+      <summary><h2>Write to the studio</h2><span>your work, an invitation, a wallet, rights</span></summary>
+      <div style="padding: 4px 0 24px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0">For artists, and for anyone with a question about rights. A person at the studio reads it. You need no account.</p>
+      <p style="margin: 0; color: #51534F">Is it about a print you ordered? <a href="Support-390.dc.html">Get help with an order</a></p>
+      <div>
+          <sc-if value="{{wrOpen}}" hint-placeholder-val="{{ true }}">
+          <form onSubmit="{{wrSend}}" novalidate aria-label="Write to the studio" style="display: flex; flex-direction: column; gap: 20px">
+            <fieldset aria-describedby="wr-topic-e" style="border: 0; margin: 0; padding: 0; min-width: 0">
+              <legend style="padding: 0 0 8px; font-weight: 600">What is it about?</legend>
+              <div style="border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+                <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; cursor: pointer"><input type="radio" name="wr-topic" id="wr-topic" checked="{{wrWork}}" onChange="{{wrPickWork}}" style="flex: none; width: 20px; height: 20px; margin: 0; accent-color: #181917">A link to my work</label>
+                <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; border-top: 1px solid #D9D6CC"><input type="radio" name="wr-topic" checked="{{wrInvite}}" onChange="{{wrPickInvite}}" style="flex: none; width: 20px; height: 20px; margin: 0; accent-color: #181917">A new invitation</label>
+                <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; border-top: 1px solid #D9D6CC"><input type="radio" name="wr-topic" checked="{{wrWallet}}" onChange="{{wrPickWallet}}" style="flex: none; width: 20px; height: 20px; margin: 0; accent-color: #181917">A wallet I no longer have</label>
+                <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; border-top: 1px solid #D9D6CC"><input type="radio" name="wr-topic" checked="{{wrRights}}" onChange="{{wrPickRights}}" style="flex: none; width: 20px; height: 20px; margin: 0; accent-color: #181917">A rights concern</label>
+              </div>
+              <span id="wr-topic-e"><sc-if value="{{wrNoTopic}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 8px; font-size: 14px; line-height: 20px; color: #AA3029">Choose what it is about.</span></sc-if></span>
+            </fieldset>
+            <sc-if value="{{wrHas}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; background: #EFEDE5; padding: 12px 16px">{{wrNote}}</p></sc-if>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <label for="wr-text" style="font-weight: 600">{{wrLabel}}</label>
+              <textarea id="wr-text" rows="4" value="{{wrText}}" onChange="{{wrSetText}}" aria-required="true" aria-invalid="{{wrBadText}}" aria-describedby="wr-text-e" style="font: inherit; padding: 12px; box-sizing: border-box; width: 100%; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; resize: vertical"></textarea>
+              <span id="wr-text-e"><sc-if value="{{wrNoText}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 14px; line-height: 20px; color: #AA3029">Write at least one line.</span></sc-if></span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <label for="wr-mail" style="font-weight: 600">Email address for the answer</label>
+              <input id="wr-mail" type="email" autocomplete="email" value="{{wrMail}}" onChange="{{wrSetMail}}" aria-required="true" aria-invalid="{{wrBadMail}}" aria-describedby="wr-mail-n wr-mail-e" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px; box-sizing: border-box; width: 100%">
+              <span id="wr-mail-n" style="font-size: 14px; line-height: 20px; color: #51534F">For this answer and nothing else. How long we keep it: to be agreed.</span>
+              <span id="wr-mail-e"><sc-if value="{{wrNoMail}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 14px; line-height: 20px; color: #AA3029">Enter an email address, for example name@example.com.</span></sc-if></span>
+            </div>
+            <button type="submit" style="background: #181917; color: #FFFFFF; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Send to the studio</button>
+          </form>
+          </sc-if>
+          <sc-if value="{{wrDone}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 1px solid #181917; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Received · reference W-12</span>
+            <h3 id="wr-done" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">The studio has your message.</h3>
+            <p style="margin: 0">{{wrAfter}}</p>
+            <button type="button" onClick="{{wrAgain}}" style="background: none; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 44px; cursor: pointer">Write another message</button>
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Simulation: nothing was sent. The reference is made up.</p>
+          </div>
+          </sc-if>
+      </div>
+      </div>
+    </details>
+    </div>
+
+    <section id="mira-vale" aria-labelledby="mv-h" style="padding: 32px 16px; display: flex; gap: 16px; align-items: flex-start">
+      <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet." style="display: block; width: 88px; flex: none; aspect-ratio: 4 / 5; object-fit: cover">
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <h2 id="mv-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">An artist's page: Mira Vale</h2>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">1 system, 2 other works · proposed, not live</span>
+        <a href="Artist-390.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Open Mira Vale's page</a>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 24px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2876}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('ArtistHome-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const at = GA_HASH.slice(1);
+this.state = { menuOpen: false, code: '', answer: 'none', open: { needs: true, shared: at === 'shared', signins: at === 'signins', write: /^write/.test(at) }, wt: (GA_HASH.match(/^#write-(work|invite|wallet|rights)$/) || [])[1] || '', wm: '', we: '', wx: '', wd: false };
+}
+componentDidMount() {
+const id = GA_HASH.slice(1);
+if (id) setTimeout(() => { const el = document.getElementById(id); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); const f = el && (el.querySelector('summary') || el); if (f) f.focus({ preventScroll: true }); }, 60);
+}
+renderVals() {
+const s = this.state;
+const keys = Object.keys(s.open);
+const all = keys.every((k) => s.open[k]);
+return {
+o: s.open, all, notAll: !all, allState: all ? 'true' : 'false',
+toggleAll: () => this.setState({ open: Object.fromEntries(keys.map((k) => [k, !all])) }),
+parts: 'needs shared signins ' + (s.wt ? 'write-' + s.wt : 'write'),
+sync: (e) => { const k = e.target.id.split('-')[0], on = e.target.open; if (k in this.state.open && this.state.open[k] !== on) this.setState({ open: { ...this.state.open, [k]: on } }); },
+toNeeds: () => { this.setState({ open: { ...this.state.open, needs: true } }); setTimeout(() => { const f = document.querySelector('#needs > summary'); if (f) f.focus(); }, 60); },
+menuOpen: this.state.menuOpen,
+menuShut: !this.state.menuOpen,
+toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+code: this.state.code,
+setCode: (e) => this.setState({ code: e.target.value, answer: 'none' }),
+bad: this.state.answer !== 'none' ? 'true' : 'false',
+empty: this.state.answer === 'empty',
+missing: this.state.answer === 'missing',
+notMissing: this.state.answer !== 'missing',
+toWork: (e) => { e.preventDefault(); this.setState({ wt: 'work', wd: false, open: { ...this.state.open, write: true } }); setTimeout(() => { const el = document.getElementById('write-work'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); const f = document.getElementById('wr-text'); if (f) f.focus({ preventScroll: true }); }, 60); },
+...(() => {
+const wt = this.state.wt, wx = this.state.wx;
+const wrFocus = (id) => setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 60);
+const wrPick = (t) => () => this.setState({ wt: t, wx: '' });
+return {
+wrId: wt ? 'write-' + wt : 'write', wrOpen: !this.state.wd, wrDone: this.state.wd, wrHas: !!wt,
+wrWork: wt === 'work', wrInvite: wt === 'invite', wrWallet: wt === 'wallet', wrRights: wt === 'rights',
+wrPickWork: wrPick('work'), wrPickInvite: wrPick('invite'), wrPickWallet: wrPick('wallet'), wrPickRights: wrPick('rights'),
+wrNote: { work: 'This is not an invitation, and we cannot promise a reply.', invite: 'Asking does not reopen the old invitation.', wallet: 'Never send a recovery phrase or a private key. How we check who you are: to be agreed.', rights: 'A report puts the release on hold and goes to a person to review. Nothing is decided automatically.' }[wt] || '',
+wrLabel: { work: 'The link, and one line about it', invite: 'Your name, and the code in your letter if you have it', wallet: 'Your artist name, and the system you work on', rights: 'Which picture, texture or system, and what is wrong' }[wt] || 'Your message',
+wrAfter: { work: 'This is not an invitation, and we cannot promise a reply.', invite: 'The old invitation stays closed. If the studio invites you again, you get a new letter.', wallet: 'Your account stays as it is until a person has checked who you are. We answer at the address you gave. When: to be agreed.', rights: 'The release is on hold until a person has looked at it. We answer at the address you gave. When: to be agreed.' }[wt] || '',
+wrText: this.state.wm, wrSetText: (e) => this.setState({ wm: e.target.value, wx: '' }), wrMail: this.state.we, wrSetMail: (e) => this.setState({ we: e.target.value, wx: '' }),
+wrNoTopic: wx === 'topic', wrNoText: wx === 'text', wrNoMail: wx === 'mail', wrBadText: wx === 'text' ? 'true' : 'false', wrBadMail: wx === 'mail' ? 'true' : 'false',
+wrSend: (e) => {
+e.preventDefault();
+const miss = !wt ? 'topic' : !this.state.wm.trim() ? 'text' : !/^\S+@\S+\.\S+$/.test(this.state.we.trim()) ? 'mail' : '';
+if (miss) { this.setState({ wx: miss }); wrFocus('wr-' + miss); return; }
+this.setState({ wd: true }); wrFocus('wr-done');
+},
+wrAgain: () => { this.setState({ wt: '', wm: '', wx: '', wd: false }); wrFocus('wr-topic'); }
+};
+})(),
+check: (e) => { e.preventDefault(); this.setState({ answer: this.state.code.trim() ? 'missing' : 'empty' }); setTimeout(() => { const el = document.getElementById('inv-code'); if (el) el.focus(); }, 60); }
+};
+}
+}
+</script>
+</body>
+</html>
