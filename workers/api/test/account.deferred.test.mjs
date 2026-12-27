@@ -105,7 +105,8 @@ const sansContact = (row) => Object.fromEntries(Object.entries(row).filter(([k])
 const ledger = (t, kind) => t.db.q("SELECT subject_id FROM deletion_ledger WHERE subject_kind = ? ORDER BY subject_id", kind).map((r) => r.subject_id);
 const terminalAt = (t, id) => {
   const o = orderRow(t, id);
-  return o.delivered_at ?? o.cancelled_at ?? o.updated_at;
+  // The simulated clock of a delivery runs ahead; the last delivery counts.
+  return Math.max(o.delivered_at ?? o.cancelled_at ?? o.updated_at, t.db.q("SELECT MAX(delivered_at) d FROM job_fulfilment WHERE order_id = ?", o.id)[0].d ?? 0);
 };
 
 async function submit(t, o) {

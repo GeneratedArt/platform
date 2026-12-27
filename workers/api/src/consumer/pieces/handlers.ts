@@ -81,6 +81,24 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
 
 /** Finish a `saving` piece from the first missing step. Puts overwrite. False: the piece was deleted meanwhile, and nothing of it is left. */
 async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<boolean> {
+  try {
+    await storeKeep(env, accountId, pieceId, d, preview);
+  } catch (e) {
+    await clearIfGone(env, pieceId).catch(() => {}); // the save's own error is the one to report
+    throw e;
+  }
+  return !(await clearIfGone(env, pieceId));
+}
+
+/** A delete may have cleared the bucket before the save's puts, and nothing points at the files then. */
+async function clearIfGone(env: Env, pieceId: string): Promise<boolean> {
+  const p = await env.CONSUMER_DB!.prepare("SELECT status FROM pieces WHERE id = ?").bind(pieceId).first<{ status: string }>();
+  if (p && p.status !== "deleting") return false;
+  await env.CONSUMER_BUCKET!.delete([recipeKey(pieceId), previewKey(pieceId), smallPreviewKey(pieceId)]);
+  return true;
+}
+
+async function storeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
   const r = d.request;
   const version = writeVersion(env);
   const obj = await encryptRecipe(keys(env)[version], version, pieceId, {
@@ -90,11 +108,6 @@ async function completeKeep(env: Env, accountId: string, pieceId: string, d: Der
   await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ?, key_version = ? WHERE piece_id = ?").bind(await sha256(obj), version, pieceId).run();
   await env.CONSUMER_BUCKET!.put(previewKey(pieceId), preview, { httpMetadata: { contentType: "image/png" } });
   await env.CONSUMER_DB!.batch(markKeptStatements(env.CONSUMER_DB!, pieceId, accountId, nowSeconds()));
-  // The delete may have cleared the bucket before our puts, and nothing points at the files then.
-  const p = await env.CONSUMER_DB!.prepare("SELECT status FROM pieces WHERE id = ?").bind(pieceId).first<{ status: string }>();
-  if (p?.status === "kept") return true;
-  await env.CONSUMER_BUCKET!.delete([recipeKey(pieceId), previewKey(pieceId), smallPreviewKey(pieceId)]);
-  return false;
 }
 
 export async function createPieceHandler(c: Ctx) {

@@ -254,21 +254,15 @@ function connectionsCell(): HTMLElement {
 async function privacyCell(): Promise<HTMLElement> {
   const id = "acct-privacy", title = "Privacy";
   const open = [button("/account/privacy/", "Privacy and consents")];
-  const [r, texts] = await Promise.all([
-    api<{ consents?: ConsentRow[] }>("GET", "/v1/consents"),
-    api<{ texts?: { purpose: string; title: string }[] }>("GET", "/v1/consents/texts?locale=en"),
-  ]);
+  const r = await api<{ consents?: ConsentRow[] }>("GET", "/v1/consents");
   if (!r.ok || !Array.isArray(r.data.consents)) return cell(id, title, null, [loadFailed("consents")], open);
   const rows = r.data.consents;
-  // The name a person agreed to, as on /account/privacy/; never the code word.
-  const names = new Map((texts.data?.texts ?? []).map((t) => [t.purpose, t.title]));
-  const name = (purpose: string) => names.get(purpose) ?? "A consent you gave";
   if (!rows.length) return cell(id, title, "0 consents", [h("p", { class: "ga-small" }, "No consents on record yet. Each one is listed here when you give it, and can be withdrawn in one action.")], open);
   return cell(
     id,
     title,
     counted(rows.length, false, "consent", "consents"),
-    [h("ul", { class: "ga-list ga-acct-consents" }, ...rows.map((c) => h("li", {}, h("span", {}, name(c.purpose)), h("span", { class: "ga-meta" }, c.state === "given" ? "active" : "withdrawn"))))],
+    [h("ul", { class: "ga-list ga-acct-consents" }, ...rows.map((c) => h("li", {}, h("span", {}, c.title ?? "A consent you gave"), h("span", { class: "ga-meta" }, c.state === "given" ? "active" : "withdrawn"))))],
     open,
   );
 }

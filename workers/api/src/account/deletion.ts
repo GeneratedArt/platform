@@ -104,7 +104,8 @@ function faultAfter(step: number): void {
 }
 
 /** A save that began before the deletion can land after its pieces step. Such a
- *  piece goes too, or its foreign key keeps the account row for good. */
+ *  piece goes too, or its foreign key keeps the account row for good. Also run
+ *  daily for accounts that wait for an order (jobs/retention.ts). */
 export async function removeLatePieces(env: Env, accountId: string, requestId: string | null, now: number): Promise<void> {
   for (const p of DELETION_PARTICIPANTS) if (p.slot === "pieces") await recordLedger(env, requestId, (await p.immediate(env, { accountId, requestId: requestId ?? "", now })).deleted, now);
 }

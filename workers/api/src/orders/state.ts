@@ -122,10 +122,14 @@ const TERMINAL: readonly OrderStatus[] = ["delivered", "cancelled", "refunded"];
 // dispute is open. Migration 0054 has the same rule in its triggers.
 export const FINISHED_SQL = `(o.status IN (${TERMINAL.map((s) => `'${s}'`).join(", ")})
   OR (o.status = 'disputed' AND o.dispute_outcome = 'lost' AND NOT EXISTS (SELECT 1 FROM disputes x WHERE x.order_id = o.id AND x.closed_at IS NULL)))`;
-/** When it finished: the reprint window counts from here. After a lost dispute, from its end or a later delivery. */
-export const FINISHED_AT_SQL = `(CASE WHEN o.status = 'disputed'
+/** When it finished: the reprint window counts from here. The last delivery counts, whoever recorded it: a
+ *  reprint, or a delivery while the order is `disputed`, is on the job only. After a lost dispute, its end if later. */
+export const FINISHED_AT_SQL = `MAX(COALESCE((SELECT MAX(f.delivered_at) FROM job_fulfilment f WHERE f.order_id = o.id), 0), CASE WHEN o.status = 'disputed'
   THEN MAX(COALESCE(o.delivered_at, 0), COALESCE((SELECT MAX(x.closed_at) FROM disputes x WHERE x.order_id = o.id), o.updated_at))
   ELSE COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) END)`;
+/** A job that may still print (a reprint of a delivered order, say) needs the
+ *  address and the print file, whatever the order's own dates say. */
+export const NO_ACTIVE_JOB = `NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.state NOT IN ('delivered', 'cancelled', 'failed'))`;
 
 export const FULFILMENT_RANK: Partial<Record<OrderStatus, number>> = {
   in_hold: 1,

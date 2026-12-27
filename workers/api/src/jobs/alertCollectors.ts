@@ -14,7 +14,8 @@
 //   S3 production_overdue           production_jobs in submitted or in_production, aged from updated_at
 //   S4 needs_attention_stale        open order_attention rows, aged from opened_at
 //   S5 workflow_errored             jobs whose last Workflow run failed (orders/workflow.errors.ts), for an
-//                                   order that is not finished (FINISHED_SQL)
+//                                   order that is not finished (FINISHED_SQL); after a lost dispute, also
+//                                   while a print is still on its way
 //   R1 refund_failed                the refund-failed queue: orders in that status, or with a failed refund
 //                                   that no later refund of the same payment covers
 //   R2 refund_pending_long          refunds in state created or pending, aged from created_at
@@ -22,7 +23,7 @@
 import type { Env } from "../types";
 import type { Sample } from "./alertRules";
 import { REFUND_FAILED_OPEN_SQL } from "../db/orders";
-import { FINISHED_SQL } from "../orders/state";
+import { FINISHED_SQL, NO_ACTIVE_JOB } from "../orders/state";
 import { WORKFLOW_ERRORED } from "../orders/workflow.errors";
 
 export type TableSource =
@@ -63,7 +64,7 @@ const READERS: Record<TableSource, (db: Db, now: number) => Promise<Sample>> = {
   workflows_errored: async (db) => ({
     count: await count(db,
       `SELECT COUNT(*) AS n FROM job_fulfilment f JOIN orders o ON o.id = f.order_id
-        WHERE f.end_reason = ? AND f.ended_at IS NULL AND NOT ${FINISHED_SQL}`,
+        WHERE f.end_reason = ? AND f.ended_at IS NULL AND NOT (${FINISHED_SQL} AND (o.status <> 'disputed' OR ${NO_ACTIVE_JOB}))`,
       WORKFLOW_ERRORED),
   }),
   refunds_failed: async (db) => ({ count: await count(db, `SELECT COUNT(*) AS n FROM orders o WHERE ${REFUND_FAILED_OPEN_SQL}`) }),

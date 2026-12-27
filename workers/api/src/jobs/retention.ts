@@ -101,7 +101,7 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     // piece at the time. The account's latest event counts, over all its
     // principals (a merged guest brings its own), as latestEventForAccount does.
     // Not counted: what a guest withdrew before signing in to this account
-    // (merged_at), and the consent it withdrew. It was never about these pieces.
+    // (merged_at), and what it had agreed to before that. It was never about these pieces.
     const rows =
       (
         await db
@@ -109,8 +109,9 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
             `SELECT p.id FROM pieces p
               WHERE 'withdrawn' = (SELECT e.event_type FROM consent_events e JOIN consent_principals c ON c.id = e.principal_id
                                     WHERE c.account_id = p.account_id AND e.purpose = 'keep_recipe'
-                                      AND NOT (c.merged_at IS NOT NULL AND EXISTS (SELECT 1 FROM consent_events w
-                                                WHERE w.event_type = 'withdrawn' AND w.created_at <= c.merged_at AND e.id IN (w.id, w.supersedes_id)))
+                                      AND NOT EXISTS (SELECT 1 FROM consent_events w
+                                                       WHERE w.principal_id = c.id AND w.purpose = 'keep_recipe' AND w.event_type = 'withdrawn'
+                                                         AND w.created_at <= c.merged_at AND w.rowid >= e.rowid)
                                     ORDER BY e.created_at DESC, e.rowid DESC LIMIT 1)
               LIMIT 200`,
           )
@@ -137,6 +138,10 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
       return 0;
     }
     let n = 0;
+    // A save that began before the deletion can land after it; the order may still take months.
+    const late = (await db.prepare("SELECT id FROM accounts a WHERE deletion_state = 'pending_orders' AND EXISTS (SELECT 1 FROM pieces p WHERE p.account_id = a.id) LIMIT 200").all<{ id: string }>()).results ?? [];
+    let failed: unknown = null;
+    if (!dryRun) await each(late, (a) => removeLatePieces(env, a.id, null, now)).catch((e) => { failed = e; });
     const released: string[] = [];
     for (const p of withDeferred) {
       const r = await p.deferred!(env, { now, reprintWindowDays: days, dryRun });
@@ -151,11 +156,11 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
       let stillKept = false;
       for (const q of DELETION_PARTICIPANTS) if (q.keepsAccount && (await q.keepsAccount(env, accountId))) stillKept = true;
       if (stillKept) return;
-      await removeLatePieces(env, accountId, null, now);
       await db.prepare("DELETE FROM accounts WHERE id = ?").bind(accountId).run();
       await recordLedger(env, null, [{ kind: "account", id: accountId }], now);
       await db.prepare("UPDATE deletion_requests SET state = 'completed', completed_at = ? WHERE account_ref = ? AND state = 'deferred'").bind(now, accountId).run();
     });
+    if (failed) throw failed;
     return n;
   });
 

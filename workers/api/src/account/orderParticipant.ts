@@ -38,7 +38,7 @@ import { logEvent } from "../lib/log";
 import { requestCancel } from "../orders/cancel";
 import { STATUS_LABELS } from "../orders/list";
 import { eraseContactStatements, UNLINKED_ACCOUNT, unlinkErasedOrders } from "../orders/contact";
-import { FINISHED_AT_SQL, FINISHED_SQL, type OrderStatus } from "../orders/state";
+import { FINISHED_AT_SQL, FINISHED_SQL, NO_ACTIVE_JOB, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
 import { cancelUnpaid, closeUnpaid } from "../orders/unpaid";
 import { clearTitlesStatement } from "../certificates/issue";
@@ -48,9 +48,6 @@ import type { LedgerSubject } from "./deletion";
 
 const KEPT = ["snapshot", "ordered_master", "delivery_contact", "email"];
 const DAY = 86400;
-/** A job that may still print (a reprint of a delivered order, say) needs the
- *  address and the print file, whatever the order's own dates say. */
-const NO_ACTIVE_JOB = `NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.state NOT IN ('delivered', 'cancelled', 'failed'))`;
 /** SQL over `orders o`: a print of the order whose piece still exists, or is not known to be gone. */
 const PIECE_LEFT = `EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = o.id AND (l.piece_id IS NULL OR EXISTS (SELECT 1 FROM pieces p WHERE p.id = l.piece_id)))`;
 /** Orders erased per deferred run; the rest wait for the next day. */
@@ -67,6 +64,7 @@ interface OrderLite {
   delivered_at: number | null;
   updated_at: number;
   finished: number;
+  still_printing: number;
   finished_at: number;
   job_state: string | null;
 }
@@ -75,7 +73,7 @@ async function ordersOf(env: Env, accountId: string): Promise<OrderLite[]> {
   const r = await env
     .CONSUMER_DB!.prepare(
       `SELECT o.id, o.public_number, o.piece_id, o.status, o.version, o.paid_at, o.cancelled_at, o.delivered_at, o.updated_at,
-              ${FINISHED_SQL} AS finished, ${FINISHED_AT_SQL} AS finished_at,
+              ${FINISHED_SQL} AS finished, ${FINISHED_AT_SQL} AS finished_at, NOT ${NO_ACTIVE_JOB} AS still_printing,
               (SELECT j.state FROM production_jobs j WHERE j.order_id = o.id ORDER BY j.seq DESC LIMIT 1) AS job_state
          FROM orders o WHERE o.account_id = ? ORDER BY o.created_at`,
     )
@@ -102,7 +100,8 @@ function cancellable(o: OrderLite): boolean {
 }
 
 export function orderEffect(env: Env, o: OrderLite): OrderEffect {
-  if (o.finished) {
+  // A print still on its way (a reprint, or after a lost dispute) keeps everything, and no date is known yet.
+  if (o.finished && !o.still_printing) {
     const neverPaid = o.paid_at === null;
     const days = reprintDays(env);
     return {
@@ -361,7 +360,7 @@ export async function secureOrderedMasters(env: Env, by: { accountId?: string; p
          JOIN production_jobs j ON j.order_id = o.id
          LEFT JOIN job_fulfilment f ON f.job_id = j.id
         WHERE ${where} AND f.master_copied_at IS NULL
-          AND (o.status IN ('paid', 'in_hold', 'disputed') OR (o.status = 'needs_attention' AND j.state NOT IN ('cancelled', 'failed', 'delivered')))`,
+          AND (o.status IN ('paid', 'in_hold') OR (o.status IN ('needs_attention', 'disputed') AND j.state NOT IN ('cancelled', 'failed', 'delivered')))`,
     )
     .bind(by.pieceId ?? by.accountId)
     .all<{ order_id: string; job_id: string }>();

@@ -17,6 +17,7 @@ import { deliver } from "./fixtures/payments/events.mjs";
 const W = await loadCommerceWorker();
 const worker = await loadWorker();
 const merge = await loadModule("src/consumer/merge.ts", "merge-faults");
+const alerts = await loadModule("src/jobs/alertCollectors.ts", "alerts-faults");
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
 const quiet = (fn) => captureLogs(fn).then((r) => r.result);
@@ -54,6 +55,7 @@ test("a lost dispute: name, address, email and print file go 60 days after it cl
   assert.equal(contact(t).snap.e, t.email, "an open dispute keeps everything, however long it takes");
   await closeDispute(t, d, "lost");
   assert.deepEqual([order(t).status, order(t).dispute_outcome], ["disputed", "lost"]);
+  t.db.raw.prepare("UPDATE orders SET delivered_at = ?").run(nowS() - 100 * DAY); // delivered long before
   const closed = t.db.q("SELECT closed_at c FROM disputes")[0].c;
 
   await daily(t, closed + 60 * DAY - 1);
@@ -84,10 +86,12 @@ test("a lost dispute with another one open, or with a print still on its way, er
   assert.deepEqual([(await preview()).effect, (await preview()).kept_until], ["finish_then_delete", null], "the second dispute is open");
   assert.equal(await W.eraseOrderContact(t.env, t.orderId, nowS()), "not_terminal");
   assert.throws(() => t.db.raw.prepare("UPDATE orders SET contact_erased_at = 5 WHERE id = ?").run(t.orderId), /contact_erasure_invalid/);
+  const tomb = JSON.stringify({ erased: 1, country: "DE" });
+  assert.throws(() => t.db.raw.prepare("UPDATE order_snapshots SET contact_email = NULL, ship_to_json = ? WHERE order_id = ?").run(tomb, t.orderId), /./, "the database refuses it too");
+  assert.throws(() => t.db.raw.prepare("UPDATE order_addresses SET ship_to_json = ? WHERE order_id = ?").run(tomb, t.orderId), /./);
 
   await closeDispute(t, second, "lost");
-  const until = new Date((t.db.q("SELECT MAX(closed_at) c FROM disputes")[0].c + 60 * DAY) * 1000).toISOString().slice(0, 10);
-  assert.deepEqual([(await preview()).effect, (await preview()).kept_until], ["already_terminal", until]);
+  assert.deepEqual([(await preview()).effect, (await preview()).kept_until], ["finish_then_delete", null], "the parcel is still on its way: no date");
   await deleteAccount(t);
   await daily(t, nowS() + 100 * DAY);
   assert.equal(contact(t).snap.e, t.email, "the parcel is still on its way");
@@ -96,6 +100,69 @@ test("a lost dispute with another one open, or with a print still on its way, er
   await daily(t, nowS() + 100 * DAY);
   assert.equal(contact(t).snap.e, null);
   assert.deepEqual(files(t), []);
+});
+
+test("a print delivered after the dispute was lost: the 60 days start at the delivery; a failed run of a print on its way still alerts", async () => {
+  const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
+  const at = t.db.q("SELECT hold_until h FROM job_fulfilment")[0].h;
+  const tick = (x) => quiet(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, x));
+  const errored = async () => (await alerts.tableCollector("workflows_errored")(t.env, nowS())).count;
+  await tick(at + 1);
+  const soid = t.db.q("SELECT supplier_order_id s FROM production_jobs")[0].s;
+  sup.advance(soid, "shipped", { id: "shp_l" });
+  await tick(at + 60);
+  await closeDispute(t, await dispute(t), "lost");
+  await deleteAccount(t);
+  t.db.raw.exec("UPDATE job_fulfilment SET end_reason = 'workflow_errored'");
+  assert.equal(await errored(), 1, "somebody has to restart the run, or nothing is ever erased");
+  sup.advance(soid, "delivered");
+  await tick(at + 2 * DAY);
+  const closed = t.db.q("SELECT closed_at c FROM disputes")[0].c, delivered = closed + 55 * DAY;
+  t.db.raw.prepare("UPDATE job_fulfilment SET delivered_at = ?, end_reason = 'workflow_errored', ended_at = NULL").run(delivered);
+  assert.equal(await errored(), 0, "delivered: nothing is left to do");
+  await daily(t, delivered + 60 * DAY - 1);
+  assert.equal(contact(t).snap.e, t.email);
+  assert.equal(files(t).length, 1);
+  await daily(t, delivered + 60 * DAY);
+  assert.equal(contact(t).snap.e, null);
+  assert.deepEqual(files(t), []);
+});
+
+test("a reprint: the 60 days start at its delivery, not at the first one", async () => {
+  const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
+  const first = nowS(), second = first + 50 * DAY;
+  t.db.raw.exec("DROP TRIGGER IF EXISTS orders_status_guard");
+  t.db.raw.prepare("UPDATE orders SET status = 'delivered', delivered_at = ?").run(first);
+  t.db.raw.prepare("UPDATE production_jobs SET state = 'delivered'").run();
+  t.db.raw.prepare("UPDATE job_fulfilment SET delivered_at = ?").run(second);
+  await deleteAccount(t);
+  await daily(t, second + 60 * DAY - 1);
+  assert.equal(contact(t).snap.e, t.email);
+  await daily(t, second + 60 * DAY);
+  assert.equal(contact(t).snap.e, null);
+});
+
+test("a dispute already lost when first seen, then another one won: the held print is cancelled, and the contact goes in time", async () => {
+  const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
+  const d = pay.dispute(order(t).payment_intent_id, { amountMinor: order(t).captured_minor });
+  await closeDispute(t, d, "lost");
+  assert.deepEqual([order(t).status, order(t).dispute_outcome], ["paid", "lost"]);
+  const second = await dispute(t);
+  await closeDispute(t, second, "won");
+  assert.deepEqual([order(t).status, t.db.q("SELECT state s FROM production_jobs")[0].s], ["disputed", "cancelled"]);
+  await deleteAccount(t);
+  await daily(t, nowS() + 61 * DAY);
+  assert.equal(contact(t).snap.e, null);
+});
+
+test("a piece of a lost order can be deleted, also when its print file was never copied", async () => {
+  const t = await quiet(() => paidOrder({ env: DELETE_ENV }));
+  await closeDispute(t, await dispute(t), "lost");
+  t.db.raw.exec("UPDATE job_fulfilment SET master_copied_at = NULL");
+  for (const k of [...t.bucket.objects.keys()].filter((x) => x.startsWith("masters/"))) t.bucket.objects.delete(k);
+  const r = await quiet(() => t.call("DELETE", `/v1/pieces/${order(t).piece_id}`, { cookie: t.cookie }));
+  assert.ok([200, 204].includes(r.status), `${r.status} ${r.text}`);
+  assert.equal(t.db.q("SELECT COUNT(*) n FROM pieces")[0].n, 0);
 });
 
 // ── pieces ─────────────────────────────────────────────────────────────────
@@ -180,6 +247,32 @@ test("a piece deleted while it is being saved leaves no file, and the save is re
   assert.equal(env.CONSUMER_BUCKET.keys("previews/").length, 1);
 });
 
+test("a piece saved after the deletion, while an order still keeps the account: the next daily run removes it", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const m = await person(env, call);
+  await keep(call, m.cookie);
+  raw(env).prepare("UPDATE accounts SET deletion_state = 'pending_orders' WHERE id = ?").run(m.acct);
+  const { fx } = await loadModule("test/helpers/deletion-worker.ts", "deletion-worker-faults");
+  fx.orders.push({ ref: "o_late", accountId: m.acct, stage: "in_production", contact: "x" });
+  await retention(env);
+  fx.orders.length = 0;
+  assert.deepEqual([n(env, "pieces"), n(env, "accounts")], [0, 1]);
+  assert.deepEqual([...env.CONSUMER_BUCKET.keys("recipes/"), ...env.CONSUMER_BUCKET.keys("previews/")], []);
+});
+
+test("a piece deleted during a save that then fails leaves no file either", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const m = await person(env, call);
+  const [given] = raw(env).prepare("SELECT id FROM consent_events WHERE purpose = 'keep_recipe'").all().map((x) => x.id);
+  beforeCall(env, "put", /^recipes\//, async () => {
+    await call("POST", `/v1/consents/${given}/withdraw`, { cookie: m.cookie, body: {} });
+    beforeCall(env, "put", /^previews\//, async () => { throw new Error("storage is away"); });
+  });
+  const r = await quiet(() => keep(call, m.cookie));
+  assert.equal(r.status, 500);
+  assert.deepEqual([...env.CONSUMER_BUCKET.keys("recipes/"), ...env.CONSUMER_BUCKET.keys("previews/")], []);
+});
+
 test("one account that cannot be released does not hold back the next; the run reports the failure", async () => {
   const env = pEnv();
   const ids = [1, 2, 3].map(() => seedAccount(env.CONSUMER_DB, "member"));
@@ -225,6 +318,22 @@ test("a guest withdraws the consent to keep, then signs in to an account: its pi
   assert.equal(n(env, "pieces"), 0);
 });
 
+test("a consent given as a guest and withdrawn after the sign-in counts, also when the first delete failed", async () => {
+  const env = pEnv(), call = caller(worker, env);
+  const m = await person(env, call);
+  await keep(call, m.cookie);
+  const g = seedAccount(env.CONSUMER_DB, "guest"), gs = seedSession(env.CONSUMER_DB, g);
+  const [given] = await consent(call, gs.cookie, "keep_recipe");
+  await mergeInto(env, g, m.acct);
+  shift(env, 10);
+  env.CONSUMER_BUCKET.failNext("delete");
+  await quiet(() => call("POST", `/v1/consents/${given}/withdraw`, { cookie: m.cookie, body: {} }));
+  raw(env).exec("UPDATE pieces SET status = 'kept'");
+  assert.equal(n(env, "pieces"), 1);
+  await retention(env, nowS() + 5);
+  assert.equal(n(env, "pieces"), 0);
+});
+
 test("a withdrawal in the account that an order held back is finished, also after a guest with a withdrawn consent of their own signs in", async () => {
   const env = pEnv(), call = caller(worker, env);
   const m = await person(env, call);
@@ -235,7 +344,9 @@ test("a withdrawal in the account that an order held back is finished, also afte
   raw(env).exec("UPDATE pieces SET status = 'kept'"); // as after a refusal by an order
   assert.equal(n(env, "pieces"), 1);
   const g = seedAccount(env.CONSUMER_DB, "guest"), gs = seedSession(env.CONSUMER_DB, g);
-  const [other] = await consent(call, gs.cookie, "keep_recipe");
+  await consent(call, gs.cookie, "keep_recipe");
+  raw(env).exec("DROP TRIGGER IF EXISTS consent_events_no_update; UPDATE consent_events SET text_hash = 'older' WHERE id = (SELECT id FROM consent_events ORDER BY rowid DESC LIMIT 1)");
+  const [other] = await consent(call, gs.cookie, "keep_recipe"); // given twice: the text had changed
   await call("POST", `/v1/consents/${other}/withdraw`, { cookie: gs.cookie, body: {} });
   await mergeInto(env, g, m.acct);
   assert.equal((await retention(env)).counts.withdrawn_pieces, 1);
@@ -243,7 +354,7 @@ test("a withdrawal in the account that an order held back is finished, also afte
 });
 
 // ── 6. another person's problem report ─────────────────────────────────────
-test("deleting an account closes only the report its own request opened, and not one that another open request joined", async () => {
+test("deleting an account closes only reports that its own requests opened, and not one that another open request joined", async () => {
   const t = await quiet(() => paidOrder({}));
   const now = nowS();
   const issue = (id, key) => t.db.raw.prepare("INSERT INTO order_issues (id, order_id, source, type, description, state, idempotency_key, created_at) VALUES (?, ?, 'customer', 'damage', 'x', 'open', ?, ?)").run(id, t.orderId, key, now);
@@ -252,13 +363,16 @@ test("deleting an account closes only the report its own request opened, and not
   issue("owners", "order-page-key");
   issue("own", "support:sr_own");
   issue("shared", "support:sr_shared");
+  issue("mine", "support:sr_first");
   request("sr_joined", other, "owners");
   request("sr_own", other, "own");
   request("sr_shared", other, "shared");
   request("sr_owner", t.account, "shared");
+  request("sr_first", other, "mine");
+  request("sr_later", other, "mine"); // joined the person's own earlier report
   await quiet(() => W.supportDeletionParticipant.immediate(t.env, { accountId: other, requestId: "dr", now }));
   const state = Object.fromEntries(t.db.q("SELECT id, state s FROM order_issues").map((x) => [x.id, x.s]));
-  assert.deepEqual(state, { owners: "open", own: "closed", shared: "open" });
+  assert.deepEqual(state, { owners: "open", own: "closed", shared: "open", mine: "closed" });
   assert.equal(t.db.q("SELECT COUNT(*) n FROM support_requests")[0].n, 1);
 });
 

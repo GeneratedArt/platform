@@ -131,6 +131,12 @@ export async function applyDisputeEvent(env: Env, d: ProviderDispute): Promise<{
           stmts.push(certificateStatement(db, order.id, now, { sql: `EXISTS (SELECT 1 FROM orders WHERE id = ? AND version = ? AND status = ?)`, binds: [order.id, order.version + 1, to] }));
         }
         result = "closed_won";
+      } else if (rest!.open === 0 && (await db.prepare(`SELECT 1 AS x FROM production_jobs WHERE order_id = ? AND state IN ('queued', 'held') LIMIT 1`).bind(order.id).first())) {
+        // An earlier one was lost before the order was `disputed`: nothing will be printed for it now.
+        stmts.push(
+          ...orderEventStatements(db, { orderId: order.id, version: order.version, kind: "dispute", actor, detail: { dispute_id: d.id, outcome: d.status }, now }),
+          db.prepare(`UPDATE production_jobs SET state = 'cancelled', last_error_code = 'dispute_lost', updated_at = ? WHERE order_id = ? AND state IN ('queued', 'held')`).bind(now, order.id),
+        );
       }
     } else if (d.status === "lost") {
       stmts.push(...orderEventStatements(db, { orderId: order.id, version: order.version, kind: "dispute", actor, detail: { dispute_id: d.id, outcome: "lost" }, now, set: { dispute_outcome: "lost" } }));
