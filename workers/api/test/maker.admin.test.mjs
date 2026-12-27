@@ -177,6 +177,35 @@ test("models: an admin lists a model its maker shares by link, with a reason and
   ]);
 });
 
+test("models: the studio takes a public model out while its maker saves it: it stays out, and the other field is saved", async () => {
+  const { env, admin, call } = await setup();
+  const { cookie } = await maker(env, "model-maker");
+  const slug = (await call("POST", "/v1/models", { cookie, body: { ...MODEL, visibility: "unlisted" } })).json.model.slug;
+  const set = (visibility) => call("POST", `/v1/internal/models/${slug}/visibility`, { cookie: admin.cookie, headers: access(), body: { visibility, reason: "reviewed: work, name and rights" } });
+  assert.equal((await set("public")).status, 200);
+  // Between the maker's read of the row and the write.
+  const prepare = env.DB.prepare.bind(env.DB);
+  let armed = true;
+  env.DB.prepare = (sql) => {
+    const s = prepare(sql);
+    if (!armed || !/^\s*UPDATE render_models SET /.test(sql)) return s;
+    armed = false;
+    const bind = s.bind.bind(s);
+    s.bind = (...a) => {
+      const b = bind(...a), first = b.first.bind(b);
+      b.first = async (...x) => { assert.equal((await set("unlisted")).status, 200); return first(...x); };
+      return b;
+    };
+    return s;
+  };
+  const r = await call("PATCH", `/v1/models/${slug}`, { cookie, body: { title: "New title", visibility: "public" } });
+  env.DB.prepare = prepare;
+  assert.equal(armed, false, "the studio's change came in between");
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual({ ...env.DB.q("SELECT title, visibility AS v FROM render_models")[0] }, { title: "New title", v: "unlisted" });
+  assert.deepEqual(await listed(call), []);
+});
+
 test("admin_audit refuses UPDATE and DELETE; 0022 goes up, down and up again", async () => {
   const { env, admin, call } = await setup();
   await call("POST", `/v1/internal/users/${admin.id}/curator`, { cookie: admin.cookie, headers: access(), body: { is_curator: true, reason: "append-only check" } });

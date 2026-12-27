@@ -175,7 +175,7 @@ export function disconnectHandler(deps: DisconnectDeps) {
     const after = await previousDisconnectAt(db, consumer.accountId, p.key, a.id, disconnectedAt);
     const pieces = await connectPieceIds(db, consumer.accountId, after, disconnectedAt);
     if (applied === "delete") {
-      result.deletes_later = await deletesLater(c.env, consumer.accountId);
+      result.deletes_later = deletesLater(c.env);
       for (const piece of pieces) {
         // The disconnect is already written: a piece whose check or delete fails is counted, and the rest go on.
         try {

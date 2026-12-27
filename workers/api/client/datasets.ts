@@ -137,7 +137,7 @@ class LibraryPage {
       const data = await fetchJson<{ datasets: Dataset[] }>(`${this.cfg.apiBase}/v1/datasets/mine`);
       el.innerHTML = data.datasets.length
         ? data.datasets.map(renderDatasetCard).join("")
-        : `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-2">No datasets yet. Your source material stays private — only the models you publish are public.</p></div>`;
+        : `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-2">No datasets yet. Your source material stays private, and so does a model trained from it until you share it by link.</p></div>`;
     } catch (err) {
       el.innerHTML = `<div class="alert alert-danger">Failed to load: ${escapeHtml(String(err))}</div>`;
     }

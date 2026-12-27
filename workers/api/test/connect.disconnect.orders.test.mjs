@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { randomBytes } from "node:crypto";
 import { captureLogs } from "./helpers/env.mjs";
-import { loadCommerceWorker, paidOrder } from "./fixtures/commerce/builders.mjs";
+import { makeCtx } from "./helpers/app.mjs";
+import { ADDRESSES, MASTER_BYTES, loadCommerceWorker, paidOrder } from "./fixtures/commerce/builders.mjs";
 import { sha256hex } from "./fixtures/commerce/r2.mjs";
 
 const W = await loadCommerceWorker();
@@ -118,6 +119,58 @@ test("paid order whose draft master is missing: Delete defers that piece (deferr
   }
   assert.ok(pieceRow(t, t.proof.pieceId));
   assert.equal(raw(t).prepare("SELECT state FROM production_jobs WHERE id = ?").get(t.jobId).state, "held");
+});
+
+// The daily job (cron 0 4 * * *) finishes what a disconnect had to leave (rule disconnected_pieces).
+async function dailyJob(t) {
+  const ctx = makeCtx();
+  await captureLogs(async () => { await W.default.scheduled({ cron: "0 4 * * *", scheduledTime: Date.now() }, t.env, ctx); await ctx.flush(); });
+  return JSON.parse(raw(t).prepare("SELECT detail_json d FROM retention_runs ORDER BY rowid DESC").get().d).disconnected_pieces;
+}
+const orderStatus = (t) => raw(t).prepare("SELECT status FROM orders WHERE id = ?").get(t.orderId).status;
+const tick = async (t, at) => (await captureLogs(() => W.tick(t.env, { order_id: t.orderId, job_id: t.jobId }, at))).result;
+
+test("a paid order that waits for its buyer to confirm the address: the daily job copies the print file before the piece goes, and the order still prints", async () => {
+  // Paid on the payment page with another address, and the payment is not yet reported when the visitor disconnects.
+  const t = await paidOrder({ env: { ...ENV, RETENTION_ENABLED: "1" }, masterAt: "draft", deliver: false, complete: { address: { ...ADDRESSES.DE, line1: "Andere Straße 9" } } });
+  t.snap = raw(t).prepare("SELECT * FROM order_snapshots WHERE order_id = ?").get(t.orderId);
+  await t.bucket.put(t.snap.master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  asConnectPieces(t);
+  const { result: r } = await captureLogs(() => disconnect(t));
+  assert.deepEqual(r.json.pieces, { deleted: 1, deferred_live_order: 1, kept: 0, failed: 0 });
+  t.jobId = raw(t).prepare("SELECT id FROM production_jobs WHERE order_id = ?").get(t.orderId).id;
+  await captureLogs(() => W.recordFulfilment(t.env, t.jobId));
+  await tick(t, raw(t).prepare("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?").get(t.jobId).h + 1);
+  assert.equal(orderStatus(t), "needs_attention", "precondition: the order waits for its address");
+  assert.equal(fulfil(t).master_copied_at, null, "precondition: the print file is only a draft");
+
+  assert.equal(await dailyJob(t), 1);
+  assert.equal(pieceRow(t, t.proof.pieceId), undefined, "the piece the visitor asked to delete is gone");
+  assert.equal(await t.bucket.head(t.snap.master_key), null);
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key), "and the order has its own copy of the print file");
+
+  const fix = await captureLogs(() => t.call("POST", `/v1/orders/${t.orderId}/address`, { cookie: t.cookie, body: ADDRESSES.DE, headers: { "Idempotency-Key": "fix-0123456789abcdef01" } }));
+  assert.equal(fix.result.status, 200, fix.result.text);
+  await tick(t, Math.max(raw(t).prepare("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?").get(t.jobId).h, Math.floor(Date.now() / 1000)) + 5);
+  assert.equal(orderStatus(t), "in_production");
+  assert.equal(sup.count("createOrder"), 1);
+});
+
+test("a paid order whose print file is missing: the daily job leaves the piece while the order waits", async () => {
+  const t = await paidOrder({ env: { ...ENV, RETENTION_ENABLED: "1" }, masterAt: "draft", masterInBucket: false });
+  await tick(t, raw(t).prepare("SELECT hold_until h FROM job_fulfilment WHERE job_id = ?").get(t.jobId).h - 60);
+  asConnectPieces(t);
+  const { result: r } = await captureLogs(() => disconnect(t));
+  assert.deepEqual(r.json.pieces, { deleted: 1, deferred_live_order: 1, kept: 0, failed: 0 });
+  assert.equal(orderStatus(t), "needs_attention");
+  assert.equal(await dailyJob(t), 0);
+  assert.ok(pieceRow(t, t.proof.pieceId));
+
+  // The print file is there again: the order gets its copy, and only then the piece goes.
+  await t.bucket.put(t.snap.master_key, MASTER_BYTES, { httpMetadata: { contentType: "image/png" } });
+  assert.equal(await dailyJob(t), 1);
+  assert.equal(pieceRow(t, t.proof.pieceId), undefined);
+  assert.ok(await t.bucket.head(t.snap.ordered_master_key));
 });
 
 test("a paid order whose master was already copied (hold over): Delete removes the piece and never touches the ordered copy", async () => {

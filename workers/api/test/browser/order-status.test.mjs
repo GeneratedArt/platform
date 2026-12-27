@@ -897,6 +897,20 @@ for (const name of BROWSERS) {
     await o.ctx.close();
   });
 
+  test(`${name}: tax: the order page says the sentence of the terms; its receipt the amount the payment recorded, none charged, or the same sentence`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const SENTENCE = "Any tax we are registered to collect is inside the total";
+    for (const [tax, receipt] of [[215, "€2.15, inside the total"], [0, "None charged"], [undefined, SENTENCE]]) {
+      const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN }, complete: { tax } });
+      const { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`);
+      await p.waitForSelector("#ga-ord-receipt:not([hidden])");
+      assert.equal(await p.evaluate(() => [...document.querySelectorAll("#ga-ord-panel dt")].find((x) => x.textContent === "Tax").nextElementSibling.textContent), SENTENCE);
+      assert.equal(await p.evaluate(() => [...document.querySelectorAll("#ga-ord-rc-rows th")].find((x) => x.textContent === "Tax").nextElementSibling.textContent), receipt);
+      assert.doesNotMatch(await p.textContent("main"), /tax included/i);
+      await ctx.close();
+    }
+  });
+
   test(`${name}: #receipt opens the receipt alone, also after a reload and by Back; an unpaid order has none; printing the order page prints the receipt only`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     for (const width of [1440, 320]) {

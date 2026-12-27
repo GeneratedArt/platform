@@ -172,7 +172,8 @@ export async function patchModelHandler(
   if (body.visibility !== undefined) {
     if (!isModelVisibility(body.visibility)) return badRequest(c, "invalid_visibility");
     if (body.visibility === "public" && model.visibility !== "public") return c.json(PUBLIC_NEEDS_REVIEW, 403);
-    patch.visibility = body.visibility;
+    // Public already: nothing to write. The studio may have taken it out of the list since the read above.
+    if (body.visibility !== "public") patch.visibility = body.visibility;
   }
   if (body.status !== undefined) {
     if (body.status !== "active" && body.status !== "disabled") {

@@ -115,7 +115,7 @@ async function connectionPieces(env: Env, accountId: string, provider: string, a
   return {
     count: kept.length,
     earlier: after ? (await keptIn(0, after)).length : 0,
-    deletes_later: await deletesLater(env, accountId),
+    deletes_later: deletesLater(env),
     latest: kept.slice(-NAMED_PIECES).reverse().map((p) => ({ id: p.id, style_id: p.style_id, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small` })),
   };
 }

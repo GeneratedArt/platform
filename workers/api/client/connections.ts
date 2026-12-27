@@ -80,7 +80,7 @@ const keptPieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} you kept
 const since = (p: ProviderView) => (p.pieces?.earlier ? ` since you last disconnected ${providerName(p.key)}` : "");
 function earlierNote(p: ProviderView): HTMLElement[] {
   const n = p.pieces?.earlier;
-  return n ? [h("p", { class: "ga-meta", "data-earlier-pieces": String(n) }, `${n} older ${n === 1 ? "piece" : "pieces"}, from before an earlier disconnect, ${n === 1 ? "is" : "are"} not part of this. ${p.pieces?.deletes_later ? `You find ${n === 1 ? "it" : "them"}` : n === 1 ? "It stays" : "They stay"} in `, h("a", { href: "/pieces/" }, "Your pieces"), p.pieces?.deletes_later ? "." : ` unless you delete ${n === 1 ? "it" : "them"} there.`)] : [];
+  return n ? [h("p", { class: "ga-meta", "data-earlier-pieces": String(n) }, `${n} older ${n === 1 ? "piece" : "pieces"}, from before an earlier disconnect, ${n === 1 ? "is" : "are"} not part of this. You find ${n === 1 ? "it" : "them"} in `, h("a", { href: "/pieces/" }, "Your pieces"), ".")] : [];
 }
 
 /** `ended`: access was over before the choice, so the answer is about the pieces only. */
@@ -88,10 +88,10 @@ export function resultText(name: string, r: DisconnectResult, ended = false): st
   const parts: string[] = ended ? ["Your choice is recorded."] : [r.already_disconnected ? `${name} was already disconnected.` : `${name} is disconnected.`];
   if (r.choice_applied === "delete") {
     parts.push(r.pieces.deleted === 1 ? "1 piece made from it was deleted." : `${r.pieces.deleted} pieces made from it were deleted.`);
-    // Who deletes these later: the daily job where it runs, otherwise only the visitor.
-    const { failed, deferred_live_order: waiting } = r.pieces;
-    if (failed) parts.push(`${failed} could not be deleted. ${r.deletes_later ? "We try again every day. You can also delete it in Your pieces." : "If you still see it in Your pieces, delete it there."}`);
-    if (waiting) parts.push(r.deletes_later ? `${waiting} was not deleted yet, because an order still needs it. We delete it once that is done.` : `${waiting} was not deleted, because an order still needs it. It stays in Your pieces until you delete it there.`);
+    // Who deletes these later: the daily job where it runs. Where it does not, no promise that they stay: it may be switched on.
+    const { failed, deferred_live_order: waiting } = r.pieces, them = (n: number) => (n === 1 ? "it" : "them");
+    if (failed) parts.push(`${failed} could not be deleted. ${r.deletes_later ? `We try again every day. You can also delete ${them(failed)} in Your pieces.` : `If you still see ${them(failed)} in Your pieces, delete ${them(failed)} there.`}`);
+    if (waiting) parts.push(`${waiting} ${waiting === 1 ? "was" : "were"} not deleted${r.deletes_later ? " yet" : ""}, because an order still needs ${them(waiting)}. ${r.deletes_later ? `We delete ${them(waiting)} once that is done.` : `You find ${them(waiting)} in Your pieces, and can delete ${them(waiting)} there once that is done.`}`);
   } else if (r.choice_applied === "keep" && r.pieces.kept) {
     parts.push(r.pieces.kept === 1 ? "1 piece made from it is kept." : `${r.pieces.kept} pieces made from it are kept.`);
   }
@@ -133,7 +133,7 @@ function pieceList(view: ProviderView): HTMLElement[] {
   ];
 }
 /** What deleting does to an order (account/orderParticipant.ts, connect/disconnect.ts step 3). */
-const ordersNote = (later?: boolean) => `If a piece is in an order: an unpaid order is cancelled. A paid order goes on, and we keep the print file it needs. If a payment is in progress or the print file is not ready, the piece ${later ? "stays in Your pieces for now, and we delete it once that is done." : "is not deleted; it stays in Your pieces until you delete it there."}`;
+const ordersNote = (later?: boolean) => `If a piece is in an order: an unpaid order is cancelled. A paid order goes on, and we keep the print file it needs. If a payment is in progress or the print file is not ready, the piece ${later ? "stays in Your pieces for now, and we delete it once that is done." : "is not deleted now. You can delete it in Your pieces once that is done."}`;
 
 /** The keep-or-delete dialog, inline under the row. Resolves with the choice, or null on cancel. */
 function choiceDialog(host: HTMLElement, p: ProviderView, ended: boolean, onConfirm: (choice: "keep" | "delete" | null) => void, onCancel: () => void): HTMLElement {

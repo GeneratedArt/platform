@@ -343,9 +343,11 @@ export async function ordersOfPiece(env: Env, accountId: string, pieceId: string
 
 // Orders paid but not yet submitted read their print master from
 // masters/draft/{piece}/ until S07's hold ends and stepMasterCopy copies it
-// to masters/ordered/{order}/. Deleting the piece first (account deletion,
-// DELETE /v1/pieces/:id, S04's disconnect with "delete") would leave a paid
-// order with nothing to print. Call this before any piece deletion. It runs
+// to masters/ordered/{order}/. So does an order that waits for a person
+// (needs_attention): once its address is confirmed, its job goes on. Deleting
+// the piece first (account deletion, DELETE /v1/pieces/:id, S04's disconnect
+// with "delete", the daily job) would leave a paid order with nothing to
+// print. Call this before any piece deletion. It runs
 // S07's own idempotent, hash-checked copy step early. On a missing or
 // mismatched draft, S07's step moves the order to needs_attention and alerts,
 // so the outcome is never a silent loss.
@@ -359,7 +361,8 @@ export async function secureOrderedMasters(env: Env, by: { accountId?: string; p
          FROM orders o
          JOIN production_jobs j ON j.order_id = o.id
          LEFT JOIN job_fulfilment f ON f.job_id = j.id
-        WHERE ${where} AND o.status IN ('paid', 'in_hold', 'disputed') AND f.master_copied_at IS NULL`,
+        WHERE ${where} AND f.master_copied_at IS NULL
+          AND (o.status IN ('paid', 'in_hold', 'disputed') OR (o.status = 'needs_attention' AND j.state NOT IN ('cancelled', 'failed', 'delivered')))`,
     )
     .bind(by.pieceId ?? by.accountId)
     .all<{ order_id: string; job_id: string }>();

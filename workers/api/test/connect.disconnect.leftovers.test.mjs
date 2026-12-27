@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { loadWorker, loadModule, caller, ORIGIN } from "./helpers/app.mjs";
-import { makeEnv, seedMember, seedSession, captureLogs } from "./helpers/env.mjs";
+import { makeEnv, seedAccount, seedMember, seedSession, captureLogs } from "./helpers/env.mjs";
 import { R2Shim } from "./helpers/r2.mjs";
 import { makePng } from "./fixtures/consumer-png.mjs";
 import { syntheticRecipe } from "./fixtures/engine/synthetic.mjs";
@@ -146,25 +146,67 @@ test("the daily job leaves what was kept: a keep choice, and a later keep that c
   assert.deepEqual(alive(env), [kept, twice].sort());
 });
 
-test("the daily job leaves an account that a guest was merged into: the guest's older pieces were not part of the choice", async () => {
+test("one provider twice: what was kept at the first disconnect stays; a delete at the second, held back by an order, takes only the piece made since", async () => {
   const env = makeE();
   const { call, connect } = app(env);
-  const member = await visitor(env, call), guest = await visitor(env, call);
-  const guests = await keep(env, call, guest, "connect", NOW - 800);
-  grant(env, member, "one", NOW - 900);
-  assert.equal((await end(connect, member, "one", "delete")).status, 200);
-  // What a merge does (consumer/merge.ts): pieces and principals move to the member.
-  for (const t of ["pieces", "consent_principals"]) raw(env).prepare(`UPDATE ${t} SET account_id = ? WHERE account_id = ?`).run(member.acct, guest.acct);
-  assert.equal((await daily(env)).counts[RULE], 0);
-  assert.deepEqual(alive(env), [guests]);
+  const v = await visitor(env, call);
+  grant(env, v, "one", NOW - 900);
+  const first = await keep(env, call, v, "connect", NOW - 800);
+  assert.equal((await end(connect, v, "one", "keep")).json.pieces.kept, 1);
+  earlier(env, v, 600);
+  grant(env, v, "one", NOW - 500);
+  const second = await keep(env, call, v, "connect", NOW - 400);
+  const r = await held([first, second], () => end(connect, v, "one", "delete"));
+  assert.deepEqual(r.json.pieces, { deleted: 0, deferred_live_order: 1, kept: 0, failed: 0 });
+  assert.equal((await daily(env)).counts[RULE], 1);
+  assert.deepEqual(alive(env), [first]);
+});
+
+test("delete for one provider and keep for another in the same second: the daily job takes it as keep", async () => {
+  const env = makeE();
+  const { call, connect } = app(env);
+  const v = await visitor(env, call);
+  grant(env, v, "one", NOW - 900);
+  grant(env, v, "two", NOW - 890);
+  const piece = await keep(env, call, v, "connect", NOW - 800);
+  for (const [one, two] of [["delete", "keep"], ["keep", "delete"]]) {
+    raw(env).prepare("UPDATE connect_attempts SET status = 'granted', revoked_at = NULL, revoke_reason = NULL, disconnected_at = NULL, pieces_choice = NULL").run();
+    await held([piece], async () => { await end(connect, v, "one", one); await end(connect, v, "two", two); });
+    raw(env).prepare("UPDATE connect_attempts SET disconnected_at = ?").run(NOW - 10);
+    assert.deepEqual(raw(env).prepare("SELECT pieces_choice c FROM connect_attempts ORDER BY provider").all().map((x) => x.c), [one, two]);
+    assert.equal((await daily(env)).counts[RULE], 0, `${one}, ${two}`);
+    assert.deepEqual(alive(env), [piece]);
+  }
+});
+
+test("a guest who signs in brings no piece, so an account with two consent records is treated like any other", async () => {
+  const env = makeE();
+  const { call, connect } = app(env);
+  const v = await visitor(env, call);
+  grant(env, v, "one", NOW - 900);
+  const piece = await keep(env, call, v, "connect", NOW - 800);
+  const guest = seedSession(env.CONSUMER_DB, seedAccount(env.CONSUMER_DB, "guest"));
+  const refused = await call("POST", "/v1/pieces", { cookie: guest.cookie, headers: { "Idempotency-Key": randomUUID() }, body: {} });
+  assert.deepEqual([refused.status, refused.json.error], [403, "member_required"]);
+  // What the merge moves of a guest (consumer/merge.ts): the consent record.
+  raw(env).prepare("INSERT INTO consent_principals (id, account_id, created_at) VALUES ('cp_guest', ?, ?)").run(v.acct, NOW);
+  const r = await held([piece], () => end(connect, v, "one", "delete"));
+  assert.deepEqual([r.json.pieces.deferred_live_order, r.json.deletes_later], [1, true]);
+  assert.equal((await daily(env)).counts[RULE], 1);
+  assert.deepEqual(alive(env), []);
 });
 
 test("the answers say whether a piece that waits is deleted later, and the words follow", async () => {
   const text = (deletes_later, pieces) => page.resultText("One", { provider: "one", provider_revoked: true, provider_action: null, choice_applied: "delete", overridden: false, already_disconnected: false, deletes_later, pieces: { deleted: 1, deferred_live_order: 0, kept: 0, failed: 0, ...pieces } });
   assert.match(text(true, { deferred_live_order: 1 }), /1 was not deleted yet, because an order still needs it\. We delete it once that is done\.$/);
-  assert.match(text(false, { deferred_live_order: 1 }), /1 was not deleted, because an order still needs it\. It stays in Your pieces until you delete it there\.$/);
+  assert.match(text(true, { deferred_live_order: 2 }), /2 were not deleted yet, because an order still needs them\. We delete them once that is done\.$/);
+  // Where the job does not run it may run later: nothing says that a piece stays.
+  assert.match(text(false, { deferred_live_order: 1 }), /1 was not deleted, because an order still needs it\. You find it in Your pieces, and can delete it there once that is done\.$/);
+  assert.match(text(false, { deferred_live_order: 2 }), /2 were not deleted, because an order still needs them\. You find them in Your pieces, and can delete them there once that is done\.$/);
   assert.match(text(true, { failed: 1 }), /1 could not be deleted\. We try again every day\. You can also delete it in Your pieces\.$/);
+  assert.match(text(true, { failed: 2 }), /2 could not be deleted\. We try again every day\. You can also delete them in Your pieces\.$/);
   assert.match(text(false, { failed: 1 }), /1 could not be deleted\. If you still see it in Your pieces, delete it there\.$/);
+  assert.match(text(false, { failed: 3 }), /3 could not be deleted\. If you still see them in Your pieces, delete them there\.$/);
 
   for (const [vars, later] of [[{}, true], [{ RETENTION_ENABLED: undefined }, false], [{ RETENTION_DRY_RUN: "1" }, false]]) {
     const env = makeE(vars);
@@ -177,11 +219,4 @@ test("the answers say whether a piece that waits is deleted later, and the words
     const r = await held([id], () => end(connect, v, "one", "delete"));
     assert.equal(r.json.deletes_later, later, JSON.stringify(vars));
   }
-  // A merged account is left alone by the job, so the page does not promise it.
-  const env = makeE();
-  const { call, connect } = app(env);
-  const v = await visitor(env, call), guest = await visitor(env, call);
-  grant(env, v, "one", NOW - 900);
-  raw(env).prepare("UPDATE consent_principals SET account_id = ? WHERE account_id = ?").run(v.acct, guest.acct);
-  assert.equal((await end(connect, v, "one", "delete")).json.deletes_later, false);
 });

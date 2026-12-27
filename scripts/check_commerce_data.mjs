@@ -23,11 +23,11 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const POLICY_PAGES = { sale_terms: "terms/index.html", returns: "returns/index.html", shipping: "shipping/index.html" };
-export const BUYING_PAGES = ["terms/index.html", "returns/index.html", "shipping/index.html", "make/index.html", "orders/index.html", "orders/view/index.html", "checkout/index.html", "pieces/proof/index.html"];
-export const BUYING_TEXTS = ["workers/api/client/checkout.ts", "workers/api/client/checkout/model.ts", "workers/api/client/proof.ts", "workers/api/client/order-status.ts", "workers/api/src/orders/receipt.ts", "workers/api/src/orders/templates/order_receipt.ts"];
-export const RETIRED = [/\binsured\b/i, /signature on delivery/i, /with a signature/i, /free returns/i, /\bTBD\b/, /Lorem/i, /CHF 000/];
-// Also a row: ["Tax", "Included …"] or { label: "Tax", value: "Included …" }.
-const TAX_CLAIM = /\b(VAT|tax)( is | |", "|", value: ")included\b/i;
+export const BUYING_PAGES = ["terms/index.html", "returns/index.html", "shipping/index.html", "make/index.html", "orders/index.html", "orders/view/index.html", "checkout/index.html", "cart/index.html", "pieces/proof/index.html"];
+export const BUYING_TEXTS = ["workers/api/client/lib/tax.ts", "workers/api/client/cart.ts", "workers/api/client/checkout.ts", "workers/api/client/checkout/model.ts", "workers/api/client/proof.ts", "workers/api/client/order-status.ts", "workers/api/src/orders/receipt.ts", "workers/api/src/orders/templates/order_receipt.ts"];
+export const RETIRED = [/\binsured\b/i, /signature on delivery/i, /with a signature/i, /free returns/i, /\bTBD\b/, /Lorem/i, /CHF 000/, /nothing to add later/i, /paying twice is not possible/i];
+// Also "includes tax", and a row: ["Tax", "Included …"], { label: "Tax", value: "Included …" } or a text that starts "Included in the …".
+const TAX_CLAIM = /\b(VAT|tax)( is | |", "|", value: ")included\b|\bincludes (VAT|tax)\b|["`]Included in (the|every)\b/i;
 
 export function policyBlock(html) {
   const m = /<main[^>]*\bdata-policy="[^"]+"[^>]*>([\s\S]*?)<\/main>/.exec(html);

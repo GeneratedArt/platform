@@ -543,8 +543,8 @@ const RENDER_PRICE_MAX = 100_000;
  *
  * Debit → enqueue. A render_models shell is created eagerly (private
  * visibility) so the job has a version to publish onto the moment
- * training succeeds; the creator makes it public later from the model
- * registry, same as any other model.
+ * training succeeds; the maker can share it by link later, same as any
+ * other model. Only the studio adds one to the public list.
  */
 export async function trainHandler(
   c: Context<{ Bindings: Env; Variables: AuthVariables }>,
