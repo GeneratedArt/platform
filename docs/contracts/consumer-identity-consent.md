@@ -173,13 +173,13 @@ registerDeletionParticipant({
   4. Server draft.
   5. Confirmation mail (`account_deleted`).
   6. Identities and pending codes. Consent principals are unlinked, and their events stay.
-  7. The account row is deleted, or kept as `pending_orders` while `keepsAccount` is true.
+  7. A piece saved since step 3 is removed as well (`removeLatePieces`; the daily job does the same before it releases an account). Then the account row is deleted, or kept as `pending_orders` while `keepsAccount` is true.
 - **Re-verification.** A member needs a code verified in the last 10 minutes (`sessions.reauth_at`, set by `POST /v1/auth/email/verify`). While signed in, a member may start a code only for their own address. Guests need no code.
 - **Flags.** `ACCOUNT_DELETE_ENABLED=1` opens the route; when unset it returns 404 and the page shows NOT OPEN YET. `RETENTION_ENABLED=1` and `RETENTION_DRY_RUN=1` gate the job. `REPRINT_WINDOW_DAYS` is 60 (owner, 2026-12-23); if it is ever unset, the deferred phase deletes nothing and logs an `alert` line.
 - **Retention rules (daily).**
   - Resume unfinished deletions. One that fails does not stop the next; the rule reports the failure at the end.
   - Finish pieces left `deleting` for more than an hour.
-  - Remove pieces that could not go when `keep_recipe` was withdrawn (`withdrawn_pieces`).
+  - Remove pieces that could not go when `keep_recipe` was withdrawn (`withdrawn_pieces`). What a guest withdrew before signing in to an existing account (`consent_principals.merged_at`, migration 0054) does not count: it was never about that account's pieces. The next save asks for the consent again.
   - Remove pieces that could not go when their connection was ended with `delete` (`disconnected_pieces`, `leftToDelete` in `src/db/connect.ts`). A later `keep` that covers the piece wins, and an account that a guest was merged into is left alone.
   - Deferred order phase.
   - Purge guests idle for more than 30 days, unless a participant blocks it.
@@ -199,7 +199,7 @@ registerDeletionParticipant({
 
 - **Preview:**
   - `awaiting_payment`, or `paid`/`in_hold`/`needs_attention` with the job still `queued`/`held` (never sent to the supplier; for `needs_attention` this is the supplier refusing the address at submit) → `cancel_and_refund`.
-  - A terminal order (`delivered`, `cancelled`, `refunded`) → `already_terminal`, with `kept_until` = terminal date + `REPRINT_WINDOW_DAYS`, or `null` while that is unset.
+  - A finished order (`delivered`, `cancelled`, `refunded`, or a lost dispute with no other dispute open; `FINISHED_SQL` in `src/orders/state.ts`) → `already_terminal`, with `kept_until` = the date it finished (`FINISHED_AT_SQL`) + `REPRINT_WINDOW_DAYS`, or `null` while that is unset.
   - Anything else → `finish_then_delete`.
 - **Immediate:**
   - An unpaid order has its open session expired and read back. If the session reads back complete it is claimed, not cancelled. Otherwise the order goes `awaiting_payment → cancelled` (actor `customer`, `reason: account_deleted`).
@@ -216,14 +216,14 @@ registerDeletionParticipant({
 
   The answer is 204, or 200 `{deleted, kept, kept_until}` when a paid order keeps its snapshot and print file. `GET /v1/pieces/:id` (owner only) says the same beforehand in `on_delete`, and lists the piece's orders in `orders`: `[{id, public_number, status_label, paid}]`, newest first, unpaid and cancelled ones too. Disconnect with `pieces: "delete"` runs step 1 through `registerOrderHold`.
 - **keepsAccount / blocksGuestPurge:** true while any order references the account. `orders.account_id` is a NOT NULL foreign key.
-- **Deferred phase** (retention rule `deferred_orders`, daily) over S07's `src/orders/contact.ts` and migration 0047 (#248). It covers accounts in `pending_orders`:
-  - **Erase.** A terminal order's delivery contact is erased with `eraseContactStatements`:
+- **Deferred phase** (retention rule `deferred_orders`, daily) over S07's `src/orders/contact.ts` and migrations 0047 (#248) and 0054. It covers accounts in `pending_orders`:
+  - **Erase.** A finished order's delivery contact is erased with `eraseContactStatements`:
     - snapshot and every address revision become `{"erased":1,"country":…}`;
     - `contact_email` is set to NULL and the quote's address is cleared;
     - `contact_erased_at` is stamped once.
   - **When an order is due.**
     - Never paid: at once (the preview keeps nothing).
-    - Paid: at `delivered_at`/`cancelled_at`/`updated_at` + `REPRINT_WINDOW_DAYS`, the preview's `kept_until`.
+    - Paid: at `delivered_at`/`cancelled_at`/`updated_at` + `REPRINT_WINDOW_DAYS`, the preview's `kept_until`. After a lost dispute: from the day the last dispute closed, or delivery if later.
     - Never before `orders.contact_erase_after` (REL-605 #80 lock).
   - **Print files.** `masters/ordered/{order}/` of a paid order is deleted on the same date, when the account or the piece was deleted. A live member who deleted only the piece keeps the order's address. The ledger entry `r2_object masters/ordered/{order}/` marks it done. A refused delete (bucket lock, #80) is logged as `deletion_deferred_failed` and tried the next day.
   - **Not while a job is active.** An order with a production job that is not `delivered`, `cancelled` or `failed` (a reprint) is left alone.

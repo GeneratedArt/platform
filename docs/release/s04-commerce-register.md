@@ -9,7 +9,7 @@ sandbox or live call has been made.
 ## State of the code
 
 Every S04 pull request is merged. Before the next deploy, apply consumer
-migrations 0048 to 0053 and maker migration 0022, then the catalogue file
+migrations 0048 to 0054 and maker migration 0022, then the catalogue file
 (`workers/api/scripts/catalog_apply.mjs`).
 
 ## Review of 23 December

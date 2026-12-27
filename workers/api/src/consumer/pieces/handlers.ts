@@ -32,7 +32,7 @@ import { registerWithdrawEffect } from "../../consent/service";
 import { nowSeconds } from "../session";
 import {
   byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept, pieceIdsOf,
-  previewKey, recipeKey, type PieceWithInputs,
+  previewKey, recipeKey, smallPreviewKey, type PieceWithInputs,
 } from "../../db/consumer/pieces";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
@@ -79,8 +79,8 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
   };
 }
 
-/** Finish a `saving` piece from the first missing step. Puts overwrite. */
-async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
+/** Finish a `saving` piece from the first missing step. Puts overwrite. False: the piece was deleted meanwhile, and nothing of it is left. */
+async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<boolean> {
   const r = d.request;
   const version = writeVersion(env);
   const obj = await encryptRecipe(keys(env)[version], version, pieceId, {
@@ -90,6 +90,11 @@ async function completeKeep(env: Env, accountId: string, pieceId: string, d: Der
   await env.CONSUMER_DB!.prepare("UPDATE piece_inputs SET ciphertext_sha256 = ?, key_version = ? WHERE piece_id = ?").bind(await sha256(obj), version, pieceId).run();
   await env.CONSUMER_BUCKET!.put(previewKey(pieceId), preview, { httpMetadata: { contentType: "image/png" } });
   await env.CONSUMER_DB!.batch(markKeptStatements(env.CONSUMER_DB!, pieceId, accountId, nowSeconds()));
+  // The delete may have cleared the bucket before our puts, and nothing points at the files then.
+  const p = await env.CONSUMER_DB!.prepare("SELECT status FROM pieces WHERE id = ?").bind(pieceId).first<{ status: string }>();
+  if (p?.status === "kept") return true;
+  await env.CONSUMER_BUCKET!.delete([recipeKey(pieceId), previewKey(pieceId), smallPreviewKey(pieceId)]);
+  return false;
 }
 
 export async function createPieceHandler(c: Ctx) {
@@ -130,7 +135,7 @@ export async function createPieceHandler(c: Ctx) {
   if (existing) {
     if (existing.kept_number !== d.kept_number) return err(c, 409, "idempotency_conflict");
     if (existing.status === "deleting") return err(c, 409, "idempotency_conflict");
-    if (existing.status === "saving") await completeKeep(env, consumer.accountId, existing.id, d, preview.png);
+    if (existing.status === "saving" && !(await completeKeep(env, consumer.accountId, existing.id, d, preview.png))) return err(c, 409, "idempotency_conflict");
     const done = await ownedKept(db, existing.id, consumer.accountId);
     return c.json({ piece: publicPiece(done!, true) }, 200);
   }
@@ -158,11 +163,11 @@ export async function createPieceHandler(c: Ctx) {
     const raced = await byIdempotencyKey(db, consumer.accountId, idem);
     if (!raced) throw e;
     if (raced.kept_number !== d.kept_number) return err(c, 409, "idempotency_conflict");
-    if (raced.status === "saving") await completeKeep(env, consumer.accountId, raced.id, d, preview.png);
+    if (raced.status === "saving" && !(await completeKeep(env, consumer.accountId, raced.id, d, preview.png))) return err(c, 409, "idempotency_conflict");
     const done = await ownedKept(db, raced.id, consumer.accountId);
     return c.json({ piece: publicPiece(done!, true) }, 200);
   }
-  await completeKeep(env, consumer.accountId, id, d, preview.png);
+  if (!(await completeKeep(env, consumer.accountId, id, d, preview.png))) return err(c, 409, "idempotency_conflict");
   // REL-604a (#41): once per new piece (an idempotent replay above does not count); no id or property.
   emit(env, "piece_kept");
   const piece = await ownedKept(db, id, consumer.accountId);

@@ -115,7 +115,17 @@ export const TRANSITIONS: readonly Transition[] = [
 ];
 
 // A state with no outgoing transition, or one whose only exit is a dispute.
-export const TERMINAL_FOR_RETENTION: readonly OrderStatus[] = ["delivered", "cancelled", "refunded"];
+const TERMINAL: readonly OrderStatus[] = ["delivered", "cancelled", "refunded"];
+
+// Retention (#77). SQL over `orders o`: nothing more happens to this order. A
+// lost dispute leaves it `disputed` for good, so that counts too, once no other
+// dispute is open. Migration 0054 has the same rule in its triggers.
+export const FINISHED_SQL = `(o.status IN (${TERMINAL.map((s) => `'${s}'`).join(", ")})
+  OR (o.status = 'disputed' AND o.dispute_outcome = 'lost' AND NOT EXISTS (SELECT 1 FROM disputes x WHERE x.order_id = o.id AND x.closed_at IS NULL)))`;
+/** When it finished: the reprint window counts from here. After a lost dispute, from its end or a later delivery. */
+export const FINISHED_AT_SQL = `(CASE WHEN o.status = 'disputed'
+  THEN MAX(COALESCE(o.delivered_at, 0), COALESCE((SELECT MAX(x.closed_at) FROM disputes x WHERE x.order_id = o.id), o.updated_at))
+  ELSE COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) END)`;
 
 export const FULFILMENT_RANK: Partial<Record<OrderStatus, number>> = {
   in_hold: 1,

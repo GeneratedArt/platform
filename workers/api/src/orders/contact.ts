@@ -3,7 +3,7 @@
 //
 // The deletion flow is S06's (src/account/*). This file is S07's interface
 // to the order tables; migration 0047 holds the guards:
-//   - only a terminal order (delivered, cancelled, refunded) can be erased;
+//   - only a finished order (FINISHED_SQL in state.ts) can be erased;
 //   - the snapshot's and every address revision's ship_to_json become
 //     exactly {"erased":1,"country":<same country>}, contact_email NULL, and
 //     no other snapshot column changes (amounts, tax, print spec, master
@@ -25,7 +25,7 @@
 // other subject.
 
 import type { Env } from "../types";
-import { TERMINAL_FOR_RETENTION, type OrderStatus } from "./state";
+import { FINISHED_SQL } from "./state";
 
 export const ERASED_RETAINS = ["country"] as const;
 export const UNLINKED_ACCOUNT = "acc_unlinked";
@@ -59,10 +59,10 @@ export type EraseOutcome = "erased" | "already_erased" | "not_terminal" | "not_f
 /** Erase one order's delivery contact now, if the order is terminal. */
 export async function eraseOrderContact(env: Env, orderId: string, now: number): Promise<EraseOutcome> {
   const db = env.CONSUMER_DB!;
-  const o = await db.prepare(`SELECT status, contact_erased_at FROM orders WHERE id = ?`).bind(orderId).first<{ status: OrderStatus; contact_erased_at: number | null }>();
+  const o = await db.prepare(`SELECT ${FINISHED_SQL} AS finished, o.contact_erased_at FROM orders o WHERE o.id = ?`).bind(orderId).first<{ finished: number; contact_erased_at: number | null }>();
   if (!o) return "not_found";
   if (o.contact_erased_at !== null) return "already_erased";
-  if (!(TERMINAL_FOR_RETENTION as readonly string[]).includes(o.status)) return "not_terminal";
+  if (!o.finished) return "not_terminal";
   await db.batch(eraseContactStatements(db, orderId, now));
   return "erased";
 }

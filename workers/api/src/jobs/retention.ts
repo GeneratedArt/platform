@@ -28,7 +28,7 @@ import { randomId, nowSeconds } from "../consumer/session";
 import { deletePiece } from "../consumer/pieces/delete";
 import { removePieces } from "../account/pieceRemoval";
 import { leftToDelete } from "../db/connect";
-import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
+import { DELETION_PARTICIPANTS, openRequest, recordLedger, removeLatePieces, runImmediatePhase } from "../account/deletion";
 
 export const GUEST_IDLE_S = 30 * 86400;
 /** auth_challenges deleted per statement, and statements per run. */
@@ -100,6 +100,8 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     // keep_recipe was withdrawn, but a payment, an order or an error kept a
     // piece at the time. The account's latest event counts, over all its
     // principals (a merged guest brings its own), as latestEventForAccount does.
+    // Not counted: what a guest withdrew before signing in to this account
+    // (merged_at), and the consent it withdrew. It was never about these pieces.
     const rows =
       (
         await db
@@ -107,6 +109,8 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
             `SELECT p.id FROM pieces p
               WHERE 'withdrawn' = (SELECT e.event_type FROM consent_events e JOIN consent_principals c ON c.id = e.principal_id
                                     WHERE c.account_id = p.account_id AND e.purpose = 'keep_recipe'
+                                      AND NOT (c.merged_at IS NOT NULL AND EXISTS (SELECT 1 FROM consent_events w
+                                                WHERE w.event_type = 'withdrawn' AND w.created_at <= c.merged_at AND e.id IN (w.id, w.supersedes_id)))
                                     ORDER BY e.created_at DESC, e.rowid DESC LIMIT 1)
               LIMIT 200`,
           )
@@ -133,22 +137,25 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
       return 0;
     }
     let n = 0;
+    const released: string[] = [];
     for (const p of withDeferred) {
       const r = await p.deferred!(env, { now, reprintWindowDays: days, dryRun });
       n += r.deleted.length;
       if (dryRun) continue;
       await recordLedger(env, null, r.deleted, now);
-      for (const accountId of r.released) {
-        const pending = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(accountId).first<{ deletion_state: string }>();
-        if (pending?.deletion_state !== "pending_orders") continue;
-        let stillKept = false;
-        for (const q of DELETION_PARTICIPANTS) if (q.keepsAccount && (await q.keepsAccount(env, accountId))) stillKept = true;
-        if (stillKept) continue;
-        await db.prepare("DELETE FROM accounts WHERE id = ?").bind(accountId).run();
-        await recordLedger(env, null, [{ kind: "account", id: accountId }], now);
-        await db.prepare("UPDATE deletion_requests SET state = 'completed', completed_at = ? WHERE account_ref = ? AND state = 'deferred'").bind(now, accountId).run();
-      }
+      released.push(...r.released);
     }
+    await each(released, async (accountId) => {
+      const pending = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(accountId).first<{ deletion_state: string }>();
+      if (pending?.deletion_state !== "pending_orders") return;
+      let stillKept = false;
+      for (const q of DELETION_PARTICIPANTS) if (q.keepsAccount && (await q.keepsAccount(env, accountId))) stillKept = true;
+      if (stillKept) return;
+      await removeLatePieces(env, accountId, null, now);
+      await db.prepare("DELETE FROM accounts WHERE id = ?").bind(accountId).run();
+      await recordLedger(env, null, [{ kind: "account", id: accountId }], now);
+      await db.prepare("UPDATE deletion_requests SET state = 'completed', completed_at = ? WHERE account_ref = ? AND state = 'deferred'").bind(now, accountId).run();
+    });
     return n;
   });
 

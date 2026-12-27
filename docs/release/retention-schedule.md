@@ -26,6 +26,8 @@ One row per class of data: how long it stays, what ends it, and which code does 
 | Deletion ledger (ids only), database and bucket | at least as long as any backup it must be replayed over; period **not decided** (#80) | nothing | `account.replay` |
 | Backups; server logs | 30 days; 7 days | platform settings | none |
 
+**Finished** means delivered, cancelled or refunded, and also a lost payment dispute with no other dispute open (such an order stays `disputed`). After a lost dispute the 60 days start when the last dispute on the order closed, or at delivery if that is later. A print job that is still running waits in every case.
+
 The 60 days are how long we keep the file and address, not how long a customer may ask for a reprint; that offer is a separate decision (#56, #67). If `REPRINT_WINDOW_DAYS` is ever unset, the deferred rule deletes nothing and alerts every day.
 
 **Outside this schedule:** the payment provider's and the print partner's own copies. Their periods are in their contracts (#25, #27).

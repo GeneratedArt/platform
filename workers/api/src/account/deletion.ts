@@ -103,6 +103,12 @@ function faultAfter(step: number): void {
   if (stop === step) throw new Error(`fault_injected_after_${step}`);
 }
 
+/** A save that began before the deletion can land after its pieces step. Such a
+ *  piece goes too, or its foreign key keeps the account row for good. */
+export async function removeLatePieces(env: Env, accountId: string, requestId: string | null, now: number): Promise<void> {
+  for (const p of DELETION_PARTICIPANTS) if (p.slot === "pieces") await recordLedger(env, requestId, (await p.immediate(env, { accountId, requestId: requestId ?? "", now })).deleted, now);
+}
+
 /** Runs (or resumes) the immediate phase. Returns the final state. */
 export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?: boolean } = {}): Promise<"completed" | "deferred"> {
   const db = env.CONSUMER_DB!;
@@ -180,6 +186,7 @@ export async function runImmediatePhase(env: Env, req: RequestRow, opts: { mail?
       await setStep((step = 6));
       faultAfter(6);
     }
+    await removeLatePieces(env, accountId, req.id, now);
     let keep = false;
     for (const p of DELETION_PARTICIPANTS) if (p.keepsAccount && (await p.keepsAccount(env, accountId))) keep = true;
     if (keep) {
