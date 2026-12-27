@@ -17,6 +17,7 @@
  */
 import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
+import { taxLine } from "./lib/tax";
 import {
   EMPTY_ADDRESS, FIELDS, ISSUE_MAX, ISSUE_TYPES, ISSUE_WORDS, STEP_WORDS, addressFixFailure, canOrderAgain, countryName, dateWithZone, deliverTo, deliveryText,
   errorSummary, formatPrice, fragmentToken, isOrderId, issueFailure, issueLocalError, localErrors, normalise, orderNotice, partnerText, paymentWaits, readByOwner, refundOpen, refundRows, returnView,
@@ -365,7 +366,7 @@ async function orderPage(root: HTMLElement) {
         (o.items.length > 1 ? `${i.size_label ?? ""} ` : "") + (i.qty > 1 ? `× ${i.qty} ` : "") + money(i.unit_minor * i.qty) + (i.refund ? (i.refund === "done" ? " · refunded" : " · refund under way") : ""),
       ]),
       ["Shipping · tracked", money(o.shipping_minor)],
-      ["Tax", "Included"],
+      ["Tax", taxLine("total")],
       ["Total", money(o.total_minor)],
       ...refundRows(o).map((r) => ["Refund", r]),
       ["Deliver to", deliverTo(o)],
@@ -528,7 +529,7 @@ async function orderPage(root: HTMLElement) {
     const line = (k: string, v: string, to = tb) => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.scope = "row"; th.textContent = k; const td = document.createElement("td"); td.textContent = v; tr.append(th, td); to.append(tr); };
     for (const it of r.items) line([it.name, it.size_label].filter(Boolean).join(" · ") + (it.quantity > 1 ? ` × ${it.quantity}` : ""), money(it.amount_minor));
     line(`Shipping · ${r.shipping.method}`, money(r.shipping.amount_minor));
-    line("Tax", r.tax.amount_minor !== null ? `${money(r.tax.amount_minor)} included` : "Included in the amounts above");
+    line("Tax", r.tax.amount_minor ? `${money(r.tax.amount_minor)}, inside the total` : r.tax.amount_minor === 0 ? "None charged" : taxLine("total"));
     $("ga-ord-rc-total")!.textContent = money(r.total.amount_minor);
     const foot = $("ga-ord-rc-foot")!;
     while (foot.children.length > 1) foot.lastElementChild!.remove();

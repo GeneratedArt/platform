@@ -151,10 +151,20 @@ test("receipt content: no artwork, style, piece, proof, card or certificate word
   for (const body of [rendered.text, rendered.html, r.text]) {
     const low = body.toLowerCase();
     for (const w of ["artwork", "style", "kept", "preview", "signal", "certificate", t.proof.pieceId, t.proof.proofId, t.account]) assert.ok(!low.includes(String(w).toLowerCase()), w);
-    assert.match(body, /tax included/);
+    assert.match(body, /Any tax we are registered to collect is inside the total\./);
+    assert.doesNotMatch(body, /tax included/i);
   }
   assert.ok(r.text.includes("(seller details pending)"));
   assert.ok(!r.text.includes(t.email));
+});
+
+test("tax on the text receipt: the amount the payment recorded, none charged, or the sentence of the terms", async () => {
+  const t = await paidOrder();
+  const rc = await W.buildReceipt(t.env, t.orderId);
+  const says = (amount_minor) => W.receiptText({ ...rc, tax: { included: true, amount_minor } }).split("\n").filter((l) => /tax/i.test(l) && !/^Tax id/.test(l));
+  assert.deepEqual(says(215), ["Tax inside the total: 2.15 EUR"]);
+  assert.deepEqual(says(0), ["Tax: none charged"]);
+  assert.deepEqual(says(null), ["Any tax we are registered to collect is inside the total."]);
 });
 
 test("JSON receipt follows the contract and is built from the snapshot, not the live catalogue", async () => {

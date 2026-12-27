@@ -181,6 +181,27 @@ test("owed_minor: what a failed refund leaves owed, from the order and all its r
   assert.equal((await read(s)).owed_minor, null);
 });
 
+test("a refund of a second payment is marked, and is no step of the order; the order's own refund is neither", async () => {
+  const steps = (o) => o.timeline.filter((e) => e.key === "refund").map((e) => e.label);
+  for (const [state, shown] of [["succeeded", "done"], ["pending", "pending"], ["created", "pending"]]) {
+    const t = await paidOrder({ env: ENV });
+    refund(t, { pi: "pi_second", amount: 1345, reason: "duplicate_payment", state });
+    const o = await read(t);
+    assert.deepEqual(o.refunds.map((r) => [r.state, r.second_payment]), [[shown, true]]);
+    assert.deepEqual(steps(o), [], "the print goes on");
+    assert.equal(JSON.stringify(o).includes("pi_second"), false, "no provider id");
+    const link = await read(t, (await readers(t)).link);
+    assert.equal(link.refunds[0].second_payment, true, "also for a reader with the emailed link");
+    refund(t, { amount: 100, state: "succeeded", at: 1e6 });
+    const both = await read(t);
+    assert.deepEqual(both.refunds.map((r) => r.second_payment ?? false), [true, false]);
+    assert.deepEqual(steps(both), ["Refunded"]);
+  }
+  const f = await paidOrder({ env: ENV });
+  refund(f, { pi: "pi_second", amount: 1345, reason: "duplicate_payment", state: "failed" });
+  assert.deepEqual(steps(await read(f)), ["Refund failed"], "money that is owed is a step");
+});
+
 test("owed_minor: a later refund settles one failed part, of its own print; null while another is still missing", async () => {
   const owed = async (...rows) => {
     const t = await paidOrder({ env: ENV });

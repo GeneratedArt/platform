@@ -13,6 +13,7 @@ import { orderMailer, type ReceiptMailParams } from "./mailer";
 import { money, orderReceipt } from "./templates/order_receipt";
 import type { OrderAccessVariables } from "./access";
 import { commerceLog } from "../lib/commerceLog";
+import { taxLine } from "../../client/lib/tax";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 export const PRINTER_RECEIVES = ["image file", "print size", "name", "delivery address"] as const;
@@ -84,7 +85,8 @@ export function receiptText(r: Receipt): string {
     "",
     ...r.items.map((i) => `${i.quantity} x ${i.name}, ${i.size_label}: ${money(i.amount_minor, c)}`),
     `Shipping (${r.shipping.method}): ${money(r.shipping.amount_minor, c)}`,
-    `Total: ${money(r.total.amount_minor, c)} (tax included${r.tax.amount_minor !== null ? `: ${money(r.tax.amount_minor, c)}` : ""})`,
+    `Total: ${money(r.total.amount_minor, c)}`,
+    r.tax.amount_minor ? `Tax inside the total: ${money(r.tax.amount_minor, c)}` : r.tax.amount_minor === 0 ? "Tax: none charged" : `${taxLine("total")}.`,
     "",
     `Ships to: ${[r.ship_to.name, [r.ship_to.postal_code, r.ship_to.city].filter(Boolean).join(" "), r.ship_to.country].filter(Boolean).join(", ")}`,
     `The printer receives: ${r.printer_receives.join(", ")}.`,

@@ -174,11 +174,10 @@ for (const name of BROWSERS) {
       await said(p, /This certificate is valid\. .* was issued by GeneratedArt for one print\./);
       assert.equal(await p.textContent("#ga-vf-title"), "Untitled piece");
       const dts = await p.$$eval("#ga-vf-rows dt", (e) => e.map((x) => x.textContent));
-      assert.deepEqual(dts, ["certificate", "status", "edition", "print", "size", "paper", "order month", "issued by"]);
+      assert.deepEqual(dts, ["certificate", "status", "print", "size", "paper", "order month", "issued by"]);
       const dds = await p.$$eval("#ga-vf-rows dd", (e) => e.map((x) => x.textContent));
       assert.equal(dds[0], id);
-      assert.equal(dds[2], "1 of 1 · one print exists");
-      assert.match(dds[6], /^\d{4}-\d{2}$/);
+      assert.match(dds[5], /^\d{4}-\d{2}$/);
       const text = await p.evaluate(() => document.body.innerText);
       for (const leak of [SENT, s.email, s.orderId, "Berlin", "10115"]) assert.ok(!text.includes(leak), `page shows ${leak}`);
       const lookups = requests.filter((r) => r.kind === "api" && r.url.endsWith("/v1/certificates/lookup"));
@@ -220,7 +219,7 @@ for (const name of BROWSERS) {
       await state(p, "example");
       assert.equal(await p.textContent("#ga-vf-h"), "This is the example number.");
       assert.equal(await p.getAttribute("#ga-vf-card", "data-label"), "Example · not a certificate");
-      assert.deepEqual(await p.$$eval("#ga-vf-rows dt", (e) => e.map((x) => x.textContent)), ["edition", "print", "size", "paper", "order month"]);
+      assert.deepEqual(await p.$$eval("#ga-vf-rows dt", (e) => e.map((x) => x.textContent)), ["print", "size", "paper", "order month"]);
       assert.doesNotMatch(await p.textContent("#ga-verify"), /This certificate is valid|was issued by GeneratedArt/);
       assert.ok(await noSideScroll(p));
       if (AXE) assert.deepEqual(await axe(p), [], "axe: example");

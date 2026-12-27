@@ -6,6 +6,7 @@
  * B5 screen 3; copy is verbatim where the board gives it.
  */
 import { formatPrice } from "../proof/model";
+import { taxLine } from "../lib/tax";
 
 export { formatPrice };
 
@@ -149,7 +150,7 @@ export function quoteView(q: Quote, now: number, timeZone?: string): QuoteView {
         value: money(l.unit_minor * l.quantity),
       })),
       { label: `Shipping · ${q.shipping.tracked ? "tracked" : "untracked"}`, value: money(q.shipping.amount_minor) },
-      { label: "Tax", value: "Included in the amounts above" },
+      { label: "Tax", value: taxLine("total") },
     ],
     total: money(q.total.amount_minor),
     delivery,
@@ -237,7 +238,8 @@ export interface OrderRead {
   attempt: { state: string; expires_at: number | null } | null; can_resume: boolean;
   /** Owner only: until when an unpaid order can be paid; the piece of an order of one print, while it is kept. */
   pay_until?: number | null; piece_id?: string | null;
-  refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number }>;
+  /** `second_payment`: the order was paid more than once, and this returns the extra payment. The order goes on. */
+  refunds?: Array<{ amount_minor: number; state: "pending" | "done" | "failed"; created_at: number; second_payment?: boolean }>;
   /** What a failed refund leaves owed. 0: nothing. null: open, and the server does not know how much. */
   owed_minor?: number | null;
   /** A failed refund is in the queue our team works through. */
@@ -378,7 +380,8 @@ const ENDED = ["cancelled", "refund_pending", "refunded", "refund_failed", "paid
 export const reprinting = (o: OrderRead) => !!o.reprint && BEFORE_SHIPPING.includes(o.status);
 /** Ordered again only once this order is over, and while its piece is kept. */
 export const canOrderAgain = (o: OrderRead) => !!o.piece_id && ["cancelled", "refund_pending", "refunded"].includes(o.status);
-const sum = (o: OrderRead, state: string) => (o.refunds ?? []).filter((r) => r.state === state).reduce((n, r) => n + r.amount_minor, 0);
+/** What goes back of the order's own payment, or, with `extra`, of a payment on top of it. */
+const sum = (o: OrderRead, state: string, extra = false) => (o.refunds ?? []).filter((r) => r.state === state && !!r.second_payment === extra).reduce((n, r) => n + r.amount_minor, 0);
 /** A failed refund that is still open: a failed row stays after the money went back another way. */
 export const refundOpen = (o: OrderRead) => (o.refunds ?? []).some((r) => r.state === "failed") && o.owed_minor !== 0;
 
@@ -394,10 +397,16 @@ function afterwards(o: OrderRead): string {
 /** The heading and the one state notice on /orders/view/. A part that goes back is a sentence in it: the order goes on. */
 export function orderNotice(o: OrderRead, tz?: string): Notice {
   const n = stateNotice(o, tz);
-  if (refundOpen(o) || allBack(o)) return n;
-  const money = (m: number) => `${formatPrice(m, o.currency)} of what you paid`;
-  const pending = sum(o, "pending"), done = sum(o, "done");
-  return { ...n, body: [n.body, pending && `${money(pending)} is being returned to the card you paid with. ${BANKS}`, done && `${money(done)} was returned to the card you paid with.`].filter(Boolean).join(" ") };
+  if (refundOpen(o)) return n;
+  const part = (m: number) => `${formatPrice(m, o.currency)} of what you paid`;
+  const pending = allBack(o) ? 0 : sum(o, "pending"), done = allBack(o) ? 0 : sum(o, "done");
+  return { ...n, body: [n.body, pending && `${part(pending)} is being returned to the card you paid with. ${BANKS}`, done && `${part(done)} was returned to the card you paid with.`, paidTwice(o)].filter(Boolean).join(" ") };
+}
+/** An extra payment goes back in full, whatever happens to the order. */
+function paidTwice(o: OrderRead): string {
+  const money = (m: number) => `The extra ${formatPrice(m, o.currency)}`;
+  const pending = sum(o, "pending", true), done = sum(o, "done", true);
+  return !pending && !done ? "" : ["This order was paid more than once.", pending && `${money(pending)} is being returned to the card it was paid with. ${BANKS}`, done && `${money(done)} was returned to the card it was paid with.`, "This changes nothing about your order."].filter(Boolean).join(" ");
 }
 const BANKS = "Banks usually take 5 to 10 working days to show it.";
 /** The order is over, or all of it goes back. */
@@ -406,8 +415,10 @@ const allBack = (o: OrderRead) => ENDED.includes(o.status) || sum(o, "pending") 
 /** Refunds and review first, then the status. */
 function stateNotice(o: OrderRead, tz?: string): Notice {
   if (refundOpen(o)) {
+    // Only the extra payment did not go back: the order itself is as it was.
+    const extra = o.refunds!.every((r) => r.state !== "failed" || r.second_payment);
     return o.owed_minor
-      ? { tone: "error", label: `Refund failed · we still owe you ${formatPrice(o.owed_minor, o.currency)}`, heading: "The refund did not go through.", body: `Our payment provider could not return the money to the card you paid with. This is ours to fix. You do not need to pay again or order again. ${o.refund_with_team ? "A person on our team now handles this refund and will send it another way." : HEARD}` }
+      ? { tone: "error", label: `Refund failed · we still owe you ${formatPrice(o.owed_minor, o.currency)}`, heading: "The refund did not go through.", body: `${extra ? "This order was paid more than once, and our payment provider could not return the extra money to the card it was paid with." : "Our payment provider could not return the money to the card you paid with."} This is ours to fix. You do not need to pay again or order again. ${o.refund_with_team ? "A person on our team now handles this refund and will send it another way." : HEARD}` }
       : { tone: "error", label: "Refund failed", heading: "The refund did not go through.", body: `This is ours to fix. You do not need to pay again or order again. ${o.refund_with_team ? "A person on our team now handles this refund." : HEARD}` };
   }
   if (sum(o, "pending") && allBack(o)) return { tone: "info", label: "Refund pending", heading: "Your refund is on its way.", body: `${formatPrice(sum(o, "pending"), o.currency)} is being returned to the card you paid with. ${BANKS}${afterwards(o)}` };
@@ -459,6 +470,8 @@ export function refundRows(o: OrderRead): string[] {
   return [
     sum(o, "done") ? `${money(sum(o, "done"))} · returned` : "",
     sum(o, "pending") ? `${money(sum(o, "pending"))} · on its way` : "",
+    sum(o, "done", true) ? `${money(sum(o, "done", true))} · extra payment, returned` : "",
+    sum(o, "pending", true) ? `${money(sum(o, "pending", true))} · extra payment, on its way` : "",
     refundOpen(o) ? (o.owed_minor ? `${money(o.owed_minor)} · failed, still owed to you` : "Did not go through") : "",
   ].filter(Boolean);
 }

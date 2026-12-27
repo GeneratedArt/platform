@@ -135,7 +135,7 @@ test("built site: /privacy/ renders Not open yet for each not_open row", { skip:
 
 // REL-508 (#86): /verify/ is the lookup on S07's registry (#219). The old
 // example rows and the "anyone with the ID can verify" sentence are gone; the
-// example carries title, edition, print specification and order month only.
+// example carries title, print specification and order month only.
 const verifyChecks = (html, where) => {
   for (const row of ["Number", "Window", "Rendered by", "Artwork", "Token", "Made by", "Object"]) assert.doesNotMatch(html, new RegExp(`<span>${row}</span>`), `${where}: row ${row}`);
   assert.doesNotMatch(html, /go-cert-row|content address/i, where);
@@ -146,7 +146,7 @@ const verifyChecks = (html, where) => {
   assert.match(html, /Check certificate/, where);
   const ex = html.slice(html.indexOf('id="ga-vf-example"'));
   const dts = [...ex.slice(0, ex.indexOf("</section>")).matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]);
-  assert.deepEqual(dts, ["edition", "print", "size", "paper", "order month"], `${where}: example rows`);
+  assert.deepEqual(dts, ["print", "size", "paper", "order month"], `${where}: example rows`);
   assert.match(ex, /data-label="Example · not a certificate"/, where);
   assert.doesNotMatch(html, /\bValid\b|is valid\b/, `${where}: no validity claim before a lookup`);
 };

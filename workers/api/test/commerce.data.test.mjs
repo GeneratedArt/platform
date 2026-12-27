@@ -65,6 +65,15 @@ test("retired claims and an unbacked tax claim fail on buying pages", () => {
   assert.ok(errors.some((e) => /insured/.test(e)) && errors.some((e) => /signature/.test(e)));
   errors = check({ read: withEdit({ "make/index.html": (s) => s + "\nPrices are VAT included." }) });
   assert.deepEqual(errors, ["make/index.html: says tax is included but no tax registration is recorded"]);
+  // The proof page, and what checkout, the order page and receipts write: a sentence or a row.
+  for (const [file, claim] of [
+    ["pieces/proof/index.html", "<p>Tax included.</p>"],
+    ["workers/api/client/checkout.ts", 'x = ["Tax", "Included in every price"];'],
+    ["workers/api/client/checkout/model.ts", 'x = { label: "Tax", value: "Included in the amounts above" };'],
+    ["workers/api/client/order-status.ts", 'x = "All tax is included.";'],
+    ["workers/api/src/orders/receipt.ts", "x = `Total: 1 (tax included)`;"],
+    ["workers/api/src/orders/templates/order_receipt.ts", 'x = "Total (tax included)";'],
+  ]) assert.deepEqual(check({ read: withEdit({ [file]: (s) => `${s}\n${claim}` }) }), [`${file}: says tax is included but no tax registration is recorded`]);
   errors = check({
     read: withEdit({
       "make/index.html": (s) => s + "\nPrices are VAT included.",

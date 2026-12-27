@@ -51,7 +51,7 @@ test("quoteView: amounts only from the quote, tax words, expiry from state or ti
   assert.equal(v.expired, false);
   assert.equal(v.total, new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(100));
   assert.deepEqual(v.rows.map((r) => r.label), ["Print · 30 × 40 cm", "Shipping · tracked", "Tax"]);
-  assert.equal(v.rows[2].value, "Included in the amounts above");
+  assert.equal(v.rows[2].value, "Any tax we are registered to collect is inside the total");
   assert.equal(v.delivery, "3 to 5 working days after it ships");
   assert.match(v.validUntil, /^\d\d:\d\d \S+ \(UTC\+0[12]:00\)$/);
   assert.equal(M.quoteView(quote(), 2800).expired, true);
@@ -70,6 +70,36 @@ test("orderKey: one Idempotency-Key per quote, reused after a reload", () => {
   assert.notEqual(a, c);
   m.set("ga.checkout.key.qt_3", "bad key!");
   assert.notEqual(M.orderKey(kv, "qt_3", rnd), "bad key!");
+});
+
+test("a second payment goes back: the order's own state stays, with one sentence and one row of its own", () => {
+  const twice = (state, x = {}) => order({ refunds: [{ amount_minor: 10000, state, created_at: 1, second_payment: true }], ...x });
+  const own = (status) => M.orderNotice(order({ status }));
+  for (const status of ["paid", "in_production", "delivered"]) {
+    const back = M.orderNotice(twice("done", { status })), way = M.orderNotice(twice("pending", { status }));
+    assert.equal(back.heading, own(status).heading, "not “Refunded in full.”");
+    assert.equal(way.heading, own(status).heading, "not “Your refund is on its way.”");
+    assert.deepEqual([back.tone, back.label], [own(status).tone, own(status).label]);
+    assert.ok(back.body.startsWith(own(status).body));
+    assert.match(back.body, /This order was paid more than once\. The extra €100\.00 was returned to the card it was paid with\. This changes nothing about your order\.$/);
+    assert.match(way.body, /This order was paid more than once\. The extra €100\.00 is being returned to the card it was paid with\. Banks usually take 5 to 10 working days to show it\. This changes nothing about your order\.$/);
+  }
+  assert.deepEqual(M.refundRows(twice("done")), ["€100.00 · extra payment, returned"]);
+  assert.deepEqual(M.refundRows(twice("pending")), ["€100.00 · extra payment, on its way"]);
+  // It failed: still ours to fix, and said of the extra payment only.
+  const f = M.orderNotice(twice("failed", { status: "in_production", owed_minor: 10000, refund_with_team: true }));
+  assert.equal(f.label, "Refund failed · we still owe you €100.00");
+  assert.match(f.body, /^This order was paid more than once, and our payment provider could not return the extra money to the card it was paid with\. This is ours to fix\./);
+  const ownToo = order({ status: "refund_failed", owed_minor: 20000, refunds: [{ amount_minor: 10000, state: "failed", created_at: 1 }, { amount_minor: 10000, state: "failed", created_at: 2, second_payment: true }] });
+  assert.match(M.orderNotice(ownToo).body, /^Our payment provider could not return the money to the card you paid with\. This is ours to fix\./, "the order's own refund failed as well");
+  // The order's own refund is told as before, beside it.
+  const both = order({ status: "refunded", refunds: [{ amount_minor: 10000, state: "done", created_at: 1 }, { amount_minor: 10000, state: "done", created_at: 2, second_payment: true }] });
+  assert.equal(M.orderNotice(both).heading, "Refunded in full.");
+  assert.match(M.orderNotice(both).body, /^€100\.00 was returned to the card you paid with\. .*This order was paid more than once\. The extra €100\.00 was returned/);
+  assert.deepEqual(M.refundRows(both), ["€100.00 · returned", "€100.00 · extra payment, returned"]);
+  // A part of the order's own payment goes back as well: both are said, each of its own money.
+  const partToo = M.orderNotice(order({ status: "in_production", refunds: [{ amount_minor: 2500, state: "done", created_at: 1 }, { amount_minor: 10000, state: "done", created_at: 2, second_payment: true }] })).body;
+  assert.match(partToo, /€25\.00 of what you paid was returned to the card you paid with\. This order was paid more than once\. The extra €100\.00 was returned/);
 });
 
 test("parseSavedCheckout: tolerant, bound to the proof and the account, no amounts", () => {

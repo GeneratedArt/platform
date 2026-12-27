@@ -340,7 +340,7 @@ for (const name of BROWSERS) {
     const s = await paidOrder({ env: { SITE_ORIGIN: ORIGIN } });
     const now = Math.floor(Date.now() / 1000);
     const refund = (state, id) => s.db.raw.prepare(`INSERT INTO refunds (id, order_id, payment_intent_id, payment_captured_minor, amount_minor, currency, reason, state, idempotency_key, requested_by, created_at, updated_at)
-      VALUES (?, ?, 'pi_x', ?, ?, ?, 'ops', ?, ?, 'ops:test', ?, ?)`).run(id, s.orderId, s.snap.total_minor, s.snap.total_minor, s.snap.currency, state, `refund:${id}`, now, now);
+      VALUES (?, ?, ?, ?, ?, ?, 'ops', ?, ?, 'ops:test', ?, ?)`).run(id, s.orderId, s.db.q("SELECT payment_intent_id p FROM orders")[0].p, s.snap.total_minor, s.snap.total_minor, s.snap.currency, state, `refund:${id}`, now, now);
     refund("pending", "rf_1");
     let { page: p, ctx } = await open(l.browser, s, `/orders/view/?o=${s.orderId}`, { viewport: { width: 320, height: 640 }, hasTouch: true });
     await p.waitForSelector('[data-view="order"]');
@@ -706,7 +706,7 @@ for (const name of BROWSERS) {
     const [dl] = await Promise.all([p.waitForEvent("download"), p.keyboard.press("Enter")]);
     assert.equal(dl.suggestedFilename(), "receipt.txt");
     const body = readFileSync(await dl.path(), "utf8");
-    assert.match(body, /tax included/);
+    assert.match(body, /^Any tax we are registered to collect is inside the total\.$/m);
     assert.ok(!body.includes(s.email) && !body.includes(link.hash.slice(3)));
 
     const r = await quietly(() => W.requestRefund(s.env, { orderId: s.orderId, amountMinor: 100, reason: "ops", requestedBy: "ops:test" }));
