@@ -60,6 +60,9 @@ interface CreateModelBody {
   visibility?: unknown;
 }
 
+/** A maker keeps a model private or shares it by link. Only an admin puts one in the public list (src/internal/audit.ts). */
+const PUBLIC_NEEDS_REVIEW = { error: "public_needs_review" };
+
 /** POST /v1/models — register a new (versionless) model shell. */
 export async function createModelHandler(
   c: Context<{ Bindings: Env; Variables: AuthVariables }>,
@@ -97,6 +100,7 @@ export async function createModelHandler(
     });
   }
   const visibility = isModelVisibility(body.visibility) ? body.visibility : "private";
+  if (visibility === "public") return c.json(PUBLIC_NEEDS_REVIEW, 403);
 
   let description: string | null = null;
   if (body.description !== undefined && body.description !== null) {
@@ -167,6 +171,7 @@ export async function patchModelHandler(
   }
   if (body.visibility !== undefined) {
     if (!isModelVisibility(body.visibility)) return badRequest(c, "invalid_visibility");
+    if (body.visibility === "public" && model.visibility !== "public") return c.json(PUBLIC_NEEDS_REVIEW, 403);
     patch.visibility = body.visibility;
   }
   if (body.status !== undefined) {

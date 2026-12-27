@@ -100,7 +100,7 @@ import { isConsumerRoute } from "./consumer/routes";
 import { runScheduled } from "./cron";
 import { eventsHandler } from "./analytics/handlers";
 import { requireAdmin } from "./auth/admin";
-import { listAuditHandler, setCuratorHandler } from "./internal/audit";
+import { listAuditHandler, setCuratorHandler, setModelVisibilityHandler } from "./internal/audit";
 import {
   statsHandler,
   throwHandler,
@@ -562,6 +562,7 @@ v1.get("/internal/stats", requireAuth, requireAdmin, statsHandler);
 v1.get("/internal/_throw", requireAuth, requireAdmin, throwHandler);
 v1.get("/internal/audit", requireAuth, requireAdmin, listAuditHandler);
 v1.post("/internal/users/:id{[0-9]+}/curator", requireAuth, requireAdmin, setCuratorHandler);
+v1.post("/internal/models/:slug{[a-z0-9-]+}/visibility", requireAuth, requireAdmin, setModelVisibilityHandler);
 v1.post("/internal/client-error", clientErrorHandler);
 v1.post("/internal/csp-report", cspReportHandler);
 // REL-604a (#41): browser-side product events. No auth, no cookies read or set.

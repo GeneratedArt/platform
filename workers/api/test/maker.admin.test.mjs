@@ -56,9 +56,9 @@ test("admin follows the user id: a rename keeps access, and taking the old handl
 
 test("every internal admin route needs an Access assertion as well as the id, and is closed when unconfigured", async () => {
   const { env, admin, call } = await setup();
-  const routes = [["GET", "/v1/internal/stats"], ["GET", "/v1/internal/_throw"], ["GET", "/v1/internal/audit"], ["POST", `/v1/internal/users/${admin.id}/curator`]];
+  const routes = [["GET", "/v1/internal/stats"], ["GET", "/v1/internal/_throw"], ["GET", "/v1/internal/audit"], ["POST", `/v1/internal/users/${admin.id}/curator`], ["POST", "/v1/internal/models/a-model/visibility"]];
   for (const [m, p] of routes) {
-    const body = m === "POST" ? { is_curator: true, reason: "long enough reason" } : undefined;
+    const body = m === "POST" ? { is_curator: true, visibility: "public", reason: "long enough reason" } : undefined;
     for (const headers of [{}, asOperator("ops@example.test", { wrongKey: true }), asOperator("ops@example.test", { aud: "another-app" })]) {
       const r = await call(m, p, { cookie: admin.cookie, headers, body });
       assert.equal(r.status, 403, p);
@@ -115,6 +115,66 @@ test("curator: a reason is required; a grant flips the flag and writes one audit
   for (const q of ["limit=0", "limit=x", "cursor=-1", "cursor=1%20OR%201"]) {
     assert.equal((await call("GET", `/v1/internal/audit?${q}`, { cookie: admin.cookie, headers: access() })).status, 400, q);
   }
+});
+
+const MODEL = { title: "Synthetic model", kind: "code", provider: "anthropic" };
+const listed = async (call) => (await call("GET", "/v1/models")).json.models.map((m) => m.slug);
+
+test("models: a maker keeps one private or shares it by link, and cannot make it public, not even an admin's own session", async () => {
+  const { env, admin, call } = await setup();
+  const { cookie } = await maker(env, "model-maker");
+  for (const who of [cookie, admin.cookie]) {
+    const r = await call("POST", "/v1/models", { cookie: who, body: { ...MODEL, visibility: "public" } });
+    assert.deepEqual([r.status, r.json.error], [403, "public_needs_review"]);
+  }
+  assert.equal(env.DB.q("SELECT COUNT(*) AS n FROM render_models")[0].n, 0, "nothing was made");
+
+  const made = await call("POST", "/v1/models", { cookie, body: MODEL });
+  assert.deepEqual([made.status, made.json.model.visibility], [201, "private"]);
+  const path = `/v1/models/${made.json.model.slug}`;
+  const patch = (visibility, more = {}) => call("PATCH", path, { cookie, body: { visibility, ...more } });
+  const now = () => env.DB.q("SELECT title, visibility AS v FROM render_models")[0];
+  for (const from of ["unlisted", "private", "unlisted"]) {
+    assert.equal((await patch(from)).status, 200);
+    assert.equal(now().v, from);
+    const r = await patch("public", { title: "Other title" });
+    assert.deepEqual([r.status, r.json.error], [403, "public_needs_review"]);
+    assert.deepEqual({ ...now() }, { title: MODEL.title, v: from }, "nothing of a refused change is kept");
+  }
+  assert.deepEqual(await listed(call), []);
+
+  // Public already, after a review: other fields can change, and the maker can take it out of the list.
+  env.DB.raw.exec("UPDATE render_models SET visibility = 'public'");
+  assert.equal((await patch("public", { title: "New title" })).status, 200);
+  assert.deepEqual({ ...now() }, { title: "New title", v: "public" });
+  assert.equal((await patch("unlisted")).status, 200);
+  assert.equal((await patch("public")).status, 403, "and back only through a review");
+});
+
+test("models: an admin lists a model its maker shares by link, with a reason and one audit row; a private one stays private", async () => {
+  const { env, admin, call } = await setup();
+  const { cookie } = await maker(env, "model-maker");
+  const slug = (await call("POST", "/v1/models", { cookie, body: MODEL })).json.model.slug;
+  const set = (visibility, x = {}) => call("POST", `/v1/internal/models/${x.slug ?? slug}/visibility`, { cookie: x.cookie ?? admin.cookie, headers: x.headers ?? access(), body: { visibility, reason: x.reason ?? "reviewed: work, name and rights" } });
+  const rows = () => env.DB.q("SELECT * FROM admin_audit ORDER BY id");
+
+  for (const v of ["public", "unlisted"]) assert.deepEqual([(await set(v)).status, (await set(v)).json.error], [409, "model_private"], "only its maker opens a private model");
+  await call("PATCH", `/v1/models/${slug}`, { cookie, body: { visibility: "unlisted" } });
+  assert.deepEqual([(await set("public", { headers: {} })).json.error, (await set("public", { cookie })).json.error], ["access_required", "not_admin"]);
+  assert.equal((await set("listed")).json.error, "invalid_visibility");
+  assert.equal((await set("public", { reason: "short" })).json.error, "reason_required");
+  assert.equal((await set("public", { slug: "no-such-model" })).status, 404);
+  assert.equal(rows().length, 0);
+
+  const ok = await set("public");
+  assert.deepEqual([ok.status, ok.json], [200, { slug, visibility: "public" }]);
+  assert.deepEqual(await listed(call), [slug]);
+  assert.equal((await set("unlisted", { reason: "taken out at the maker's request" })).status, 200);
+  assert.deepEqual(await listed(call), []);
+  assert.deepEqual(rows().map((r) => [r.actor_user_id, r.action, r.target_kind, r.target_id, r.before_json, r.after_json]), [
+    [admin.id, "model_visibility_set", "model", "1", '{"visibility":"unlisted"}', '{"visibility":"public"}'],
+    [admin.id, "model_visibility_set", "model", "1", '{"visibility":"public"}', '{"visibility":"unlisted"}'],
+  ]);
 });
 
 test("admin_audit refuses UPDATE and DELETE; 0022 goes up, down and up again", async () => {

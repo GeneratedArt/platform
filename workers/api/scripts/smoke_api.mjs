@@ -285,13 +285,22 @@ let projectId = null;
   );
 }
 
-let modelSlug = null;
 {
   const r = await api("POST", "/v1/models", {
     title: `Smoke Model ${RUN}`,
     kind: "code",
     provider: "anthropic",
     visibility: "public",
+  });
+  record("POST /v1/models refuses a public model from a maker", r.status === 403 && r.data?.error === "public_needs_review", JSON.stringify(r.data));
+}
+let modelSlug = null;
+{
+  const r = await api("POST", "/v1/models", {
+    title: `Smoke Model ${RUN}`,
+    kind: "code",
+    provider: "anthropic",
+    visibility: "unlisted",
   });
   modelSlug = r.data?.model?.slug ?? null;
   record("POST /v1/models", r.status === 201 && !!modelSlug, JSON.stringify(r.data).slice(0, 200));
@@ -380,8 +389,8 @@ let waModelSlug = null;
 {
   const r = await api("GET", "/v1/models?kind=code");
   record(
-    "GET /v1/models?kind=code (public catalogue)",
-    r.status === 200 && r.data?.models?.some((m) => m.slug === modelSlug),
+    "GET /v1/models?kind=code (public catalogue, without a model shared by link)",
+    r.status === 200 && Array.isArray(r.data?.models) && !r.data.models.some((m) => m.slug === modelSlug),
     JSON.stringify(r.data).slice(0, 200),
   );
 }
@@ -396,7 +405,7 @@ let falModelSlug = null;
     title: `Smoke Custom Model ${RUN}`,
     kind: "image",
     provider: "fal_custom",
-    visibility: "public",
+    visibility: "unlisted",
   });
   falModelSlug = r.data?.model?.slug ?? null;
   record("POST /v1/models (fal_custom)", r.status === 201 && !!falModelSlug, JSON.stringify(r.data).slice(0, 200));
