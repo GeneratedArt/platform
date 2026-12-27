@@ -26,6 +26,7 @@ import { checkRateLimit } from "../lib/rateLimit";
 import {
   connectPieceIds,
   createAttempt,
+  deletesLater,
   getAttempt,
   inviteFor,
   latestAttempt,
@@ -102,9 +103,11 @@ const NAMED_PIECES = 6;
  * The kept pieces a disconnect would keep or delete now: the same selection as disconnect.ts step 3.
  * After a disconnect, what is left of that selection. Null while there is no connection to end.
  * `earlier` counts the kept pieces from before the previous disconnect, which this one leaves alone.
+ * `deletes_later`: the daily job finishes a delete that an order holds back.
  * Never the kept number, a value or a time of the window.
  */
-async function connectionPieces(db: D1Database, accountId: string, provider: string, a: AttemptRow, t: number) {
+async function connectionPieces(env: Env, accountId: string, provider: string, a: AttemptRow, t: number) {
+  const db = env.CONSUMER_DB!;
   const upTo = a.disconnected_at ?? t;
   const after = await previousDisconnectAt(db, accountId, provider, a.id, upTo);
   const keptIn = async (from: number, to: number) => (await connectPieceIds(db, accountId, from, to)).filter((p) => p.status === "kept");
@@ -112,6 +115,7 @@ async function connectionPieces(db: D1Database, accountId: string, provider: str
   return {
     count: kept.length,
     earlier: after ? (await keptIn(0, after)).length : 0,
+    deletes_later: await deletesLater(env, accountId),
     latest: kept.slice(-NAMED_PIECES).reverse().map((p) => ({ id: p.id, style_id: p.style_id, kept_at: p.kept_at, preview_url: `/v1/pieces/${p.id}/preview?size=small` })),
   };
 }
@@ -184,7 +188,7 @@ export function connectRoutes(opts: ConnectOptions = {}) {
           disconnected_at: a?.status === "revoked" ? (a.disconnected_at ?? null) : null,
           pieces_choice: a?.status === "revoked" ? (a.pieces_choice ?? null) : null,
         },
-        pieces: a && (a.status === "granted" || a.status === "revoked") ? await connectionPieces(db, consumer.accountId, p.key, a, t) : null,
+        pieces: a && (a.status === "granted" || a.status === "revoked") ? await connectionPieces(c.env, consumer.accountId, p.key, a, t) : null,
       });
     }
     return c.json({ providers });

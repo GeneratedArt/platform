@@ -134,7 +134,7 @@ test("revoke with token + keep: one provider revoke, later data call 401, row re
   assert.deepEqual(
     { ...r.json, consent_event_id: typeof r.json.consent_event_id },
     { provider: "mock", provider_revoked: true, provider_action: null, choice_applied: "keep", overridden: false,
-      pieces: { deleted: 0, deferred_live_order: 0, kept: 2, failed: 0 }, consent_event_id: "string", already_disconnected: false },
+      pieces: { deleted: 0, deferred_live_order: 0, kept: 2, failed: 0 }, deletes_later: false, consent_event_id: "string", already_disconnected: false },
   );
   const data = await connect("GET", "/v1/connect/mock/provider/windows", { origin: null, headers: { authorization: `Bearer ${tok.access_token}` } });
   assert.equal(data.status, 401);

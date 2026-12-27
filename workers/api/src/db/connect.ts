@@ -184,6 +184,41 @@ export async function connectPieceIds(db: D1Database, accountId: string, after: 
   return r.results ?? [];
 }
 
+/**
+ * Kept pieces that a disconnect with "delete" should have removed, but an order or an error held back.
+ * For the daily job (jobs/retention.ts, rule disconnected_pieces). It deletes for good, so a piece is
+ * named only when the choice surely covers it:
+ *   - of the disconnects whose selection holds the piece (as in disconnect.ts step 3), the latest said
+ *     "delete": a later "keep" wins;
+ *   - the account has one principal. After a merge the guest's older pieces fall into a selection that
+ *     the visitor never saw, so those accounts are left alone.
+ */
+export async function leftToDelete(db: D1Database, limit: number): Promise<string[]> {
+  const r = await db
+    .prepare(
+      `SELECT p.id FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id
+        WHERE p.status = 'kept' AND i.source_class = 'connect'
+          AND 'delete' = (SELECT a.pieces_choice FROM connect_attempts a
+                           WHERE a.account_id = p.account_id AND a.disconnected_at >= p.created_at
+                             AND p.created_at > COALESCE((SELECT MAX(b.disconnected_at) FROM connect_attempts b
+                                                           WHERE b.account_id = a.account_id AND b.provider = a.provider
+                                                             AND b.id <> a.id AND b.disconnected_at < a.disconnected_at), 0)
+                           ORDER BY a.disconnected_at DESC, a.rowid DESC LIMIT 1)
+          AND 1 = (SELECT COUNT(*) FROM consent_principals c WHERE c.account_id = p.account_id)
+        ORDER BY p.created_at, p.id LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ id: string }>();
+  return (r.results ?? []).map((p) => p.id);
+}
+
+/** Whether the daily job finishes, for this account, what a disconnect cannot delete now: what the page may promise. */
+export async function deletesLater(env: { CONSUMER_DB?: D1Database; RETENTION_ENABLED?: string; RETENTION_DRY_RUN?: string }, accountId: string): Promise<boolean> {
+  if (env.RETENTION_ENABLED !== "1" || env.RETENTION_DRY_RUN === "1") return false;
+  const r = await env.CONSUMER_DB!.prepare("SELECT COUNT(*) AS n FROM consent_principals WHERE account_id = ?").bind(accountId).first<{ n: number }>();
+  return r?.n === 1;
+}
+
 // ---- invites ----
 
 export async function inviteFor(db: D1Database, provider: string, accountId: string): Promise<boolean> {
