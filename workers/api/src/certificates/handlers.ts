@@ -49,7 +49,7 @@ export async function lookupHandler(c: Ctx) {
   if (!r) return notFound(c);
   if (r.status === "revoked") return c.json({ status: "revoked", certificate_id: r.id }, 200, NO_STORE);
   return c.json(
-    { status: "valid", certificate_id: r.id, title: r.public_title, edition: "1 of 1", product: { name: r.product_name, size_label: r.size_label, paper: r.paper }, order_month: r.order_month },
+    { status: "valid", certificate_id: r.id, title: r.public_title, product: { name: r.product_name, size_label: r.size_label, paper: r.paper }, order_month: r.order_month },
     200,
     NO_STORE,
   );

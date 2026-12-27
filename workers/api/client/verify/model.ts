@@ -32,7 +32,6 @@ export interface ValidCert {
   status: "valid";
   certificate_id: string;
   title: string | null;
-  edition: string;
   product: { name: string; size_label: string; paper: string };
   order_month: string;
 }
@@ -65,7 +64,6 @@ export function foundRows(c: ValidCert): Array<[string, string]> {
   return [
     ["certificate", c.certificate_id],
     ["status", "Valid"],
-    ["edition", `${c.edition || "1 of 1"} · one print exists`],
     ["print", c.product.name],
     ["size", c.product.size_label],
     ["paper", c.product.paper],
@@ -74,9 +72,8 @@ export function foundRows(c: ValidCert): Array<[string, string]> {
   ];
 }
 
-/** The example: title, edition, print specification and order month only. */
+/** The example: title, print specification and order month only. */
 export const EXAMPLE_ROWS: Array<[string, string]> = [
-  ["edition", "1 of 1 · one print exists"],
   ["print", "Giclée print"],
   ["size", "30 × 40 cm"],
   ["paper", "Archival matte paper"],

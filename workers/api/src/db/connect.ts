@@ -184,6 +184,35 @@ export async function connectPieceIds(db: D1Database, accountId: string, after: 
   return r.results ?? [];
 }
 
+/**
+ * Kept pieces that a disconnect with "delete" should have removed, but an order or an error held back.
+ * For the daily job (jobs/retention.ts, rule disconnected_pieces). It deletes for good, so a piece is
+ * named only when the choice covers it: of the disconnects whose selection holds the piece (as in
+ * disconnect.ts step 3), the latest said "delete". A later "keep" wins, also one in the same second.
+ * A merge adds no piece to an account that its owner did not see: only a member can keep one, and a
+ * guest's connections are not moved (consumer/merge.ts).
+ */
+export async function leftToDelete(db: D1Database, limit: number): Promise<string[]> {
+  const r = await db
+    .prepare(
+      `SELECT p.id FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id
+        WHERE p.status = 'kept' AND i.source_class = 'connect'
+          AND 'delete' = (SELECT a.pieces_choice FROM connect_attempts a
+                           WHERE a.account_id = p.account_id AND a.disconnected_at >= p.created_at
+                             AND p.created_at > COALESCE((SELECT MAX(b.disconnected_at) FROM connect_attempts b
+                                                           WHERE b.account_id = a.account_id AND b.provider = a.provider
+                                                             AND b.id <> a.id AND b.disconnected_at < a.disconnected_at), 0)
+                           ORDER BY a.disconnected_at DESC, a.pieces_choice DESC LIMIT 1)
+        ORDER BY p.created_at, p.id LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ id: string }>();
+  return (r.results ?? []).map((p) => p.id);
+}
+
+/** Whether the daily job finishes what a disconnect cannot delete now: what the page may promise. */
+export const deletesLater = (env: { RETENTION_ENABLED?: string; RETENTION_DRY_RUN?: string }) => env.RETENTION_ENABLED === "1" && env.RETENTION_DRY_RUN !== "1";
+
 // ---- invites ----
 
 export async function inviteFor(db: D1Database, provider: string, accountId: string): Promise<boolean> {

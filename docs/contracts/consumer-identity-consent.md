@@ -180,6 +180,7 @@ registerDeletionParticipant({
   - Resume unfinished deletions. One that fails does not stop the next; the rule reports the failure at the end.
   - Finish pieces left `deleting` for more than an hour.
   - Remove pieces that could not go when `keep_recipe` was withdrawn (`withdrawn_pieces`).
+  - Remove pieces that could not go when their connection was ended with `delete` (`disconnected_pieces`, `leftToDelete` in `src/db/connect.ts`). A later `keep` that covers the piece wins, and an account that a guest was merged into is left alone.
   - Deferred order phase.
   - Purge guests idle for more than 30 days, unless a participant blocks it.
   - Purge sessions expired or revoked more than 1 day ago.

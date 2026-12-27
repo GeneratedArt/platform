@@ -35,7 +35,7 @@ if (!chromium) {
   test("connections e2e", { skip: "_site/account/connections missing: run `bundle exec jekyll build` at the repo root" }, () => {});
 } else {
   const worker = await loadWorker();
-  const { connectApp } = await loadModule("test/helpers/connect-app.ts", "connect-app-e2e");
+  const { connectApp, mockProvider, registerOrderHold } = await loadModule("test/helpers/connect-app.ts", "connect-app-e2e");
   let browser;
   before(async () => { browser = await chromium.launch(); });
   after(async () => { await browser?.close(); });
@@ -308,7 +308,7 @@ if (!chromium) {
     await page.goto("/account/connections/");
     await page.locator("[data-disconnect]").click();
     const dialog = page.locator("[data-disconnect-dialog]");
-    assert.match(await dialog.innerText(), /You have no pieces from a connected wearable since you last disconnected Mock provider \(synthetic data\), so there is nothing to choose\.\s+2 older pieces, from before an earlier disconnect, are not part of this\. They stay in Your pieces unless you delete them there\./);
+    assert.match(await dialog.innerText(), /You have no pieces from a connected wearable since you last disconnected Mock provider \(synthetic data\), so there is nothing to choose\.\s+2 older pieces, from before an earlier disconnect, are not part of this\. You find them in Your pieces\./);
     assert.equal(await dialog.locator("input").count(), 0);
     await dialog.locator("[data-confirm]").click();
     const row = page.locator('[data-kind="disconnected"]');
@@ -329,7 +329,7 @@ if (!chromium) {
     await page.goto("/account/connections/");
     await page.locator("[data-disconnect]").click();
     const dialog = page.locator("[data-disconnect-dialog]");
-    assert.match(await dialog.innerText(), /This is about 1 piece you kept from a connected wearable since you last disconnected .*:[\s\S]*1 older piece, from before an earlier disconnect, is not part of this\. It stays in Your pieces/);
+    assert.match(await dialog.innerText(), /This is about 1 piece you kept from a connected wearable since you last disconnected .*:[\s\S]*1 older piece, from before an earlier disconnect, is not part of this\. You find it in Your pieces\./);
     assert.match(await dialog.innerText(), /What should happen to this piece\?/);
     await dialog.getByLabel("Delete it").check();
     await dialog.locator("[data-confirm]").click();
@@ -338,6 +338,33 @@ if (!chromium) {
     assert.deepEqual(env.CONSUMER_DB.raw.prepare("SELECT id FROM pieces").all().map((r) => r.id).sort(), [s.pieces.c1, s.pieces.imp].sort());
     await ctx.close();
   });
+
+  for (const daily of [true, false]) {
+    test(`an order holds a piece back, daily job ${daily ? "on: the dialog, the answer and the row say that we delete it later" : "off: they say where to delete it, and promise nothing"}`, async () => {
+      const env = { ...envFor(), ...(daily ? { RETENTION_ENABLED: "1" } : {}) };
+      const s = await seed(env);
+      const app = connectApp({ providers: () => [mockProvider] });
+      const off = registerOrderHold(async (_env, id) => id === s.pieces.c1);
+      try {
+        const { ctx } = await newContext(env, 390, s.token, { connectHandler: { fetch: (req, e, c) => app.fetch(req, e, c) } });
+        const page = await ctx.newPage();
+        await page.goto("/account/connections/");
+        await page.locator("[data-disconnect]").click();
+        const dialog = page.locator("[data-disconnect-dialog]");
+        assert.match(await dialog.innerText(), daily ? /the piece stays in Your pieces for now, and we delete it once that is done\./ : /the piece is not deleted now\. You can delete it in Your pieces once that is done\./);
+        await dialog.getByLabel("Delete them").check();
+        await dialog.locator("[data-confirm]").click();
+        const row = page.locator('[data-kind="disconnected"]');
+        await row.waitFor();
+        await page.waitForFunction(() => document.querySelector("[data-connections-status]").textContent);
+        assert.match(await page.locator("[data-connections-status]").textContent(), daily ? /1 was not deleted yet, because an order still needs it\. We delete it once that is done\./ : /1 was not deleted, because an order still needs it\. You find it in Your pieces, and can delete it there once that is done\./);
+        const said = await row.innerText();
+        assert.match(said, /Not every piece could be deleted: 1 is still in Your pieces\./);
+        assert.equal(/We try again every day\./.test(said), daily);
+        await ctx.close();
+      } finally { off(); }
+    });
+  }
 
   test("provider that requires deletion: the page shows a statement instead of a choice and confirm is enabled", async () => {
     const env = envFor();

@@ -8,8 +8,9 @@
 //     The hash also covers the _data/commerce.json values the text shows, so
 //     changing a deadline or a country needs a new version too.
 //  3. Retired claims never appear on the buying pages; 'tax included' or
-//     'VAT included' appears only when docs/release/tax-registrations.md lists
-//     a registration.
+//     'VAT included' appears there, and in the texts that checkout, the order
+//     page and receipts write, only when docs/release/tax-registrations.md
+//     lists a registration.
 //  4. With --release: no owner_pending value, no draft policy, no page that
 //     calls itself a draft, and no unset value that a page shows.
 //
@@ -22,9 +23,11 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const POLICY_PAGES = { sale_terms: "terms/index.html", returns: "returns/index.html", shipping: "shipping/index.html" };
-export const BUYING_PAGES = ["terms/index.html", "returns/index.html", "shipping/index.html", "make/index.html", "orders/index.html", "checkout/index.html"];
-export const RETIRED = [/\binsured\b/i, /signature on delivery/i, /with a signature/i, /free returns/i, /\bTBD\b/, /Lorem/i, /CHF 000/];
-const TAX_CLAIM = /\b(VAT|tax) included\b/i;
+export const BUYING_PAGES = ["terms/index.html", "returns/index.html", "shipping/index.html", "make/index.html", "orders/index.html", "orders/view/index.html", "checkout/index.html", "cart/index.html", "pieces/proof/index.html"];
+export const BUYING_TEXTS = ["workers/api/client/lib/tax.ts", "workers/api/client/cart.ts", "workers/api/client/checkout.ts", "workers/api/client/checkout/model.ts", "workers/api/client/proof.ts", "workers/api/client/order-status.ts", "workers/api/src/orders/receipt.ts", "workers/api/src/orders/templates/order_receipt.ts"];
+export const RETIRED = [/\binsured\b/i, /signature on delivery/i, /with a signature/i, /free returns/i, /\bTBD\b/, /Lorem/i, /CHF 000/, /nothing to add later/i, /paying twice is not possible/i];
+// Also "includes tax", and a row: ["Tax", "Included …"], { label: "Tax", value: "Included …" } or a text that starts "Included in the …".
+const TAX_CLAIM = /\b(VAT|tax)( is | |", "|", value: ")included\b|\bincludes (VAT|tax)\b|["`]Included in (the|every)\b/i;
 
 export function policyBlock(html) {
   const m = /<main[^>]*\bdata-policy="[^"]+"[^>]*>([\s\S]*?)<\/main>/.exec(html);
@@ -94,11 +97,11 @@ export function check({ root = ROOT, release = false, termsVersion, read = (p) =
   }
 
   const taxOk = registrationsListed(read("docs/release/tax-registrations.md"));
-  for (const page of BUYING_PAGES) {
+  for (const page of [...BUYING_PAGES, ...BUYING_TEXTS]) {
     if (!existsSync(join(root, page))) continue;
-    const html = read(page);
-    for (const re of RETIRED) if (re.test(html)) errors.push(`${page}: retired claim ${re}`);
-    if (!taxOk && TAX_CLAIM.test(html)) errors.push(`${page}: says tax is included but no tax registration is recorded`);
+    const text = read(page);
+    if (BUYING_PAGES.includes(page)) for (const re of RETIRED) if (re.test(text)) errors.push(`${page}: retired claim ${re}`);
+    if (!taxOk && TAX_CLAIM.test(text)) errors.push(`${page}: says tax is included but no tax registration is recorded`);
   }
 
   if (release) for (const p of pending(commerce)) errors.push(`owner_pending: ${p}`);

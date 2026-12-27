@@ -15,6 +15,7 @@
 import { consumerFetch, consumerJson, ApiError } from "./lib/consumerApi";
 import { announce, focusHeading } from "./lib/a11y";
 import { onStep, paintSteps } from "./lib/steps";
+import { taxLine } from "./lib/tax";
 import { stepHref } from "./proof/model";
 import { sizeOf, type Cart } from "./cart/model";
 import { KEPT_KEY } from "./orders/handover";
@@ -112,7 +113,7 @@ function paintItem() {
   }
   if (v) {
     const price = `${formatPrice(v.price.amount_minor, v.price.currency)}${v.price.varies_by_country ? " · depends on the country" : ""}`;
-    $("ga-co-sofar")!.replaceChildren(...[["Paper", v.paper], ["Proof", `Proof ${proof.version} · ${approved ? "approved" : "not approved yet"}`], ["Print", price], ["Shipping", "Worked out from your address"], ["Tax", "Included in every price"]]
+    $("ga-co-sofar")!.replaceChildren(...[["Paper", v.paper], ["Proof", `Proof ${proof.version} · ${approved ? "approved" : "not approved yet"}`], ["Print", price], ["Shipping", "Worked out from your address"], ["Tax", taxLine("price")]]
       .flatMap(([k, x]) => [words("dt", k), words("dd", x)]));
   }
   steps();
@@ -268,7 +269,11 @@ async function submitDetails(ev: Event) {
   if (busy) return;
   clearErrors();
   const a = readForm();
-  saved.address = a; store();
+  saved.address = a;
+  // The saved price is for the address it was made with. Until there is a new one, a reload starts from
+  // the address. With an order made from it, a reload leads to that order, which names its own address.
+  if (!saved.order_id) saved.quote_id = null;
+  store();
   const errs = localErrors(a);
   if (errs.length) return showFieldErrors(errs);
   if (consent?.needed && !$<HTMLInputElement>("ga-co-consent-box")!.checked) {

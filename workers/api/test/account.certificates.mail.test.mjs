@@ -69,7 +69,7 @@ test("account deletion clears the certificate title; the certificate stays valid
   assert.equal(r.status, 200);
   assert.equal(r.json.status, "valid", "the certificate is still valid");
   assert.equal(r.json.title, null, "the member's title is gone");
-  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "edition", "order_month", "product", "status", "title"]);
+  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "order_month", "product", "status", "title"]);
   const s = t.db.q("SELECT * FROM order_snapshots WHERE order_id = ?", t.orderId)[0];
   for (const leak of [t.email, s.piece_id, t.orderId, t.account, "Morning 7"]) assert.ok(!r.text.includes(String(leak)), `lookup leaks ${leak}`);
   assert.ok(!lines.join("\n").includes(id), "no certificate id in logs");

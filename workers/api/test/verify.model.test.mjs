@@ -5,7 +5,7 @@ import { loadModule } from "./helpers/app.mjs";
 
 const M = await loadModule("client/verify/model.ts", "verify-model");
 const ID = "GA-C-0123456789ABCDEFG";
-const valid = { status: "valid", certificate_id: ID, title: null, edition: "1 of 1", product: { name: "Giclée print", size_label: "30 × 40 cm", paper: "Matte" }, order_month: "2026-12" };
+const valid = { status: "valid", certificate_id: ID, title: null, product: { name: "Giclée print", size_label: "30 × 40 cm", paper: "Matte" }, order_month: "2026-12" };
 
 test("normalise: case, spaces and dashes do not matter; I/L/O read as 1/1/0; example ids keep their prefix", () => {
   assert.equal(M.normaliseId(" ga-c-0123 4567 89ab cdefg "), ID);
@@ -32,11 +32,10 @@ test("outcomes: one per answer; a 404 is notfound while issuing, notissued when 
   assert.equal(M.outcomeOf(200, { status: "valid" }, ID, true).kind, "failed");
 });
 
-test("found rows are the registry's fields only, title falls back to Untitled piece; the example shows title, edition, print and order month", () => {
-  assert.deepEqual(M.foundRows(valid).map(([k]) => k), ["certificate", "status", "edition", "print", "size", "paper", "order month", "issued by"]);
-  assert.equal(M.foundRows(valid)[2][1], "1 of 1 · one print exists");
+test("found rows are the registry's fields only, title falls back to Untitled piece; the example shows title, print and order month", () => {
+  assert.deepEqual(M.foundRows(valid).map(([k]) => k), ["certificate", "status", "print", "size", "paper", "order month", "issued by"]);
   assert.equal(M.UNTITLED, "Untitled piece");
-  assert.deepEqual(M.EXAMPLE_ROWS.map(([k]) => k), ["edition", "print", "size", "paper", "order month"]);
+  assert.deepEqual(M.EXAMPLE_ROWS.map(([k]) => k), ["print", "size", "paper", "order month"]);
   assert.match(M.EXAMPLE_ROWS.at(-1)[1], /example/);
 });
 

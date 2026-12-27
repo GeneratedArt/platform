@@ -29,7 +29,7 @@ lands. Dispositions are recorded per claim in
 | LEG-13 | Naming Apple's Health app | "an export from the Health app", no badge | #37 |
 | LEG-14 | Supplier DPA: processor role, 45-day artwork deletion, minimum personal data | Send file, spec, name, address, reference only | #62 |
 | SUP-8 | Customer reprint window vs supplier's 14/30 days | Shorter (14 days); the owner has not chosen yet | #56, #67 |
-| PAY-6 | Tax shown before payment? Behaviour outside registrations; duties | "Tax included" total; duties buyer's responsibility | #56, #57 |
+| PAY-6 | Tax shown before payment? Behaviour outside registrations; duties | "Any tax we are registered to collect is inside the total"; duties buyer's responsibility | #56, #57 |
 | D13 | Deleting or withdrawing during a live order | Before production cancel + refund; in production finish, then delete the print file after the reprint window; the recipe goes at once (owner, 2026-12-23) | #66, #77, #47 |
 
 ## Documents to approve (hashes recorded at approval)

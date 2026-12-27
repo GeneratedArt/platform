@@ -8,7 +8,8 @@
 //   3. For the delete choice: the REL-305 deletion service for every piece of source class
 //      `connect` made up to disconnected_at (and after the previous disconnect).
 // A repeated call writes no second event, answers already_disconnected:true and finishes any
-// deletion the first call did not reach. Without a token, or when the provider refuses, local
+// deletion the first call did not reach. So does the daily job (rule disconnected_pieces) once
+// RETENTION_ENABLED is on; `deletes_later` tells the page. Without a token, or when the provider refuses, local
 // state still changes and the answer says provider_action:"manual".
 //
 // The request body (it may carry access_token) is never logged and never stored; Sentry drops
@@ -20,6 +21,7 @@ import { ensurePrincipal } from "../db/consents";
 import {
   connectPieceIds,
   connectionEventFor,
+  deletesLater,
   insertConnectionEventStmt,
   latestConnection,
   markDisconnectedStmt,
@@ -55,6 +57,8 @@ export interface DisconnectResult {
   choice_applied: PiecesChoice | null;
   overridden: boolean;
   pieces: { deleted: number; deferred_live_order: number; kept: number; failed: number };
+  /** The daily job deletes what is counted as deferred or failed here. */
+  deletes_later: boolean;
   consent_event_id: string | null;
   already_disconnected: boolean;
 }
@@ -134,6 +138,7 @@ export function disconnectHandler(deps: DisconnectDeps) {
       choice_applied: null,
       overridden: false,
       pieces: { deleted: 0, deferred_live_order: 0, kept: 0, failed: 0 },
+      deletes_later: false,
       consent_event_id: null,
       already_disconnected: false,
     };
@@ -170,21 +175,18 @@ export function disconnectHandler(deps: DisconnectDeps) {
     const after = await previousDisconnectAt(db, consumer.accountId, p.key, a.id, disconnectedAt);
     const pieces = await connectPieceIds(db, consumer.accountId, after, disconnectedAt);
     if (applied === "delete") {
+      result.deletes_later = deletesLater(c.env);
       for (const piece of pieces) {
-        if (await heldByOrder(c.env, piece.id)) { result.pieces.deferred_live_order++; continue; }
-        if (!c.env.CONSUMER_BUCKET) { result.pieces.failed++; continue; }
-        // REL-309 (#77, S06): a paid order whose hold has not ended still reads its print master
-        // from masters/draft/{piece}/. Copy it to masters/ordered/{order}/ first (S07's own
-        // idempotent, hash-checked step). If any order could not be secured, keep the piece:
-        // S07 holds that job and alerts, and a repeated disconnect tries again.
+        // The disconnect is already written: a piece whose check or delete fails is counted, and the rest go on.
         try {
+          if (await heldByOrder(c.env, piece.id)) { result.pieces.deferred_live_order++; continue; }
+          if (!c.env.CONSUMER_BUCKET) { result.pieces.failed++; continue; }
+          // REL-309 (#77, S06): a paid order whose hold has not ended still reads its print master
+          // from masters/draft/{piece}/. Copy it to masters/ordered/{order}/ first (S07's own
+          // idempotent, hash-checked step). If any order could not be secured, keep the piece:
+          // S07 holds that job and alerts, and a repeated disconnect or the daily job tries again.
           const { unsecured } = await secureOrderedMasters(c.env, { pieceId: piece.id });
           if (unsecured.length) { result.pieces.deferred_live_order++; continue; }
-        } catch {
-          result.pieces.failed++;
-          continue;
-        }
-        try {
           await deletePiece(c.env, piece.id);
           result.pieces.deleted++;
         } catch {

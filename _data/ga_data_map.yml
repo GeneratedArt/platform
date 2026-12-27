@@ -7,7 +7,7 @@
 # No row may say "nowhere" or "never" (copy.retired.test.mjs).
 rows:
   - what: Moments you bring
-    detail: Files, recordings, series and previews from Make a piece, before you keep anything
+    detail: Files, series and previews from Make a piece, before you keep anything
     where: this browser only, until you keep a piece
     deletion_note: closing the tab clears it
     deletion: yes

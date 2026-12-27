@@ -5,7 +5,7 @@ shapes and code seams other sessions build against. The code is the source of
 truth: each section names the file. If you need a change, raise it on the issue
 named in that section. Do not change the shape in UI code.
 
-All bodies are JSON. Amounts are integer minor units, and tax is included.
+All bodies are JSON. Amounts are integer minor units. Any tax we are registered to collect is inside them, never added.
 Timestamps are Unix seconds. Every error body is `{ error: "<code>", request_id, ...extra }`.
 Every order route answers `Cache-Control: no-store`.
 
@@ -135,7 +135,7 @@ order {
   items [{title, size_label, qty, unit_minor}], shipping_minor,
   destination_masked {country, postal_code},
   attempt {state, expires_at} | null, can_resume,
-  refunds [{amount_minor, state: pending|done|failed, created_at}],
+  refunds [{amount_minor, state: pending|done|failed, created_at, second_payment?: true}],
   owed_minor,                         // left owed by a failed refund; 0 nothing; null not on record
   refund_with_team,                   // a failed refund is in the operators' queue (same rule as the workbench)
   reprint { reported } | null,        // the latest print is a free reprint; reported: owner only, their own report
@@ -162,6 +162,9 @@ order {
   to pay in that state.
 - **`attention.reason`** is one of `address | supplier_hold | asset | master_unavailable | other`.
   Only `address` has a customer action (`can_fix_address`). For the others, show "we're on it" and the deadline.
+- **`refunds[].second_payment`** is there only when the order was paid more than once and this refund returns
+  the extra payment. The order goes on: leave it out of "refunded in full", and say it in a sentence of its own.
+  Such a refund is no step of the timeline, unless it failed and the money is still owed.
 - **`owed_minor`** comes from the order and all its refund rows. Never add up the `failed` rows of `refunds`:
   one can fail because the money had already gone back. Show an amount only when it is a number above 0.
   One later refund settles one failed part of at most its amount, never one of another print.
@@ -231,7 +234,8 @@ Returns `{ receipt }` (`Receipt` in `src/orders/receipt.ts`):
 ```
 order {id, number, placed_at, paid_at}, seller {name, address, tax_id},
 items [{name, size_label, quantity, amount_minor}], shipping {method, amount_minor},
-tax {included:true, amount_minor|null}, total {amount_minor, currency},
+tax {included:true, amount_minor|null},   // amount_minor: 0 none charged; null not on record
+total {amount_minor, currency},
 payment {method:"card"}, ship_to {name, city, postal_code, country},
 printer_receives [..], cancel_until
 ```
@@ -306,7 +310,7 @@ All three routes return 404 unless `SUPPORT_INTAKE_ENABLED=1`. Every response ca
 - Public, behind `requireAllowedOrigin`. Body: `{id}`. The id is never put in the path or query.
 - Limited to 30 lookups per IP per 10 minutes.
 - Responses:
-  - `200 {status: "valid", certificate_id, title, edition: "1 of 1", product: {name, size_label, paper}, order_month: "YYYY-MM"}`. `title` is `null` when unset: show "Untitled piece".
+  - `200 {status: "valid", certificate_id, title, product: {name, size_label, paper}, order_month: "YYYY-MM"}`. `title` is `null` when unset: show "Untitled piece". A certificate names one print; it does not say how many prints of the piece exist, because a piece can be ordered again.
   - `200 {status: "revoked", certificate_id}`, with no other field.
   - `200 {status: "example"}` for ids starting `GA-EXAMPLE-C-`.
   - `404 {error: "not_found"}` for unknown ids, malformed ids, and while issuing is off. It is the same body every time, apart from the per-request `request_id`.

@@ -198,6 +198,34 @@ for (const name of BROWSERS) {
     await ctx.close();
   });
 
+  test(`${name}: a new address whose price could not be made: a reload shows that address, never the old price beside it`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = setup({ consent: true });
+    const { page, ctx } = await open(l.browser, s);
+    await page.waitForSelector('[data-screen="details"]:not([hidden])');
+    await typeAddress(page, ADDRESSES.DE);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    await page.click("#ga-co-change");
+    let down = true;
+    await ctx.route(`${API}/v1/quotes`, (r) => (down && r.request().method() === "POST" ? r.abort() : r.fallback()));
+    await typeAddress(page, ADDRESSES.GB);
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="failed"]:not([hidden])');
+
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById("ga-checkout").dataset.screen !== "loading");
+    assert.equal(await page.getAttribute("#ga-checkout", "data-screen"), "details", "the price of the old address is not shown");
+    assert.equal(await page.inputValue("#ga-co-line1"), ADDRESSES.GB.line1, "what was typed is kept");
+    down = false;
+    await page.click("#ga-co-price");
+    await page.waitForSelector('[data-screen="quote"]:not([hidden])');
+    assert.match(await page.textContent("#ga-co-to"), /United Kingdom/);
+    const made = s.db.q("SELECT json_extract(ship_to_json, '$.country') country FROM quotes ORDER BY rowid");
+    assert.deepEqual(made.map((q) => q.country), ["DE", "GB"]);
+    await ctx.close();
+  });
+
   // ── an unpaid order and new details ──
   const priced = async (page, a) => {
     await page.waitForSelector('[data-screen="details"]:not([hidden])');
@@ -480,7 +508,7 @@ for (const name of BROWSERS) {
     const cat = await (await caller(W.default, s.env)("GET", "/v1/catalog")).json.products[0];
     const v = cat.variants[0], money = new Intl.NumberFormat("en", { style: "currency", currency: v.price.currency }).format(v.price.amount_minor / 100);
     const rows = await page.$$eval("#ga-co-sofar dt", (d) => Object.fromEntries(d.map((x) => [x.textContent, x.nextElementSibling.textContent])));
-    assert.deepEqual(rows, { Paper: v.paper, Proof: "Proof 1 · approved", Print: money, Shipping: "Worked out from your address", Tax: "Included in every price" });
+    assert.deepEqual(rows, { Paper: v.paper, Proof: "Proof 1 · approved", Print: money, Shipping: "Worked out from your address", Tax: "Any tax we are registered to collect is inside the price" });
     assert.match(await page.innerText('main > [data-screen="details"] [data-co-item]'), /^Giclée print · 30 × 40 cm[^\n]*\n+Long flowing strokes/);
     const to = (step) => `/pieces/proof/?id=${s.proof.pieceId}&proof=${s.proof.proofId}&step=${step}`;
     const back = [["01 · Print", to("option")], ["02 · Placement", to("placement")], ["03 · Proof", to("proof")]];

@@ -1,10 +1,11 @@
 // order_receipt mail (REL-405 #65), in the REL-110 (#33) TemplateDef shape
 // so it registers in src/mail/templates/registry.ts with one line once #33
-// lands. Closed params: order number, item name and size, amounts with
-// "tax included", address summary, cancel-until, status and terms links.
+// lands. Closed params: order number, item name and size, amounts,
+// address summary, cancel-until, status and terms links.
 // No artwork, style, kept or preview number, piece id, signal wording,
 // card details or certificate promise.
 
+import { taxLine } from "../../../client/lib/tax";
 import type { ReceiptMailParams } from "../mailer";
 
 export const RECEIPT_PARAM_KEYS = [
@@ -32,7 +33,7 @@ function render(p: ReceiptMailParams): { subject: string; text: string; html: st
   const rows: [string, string][] = [
     [`${p.item_name}, ${p.size_label}`, money(p.item_minor, p.currency)],
     ["Shipping", money(p.shipping_minor, p.currency)],
-    ["Total (tax included)", money(p.total_minor, p.currency)],
+    ["Total", money(p.total_minor, p.currency)],
   ];
   const addr = `${p.ship_name}, ${p.ship_postal_code} ${p.ship_city}, ${p.ship_country}`;
   const cancel = p.cancel_until ? `You can cancel until ${utc(p.cancel_until)} from the order page.` : null;
@@ -40,6 +41,7 @@ function render(p: ReceiptMailParams): { subject: string; text: string; html: st
     `Thank you. Order ${p.order_number} is paid.`,
     "",
     ...rows.map(([a, b]) => `${a}: ${b}`),
+    `${taxLine("total")}.`,
     "",
     `Ships to: ${addr}`,
     cancel,
@@ -50,6 +52,7 @@ function render(p: ReceiptMailParams): { subject: string; text: string; html: st
   const html = [
     `<p>Thank you. Order <strong>${esc(p.order_number)}</strong> is paid.</p>`,
     `<table>${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>`,
+    `<p>${taxLine("total")}.</p>`,
     `<p>Ships to: ${esc(addr)}</p>`,
     cancel ? `<p>${esc(cancel)}</p>` : "",
     `<p><a href="${esc(p.status_url)}">Order status</a> · <a href="${esc(p.terms_url)}">Terms of sale</a></p>`,

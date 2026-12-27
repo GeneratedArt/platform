@@ -8,6 +8,8 @@
  *   resume_deletions   requests left 'requested' or 'failed' → finish them
  *   stuck_pieces       pieces left 'deleting' by an interrupted delete → finish
  *   withdrawn_pieces   pieces that could not go when keep_recipe was withdrawn
+ *   disconnected_pieces  pieces that could not go when their connection was
+ *                      ended with "delete" (db/connect.ts, leftToDelete)
  *   deferred_orders    participants' deferred phase (needs REPRINT_WINDOW_DAYS;
  *                      unset → alert, nothing deleted)
  *   stale_guests       guests idle > 30 days, no order / open checkout
@@ -25,6 +27,7 @@ import type { Env } from "../types";
 import { randomId, nowSeconds } from "../consumer/session";
 import { deletePiece } from "../consumer/pieces/delete";
 import { removePieces } from "../account/pieceRemoval";
+import { leftToDelete } from "../db/connect";
 import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
 
 export const GUEST_IDLE_S = 30 * 86400;
@@ -112,6 +115,13 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     scanned += rows.length;
     if (dryRun) return rows.length;
     return (await removePieces(env, rows.map((r) => r.id))).deleted;
+  });
+
+  await rule("disconnected_pieces", async () => {
+    const ids = await leftToDelete(db, 200);
+    scanned += ids.length;
+    if (dryRun) return ids.length;
+    return (await removePieces(env, ids)).deleted;
   });
 
   await rule("deferred_orders", async () => {

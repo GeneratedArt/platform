@@ -547,13 +547,15 @@ export async function getOrderHandler(c: Ctx) {
   // REL-410 (#61): refund states and a neutral review flag; never a
   // provider id, reason code or dispute detail.
   const refundRows = await db
-    .prepare(`SELECT amount_minor, state, created_at, order_line_id FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, rowid`)
+    .prepare(`SELECT payment_intent_id AS pi, amount_minor, state, created_at, order_line_id FROM refunds WHERE order_id = ? AND state <> 'cancelled' ORDER BY created_at, rowid`)
     .bind(order.id)
-    .all<{ amount_minor: number; state: string; created_at: number; order_line_id: string | null }>();
+    .all<{ pi: string; amount_minor: number; state: string; created_at: number; order_line_id: string | null }>();
   const refunds = (refundRows.results ?? []).map((r) => ({
     amount_minor: r.amount_minor,
     state: (r.state === "succeeded" ? "done" : r.state === "failed" ? "failed" : "pending") as "done" | "failed" | "pending",
     created_at: r.created_at,
+    // The order was paid more than once, and this returns a payment that is not the one it goes on with.
+    ...(order.payment_intent_id !== null && r.pi !== order.payment_intent_id ? { second_payment: true as const } : {}),
   }));
   const lines = await orderLines(db, order.id);
   // Only the owner sees the paper, the piece's id and until when the order can be paid.
@@ -576,8 +578,9 @@ export async function getOrderHandler(c: Ctx) {
   const issues = await issueSummary(env, order);
   const owed = await owedMinor(db, order);
   // The timeline has one refund step: the failed one while it is open, else what was made or is under way.
+  // A second payment that goes back is no step of the order.
   const failedOpen = owed !== 0 && refunds.some((r) => r.state === "failed");
-  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds: refunds.filter((r) => (r.state === "failed") === failedOpen), delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
+  const tl = await loadTimeline(env, order, { issues_open: issues.open_since, under_review: underReview, refunds: refunds.filter((r) => (failedOpen ? r.state === "failed" : r.state !== "failed" && !r.second_payment)), delivery_days: { min: snap.delivery_days_min ?? null, max: snap.delivery_days_max ?? null } });
   const rev = await db.prepare(`SELECT ship_to_json FROM order_addresses WHERE order_id = ? ORDER BY seq DESC LIMIT 1`).bind(order.id).first<{ ship_to_json: string }>();
   const cur = rev ? (JSON.parse(rev.ship_to_json) as ShipTo) : ship;
   const destination = isOwner

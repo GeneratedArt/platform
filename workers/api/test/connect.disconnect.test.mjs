@@ -134,7 +134,7 @@ test("revoke with token + keep: one provider revoke, later data call 401, row re
   assert.deepEqual(
     { ...r.json, consent_event_id: typeof r.json.consent_event_id },
     { provider: "mock", provider_revoked: true, provider_action: null, choice_applied: "keep", overridden: false,
-      pieces: { deleted: 0, deferred_live_order: 0, kept: 2, failed: 0 }, consent_event_id: "string", already_disconnected: false },
+      pieces: { deleted: 0, deferred_live_order: 0, kept: 2, failed: 0 }, deletes_later: false, consent_event_id: "string", already_disconnected: false },
   );
   const data = await connect("GET", "/v1/connect/mock/provider/windows", { origin: null, headers: { authorization: `Bearer ${tok.access_token}` } });
   assert.equal(data.status, 401);
@@ -448,7 +448,7 @@ test("client page helpers: row kinds and result text", async () => {
   assert.equal(page.resultText("X", r({ choice_applied: "delete", overridden: true, provider_action: "manual", pieces: { deleted: 2, deferred_live_order: 0, kept: 0, failed: 1 } })),
     "X is disconnected. 2 pieces made from it were deleted. 1 could not be deleted. If you still see it in Your pieces, delete it there. X's terms require deleting them, so they were deleted. X did not confirm that our access ended. If GeneratedArt still appears in X's connected apps, remove it there.");
   assert.equal(page.resultText("X", r({ choice_applied: "delete", pieces: { deleted: 1, deferred_live_order: 1, kept: 0, failed: 0 } })),
-    "X is disconnected. 1 piece made from it was deleted. 1 was not deleted, because an order still needs it. It stays in Your pieces until you delete it there.");
+    "X is disconnected. 1 piece made from it was deleted. 1 was not deleted, because an order still needs it. You find it in Your pieces, and can delete it there once that is done.");
   // Access was over already: the answer says nothing about it.
   assert.equal(page.resultText("X", r({ provider_action: "manual" }), true), "Your choice is recorded. 1 piece made from it is kept.");
 });

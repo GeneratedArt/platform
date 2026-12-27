@@ -216,9 +216,8 @@ test("lookup leak test: exactly the allowed keys; no sentinel, order number, pie
   const t = await shipped(ENV, { ...ADDRESSES.DE, name: `Käuferin ${SENT}` });
   const { result: r, lines } = await captureLogs(() => lookup(t, certs(t)[0].id));
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "edition", "order_month", "product", "status", "title"]);
+  assert.deepEqual(Object.keys(r.json).sort(), ["certificate_id", "order_month", "product", "status", "title"]);
   assert.deepEqual(Object.keys(r.json.product).sort(), ["name", "paper", "size_label"]);
-  assert.equal(r.json.edition, "1 of 1");
   assert.equal(r.json.title, null);
   const o = t.db.q("SELECT * FROM orders WHERE id = ?", t.orderId)[0];
   const s = t.db.q("SELECT * FROM order_snapshots WHERE order_id = ?", t.orderId)[0];
