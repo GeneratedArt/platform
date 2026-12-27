@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment return · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Return · states</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 36em">Our server decides which one shows, from the payment provider's answer. It is always the same order, O42. Refreshing never makes a second order or a second payment. In this simulation "Open order O42" always opens the order as it stands on day 10, already paid.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">PAID</strong> · the provider confirmed the payment</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Paid. Your order is in.</h3>
+          <p style="margin: 0; color: #51534F">€116.00 (illustrative), paid once. You can cancel until the end of day 2. Printing starts after that. The receipt goes to a•••@example.com.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Order-1440.dc.html" style="display: flex; align-items: center; min-height: 48px; padding: 0 24px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Open order O42</a>
+            <a href="Support-1440.dc.html#order" style="display: flex; align-items: center; min-height: 44px; padding: 0; font-weight: 500">Contact support</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> open the order, or close the page. Nothing else is needed.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Paid. Your order is in."</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">DECLINED</strong> · the provider confirmed that no payment was made</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #AA3029; color: #AA3029; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · declined, not paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Your payment was declined.</h3>
+          <p style="margin: 0; color: #51534F">The payment provider told us no payment was made. It does not tell us why. Order O42 is kept, with your address and proof 3.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Try paying for O42 again</button>
+            <a href="Order-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Open order O42</a>
+            <a href="Support-1440.dc.html#order" style="display: flex; align-items: center; min-height: 44px; padding: 0; font-weight: 500">Contact support</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> try again with the same or another way to pay, or ask your bank. The order stays the same.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Your payment was declined."</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">CANCELLED</strong> · you left the payment page before paying</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #51534F; color: #51534F; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · not paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">You cancelled the payment.</h3>
+          <p style="margin: 0; color: #51534F">The payment provider confirmed that nothing was charged. Only the payment is cancelled. Order O42 is still there, unpaid.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Go back to payment</button>
+            <button type="button" style="min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; cursor: pointer">Cancel the order too</button>
+            <a href="Order-1440.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0; font-weight: 500">Open order O42</a>
+            <a href="Support-1440.dc.html#order" style="display: flex; align-items: center; min-height: 44px; padding: 0; font-weight: 500">Contact support</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> pay for the same order, cancel it, or do nothing.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "You cancelled the payment."</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">EXPIRED</strong> · the payment page and quote Q2 ran out of time</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · expired, not paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">The payment page timed out.</h3>
+          <p style="margin: 0; color: #51534F">The payment provider confirmed that nothing was charged. The price has run out too, so you need a new one. Proof 3 stays approved.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Checkout-1440.dc.html" style="display: flex; align-items: center; min-height: 48px; padding: 0 24px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Get a new price for O42</a>
+            <a href="Order-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Open order O42</a>
+            <a href="Support-1440.dc.html#order" style="display: flex; align-items: center; min-height: 44px; padding: 0; font-weight: 500">Contact support</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> review a new price at checkout, for the same order.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "The payment page timed out."</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">UNCERTAIN</strong> · the provider gave no clear answer</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · result not known yet</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">We can't tell yet if you paid. Please don't pay again.</h3>
+          <p style="margin: 0; color: #51534F">A person at GeneratedArt now checks this with the payment provider. Your bank may show the amount before we do. We write to a•••@example.com when we know.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Order-1440.dc.html" style="display: flex; align-items: center; min-height: 48px; padding: 0 24px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Open order O42</a>
+            <a href="Support-1440.dc.html#order" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Contact support about O42</a>
+          </div>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+            <button type="button" aria-disabled="true" aria-describedby="w5" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Pay for O42 · unavailable</button>
+            <span id="w5" style="font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Why:</strong> the first payment may have worked. Paying stays closed until we know.</span>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait for our message, or contact support.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "We can't tell yet if you paid."</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OFFLINE</strong> · the page cannot reach us from this device</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">You are offline</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">You're offline. You don't need to pay again.</h3>
+          <p style="margin: 0; color: #51534F">This page cannot show the result until you have a connection. Our server keeps checking order O42 without it. This page asks again when you are back online.</p>
+          <button type="button" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Try to connect again</button>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Write down the order number if you leave: O42.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> reconnect, or find order O42 later from another device.<br><strong style="font-weight: 600">Focus goes to:</strong> stays where it was. The message is announced.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1779}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Return-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

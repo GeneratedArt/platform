@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Earnings and sales (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button[aria-controls="menu"][aria-expanded="true"]{background:#181917!important;color:#F8F7F2!important}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+select{white-space:normal;field-sizing:content}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px">
+      <a href="Overview-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; min-width: 0; flex: 1 1 6.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <button type="button" aria-expanded="{{menuOpen}}" aria-controls="menu" onClick="{{toggleMenu}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer; flex: none"><sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}">Menu</sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">Close menu</sc-if></button>
+    </div>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Studio" style="padding: 0 16px 8px">
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #D9D6CC"><a href="Overview-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Overview</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="NewSystem-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">My systems</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Studio-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Studio</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Release-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Releases</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Earnings-390.dc.html" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>Earnings</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">You are here</span></a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Payouts-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Settings</a></li>
+        </ul>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 32px 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Mira Vale · print sales · earlier moment in the simulation: day 10, before payout batch 1</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Earnings and sales</h1>
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 6px 10px">Illustrative · EUR only · no rate or payout timing has been set</p>
+    </section>
+
+    <section aria-label="Balances" style="padding: 0 16px 24px">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr)); gap: 20px 16px">
+        <div style="border-top: 3px solid #181917; padding-top: 10px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #7A4B00">Pending</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px"><sc-if value="{{free}}" hint-placeholder-val="{{ true }}">€12.60</sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}">€0.00</sc-if></span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{free}}" hint-placeholder-val="{{ true }}">Can still change. Your share of order O42. Falls to €9.80 if the requested credit is confirmed.</sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}">Nothing is pending while line 1 of O42 is held.</sc-if></span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Held</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px"><sc-if value="{{free}}" hint-placeholder-val="{{ true }}">€0.00</sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}">€12.60</sc-if></span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{free}}" hint-placeholder-val="{{ true }}">Stopped by a dispute or review. Nothing is held.</sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}">Your share of order O42, line 1. You disputed it.</sc-if></span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Available</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Ready to pay out. Nothing has cleared yet.</span>
+        </div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Paid</span>
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Sent to you. <a href="Payouts-390.dc.html" style="color: inherit">No payout has been made.</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding: 0 16px 32px; display: flex; flex-direction: column; gap: 12px">
+      <button type="button" onClick="{{download}}" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Download statement</button>
+      <button type="button" id="dispute" onClick="{{dispute}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Dispute a line</button>
+      <div role="status" aria-atomic="false">
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">A dispute moves that line to Held until a person has reviewed it.</p>
+        <sc-if value="{{held}}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top: 12px; border: 1px solid #181917; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <p style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">Held: line 1 of O42.</strong> €12.60 moved from Pending to Held until a person at the studio has reviewed it. No date is promised. This simulation does not ask which line, or why.</p>
+            <button type="button" onClick="{{withdraw}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 16px; min-height: 48px; cursor: pointer">Withdraw the dispute</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{noFile}}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 0 0; font-weight: 500">No file is made in this simulation. The statement is the two lines of order O42 on this page.</p></sc-if>
+        <sc-if value="{{back}}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 0 0; font-weight: 500">Dispute withdrawn. The €12.60 is pending again.</p></sc-if>
+        <sc-if value="{{twice}}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 0 0; font-weight: 500">Line 1 is already held. Nothing was sent twice.</p></sc-if>
+      </div>
+    </section>
+
+    <section aria-label="Filters" style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC; padding: 16px 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <label for="f-model" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">System and version</label>
+        <select id="f-model" value="{{fModel}}" onChange="{{setModel}}" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 8px; width: 100%"><option value="v12">After the Bend · v1.2</option><option value="all">All systems and versions</option></select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <label for="f-product" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Product</label>
+        <select id="f-product" value="{{fProduct}}" onChange="{{setProduct}}" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 8px; width: 100%"><option value="print">Print · 30 × 40 cm</option><option value="all">All products</option></select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <label for="f-time" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Time</label>
+        <select id="f-time" value="{{fTime}}" onChange="{{setTime}}" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 8px; width: 100%"><option value="all">All time</option><option value="this">This month</option><option value="last">Last month</option></select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <label for="f-state" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">State</label>
+        <select id="f-state" value="{{fState}}" onChange="{{setLineState}}" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 8px; width: 100%"><option value="all">All states</option><option value="pending">Pending</option><option value="held">Held</option><option value="available">Available</option><option value="paid">Paid</option></select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <label for="f-cur" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Currency</label>
+        <select id="f-cur" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 8px; width: 100%"><option>EUR</option></select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Territory</span>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F; min-height: 44px; display: flex; align-items: center">Hidden: too few orders to show safely.</span>
+      </div>
+    </section>
+
+    <section id="o42" tabindex="-1" role="group" aria-label="Order O42, statement" style="outline-offset: -3px; padding: 32px 16px 40px; display: flex; flex-direction: column; gap: 16px">
+      <p id="count" role="status" tabindex="-1" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{some}}" hint-placeholder-val="{{ true }}">1 order matches · statement</sc-if><sc-if value="{{none}}" hint-placeholder-val="{{ false }}">0 orders match</sc-if><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; text-transform: none">{{changed}}</span></p>
+      <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">No order matches these filters.</h2>
+          <p style="margin: 0; color: #51534F">There is one order so far: O42. It is {{o42State}}, and from this month.</p>
+          <button type="button" onClick="{{clearFilters}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Clear filters</button>
+        </div>
+      </sc-if>
+      <div style="display: {{statement}}; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Order O42: €12.60 now, €9.80 if the credit is confirmed</h2>
+      <p style="margin: 0; color: #51534F">Two lines belong to this order. Line 2 is an adjustment linked to line 1. It has been requested, not confirmed, so it does not count yet. A correction is added as a new line.</p>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <p id="cap-sum" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Statement lines · EUR</p>
+        <div style="overflow-x: auto; border: 1px solid #181917; background: #FFFFFF">
+          <div class="tw"><table class="t" aria-labelledby="cap-sum" style="width: 100%; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums">
+            <thead><tr>
+              <th scope="col" style="width: 28%; text-align: left; padding: 10px 4px 10px 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Step</th>
+              <th scope="col" style="width: 24%; text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Line 1</th>
+              <th scope="col" style="width: 24%; text-align: right; padding: 10px 4px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Line 2</th>
+              <th scope="col" style="width: 24%; text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #181917; background: #EFEDE5; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Both</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Print price</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€100.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC"><br></td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5"><br></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Discount</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€10.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC"><br></td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5"><br></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Eligible basis</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€90.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€20.00</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5; font-weight: 600">€70.00</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Rate</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">20%</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">20%</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5"><br></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Artist pool</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€18.00</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€4.00</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5; font-weight: 600">€14.00</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Mira Vale 70% (you)</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC; font-weight: 600">€12.60</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€2.80</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5; font-weight: 600">€9.80</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 4px 10px 12px; border-bottom: 1px solid #D9D6CC">Tomas Reyes 30%</th><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">€5.40</td><td style="text-align: right; padding: 10px 4px; border-bottom: 1px solid #D9D6CC">−€1.20</td><td style="text-align: right; padding: 10px 8px 10px 4px; border-bottom: 1px solid #D9D6CC; background: #EFEDE5; font-weight: 600">€4.20</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Line 1</strong><sc-if value="{{free}}" hint-placeholder-val="{{ true }}"> = sale accrual, pending. </sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}"> = sale accrual, held. </sc-if><strong style="font-weight: 600">Line 2</strong> = partial credit, requested and not confirmed. <strong style="font-weight: 600">Both</strong> = what stands if line 2 is confirmed: €9.80 yours, €4.20 Tomas Reyes.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Basis = print price less discount. Pool = basis × rate. The 20% rate and the 70 / 30 split are illustrative.</p>
+      </div>
+
+      <p style="margin: 0">The buyer paid €116.00 including €8.00 shipping and €18.00 tax. Shipping and tax are outside the basis under contract A.</p>
+      <p style="margin: 0; border-top: 1px solid #D9D6CC; padding-top: 16px">The replacement print (job 2) is not a new sale. It adds no line and no earnings.</p>
+
+      <h3 style="margin: 16px 0 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Where each line comes from</h3>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <ul aria-label="Sources for each line" style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF; font-size: 14px; line-height: 20px">
+          <li style="padding: 12px 12px 0; display: flex; flex-direction: column">
+            <span style="font-weight: 600; font-size: 16px; line-height: 24px">1 · Sale accrual</span>
+            <span style="color: #7A4B00; font-weight: 600"><sc-if value="{{free}}" hint-placeholder-val="{{ true }}">Pending</sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}">Held · disputed by you</sc-if></span>
+            <span style="display: flex; flex-wrap: wrap; gap: 0 20px"><a href="Release-390.dc.html" style="display: inline-block; padding: 12px 0">After the Bend v1.2</a><a href="#contract-a" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">Contract A</a><a href="#proof-3" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">Proof 3</a><a href="#o42" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">O42</a></span>
+          </li>
+          <li style="padding: 12px 12px 0; display: flex; flex-direction: column; border-top: 1px solid #D9D6CC">
+            <span style="font-weight: 600; font-size: 16px; line-height: 24px">2 · Partial credit</span>
+            <span style="color: #7A4B00; font-weight: 600">Pending · credit requested, not confirmed</span>
+            <span style="display: flex; flex-wrap: wrap; gap: 0 20px"><a href="Release-390.dc.html" style="display: inline-block; padding: 12px 0">After the Bend v1.2</a><a href="#contract-a" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">Contract A</a><a href="#proof-3" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">Proof 3</a><a href="#o42" onClick="{{jump}}" style="display: inline-block; padding: 12px 0">O42</a></span>
+          </li>
+        </ul>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">O42 is a reference only. This statement holds no name, address, data or title from the person who ordered.</p>
+      </div>
+
+      </div>
+      <div id="contract-a" tabindex="-1" role="group" aria-label="Contract A, illustrative terms" style="scroll-margin-top: 24px; margin-top: 16px; border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Contract A · illustrative terms</span>
+        <span>The basis is the print price less any discount on it. Shipping and tax are left out.</span>
+        <span>The artist pool is 20% of the basis, shared 70% Mira Vale and 30% Tomas Reyes.</span>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">A credit on the print lowers the basis with a new line. Payout timing is not set.</span>
+      </div>
+      <div id="proof-3" tabindex="-1" role="group" aria-label="Proof 3, approved" style="scroll-margin-top: 24px; margin-top: 8px; border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Proof 3 · approved</span>
+        <span>One unframed print, 30 × 40 cm sheet, made with release v1.2. Proof 2 was replaced when the crop changed.</span>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">You see the proof record, not the piece or the person.</span>
+      </div>
+      <div style="margin-top: 8px; border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Compute tokens · separate history</span>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">Not money. Tokens are credited when another maker runs a model that you published. After the Bend is drawn by code and uses none. They are counted in tokens, never in euros, and are not part of the four balances.</span>
+        <a href="Overview-390.dc.html#tok-h" style="align-self: flex-start; padding: 12px 0">Open token history</a>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3589}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Earnings-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+state = { menu: false, held: false, note: '', fModel: 'v12', fProduct: 'print', fTime: 'all', fState: 'all', changed: '' };
+componentDidMount() {
+const id = GA_HASH.slice(1);
+if (id) setTimeout(() => { const el = document.getElementById(id); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); }, 60);
+}
+renderVals() {
+const s = this.state;
+// One order, O42: made with v1.2, a print, sold this month. Its state is that of line 1.
+const o42 = s.held ? 'held' : 'pending';
+const hit = s.fTime !== 'last' && (s.fState === 'all' || s.fState === o42);
+const filter = (key, label) => (e) => this.setState({ [key]: e.target.value, changed: '. ' + label + ': ' + e.target.selectedOptions[0].text });
+return {
+fModel: s.fModel, fProduct: s.fProduct, fTime: s.fTime, fState: s.fState,
+setModel: filter('fModel', 'System and version'), setProduct: filter('fProduct', 'Product'), setTime: filter('fTime', 'Time'), setLineState: filter('fState', 'State'),
+some: hit, none: !hit, statement: hit ? 'flex' : 'none', changed: s.changed, o42State: o42,
+clearFilters: () => { this.setState({ fModel: 'v12', fProduct: 'print', fTime: 'all', fState: 'all', changed: '. Filters cleared' }); setTimeout(() => { const el = document.getElementById('count'); if (el) el.focus(); }, 0); },
+free: !s.held, held: s.held,
+jump: (e) => { const el = document.getElementById(e.currentTarget.getAttribute('href').slice(1)); if (el) setTimeout(() => el.focus({ preventScroll: true }), 0); },
+noFile: s.note === 'file', back: s.note === 'back', twice: s.note === 'twice',
+download: () => this.setState({ note: 'file' }),
+dispute: () => this.setState({ held: true, note: s.held ? 'twice' : '' }),
+withdraw: () => { this.setState({ held: false, note: 'back' }); setTimeout(() => { const el = document.getElementById('dispute'); if (el) el.focus(); }, 0); },
+menuOpen: this.state.menu,
+menuClosed: !this.state.menu,
+toggleMenu: () => this.setState({ menu: !this.state.menu })
+};
+}
+}
+</script>
+</body>
+</html>

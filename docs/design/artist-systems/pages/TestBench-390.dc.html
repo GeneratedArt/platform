@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Test bench (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #D9D6CC}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px">
+      <a href="Overview-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; min-width: 0; flex: 1 1 6.6em; line-height: 22px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <button type="button" onClick="{{toggleMenu}}" aria-expanded="{{menu}}" aria-controls="menu" style="flex: none; min-height: 44px; padding: 0; background: transparent; color: #181917; border: 1px solid #181917; border-radius: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer"><sc-if value="{{menuShut}}" hint-placeholder-val="{{ true }}"><span style="display: block; padding: 9px 16px">Menu</span></sc-if><sc-if value="{{menu}}" hint-placeholder-val="{{ false }}"><span style="display: block; padding: 9px 16px; background: #181917; color: #F8F7F2">Close menu</span></sc-if></button>
+    </div>
+    <sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Studio" style="padding: 0 16px 8px">
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #D9D6CC"><a href="Overview-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Overview</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="NewSystem-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">My systems</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Studio-390.dc.html" aria-current="true" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>Studio</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">You are here</span></a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Release-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Releases</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Earnings-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Earnings</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Payouts-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Settings</a></li>
+        </ul>
+      </nav>
+    </sc-if>
+  </header>
+
+  <nav aria-label="Release v1.2, six steps" style="border-bottom: 1px solid #D9D6CC; font-size: 14px; line-height: 20px">
+    <details>
+      <summary style="margin: 0 16px; padding: 12px 0 12px 15px; text-indent: -15px; list-style-position: inside; cursor: pointer; color: #51534F">Release v1.2 · step 2 of 6 · <span style="display: inline-block; text-indent: 0; font-weight: 600; color: #181917">Tests · <sc-if value="{{atRest}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029">1 of 8 failed</span></sc-if><sc-if value="{{running}}" hint-placeholder-val="{{ false }}">Running now</sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><span style="color: #1E5E3A">Done</span></sc-if></span></summary>
+      <ol role="list" style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D6CC">
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><sc-if value="{{day4}}" hint-placeholder-val="{{ true }}"><a href="Studio-390.dc.html#missing-split" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">1. Mapping <span style="color: #7A4B00">Needs you: no gap rule</span></a></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><a href="Studio-390.dc.html#tested" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">1. Mapping <span style="color: #1E5E3A">Done</span></a></sc-if></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px; background: #FFFFFF; box-shadow: inset 0 3px 0 #181917"><a href="#result" aria-current="step" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 600">2. Tests <sc-if value="{{atRest}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029">1 of 8 failed</span></sc-if><sc-if value="{{running}}" hint-placeholder-val="{{ false }}"><span style="font-weight: 400; color: #51534F">Running now</span></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><span style="color: #1E5E3A">Done</span></sc-if></a></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Provenance-390.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">3. Sources <span style="color: #1E5E3A">Done</span></a></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="PrintApproval-390.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">4. Print <span style="font-weight: 400; color: #51534F">Not started</span></a></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Terms-390.dc.html#accepted" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">5. Terms and shares <span style="font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></a></li>
+        <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Release-390.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">6. Review <sc-if value="{{day4}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029">Blocked by the failed test</span></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><span style="font-weight: 400; color: #51534F">Not started</span></sc-if></a></li>
+      </ol>
+      <p style="margin: 0; padding: 14px 16px"><sc-if value="{{day4}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600; color: #AA3029">Blocks the release:</strong> kilometre 9 has no rule. <a href="Studio-390.dc.html#missing-split" style="padding: 12px 0; font-weight: 600">Fix it in Studio</a></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">Next:</strong> <a href="PrintApproval-390.dc.html" style="padding: 12px 0; font-weight: 600">approve the print</a></sc-if></p>
+    </details>
+  </nav>
+
+  <main style="padding: 32px 16px 48px; display: flex; flex-direction: column; gap: 32px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">After the Bend · v1.2 draft · made-up data only</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Test bench</h1>
+      <p style="margin: 0; color: #51534F">Eight difficult runs, all made up. On day 3 you wrote down what each should draw. The test ran on day 4<sc-if value="{{passed}}" hint-placeholder-val="{{ false }}">, and again on day 5</sc-if>.</p>
+    </div>
+
+    <section id="result" tabindex="-1" aria-label="Result of this run" style="border: 1px solid #181917; background: #FFFFFF; padding: 16px">
+      <sc-if value="{{done}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px" id="done-h" tabindex="-1">7 passed, <span style="color: #AA3029">1 failed: missing interval</span></h2>
+          <p style="margin: 0">Kilometre 9 has no time, and v1.2 has no rule for that. It cannot go to review until you choose one.</p>
+            <sc-if value="{{again}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-weight: 600">You ran all 8 again. The result and every figure are the same as on day 4, because no rule was set.</p></sc-if>
+          <a href="Studio-390.dc.html#missing-split" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 16px; text-align: center">Fix the Missing split rule</a>
+          <button type="button" onClick="{{run}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 16px; min-height: 48px; cursor: pointer">Run all 8 again</button>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+            <button type="button" onClick="{{withRule}}" style="background: transparent; color: #181917; border: 1px dashed #181917; font: inherit; font-weight: 600; min-height: 48px; cursor: pointer; padding: 8px 16px">Simulation: run again with the gap rule set (day 5)</button>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">This shows the next run without going through Studio.</span>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{passed}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 id="fixed" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #1E5E3A">All 8 passed</h2>
+            <p style="margin: 0">Run again on day 5, with the gap rule set. Kilometre 9 holds the height of kilometre 8 and is drawn dashed. It failed on day 4.</p>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The dense fixture still has a print note. This test looks at the drawing only: paper is checked in print approval.</p>
+          </div>
+          <a href="PrintApproval-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 16px; text-align: center">Go to print approval</a>
+        </div>
+      </sc-if>
+      <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Running all 8 fixtures</h2>
+          <p style="margin: 0">The table below shows the last finished run until this one ends.</p>
+          <button id="stop-run" type="button" onClick="{{stop}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 16px; min-height: 48px; cursor: pointer">Stop this run</button>
+          <button type="button" onClick="{{finish}}" style="background: transparent; color: #181917; border: 1px dashed #181917; font: inherit; font-weight: 600; min-height: 48px; cursor: pointer; padding: 0 16px">Simulation: finish the run</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{stopped}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00" id="stopped-h" tabindex="-1">Stopped by you</h2>
+          <p style="margin: 0">No result was replaced. The table still shows the run from day 4: kilometre 9 has no time, and v1.2 has no rule for that.</p>
+          <a href="Studio-390.dc.html#missing-split" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 16px; text-align: center">Fix the Missing split rule</a>
+          <button type="button" onClick="{{run}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 16px; min-height: 48px; cursor: pointer">Run all 8 again</button>
+        </div>
+      </sc-if>
+    </section>
+
+    <section aria-labelledby="res-h" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="res-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Results</h2>
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{day4}}" hint-placeholder-val="{{ true }}">Run on day 4</sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}">Run on day 5</sc-if> · seed 2041 · all figures illustrative</p>
+      <div class="tw"><table class="t" aria-labelledby="res-h" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+        <thead><tr><th scope="col" style="width: 36%">Fixture and result</th><th scope="col" style="width: 64%">Expected, written before; then measured</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Steady</strong><br>12 km, all 315 s<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>The middle of the band stays level, near half height. Only the artist's own curve is left.<br><span style="color: #51534F">Drift 0.0% · mapping 12 of 12 km · render failure: none · 0.4 s · print issue: none</span></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Peak</strong><br>km 7 slowed from 294 to 338 s<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>The ribbon rises at kilometre 7. Nothing moves before km 5 or after km 9.<br><span style="color: #51534F">Drift 0.0% · mapping 12 of 12 km · render failure: none · 0.4 s · print issue: none</span><br><a href="#compare" style="display: inline-block; padding: 12px 0">See it compared</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Rest</strong><br>A stop makes km 5 last 420 s<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>420 s is above the 350 s limit, so kilometre 5 stops at full height and stays on the sheet.<br><span style="color: #51534F">Drift 0.0% · mapping 12 of 12 km, 1 held at the limit · render failure: none · 0.4 s · print issue: none</span></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Missing interval</strong><br>km 9 has no time<br><sc-if value="{{day4}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600; color: #AA3029">Failed</strong></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></sc-if></th>
+            <td>Kilometre 9 holds the height of kilometre 8 and is drawn dashed. It is never drawn as zero.<br><sc-if value="{{day4}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029; font-weight: 600">No rule set, so drawing stopped at km 9.</span><br><span style="color: #51534F">Drift not measured: no picture · mapping 8 of 12 km, then it stopped · 0.1 s · print not checked</span><br><a href="Studio-390.dc.html#missing-split" style="display: inline-block; padding: 12px 0; font-weight: 600">Open the Missing split control</a></sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}">km 9 held and dashed. Was: failed on day 4.<br><span style="color: #51534F">Drift 0.0% · mapping 12 of 12 km, 1 held by the rule · render failure: none · 0.4 s · print issue: none</span></sc-if></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Duplicate timestamp</strong><br>One reading in km 4 appears twice<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>The reading counts once. Same picture as the example.<br><span style="color: #51534F">1 copy ignored · drift 0.0% · mapping 12 of 12 km · render failure: none · 0.4 s · print issue: none</span></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Time-zone change</strong><br>The clock goes back 1 h in km 8<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>Splits use time passed, not the clock. Same picture as the example.<br><span style="color: #51534F">Drift 0.0% · mapping 12 of 12 km · render failure: none · 0.4 s · print issue: none</span></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Short</strong><br>3 km only<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong></th>
+            <td>Refused before drawing, with the reason: After the Bend draws 12 kilometres in a row.<br><span style="color: #51534F">Refused, as expected · drift not measured: no picture · mapping none: 3 of the 12 it needs · 0.0 s · print not checked</span></td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><strong style="font-weight: 600">Dense</strong><br>42 km in the file, 31 to 42 chosen<br><strong style="font-weight: 600; color: #1E5E3A">Passed</strong>, with a print note</th>
+            <td>Only the 12 chosen kilometres are drawn. The other 30 change nothing.<br><span style="color: #51534F">Drift 0.1% · mapping 12 of 12 km · render failure: none · 0.6 s</span><br><span style="color: #7A4B00; font-weight: 600">Look closely:</span> lines nearly touch at km 31.<br><a href="PrintApproval-390.dc.html" style="display: inline-block; padding: 12px 0">Check on paper</a></td>
+          </tr>
+        </tbody>
+      </table></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #51534F">
+        <p style="margin: 0"><strong style="font-weight: 600; color: #181917">Drift</strong> is how much of the picture differs from the pinned picture of the same fixture. The limit you set is 0.5%.</p>
+        <p style="margin: 0"><strong style="font-weight: 600; color: #181917">Mapping</strong> counts the kilometres whose height matches your mapping.</p>
+        <p style="margin: 0"><strong style="font-weight: 600; color: #181917">Seconds</strong> are the cost in computing time: <sc-if value="{{day4}}" hint-placeholder-val="{{ true }}">2.7 s</sc-if><sc-if value="{{passed}}" hint-placeholder-val="{{ false }}">3.0 s</sc-if> for all eight.</p>
+      </div>
+    </section>
+
+    <section id="compare" aria-labelledby="cmp-h" style="border-top: 1px solid #181917; padding-top: 24px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="cmp-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Peak, next to the example</h2>
+      <p style="margin: 0">Only kilometre 7 is different in the data. The blue band marks it in both pictures. Drift is measured against Peak's own pinned picture, not against the example.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <img src="art/ribbon-base-hl.svg" alt="A ribbon of orange and violet lines on cream. Inside a pale blue band right of the middle, the ribbon dips low." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Example splits<br><span style="color: #51534F">km 7 · 294 s · height 0.20</span></figcaption>
+        </figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <img src="art/ribbon-changed.svg" alt="The same ribbon on cream. Inside the pale blue band it now rises into a hump instead of dipping." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Peak, this run<br><span style="color: #51534F">km 7 · 338 s · height 0.83</span></figcaption>
+        </figure>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The line is a smooth curve, so its slopes on either side of kilometre 7 move with it. Colour, texture and line count are yours and stay the same. Both pictures are examples and cannot be saved or ordered.</p>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3475}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('TestBench-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let hash = '';
+try { hash = GA_HASH; } catch (e) {}
+this.state = { phase: hash === '#fixed' ? 'passed' : 'done', again: false, menu: false };
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id !== 'fixed') return;
+setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+const y = el.getBoundingClientRect().top + window.scrollY;
+window.scrollTo(0, y < window.innerHeight - 100 ? 0 : y - 100);
+el.focus({ preventScroll: true });
+}, 120);
+}
+renderVals() {
+const p = this.state.phase;
+const go = (next, id) => { this.setState(next); setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 60); };
+return {
+menu: this.state.menu,
+menuShut: !this.state.menu,
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+done: p === 'done',
+running: p === 'running',
+stopped: p === 'stopped',
+atRest: p === 'done' || p === 'stopped',
+passed: p === 'passed', day4: p !== 'passed',
+withRule: () => go({ phase: 'passed', again: false }, 'fixed'),
+again: this.state.again,
+run: () => go({ phase: 'running', again: false }, 'stop-run'),
+stop: () => go({ phase: 'stopped' }, 'stopped-h'),
+finish: () => go({ phase: 'done', again: true }, 'done-h')
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make · Compare two treatments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <nav aria-label="Main" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="MakeStart-1440.dc.html" aria-current="page" style="padding: 12px; text-decoration: underline; text-underline-offset: 6px; font-weight: 600">Make</a>
+        <a href="Moments-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Artist Systems</a>
+        <a href="Edition-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Editions</a>
+        <a href="ArtistHome-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">For artists</a>
+        <a href="Pieces-1440.dc.html" style="padding: 10px 16px; text-decoration: none; font-weight: 500; border: 1px solid #181917">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 32px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Step 3 of 5 · Compare</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}"><span id="{{mineId}}">Step 3 of 5 · Compare · your window is chosen</span></sc-if></p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Same run, drawn two ways.</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Your 12 kilometres, drawn two ways.</sc-if></h1>
+        <p style="margin: 8px 0 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Both pictures use the same 12 example splits and the same locked variation. Only the treatment is different.</sc-if><sc-if value="{{whole}}" hint-placeholder-val="{{false}}">Both pictures are drawn from your 12 kilometres, 10 to 21, with the same locked variation. Only the treatment is different.</sc-if><sc-if value="{{gap}}" hint-placeholder-val="{{false}}">Both are drawn from your kilometres {{span}}. Kilometre 9 has no time: the line stays where kilometre 8 left it and is dashed.</sc-if></p>
+        <p style="margin: 0">Using <strong style="font-weight: 600">After the Bend v1.2</strong>, an Artist System by Mira Vale · <a href="Moments-1440.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a></p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+        <div style="flex: 2.2 1 620px; min-width: 0; display: flex; flex-wrap: wrap; gap: 24px">
+          <sc-if value="{{showRibbon}}" hint-placeholder-val="{{true}}">
+            <figure style="margin: 0; flex: 1 1 280px; max-width: 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+                <sc-if value="{{example}}" hint-placeholder-val="{{true}}"><img src="art/ribbon.svg" alt="Ribbon: a band of fine lines, orange above and violet below, dips, rises and dips again from left to right across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{whole}}" hint-placeholder-val="{{false}}"><img src="art/p17.svg" alt="Ribbon: a band of fine lines, orange above and violet below, starts high at the left, dips twice and climbs to a crest near the right edge of a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{gap}}" hint-placeholder-val="{{false}}"><img src="{{ribbon}}" alt="{{ribbonAlt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"><span style="display: block; box-sizing: border-box; height: 6px; margin-top: 4px; margin-left: {{gapLeft}}; width: 9.16%; border: 2px solid #7A4B00; border-top: 0"></span><span style="display: table; margin-top: 2px; position: relative; left: {{gapMid}}; transform: translateX({{gapBack}}); font-size: 14px; line-height: 20px; font-weight: 600; color: #7A4B00">Kilometre 9: no time</span></sc-if>
+              </div>
+              <figcaption style="display: flex; flex-direction: column; gap: 8px">
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px">
+                  <strong style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Ribbon</strong>
+                  <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><span style="background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+                </span>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{example}}" hint-placeholder-val="{{true}}"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>12 made-up splits</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Your 12 kilometres · {{span}}</sc-if></span>
+                <span>Read it left to right. <span style="color: #1755C8; font-weight: 600">A longer split lifts the line.</span></span>
+              </figcaption>
+            </figure>
+          </sc-if>
+          <sc-if value="{{showRadial}}" hint-placeholder-val="{{true}}">
+            <figure style="margin: 0; flex: 1 1 280px; max-width: 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+                <sc-if value="{{example}}" hint-placeholder-val="{{true}}"><img src="art/radial.svg" alt="Radial: an uneven ring of fine lines around an open centre, pale orange inside and violet at the rim, on a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{whole}}" hint-placeholder-val="{{false}}"><img src="art/p17-radial.svg" alt="Radial: an uneven ring of fine lines around an open centre, pale orange inside and violet at the rim, widest at the upper left, on a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{gap}}" hint-placeholder-val="{{false}}"><img src="{{ring}}" alt="{{ringAlt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"><span style="display: block; margin-top: 12px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: #7A4B00">Kilometre 9: {{clock}}</span></sc-if>
+              </div>
+              <figcaption style="display: flex; flex-direction: column; gap: 8px">
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px">
+                  <strong style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Radial</strong>
+                  <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><span style="background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+                </span>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{example}}" hint-placeholder-val="{{true}}"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>the same 12 splits</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Your 12 kilometres · the same times</sc-if></span>
+                <span>Read it clockwise from the top. <span style="color: #1755C8; font-weight: 600">A longer split pushes the ring outward.</span></span>
+              </figcaption>
+            </figure>
+          </sc-if>
+        </div>
+
+        <aside aria-label="Choose a treatment" style="flex: 1 1 320px; min-width: 0; border-top: 2px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 16px">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+            <legend style="padding: 0 0 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Change one thing: the treatment</legend>
+            <label for="tr-ribbon" style="display: flex; gap: 12px; align-items: center; min-height: 52px; border-bottom: 1px solid #D9D6CC; font-weight: 600; cursor: pointer"><input id="tr-ribbon" type="radio" name="treatment" checked="{{isRibbon}}" onChange="{{pickRibbon}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">Ribbon</label>
+            <label for="tr-radial" style="display: flex; gap: 12px; align-items: center; min-height: 52px; border-bottom: 1px solid #D9D6CC; font-weight: 600; cursor: pointer"><input id="tr-radial" type="radio" name="treatment" checked="{{isRadial}}" onChange="{{pickRadial}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">Radial</label>
+          </fieldset>
+
+          <div role="group" aria-label="Compare, undo and reset" style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" onClick="{{toggleCompare}}" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer"><sc-if value="{{both}}" hint-placeholder-val="{{true}}">Show one only</sc-if><sc-if value="{{one}}" hint-placeholder-val="{{false}}">Compare both</sc-if></button>
+            <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Undo</button>
+            <button type="button" onClick="{{reset}}" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Reset</button>
+          </div>
+          <p role="status" style="margin: 0; min-height: 40px; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{fresh}}" hint-placeholder-val="{{true}}">Ribbon is where this system starts. Nothing changed yet.</sc-if><sc-if value="{{moved}}" hint-placeholder-val="{{false}}"><span>{{msg}}</span></sc-if></p>
+
+          <div style="border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+            <strong style="font-weight: 600">Runs in this browser · no compute cost</strong>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">The splits stay on this device. Nothing is sent to draw these pictures.</span>
+          </div>
+
+          <sc-if value="{{example}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><a href="Save-1440.dc.html#example" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; min-height: 24px">Finish the example</a></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><a href="Save-1440.dc.html#example-radial" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; min-height: 24px">Finish the example</a></sc-if>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The example ends here: it cannot be saved, quoted or ordered. The last page shows it as a sample print.</p>
+          <a href="MakeStart-1440.dc.html#own" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; align-self: flex-start; padding: 13px 24px">Make mine with this system</a>
+          </div>
+          </sc-if>
+          <sc-if value="{{mine}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><a href="Capture-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; min-height: 24px">Draw my kilometres with ribbon</a></sc-if>
+          <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><a href="Capture-1440.dc.html#radial" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; min-height: 24px">Draw my kilometres with radial</a></sc-if>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you stop the drawing where it looks right.</p><sc-if value="{{gap}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · from the next step on, this story shows kilometres 10 to 21</p></sc-if>
+          <a href="{{backTo}}" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Back to your window, step 2</a>
+          </div>
+          </sc-if>
+        </aside>
+      </div>
+    </div>
+
+    <section aria-labelledby="marks" style="background: #EFEDE5; border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 64px; display: flex; flex-direction: column; gap: 32px">
+        <h2 id="marks" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Which marks are the run, and which are the artist</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Which marks are your run, and which are the artist</sc-if></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 32px 48px; align-items: start">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <h3 id="from-data" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #1755C8"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Blue · from the data</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Blue · from your 12 kilometres</sc-if></h3>
+            <table class="t" aria-labelledby="from-data" style="width: 100%; background: #FFFFFF; border: 1px solid #181917; border-top: 3px solid #1755C8; font-size: 15px; line-height: 22px">
+              <thead><tr><th scope="col" style="width: 28%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">In the run</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">In your run</sc-if></th><th scope="col" style="width: 36%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917">Ribbon</th><th scope="col" style="width: 36%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917">Radial</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Split time</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Height, at the middle of the band</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Distance from the centre</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Kilometre order</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Left to right, equal widths</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Clockwise from the top, equal slices</td></tr>
+                <sc-if value="{{gap}}" hint-placeholder-val="{{false}}"><tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">No split time</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">The last height, dashed</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">The last distance, dashed</td></tr></sc-if>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <h3 id="from-artist" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #AA3029">Red · from the artist</h3>
+            <table class="t" aria-labelledby="from-artist" style="width: 100%; background: #FFFFFF; border: 1px solid #181917; border-top: 3px solid #AA3029; font-size: 15px; line-height: 22px">
+              <thead><tr><th scope="col" style="width: 28%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917">Choice</th><th scope="col" style="width: 36%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917">Ribbon</th><th scope="col" style="width: 36%; text-align: left; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; padding: 14px 16px; border-bottom: 1px solid #181917">Radial</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Colour</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Orange to violet, locked</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">The same palette, locked</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Lines and texture</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Set by the artist, locked</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Set by the artist, locked</td></tr>
+                <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">Curve</th><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">The band opens and closes along the sheet</td><td style="vertical-align: top; padding: 12px 16px; border-bottom: 1px solid #D9D6CC">A slight wave</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="margin: 0; max-width: 44em">Colour, lines and texture do not stand for anything in <sc-if value="{{example}}" hint-placeholder-val="{{true}}">the run</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">your run</sc-if>. Mira Vale chose them, and they stay the same whichever run is drawn. The curve is Mira Vale's too: to compare two kilometres, look at the middle of the band.</p>
+      </div>
+    </section>
+  <div style="border-top: 1px solid #D9D6CC; padding: 0 24px 16px">
+    <div style="max-width: 1280px; margin: 0 auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center">
+      <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · opened from step 2, this page goes on with your own window</span>
+      <button type="button" onClick="{{swap}}" style="min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer"><sc-if value="{{example}}" hint-placeholder-val="{{true}}">Show it with my window chosen</sc-if><sc-if value="{{mine}}" hint-placeholder-val="{{false}}">Show it as the example</sc-if></button>
+    </div>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1785}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Compare-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+/* The same run as a ring. Same rule as the still pictures (art/art.py): an equal slice per kilometre, clockwise from the top; a longer split pushes the ring outward.
+   A missing kilometre keeps the last distance from the centre and is drawn dashed. Returns an SVG data address for <img src>. */
+var ringSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 60, n = splits.length, N = n * 18, k, j;
+var v = []; splits.forEach(function (s, i) { v.push(s === null ? v[i - 1] : (s - 280) / 70); });
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var a = j / N * 2 * Math.PI, x = j / N * n, i = Math.floor(x) % n, t = x - Math.floor(x), miss = splits[i] === null;
+var h = miss ? v[i] : v[i] * (1 - t) + v[(i + 1) % n] * t;
+var r = 0.84 * (W * (0.10 + 0.24 * u) + h * W * 0.20 * (0.3 + u)) + Math.sin(a * 3 + u * 4) * W / 120;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (W / 2 + r * Math.sin(a)).toFixed(1) + ' ' + (H / 2 - r * Math.cos(a)).toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(1 - u) + '" stroke-width="' + (3 * W / 1200 * (o.weight || 1)).toFixed(2) + '" stroke-opacity=".92"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+var kept = /^#gap(?:-([2-8]))?$/.exec(hash);
+this.state = { mine: hash === '#mine' || hash === '#mine-radial' || !!kept, start: kept ? Number(kept[1] || 1) : 10, sel: hash === '#mine-radial' ? 'radial' : 'ribbon', past: [], both: true, msg: '', asked: hash === '#mine-radial' };
+}
+renderVals() {
+var s = this.state;
+var self = this;
+var name = { ribbon: 'Ribbon', radial: 'Radial' };
+var S = [318, 312, 306, 304, 308, 313, 309, 316, null, 322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338, 331];
+var a = s.start, gap = s.mine && a < 9, at = 9 - a, pics = this.pics || (this.pics = {});
+if (gap && !pics[a]) {
+var cut = S.slice(a - 1, a + 11), high = 0, low = 0, top = 0, bottom = 0;
+/* Where the middle of the band stands: the split, and the artist's slow wave (see ribbonSrc). */
+cut.forEach(function (v, i) { if (v === null) return; var m = 0.44 * (v - 280) / 70 - 0.03 * Math.sin((i + 0.5) / 12 * 5.1 + 1.5); if (!high || m > top) { high = a + i; top = m; } if (!low || m < bottom) { low = a + i; bottom = m; } });
+pics[a] = { ribbon: ribbonSrc(cut, { w: 600, h: 750, lines: 96, weight: 1, hold: true }), ring: ringSrc(cut, { w: 600, h: 750 }), high: high, low: low };
+}
+var pic = pics[a] || {};
+var pick = function (v) {
+return function () {
+if (v === s.sel) return;
+self.setState({ sel: v, past: s.past.concat([s.sel]), msg: name[v] + ' chosen. The splits and the variation did not change.' });
+};
+};
+return {
+example: !s.mine, mine: s.mine, whole: s.mine && !gap, gap: gap,
+mineId: s.asked ? 'mine-radial' : gap ? 'gap' + (a > 1 ? '-' + a : '') : 'mine', span: a + ' to ' + (a + 11),
+ribbon: pic.ribbon || '', ring: pic.ring || '',
+ribbonAlt: 'Ribbon: your kilometres ' + a + ' to ' + (a + 11) + ' as a band of fine lines, orange above and violet below. Its middle is highest at kilometre ' + pic.high + ' and lowest at kilometre ' + pic.low + '. Kilometre 9 is dashed and holds the height of kilometre 8.',
+ringAlt: 'Radial: the same kilometres as an uneven ring of fine lines around an open centre, pale orange inside and violet at the rim. Kilometre 9 is dashed, between ' + (at || 12) + ' and ' + (at + 1) + ' o\u2019clock.',
+clock: 'dashed, at ' + (at || 12) + ' to ' + (at + 1) + ' o\u2019clock',
+gapLeft: (at / 12 * 100 - 0.83).toFixed(2) + '%', gapMid: ((at + 0.5) / 12 * 100).toFixed(2) + '%', gapBack: '-' + ((at + 0.5) / 12 * 100).toFixed(2) + '%',
+backTo: 'Window-1440.dc.html#' + (gap ? 'kept' + (a > 1 ? '-' + a : '') : 'last-12'),
+swap: function () { self.setState({ mine: !s.mine }); },
+isRibbon: s.sel === 'ribbon', isRadial: s.sel === 'radial',
+showRibbon: s.both || s.sel === 'ribbon', showRadial: s.both || s.sel === 'radial',
+both: s.both, one: !s.both,
+fresh: s.msg === '', moved: s.msg !== '', msg: s.msg,
+pickRibbon: pick('ribbon'), pickRadial: pick('radial'),
+toggleCompare: function () { self.setState({ both: !s.both, msg: s.both ? 'Showing ' + s.sel + ' only.' : 'Showing both side by side.' }); },
+undo: function () {
+if (!s.past.length) { self.setState({ msg: 'Nothing to undo. ' + name[s.sel] + ' is still chosen.' }); return; }
+var back = s.past[s.past.length - 1];
+self.setState({ sel: back, past: s.past.slice(0, -1), msg: 'Undone. ' + name[back] + ' is chosen again.' });
+},
+reset: function () { self.setState({ sel: 'ribbon', past: [], both: true, msg: 'Reset. Ribbon is chosen and both are shown, as at the start.' }); }
+};
+}
+}
+</script>
+</body>
+</html>

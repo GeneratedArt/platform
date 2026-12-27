@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moments · choose what happened</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+#count:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.m{background:transparent;color:#181917}.m[aria-pressed="true"]{background:#181917;color:#F8F7F2}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <nav aria-label="Main" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="MakeStart-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Make</a>
+        <a href="Moments-1440.dc.html" aria-current="page" style="padding: 12px; text-decoration: underline; text-underline-offset: 6px; font-weight: 600">Artist Systems</a>
+        <a href="Edition-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Editions</a>
+        <a href="ArtistHome-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">For artists</a>
+        <a href="Pieces-1440.dc.html" style="padding: 10px 16px; text-decoration: none; font-weight: 500; border: 1px solid #181917">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 40px; display: flex; flex-direction: column; gap: 32px">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: flex-end; justify-content: space-between">
+        <h1 style="margin: 0; flex: 1 1 480px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Start from what happened.</h1>
+        <p style="margin: 0; flex: 1 1 400px; max-width: 30em; font-size: 18px; line-height: 28px; color: #51534F">Pick a moment and see who draws it. The studio keeps this set small: it invites every artist and reviews every system.</p>
+      </div>
+      <div role="group" aria-label="What happened" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 24px; border-bottom: 1px solid #181917">
+        <button type="button" class="m" id="moment-1" aria-pressed="{{ p1 }}" onClick="{{ m1 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>I ran a marathon.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 system · 1 example</span></button>
+        <button type="button" class="m" id="moment-2" aria-pressed="{{ p2 }}" onClick="{{ m2 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>I didn't sleep.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 example</span></button>
+        <button type="button" class="m" id="moment-3" aria-pressed="{{ p3 }}" onClick="{{ m3 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>My heart, during my wedding.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 example</span></button>
+        <button type="button" class="m" id="moment-4" aria-pressed="{{ p4 }}" onClick="{{ m4 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>I climbed in the Himalaya.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 example</span></button>
+        <button type="button" class="m" id="moment-5" aria-pressed="{{ p5 }}" onClick="{{ m5 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>I dove to −50 m.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 example</span></button>
+        <button type="button" class="m" id="moment-6" aria-pressed="{{ p6 }}" onClick="{{ m6 }}" style="font: 500 18px/24px Inter, system-ui, sans-serif; border: 0; border-top: 1px solid #181917; padding: 16px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; cursor: pointer"><span>I sang my first song on a stage.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; flex: none">1 example</span></button>
+      </div>
+
+      <form aria-label="Narrow the set" onSubmit="{{ stay }}" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px 24px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="f-style" style="font-size: 14px; line-height: 20px; font-weight: 600">Visual style</label>
+            <select id="f-style" value="{{ vs }}" onChange="{{ cs }}" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option value="">Any style</option><option value="ribbon">Ribbon or radial</option><option value="flow">Flow</option><option value="pigment">Pigment</option><option value="diffuse">Diffuse</option><option value="light">Light</option><option value="geometry">Geometry</option><option value="type">Type</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="f-artist" style="font-size: 14px; line-height: 20px; font-weight: 600">Artist</label>
+            <select id="f-artist" value="{{ va }}" onChange="{{ ca }}" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option value="">Anyone</option><option value="mira">Mira Vale</option><option value="house">House style</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="f-input" style="font-size: 14px; line-height: 20px; font-weight: 600">What it takes</label>
+            <select id="f-input" value="{{ vi }}" onChange="{{ ci }}" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option value="">Anything</option><option value="splits">My split times</option><option value="made">Made-up numbers only</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="f-place" style="font-size: 14px; line-height: 20px; font-weight: 600">Where it is processed</label>
+            <select id="f-place" value="{{ vp }}" onChange="{{ cp }}" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option value="">Anywhere</option><option value="browser">In this browser</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="f-object" style="font-size: 14px; line-height: 20px; font-weight: 600">What you can get</label>
+            <select id="f-object" value="{{ vo }}" onChange="{{ co }}" style="width: 100%; font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; min-height: 44px; padding: 0 12px"><option value="">Any object</option><option value="print">Unframed print (preview)</option><option value="screen">On screen only</option></select>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; min-height: 44px">
+          <p id="count" tabindex="-1" role="status" style="margin: 0; font-weight: 600"><sc-if value="{{ all }}" hint-placeholder-val="{{ true }}"><span>Showing one Artist System and six examples.</span></sc-if><sc-if value="{{ some }}" hint-placeholder-val="{{ false }}"><span>{{ count }}</span></sc-if></p>
+          <sc-if value="{{ some }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ clear }}" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; min-height: 44px; padding: 0 16px; cursor: pointer">Clear filters</button></sc-if>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Your filters and your place on this page are kept when you come back.</p>
+        </div>
+      </form>
+    </section>
+
+    <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+    <section style="border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Nothing here matches all of that.</h2>
+        <p style="margin: 0; color: #51534F; max-width: 36em">The set is small, so two filters can rule each other out. After the Bend draws a marathon; each house style is shown with one moment.</p>
+        <button type="button" onClick="{{ clear }}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; min-height: 48px; padding: 0 24px; cursor: pointer">Clear filters</button>
+      </div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ yetNone }}" hint-placeholder-val="{{ false }}">
+    <section style="border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 40px 24px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">No Artist System for this choice yet.</h2>
+        <p style="margin: 0; color: #51534F; max-width: 40em">Below is how a house style could draw it, with made-up numbers. An example cannot be saved, quoted or ordered.</p>
+      </div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ system }}" hint-placeholder-val="{{ true }}">
+    <section style="border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+        <figure style="flex: 1.4 1 520px; margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px">
+            <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+            <img src="art/radial.svg" alt="Fine rings wound around an open centre, violet at the outer edge and pale orange inside, slightly lopsided." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>Ribbon and radial · the same 12 made-up split times</figcaption>
+        </figure>
+        <div style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Artist System · make your own with it</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">After the Bend</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 28px">An Artist System by <strong style="font-weight: 600">Mira Vale</strong> · v1.2</p>
+          <p style="margin: 0; color: #51534F; max-width: 32em">A race drawn as one band of fine lines. A slower kilometre lifts the line. The artist chose the colours; they do not stand for anything you did.</p>
+          <dl style="margin: 0; border-top: 1px solid #181917; font-size: 15px; line-height: 22px">
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 130px; color: #51534F">Takes</dt><dd style="margin: 0">12 split times, one per kilometre</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 130px; color: #51534F">Processed</dt><dd style="margin: 0">In this browser</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 130px; color: #51534F">Method</dt><dd style="margin: 0">Drawn by code, no AI image</dd></div>
+            <div style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 130px; color: #51534F">You can get</dt><dd style="margin: 0">A piece to keep. An unframed print is in preview; ordering is closed.</dd></div>
+          </dl>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <a href="Model-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px">Open the system</a>
+            <a href="MakeStart-1440.dc.html#own" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 24px">Make mine with it</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ examples }}" hint-placeholder-val="{{ true }}">
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">House styles, to look at</h2>
+          <p style="margin: 0; color: #51534F; max-width: 44em">The studio drew these with made-up numbers, in this browser. They show what a moment can look like. An example cannot be saved, quoted or ordered.</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 40px 32px; align-items: start">
+          <sc-if value="{{ e1 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Seven thick strokes in red, orange and violet flowing side by side across a cream square." style="display: block; width: 100%; background: #EDE6D6"><g fill="none" stroke-width="7" stroke-linecap="round"><path d="M-5 36C20 12 38 58 66 38S104 18 126 34" stroke="#F6AA60"></path><path d="M-5 46C20 22 38 68 66 48S104 28 126 44" stroke="#EC6E32"></path><path d="M10 48C28 38 42 78 66 58S96 40 112 46" stroke="#C4303C"></path><path d="M-5 66C20 42 38 88 66 68S104 48 126 64" stroke="#C4303C"></path><path d="M24 62C36 66 46 94 66 78S104 58 126 74" stroke="#8C2878"></path><path d="M-5 86C20 62 38 108 66 88S88 72 100 74" stroke="#8C2878"></path><path d="M30 92C40 100 50 110 66 98S104 78 126 94" stroke="#2A226E"></path></g></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Flow</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">I ran a marathon.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Long strokes follow the numbers. Loud stretches fill; quiet ones stay paper.</span></figcaption>
+          </figure></sc-if>
+          <sc-if value="{{ e2 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Blurred fields of indigo, violet and pale blue drifting into one another, with one pale patch near the top." style="display: block; width: 100%; background: #C9CCDF"><g style="filter: blur(9px)"><circle cx="26" cy="92" r="40" fill="#2A2F6E"></circle><circle cx="94" cy="78" r="34" fill="#5B4A96"></circle><circle cx="52" cy="40" r="22" fill="#8F9BD0"></circle><circle cx="84" cy="22" r="15" fill="#F3EFE4"></circle><circle cx="62" cy="108" r="20" fill="#191C46"></circle></g></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Diffuse</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">I didn't sleep.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Soft fields of colour that swell and shrink with the numbers.</span></figcaption>
+          </figure></sc-if>
+          <sc-if value="{{ e3 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Overlapping translucent washes of rose, gold and plum, darkest where they meet in the middle." style="display: block; width: 100%; background: #F6EEDF"><g fill-opacity="0.55"><path d="M58 14C88 10 104 38 92 62S50 88 34 66 30 18 58 14Z" fill="#D9738A"></path><path d="M30 40C52 26 86 44 88 72S56 112 32 100 8 54 30 40Z" fill="#E3A94A"></path><path d="M74 42C100 44 112 72 98 92S56 104 48 82 48 40 74 42Z" fill="#A83C68"></path><path d="M54 46C70 40 82 54 78 68S56 82 48 70 42 51 54 46Z" fill="#7A2350"></path></g></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Pigment</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">My heart, during my wedding.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Layered washes. The change from one number to the next sets their edges.</span></figcaption>
+          </figure></sc-if>
+          <sc-if value="{{ e4 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Cut triangles in slate and ice blue stacked like a mountain on white, with one red tile near the summit." style="display: block; width: 100%; background: #F7F6F1"><path d="M0 120V100L60 40V60H80V80H100V100H120V120Z" fill="#A9C3D6"></path><path d="M0 120L20 100V120ZM20 100L40 80V100ZM40 120L60 100V120ZM60 80L80 60V80ZM40 80L60 60V80ZM80 120L100 100V120ZM60 100L80 80V100ZM100 100L120 100L100 120ZM20 120L40 100V120Z" fill="#3E5A78"></path><path d="M40 100L60 80V100ZM80 100L100 80V100ZM60 120L80 100V120Z" fill="#1F3148"></path><path d="M60 40L80 60H60Z" fill="#AA3029"></path></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Geometry</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">I climbed in the Himalaya.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">A grid of cut tiles. Low numbers stay paper; high ones are cut and filled.</span></figcaption>
+          </figure></sc-if>
+          <sc-if value="{{ e5 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Points of pale green light sinking through deep blue, wide at the top and gathering to a few near the bottom." style="display: block; width: 100%; background: #10203C"><g fill="none" stroke-linecap="round"><path d="M8 10C40 18 80 4 114 12M12 24C44 32 78 18 110 26" stroke="#DDF3EE" stroke-width="2.6" stroke-dasharray="0 8"></path><path d="M20 38C48 46 74 32 102 40M28 50C50 57 72 46 94 52" stroke="#9FDCD5" stroke-width="2.4" stroke-dasharray="0 7"></path><path d="M36 62C52 68 70 60 86 64M42 74C54 79 68 72 80 76" stroke="#5FB3B8" stroke-width="2.2" stroke-dasharray="0 6"></path><path d="M48 86C56 90 66 85 74 88M54 97C58 99 64 97 68 98" stroke="#5FB3B8" stroke-width="2" stroke-dasharray="0 6"></path></g><circle cx="61" cy="107" r="2.6" fill="#F6C27A"></circle></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Light</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">I dove to −50 m.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Points of light that spread and gather at the tempo of the numbers.</span></figcaption>
+          </figure></sc-if>
+          <sc-if value="{{ e6 }}" hint-placeholder-val="{{ true }}"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Rows of typed numbers on cream, small at the edges and very large and golden in the middle." style="display: block; width: 100%; background: #F3ECDC"><g font-family="JetBrains Mono, ui-monospace, monospace" font-weight="500" fill="#181917"><text x="8" y="15" font-size="6.6">12 14 13 17 21 19 24 22 27</text><text x="8" y="31" font-size="12">31 38 44 41 52</text><text x="7" y="59" font-size="29" fill="#A5640F">81 88</text><text x="7" y="84" font-size="21" fill="#AA3029">68 63</text><text x="8" y="99" font-size="12">47 39 42 33 28</text><text x="8" y="111" font-size="6.6">25 21 18 20 16 14 15 12 11</text></g></svg>
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; gap: 12px; align-items: center; justify-content: space-between"><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Type</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 0 6px">Example</span></span><span style="font-weight: 500">I sang my first song on a stage.</span><span style="font-size: 14px; line-height: 20px; color: #51534F">The numbers themselves, typed. A higher number is set larger.</span></figcaption>
+          </figure></sc-if>
+        </div>
+      </div>
+    </section>
+    </sc-if>
+
+    <section style="border-top: 1px solid #181917">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start">
+        <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Published maker projects</h2>
+          <p style="margin: 0; color: #51534F; max-width: 30em">Something else: finished work that makers have published. These are not Artist Systems. The studio has not reviewed them, you cannot make an edition with them, and the filters above do not change this list.</p>
+        </div>
+        <ul style="flex: 1.4 1 520px; list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D6CC">
+          <li style="border-top: 1px solid #D9D6CC; padding: 16px 0; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between"><span style="font-weight: 600">Harbour Tides, Redrawn</span><span style="font: 400 13px/24px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">Maker project · code drawing · page not in this simulation</span></li>
+          <li style="border-top: 1px solid #D9D6CC; padding: 16px 0; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between"><span style="font-weight: 600">Forty Windows</span><span style="font: 400 13px/24px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">Maker project · code drawing · page not in this simulation</span></li>
+          <li style="border-top: 1px solid #D9D6CC; padding: 16px 0; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between"><span style="font-weight: 600">Slow Weather</span><span style="font: 400 13px/24px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">Maker project · animation · page not in this simulation</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3006}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Moments-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+state = { m: 0, s: '', a: '', i: '', p: '', o: '' };
+componentDidMount() {
+var h = '';
+try { h = GA_HASH; } catch (e) {}
+var k = (h.match(/^#moment-([1-6])$/) || [])[1];
+if (!k) return;
+this.setState({ m: Number(k) });
+setTimeout(function () { var el = document.getElementById('moment-' + k); if (el) el.focus(); }, 60);
+}
+renderVals() {
+var self = this, f = this.state;
+var house = ['flow', 'diffuse', 'pigment', 'geometry', 'light', 'type'];
+var ok = function (m, s, a, i, o) {
+return (!f.m || f.m === m) && (!f.s || f.s === s) && (!f.a || f.a === a) && (!f.i || f.i === i) && (!f.o || f.o === o);
+};
+var sys = ok(1, 'ribbon', 'mira', 'splits', 'print');
+var ex = house.map(function (h, n) { return ok(n + 1, h, 'house', 'made', 'screen'); });
+var n = ex.filter(Boolean).length;
+var some = !!(f.m || f.s || f.a || f.i || f.p || f.o);
+var exText = n === 6 ? 'six examples' : n === 1 ? 'one example' : '';
+var count = !sys && !n ? 'Nothing matches these filters.' : 'Showing ' + (sys ? 'one Artist System' : '') + (sys && n ? ' and ' : '') + exText + '.';
+var on = function (k) { return function (e) { var c = {}; c[k] = e.target.value; self.setState(c); }; };
+var pick = function (k) { return function () { self.setState({ m: self.state.m === k ? 0 : k }); }; };
+var pr = function (k) { return f.m === k ? 'true' : 'false'; };
+return {
+p1: pr(1), p2: pr(2), p3: pr(3), p4: pr(4), p5: pr(5), p6: pr(6),
+m1: pick(1), m2: pick(2), m3: pick(3), m4: pick(4), m5: pick(5), m6: pick(6),
+vs: f.s, va: f.a, vi: f.i, vp: f.p, vo: f.o,
+cs: on('s'), ca: on('a'), ci: on('i'), cp: on('p'), co: on('o'),
+stay: function (e) { e.preventDefault(); },
+clear: function () { self.setState({ m: 0, s: '', a: '', i: '', p: '', o: '' }); setTimeout(function () { var el = document.getElementById('count'); if (el) el.focus(); }, 60); },
+all: !some, some: some, count: count,
+none: !sys && !n, yetNone: !sys && n > 0, system: sys, examples: n > 0,
+e1: ex[0], e2: ex[1], e3: ex[2], e4: ex[3], e5: ex[4], e6: ex[5]
+};
+}
+}
+</script>
+</body>
+</html>

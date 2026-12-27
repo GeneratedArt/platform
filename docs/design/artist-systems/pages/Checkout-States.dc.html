@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkout · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Checkout · states</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 44em">The first two are whole phone screens, the others show only the part of the page that changes. On a desktop, the side summary says what the bar says on a phone. In every state here, nothing has been charged.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917; text-transform: uppercase">First screen on a phone, 390 × 844</strong> · both answers missing</h2>
+        <div style="position: relative; width: 390px; height: 844px; overflow: hidden; outline: 1px solid #181917; background: #F8F7F2">
+          <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+          <div style="border-bottom: 1px solid #D9D6CC; padding: 0 16px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+            <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+            <button type="button" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+          </div>
+          <div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+            <figure style="margin: 0; display: flex; gap: 16px; align-items: center">
+              <div style="width: 112px; flex: none; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(24,25,23,0.18)"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream ground, with a white paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+              <figcaption style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="font-weight: 600">After the Bend v1.2 · proof 3</span>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Piece P17 · by Mira Vale · unframed print, 30 × 40 cm sheet</span>
+                <a href="Proof-1440.dc.html#approved" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 500">Look at it again</a>
+              </figcaption>
+            </figure>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Check everything, then pay.</h3>
+              <p style="margin: 0; font-size: 18px; line-height: 26px; color: #51534F">Nothing is charged on this page.</p>
+            </div>
+            <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+              <thead><tr>
+                <th scope="col" style="width: 68%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Quote Q2 · illustrative</th>
+                <th scope="col" style="width: 32%; text-align: right; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">EUR</th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Print</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€100.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Discount</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">−€10.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Shipping</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€8.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #181917">Tax, added to the price</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #181917">€18.00</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row" style="text-align: left; padding: 12px; font-weight: 600; font-size: 18px">Total to pay</th><td style="text-align: right; padding: 12px; font-weight: 600; font-size: 18px">€116.00</td></tr></tfoot>
+            </table>
+          </div>
+          <section aria-label="Total and payment, both answers missing" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px">
+            <p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p>
+            <div id="need1" style="flex: 1 1 220px; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><a href="Checkout-1440.dc.html#answers" style="min-height: 44px; display: flex; align-items: center">Still needed: review the new price, allow printing</a></div>
+            <button type="button" aria-disabled="true" aria-describedby="need1" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button>
+          </section>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> follow the link in the bar, or read on. The button opens when both boxes are ticked.<br><strong style="font-weight: 600">Focus goes to:</strong> from the link, the first box that is not ticked.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917; text-transform: uppercase">First screen on a phone, 390 × 844</strong> · ready to pay</h2>
+        <div style="position: relative; width: 390px; height: 844px; overflow: hidden; outline: 1px solid #181917; background: #F8F7F2">
+          <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+          <div style="border-bottom: 1px solid #D9D6CC; padding: 0 16px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+            <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+            <button type="button" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+          </div>
+          <div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+            <figure style="margin: 0; display: flex; gap: 16px; align-items: center">
+              <div style="width: 112px; flex: none; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(24,25,23,0.18)"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream ground, with a white paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+              <figcaption style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="font-weight: 600">After the Bend v1.2 · proof 3</span>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Piece P17 · by Mira Vale · unframed print, 30 × 40 cm sheet</span>
+                <a href="Proof-1440.dc.html#approved" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 500">Look at it again</a>
+              </figcaption>
+            </figure>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Check everything, then pay.</h3>
+              <p style="margin: 0; font-size: 18px; line-height: 26px; color: #51534F">Nothing is charged on this page.</p>
+            </div>
+            <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+              <thead><tr>
+                <th scope="col" style="width: 68%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Quote Q2 · illustrative</th>
+                <th scope="col" style="width: 32%; text-align: right; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">EUR</th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Print</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€100.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Discount</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">−€10.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Shipping</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€8.00</td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #181917">Tax, added to the price</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #181917">€18.00</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row" style="text-align: left; padding: 12px; font-weight: 600; font-size: 18px">Total to pay</th><td style="text-align: right; padding: 12px; font-weight: 600; font-size: 18px">€116.00</td></tr></tfoot>
+            </table>
+          </div>
+          <section aria-label="Total and payment, ready to pay" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px">
+            <p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p>
+            <div style="flex: 1 1 220px; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><span style="color: #1E5E3A">Both answers given. You pay on the next page.</span></div>
+            <a href="Return-1440.dc.html" style="flex: 1 1 200px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 8px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Continue to payment</a>
+          </section>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> continue to the payment page. If an answer is taken back, the button closes again.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays on the box. The words in the bar are announced politely.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">REFUSED</strong> · the closed button pressed without the two answers</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Your two answers</h3>
+          <div style="border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+            <div style="padding: 10px 0 16px">
+              <label for="rv6" style="display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 500"><input id="rv6" type="checkbox" aria-describedby="rv6e" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I have reviewed the new price</label>
+              <p id="rv6e" style="margin: 0 0 0 36px; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Tick this box first. We never take you to payment with a price you have not reviewed.</p>
+            </div>
+            <div style="border-top: 1px solid #D9D6CC; padding: 10px 0 16px">
+              <label for="pm6" style="display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 500"><input id="pm6" type="checkbox" aria-describedby="pm6d pm6e" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">Send proof 3 to the print partner, for this one print</label>
+              <p id="pm6d" style="margin: 0 0 0 36px; font-size: 14px; line-height: 20px; color: #51534F">Separate from paying. The partner gets the picture, the print size, your name and the delivery address, not your split times. Nothing is made public.</p>
+              <p id="pm6e" style="margin: 4px 0 0 36px; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Tick this box first. Without your permission we cannot make the print.</p>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column">
+            <div id="need6" style="min-height: 44px; display: flex; align-items: center; font-weight: 500"><a href="#rv6" style="min-height: 44px; display: flex; align-items: center">Still needed: review the new price, allow printing</a></div>
+            <button type="button" aria-disabled="true" aria-describedby="need6" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> tick both boxes, or leave. Nothing is sent to the print partner without the second one.<br><strong style="font-weight: 600">Focus goes to:</strong> the first box that is not ticked.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">ADDRESS ERROR</strong> · the postal code has three digits</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Going to</h3>
+          <p role="alert" style="margin: 0; border: 1px solid #AA3029; padding: 12px 16px; color: #AA3029; font-weight: 500">One field needs a fix: postal code. Everything else you typed is kept.</p>
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="nm1" style="font-size: 14px; line-height: 20px; font-weight: 500">Recipient</label><input id="nm1" type="text" value="A. E." style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="st1" style="font-size: 14px; line-height: 20px; font-weight: 500">Street and number</label><input id="st1" type="text" value="Example Street 1" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px"><label for="zp1" style="font-size: 14px; line-height: 20px; font-weight: 500">Postal code</label><input id="zp1" type="text" aria-invalid="true" aria-describedby="zp1e" value="800" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 2px solid #AA3029; border-radius: 0"><span id="zp1e" style="font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Use four digits, for example 8000.</span></div>
+            <div style="flex: 2 1 200px; display: flex; flex-direction: column; gap: 4px"><label for="tw1" style="font-size: 14px; line-height: 20px; font-weight: 500">Town</label><input id="tw1" type="text" value="Exampletown" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+          </div>
+          <button type="button" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #181917; color: #F8F7F2; border: 1px solid #181917; cursor: pointer">Check this address</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> correct the postal code and check again. Payment stays closed until the address is checked.<br><strong style="font-weight: 600">In the bar:</strong> "Still needed: check the address, or keep the old one".<br><strong style="font-weight: 600">Focus goes to:</strong> the Postal code field.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">COUNTRY NOT SERVED</strong> · another country was chosen</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">We cannot deliver there yet.</h3>
+          <p style="margin: 0; color: #51534F">In this simulation prints go to Switzerland only. There is no price for another country, so there is nothing to pay.</p>
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="co2" style="font-size: 14px; line-height: 20px; font-weight: 500">Country</label><select id="co2" aria-invalid="true" aria-describedby="co2e" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 2px solid #AA3029; border-radius: 0"><option>Another country</option><option>Switzerland</option></select><span id="co2e" style="font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Not served. Name, street, postal code and town are kept.</span></div>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600">Your approved proof 3 stays in your pieces.</span>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">You can order it later to an address we serve.</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Use an address in Switzerland</button>
+            <a href="Pieces-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Go to your pieces</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> choose an address in Switzerland, or leave and keep the proof.<br><strong style="font-weight: 600">In the bar:</strong> "Still needed: check the address, or keep the old one".<br><strong style="font-weight: 600">Focus goes to:</strong> the Country field.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">QUOTE EXPIRED</strong> · quote Q1 ran out while the page was open</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Quote Q1 expired</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">This price has run out.</h3>
+          <p style="margin: 0; color: #51534F">€114.00 (illustrative) can no longer be paid. Your address and your approved proof 3 are kept.</p>
+          <button type="button" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Get a new price</button>
+          <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+            <button type="button" aria-disabled="true" aria-describedby="w3" style="align-self: flex-start; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment · unavailable</button>
+            <span id="w3" style="font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Why:</strong> there is no valid price. The box "I have reviewed the new price" is cleared for each new quote.</span>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> get quote Q2, see what changed, and tick that you reviewed it.<br><strong style="font-weight: 600">In the bar:</strong> "Quote Q1 · expired" and "Still needed: a new price".<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "This price has run out".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">UNPAID ORDER EXISTS</strong> · checkout opened again for proof 3</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · not paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">You already have an order for this print.</h3>
+          <p style="margin: 0; color: #51534F">Order O42 is waiting for payment: proof 3, one unframed print, €116.00 (illustrative). We did not make a second order.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Continue with order O42</button>
+            <button type="button" style="min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; cursor: pointer">Cancel the unpaid order</button>
+          </div>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Cancelling costs nothing. We ask the payment provider first, so an order that was just paid is not cancelled by mistake.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> pay the order you have, or cancel it and start again.<br><strong style="font-weight: 600">In the bar:</strong> "Continue with order O42" takes the place of "Continue to payment".<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "You already have an order for this print".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">PROVIDER UNAVAILABLE</strong> · the payment page did not open</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #AA3029; color: #AA3029; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Payment unavailable</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">The payment page is not answering.</h3>
+          <p style="margin: 0; color: #51534F">The payment provider has a problem. It is not your card or your address. The payment page never opened, so nothing was charged.</p>
+          <p style="margin: 0; color: #51534F">Your address, your permission to print and order O42 are kept. Quote Q2 keeps its own end time. If it runs out, you review a new price.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Try the payment page again</button>
+            <a href="Orders-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Come back later from Orders</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> try again, or leave and pay the same order later.<br><strong style="font-weight: 600">In the bar:</strong> "Try the payment page again" takes the place of "Continue to payment".<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "The payment page is not answering".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">ORDERING CLOSED</strong> · as on the public pages, which say "Preview only"</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Not open yet</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Ordering is not open yet.</h3>
+          <p style="margin: 0; color: #51534F">Piece P17 and its approved proof 3 are saved in your account. When ordering opens, you continue from here. The day: to be agreed.</p>
+          <p style="margin: 0; color: #51534F">Until then there is no price and no payment page. Nothing was charged.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Pieces-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Go to your pieces</a>
+            <a href="Edition-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">See the print we are preparing</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep the proof, or see what has to be settled first. On the proof page this box takes the place of "Continue to delivery". The proof itself can still be looked at.<br><strong style="font-weight: 600">In the bar:</strong> nothing. The bar is not shown.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Ordering is not open yet".</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3469}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Checkout-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

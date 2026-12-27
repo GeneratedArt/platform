@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make · Save piece P17 privately</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+[aria-invalid="true"]{border:2px solid #AA3029 !important}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <nav aria-label="Main" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="MakeStart-1440.dc.html" aria-current="page" style="padding: 12px; text-decoration: underline; text-underline-offset: 6px; font-weight: 600">Make</a>
+        <a href="Moments-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Artist Systems</a>
+        <a href="Edition-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Editions</a>
+        <a href="ArtistHome-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">For artists</a>
+        <a href="Pieces-1440.dc.html" style="padding: 10px 16px; text-decoration: none; font-weight: 500; border: 1px solid #181917">Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 56px; display: flex; flex-direction: column; gap: 40px" id="main" tabindex="-1">
+
+    <sc-if value="{{mine}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}">Step 5 of 5 · Save privately</sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><span id="radial">Step 5 of 5 · Save privately · radial</span></sc-if></p>
+          <sc-if value="{{unsaved}}" hint-placeholder-val="{{ true }}"><a href="{{backTo}}" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Back to your captures, step 4</a></sc-if>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em"><sc-if value="{{unsaved}}" hint-placeholder-val="{{true}}">Keep this piece in your account.</sc-if><sc-if value="{{saved}}" hint-placeholder-val="{{false}}">Your piece is saved.</sc-if></h1>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start">
+          <figure style="margin: 0; flex: 1 1 400px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 20px">
+              <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><sc-if value="{{story}}" hint-placeholder-val="{{true}}"><img src="art/p17.svg" alt="Piece P17: a ribbon of many fine lines, orange above and violet below, rising and falling across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><sc-if value="{{story}}" hint-placeholder-val="{{true}}"><img src="art/p17-radial.svg" alt="Piece P17: an uneven ring of many fine lines around an open centre, pale orange inside and violet at the rim, widest at the upper left, on a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if></sc-if>
+              <sc-if value="{{other}}" hint-placeholder-val="{{false}}"><img src="{{pic}}" alt="{{picAlt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if>
+            </div>
+            <figcaption style="display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Piece P17 · <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">radial · </sc-if>{{capText}} · After the Bend v1.2 by Mira Vale</span>
+              <sc-if value="{{unsaved}}" hint-placeholder-val="{{true}}"><span style="border: 1px solid #7A4B00; color: #7A4B00; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">On this device only · not saved yet</span></sc-if>
+              <sc-if value="{{saved}}" hint-placeholder-val="{{false}}"><span style="border: 1px solid #1E5E3A; color: #1E5E3A; font-weight: 600; font-size: 14px; line-height: 20px; padding: 3px 10px">Saved to your account · private</span></sc-if>
+            </figcaption>
+          </figure>
+
+          <div style="flex: 1.2 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+            <div style="border-top: 2px solid #181917; padding-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px 32px">
+              <div>
+                <h2 style="margin: 0 0 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px"><sc-if value="{{unsaved}}" hint-placeholder-val="{{true}}">What is saved</sc-if><sc-if value="{{saved}}" hint-placeholder-val="{{false}}">What was saved</sc-if></h2>
+                <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px">
+                  <li><strong style="font-weight: 600">A recipe</strong>: <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}">the line heights</sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">the distances from the centre</sc-if>, up to 600 points with no units, and your choices. Enough to draw the piece again</li>
+                  <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><li><strong style="font-weight: 600">Treatment</strong>: radial</li></sc-if>
+                  <li><strong style="font-weight: 600">{{stillsWord}}</strong>: {{stillsList}}</li>
+                  <li><strong style="font-weight: 600">The system version</strong>: After the Bend v1.2</li>
+                </ul>
+              </div>
+              <div>
+                <h2 style="margin: 0 0 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">What is not</h2>
+                <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px">
+                  <li>Your file, race.csv. It stays on this device</li>
+                  <li>Raw times or dates</li>
+                </ul>
+              </div>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}">The line heights</sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">The distances</sc-if> have no units, but their shape can still say something about your run. That is why the piece is private and appears in no public gallery.</p>
+            <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · the rest of this story follows P17 as a ribbon</p></sc-if>
+            <sc-if value="{{other}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · the rest of this story follows capture 2, at 0:14</p></sc-if>
+
+            <sc-if value="{{unsaved}}" hint-placeholder-val="{{true}}">
+              <div style="display: flex; flex-direction: column; gap: 24px">
+
+                <section aria-labelledby="signin" style="border-top: 1px solid #D9D6CC; padding-top: 20px; display: flex; flex-direction: column; gap: 12px">
+                  <h2 id="signin" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">1. Sign in with an email code</h2>
+
+                  <sc-if value="{{atEmail}}" hint-placeholder-val="{{true}}">
+                    <div style="display: flex; flex-direction: column; gap: 8px">
+                      <label for="email" style="font-weight: 600">Your email</label>
+                      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                        <input id="email" ref="{{emailRef}}" type="email" autocomplete="email" value="{{typed}}" onChange="{{setMail}}" aria-invalid="{{mailBad}}" aria-describedby="email-note" style="flex: 1 1 220px; min-width: 0; max-width: 320px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: 400 16px/24px Inter, system-ui, sans-serif">
+                        <button type="button" onClick="{{sendCode}}" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Send me a code</button>
+                      </div>
+                      <div id="email-note" role="alert"><sc-if value="{{noMail}}" hint-placeholder-val="{{false}}"><p style="margin: 0; color: #AA3029; font-weight: 600">No code was sent. Type a full email address.</p></sc-if></div>
+                      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Not saved, the drawing stays in this browser for 30 days after your last change. Then it goes.</p>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{atCode}}" hint-placeholder-val="{{false}}">
+                    <div style="display: flex; flex-direction: column; gap: 8px">
+                      <p role="status" style="margin: 0"><sc-if value="{{resent}}" hint-placeholder-val="{{false}}"><strong style="font-weight: 600">New code sent.</strong></sc-if> We sent a six-digit code to <strong style="font-weight: 600">{{mail}}</strong>. You stay on this page.</p>
+                      <label for="code" style="font-weight: 600">Six-digit code</label>
+                      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                        <input id="code" ref="{{codeRef}}" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onChange="{{setCode}}" aria-invalid="{{codeBad}}" aria-describedby="code-note" style="width: 176px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: 500 22px/28px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em">
+                        <button type="button" onClick="{{checkCode}}" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Check the code</button>
+                      </div>
+                      <div id="code-note" role="alert">
+                        <sc-if value="{{badCode}}" hint-placeholder-val="{{false}}"><p style="margin: 0; color: #AA3029; font-weight: 600">That code does not match. Check the newest email and type it again. Your piece is still here.</p></sc-if>
+                      </div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 0 24px">
+                        <button type="button" onClick="{{sendAgain}}" style="min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Send a new code</button>
+                        <button type="button" onClick="{{otherEmail}}" style="min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Use another email</button>
+                      </div>
+                      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Simulation: 123456 is the right code. Any other code is refused.</p>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{signedIn}}" hint-placeholder-val="{{false}}">
+                    <p role="status" style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Signed in</strong> as {{mail}}. The piece is not saved yet.</p>
+                  </sc-if>
+                </section>
+
+                <section aria-labelledby="agree" style="border-top: 1px solid #D9D6CC; padding-top: 20px; display: flex; flex-direction: column; gap: 12px">
+                  <h2 id="agree" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">2. Agree and save</h2>
+                  <label for="age" style="display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-weight: 500; cursor: pointer"><input id="age" ref="{{ageRef}}" type="checkbox" checked="{{age}}" onChange="{{toggleAge}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I confirm that I am 18 or older.</label>
+                  <label for="read" style="display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-weight: 500; cursor: pointer"><input id="read" ref="{{readRef}}" type="checkbox" checked="{{read}}" onChange="{{toggleRead}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I agree that GeneratedArt uses the 12 kilometre times I chose to draw this piece, in this browser.</label>
+                  <label for="consent" style="display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-weight: 500; cursor: pointer"><input id="consent" ref="{{consentRef}}" type="checkbox" checked="{{consent}}" onChange="{{toggleConsent}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917"><span>I agree that GeneratedArt keeps the recipe, <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">the treatment, </sc-if>{{stillsLow}} and the system version in my account, so I can open this piece again.</span></label>
+                  <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You can delete the piece in <a href="Pieces-1440.dc.html">Your pieces</a>. How long it is kept if you do nothing: to be agreed. <a href="Privacy-1440.dc.html">Data and privacy</a></p>
+
+                  <sc-if value="{{locked}}" hint-placeholder-val="{{true}}">
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center">
+                      <button type="button" aria-disabled="true" aria-describedby="why" style="min-height: 52px; padding: 0 28px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: not-allowed">Save privately</button>
+                      <span id="why" style="font-size: 14px; line-height: 20px">Sign in first. Then this button saves the piece.</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+                    <button type="button" aria-disabled="{{busy}}" onClick="{{save}}" style="align-self: flex-start; min-height: 52px; padding: 0 28px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">{{saveLabel}}</button>
+                  </sc-if>
+                  <div role="alert"><sc-if value="{{needConsent}}" hint-placeholder-val="{{false}}"><p style="margin: 0; color: #AA3029; font-weight: 600">Nothing was sent. Still to tick: {{stillToTick}}.</p></sc-if></div>
+                  <div role="status"><sc-if value="{{saving}}" hint-placeholder-val="{{false}}"><p style="margin: 0; border: 1px solid #181917; padding: 16px"><strong style="font-weight: 600">Sending. Not saved yet.</strong> Waiting for the server to confirm. Your copy on this device stays.</p></sc-if></div>
+                </section>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{saved}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 20px">
+                <div role="status" tabindex="-1" ref="{{receiptRef}}" style="background: #FFFFFF; border: 1px solid #181917; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+                  <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em; color: #1E5E3A">Receipt · confirmed by the server</span>
+                  <strong style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">P17 is saved privately.</strong>
+                  <span>Recipe, <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">radial treatment, </sc-if>{{savedStills}} and After the Bend v1.2, in the account of {{mail}}. You can open it on any device where you sign in.</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                  <a href="Piece-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 28px">Open your piece</a>
+                  <a href="Edition-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 24px">See it as a print</a>
+                </div>
+                <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You can stop here. A print is a separate choice, and saving did not order anything.</p>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{example}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start">
+        <figure id="sample" tabindex="-1" aria-label="Picture of the example" style="margin: 0; flex: 1 1 400px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{flat}}" hint-placeholder-val="{{ true }}"><div style="background: #FFFFFF; border: 1px solid #181917; padding: 20px">
+            <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><img src="art/ribbon.svg" alt="Example: a ribbon of fine lines, orange above and violet below, dipping and rising across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><img src="art/radial.svg" alt="Example: an uneven ring of fine lines around an open centre, pale orange inside and violet at the rim, on a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if>
+          </div></sc-if><sc-if value="{{print}}" hint-placeholder-val="{{ false }}"><div style="background: #EFEDE5; padding: 56px 32px; display: flex; justify-content: center"><div style="width: 76%; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(24,25,23,0.18)"><sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><img src="art/ribbon.svg" alt="Example: a ribbon of fine orange and violet lines on a white sheet, with a paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><img src="art/radial.svg" alt="Example: an uneven ring of fine lines around an open centre, orange inside and violet at the rim, on a white sheet, with a paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if></div></div></sc-if>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span><sc-if value="{{flat}}" hint-placeholder-val="{{ true }}">12 made-up splits · <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">radial · </sc-if>After the Bend v1.2 by Mira Vale</sc-if><sc-if value="{{print}}" hint-placeholder-val="{{ false }}">Sample print, 30 × 40 cm sheet · made-up numbers · cannot be saved, quoted or ordered</sc-if></figcaption>
+        </figure>
+        <div style="flex: 1.2 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><span id="example">End of the example</span></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><span id="example-radial">End of the example · radial</span></sc-if></p>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">This is an example.</h1>
+          <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 30em">It was drawn from made-up times, so it cannot be saved, quoted or ordered. Yours starts from your own run.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="MakeStart-1440.dc.html#own" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px">Make mine with this system</a>
+            <button type="button" onClick="{{toggleSample}}" style="min-height: 52px; padding: 0 24px; background: none; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer"><sc-if value="{{flat}}" hint-placeholder-val="{{ true }}">Preview sample print</sc-if><sc-if value="{{print}}" hint-placeholder-val="{{ false }}">Back to the picture</sc-if></button>
+            <a href="Moments-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 24px">Try another</a>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">"Make mine" keeps After the Bend v1.2 and its palette, and leaves the made-up times behind.</p>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center">
+      <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Design simulation · an example ends differently from your own piece</span>
+      <button type="button" onClick="{{swap}}" style="min-height: 44px; padding: 0; background: none; border: 0; color: #181917; font: 600 16px/24px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer"><sc-if value="{{mine}}" hint-placeholder-val="{{true}}">Show the example ending</sc-if><sc-if value="{{example}}" hint-placeholder-val="{{false}}">Show the ending for P17</sc-if></button>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1495}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Save-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+/* The same run as a ring. Same rule as the still pictures (art/art.py): an equal slice per kilometre, clockwise from the top; a longer split pushes the ring outward.
+   A missing kilometre keeps the last distance from the centre and is drawn dashed. Returns an SVG data address for <img src>. */
+var ringSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 60, n = splits.length, N = n * 18, k, j;
+var v = []; splits.forEach(function (s, i) { v.push(s === null ? v[i - 1] : (s - 280) / 70); });
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var a = j / N * 2 * Math.PI, x = j / N * n, i = Math.floor(x) % n, t = x - Math.floor(x), miss = splits[i] === null;
+var h = miss ? v[i] : v[i] * (1 - t) + v[(i + 1) % n] * t;
+var r = 0.84 * (W * (0.10 + 0.24 * u) + h * W * 0.20 * (0.3 + u)) + Math.sin(a * 3 + u * 4) * W / 120;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (W / 2 + r * Math.sin(a)).toFixed(1) + ' ' + (H / 2 - r * Math.cos(a)).toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(1 - u) + '" stroke-width="' + (3 * W / 1200 * (o.weight || 1)).toFixed(2) + '" stroke-opacity=".92"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+/* #c3-9-14-4 = captures at 9, 14 and 4 seconds, the third is chosen. Without it: captures 1 and 2, capture 2 chosen. */
+var cm = /^#c(\d+)((?:-\d+)+)/.exec(hash), secs = cm ? cm[2].slice(1).split('-').map(Number) : [9, 14], pick = cm ? Number(cm[1]) : 2;
+if (!secs[pick - 1]) { secs = [9, 14]; pick = 2; }
+this.state = { secs: secs, pick: pick, age: false, read: false, ring: /radial$/.test(hash), branch: hash.indexOf('#example') === 0 ? 'example' : 'mine', step: 'email', typed: 'a@example.com', badMail: false, code: '', bad: false, resent: false, consent: false, nudge: false, print: false };
+}
+componentDidUpdate() {
+var s = this.state;
+var was = this.last || { branch: 'mine', step: 'email', bad: false, badMail: false, nudge: false };
+this.last = s;
+if (s.branch !== was.branch) return;
+var el = null;
+if (s.step !== was.step) el = { email: this.emailEl, code: this.codeEl, signed: this.ageEl, saved: this.receiptEl }[s.step];
+else if (s.bad && !was.bad) el = this.codeEl;
+else if (s.badMail && !was.badMail) el = this.emailEl;
+else if (s.nudge && !was.nudge) el = !s.age ? this.ageEl : !s.read ? this.readEl : this.consentEl;
+if (el) el.focus();
+}
+componentWillUnmount() { clearTimeout(this.timer); }
+renderVals() {
+var s = this.state;
+var self = this;
+var keep = function (k) { return function (el) { self[k] = el; }; };
+var okMail = /^[^@\s]+@[^@\s]+$/.test(s.typed.trim());
+var signed = s.step === 'signed' || s.step === 'saving';
+var clock = function (p) { return '0:' + (p < 10 ? '0' : '') + p; };
+var at = s.secs[s.pick - 1], n = s.secs.length;
+/* The same drawing as on Capture: kilometres 10 to 21, more lines as the seconds pass. */
+var P = [322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338, 331];
+var lines = Math.round(at <= 9 ? 48 * at / 9 : at <= 14 ? 48 + 9.6 * (at - 9) : 96 + 4 * (at - 14));
+var names = s.secs.map(function (p, i) { return 'capture ' + (i + 1) + ' (' + clock(p) + (i + 1 === s.pick ? ', your chosen one' : '') + ')'; });
+var still = [!s.age && 'that you are 18 or older', !s.read && 'the drawing', !s.consent && 'the recipe'].filter(Boolean);
+var join = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+return {
+story: at === 14, other: at !== 14,
+pic: at === 14 ? '' : s.ring ? ringSrc(P, { lines: Math.round(lines * 0.625) }) : ribbonSrc(P, { w: 960, h: 1200, lines: lines, weight: 1 }),
+picAlt: 'Piece P17: your ' + (s.ring ? 'ring' : 'ribbon') + ' of fine lines, orange and violet, after ' + at + ' of 20 seconds, on a cream sheet.',
+capText: 'capture ' + s.pick + ' · ' + clock(at),
+stillsWord: n === 2 ? 'Both stills' : 'All ' + n + ' stills', stillsLow: n === 2 ? 'both stills' : 'all ' + n + ' stills', stillsList: join(names),
+savedStills: (n === 2 ? 'both captures' : 'all ' + n + ' captures') + ' (capture ' + s.pick + ' chosen)',
+ageRef: keep('ageEl'), readRef: keep('readEl'), age: s.age, read: s.read,
+toggleAge: function () { self.setState({ age: !s.age, nudge: false }); },
+toggleRead: function () { self.setState({ read: !s.read, nudge: false }); },
+stillToTick: join(still),
+emailRef: keep('emailEl'), codeRef: keep('codeEl'), consentRef: keep('consentEl'), receiptRef: keep('receiptEl'),
+backTo: 'Capture-1440.dc.html' + (n > 2 || s.pick !== 2 ? '#c' + s.pick + '-' + s.secs.join('-') + (s.ring ? '-radial' : '') : s.ring ? '#radial' : ''),
+mine: s.branch === 'mine', example: s.branch === 'example',
+isRibbon: !s.ring, isRadial: s.ring,
+flat: !s.print, print: s.print,
+toggleSample: function () { self.setState({ print: !s.print }); setTimeout(function () { var el = document.getElementById('sample'); if (el) el.focus(); }, 50); },
+swap: function () { self.setState({ print: false, branch: s.branch === 'mine' ? 'example' : 'mine' }); },
+atEmail: s.step === 'email', atCode: s.step === 'code', signedIn: signed,
+locked: s.step === 'email' || s.step === 'code', ready: signed, busy: s.step === 'saving' ? 'true' : 'false', saveLabel: s.step === 'saving' ? 'Saving P17' : 'Save privately', saving: s.step === 'saving',
+saved: s.step === 'saved', unsaved: s.step !== 'saved',
+code: s.code, badCode: s.bad, resent: s.resent,
+consent: s.consent, needConsent: s.nudge,
+typed: s.typed, mail: okMail ? s.typed.trim()[0] + '•••@' + s.typed.trim().split('@')[1] : '', mailBad: s.badMail ? 'true' : 'false', noMail: s.badMail, codeBad: s.bad ? 'true' : 'false',
+setMail: function (e) { self.setState({ typed: e.target.value, badMail: false }); },
+sendCode: function () { if (!okMail) { self.setState({ badMail: true }); return; } self.setState({ step: 'code', code: '', bad: false, resent: false }); },
+sendAgain: function () { self.setState({ code: '', bad: false, resent: true }); },
+otherEmail: function () { self.setState({ step: 'email', code: '', bad: false, resent: false }); },
+setCode: function (e) { self.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6), bad: false }); },
+checkCode: function () { if (s.code === '123456') self.setState({ step: 'signed', bad: false }); else self.setState({ bad: true }); },
+toggleConsent: function () { self.setState({ consent: !s.consent, nudge: false }); },
+save: function () {
+if (s.step === 'saving') return;
+if (still.length) { self.setState({ nudge: true }); return; }
+self.setState({ step: 'saving', nudge: false });
+self.timer = setTimeout(function () { self.setState({ step: 'saved' }); }, 1400);
+}
+};
+}
+}
+</script>
+</body>
+</html>

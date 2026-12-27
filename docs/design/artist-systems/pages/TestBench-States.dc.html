@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Test bench · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #D9D6CC}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Test bench · states</h1>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 56px 48px; align-items: flex-start">
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Running</strong> · the artist pressed "Run all 8 again"</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Running: 3 of 8 finished</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 40%">Fixture</th><th scope="col" style="width: 60%">This run</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Steady, peak, rest</th><td style="color: #1E5E3A; font-weight: 600">Passed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Missing interval</th><td>Drawing now</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Four others</th><td>Waiting</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Expected results are locked while the test runs. The last finished run stays on the page until this one ends.</p>
+          <button type="button" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Stop this run</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait, leave the page, or stop the run.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Stop this run" button. Progress is read out without moving focus.<br><strong style="font-weight: 600">Release strip:</strong> Tests · Running now. The other steps do not change.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">All passed</strong> · the gap rule was set and the test was run again on day 5</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #1E5E3A">All 8 passed</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 26%">Fixture</th><th scope="col" style="width: 44%; background: #EFEDE5">Expected, written day 3</th><th scope="col" style="width: 30%">Result, day 5</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Missing interval</th><td style="background: #EFEDE5">Kilometre 9 holds the height of kilometre 8 and is drawn dashed. It is never drawn as zero.</td><td><strong style="font-weight: 600; color: #1E5E3A">Passed</strong><br>km 9 held and dashed. Was: failed on day 4.</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The dense fixture still has a print note. This test looks at the drawing only: paper is checked in print approval.</p>
+          <a href="PrintApproval-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Go to print approval</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check the print on paper.<br><strong style="font-weight: 600">Focus goes to:</strong> the "All 8 passed" heading, also when the artist comes from Studio.<br><strong style="font-weight: 600">Release strip:</strong> Mapping · Done, Tests · Done. "Next: approve the print".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Reference changed</strong> · the example's data was edited after its picture was pinned</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #AA3029">The example no longer matches its pinned picture</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+              <img src="art/ribbon-base-hl.svg" alt="A ribbon of orange and violet lines on cream. Inside a pale blue band right of the middle, the ribbon dips low." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+              <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Pinned on day 3 · km 7 at 0.20</figcaption>
+            </figure>
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+              <img src="art/ribbon-changed.svg" alt="The same ribbon on cream. Inside the pale blue band it now rises into a hump instead of dipping." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+              <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">This run · km 7 at 0.83</figcaption>
+            </figure>
+          </div>
+          <p style="margin: 0">The example's kilometre 7 was edited from 294 s to 338 s, so the line rises there. The mapping did not change. Drift is above your 0.5% limit. The pinned picture stays until you replace it yourself, with a reason.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Studio-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Put 294 s back</a>
+            <button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Pin the new picture</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> put the time back, or pin the new picture and write why.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading; after "Pin the new picture", the reason field.<br><strong style="font-weight: 600">Release strip:</strong> Tests · Needs you: the example changed.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Render failed</strong> · the dense fixture ran out of time while drawing</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">7 passed, <span style="color: #AA3029">dense was not drawn</span></h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 40%">Dense · 12 of 42 km</th><th scope="col" style="width: 60%">This run</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Render failure</th><td style="color: #AA3029; font-weight: 600">Out of time at line 61 of 72</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Visual drift</th><td>Not measured: no complete picture</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Print issue</th><td>Not checked</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Cost</th><td>5.0 s, the illustrative limit</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">A half-drawn picture is never compared or kept. Fewer lines draw faster. Line count is set in Studio, under "From the artist".</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Studio-1440.dc.html#map-h" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Change the line count</a>
+            <button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Run dense again</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> lower the line count, or run this one fixture again.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading, then the "Change the line count" link.<br><strong style="font-weight: 600">Release strip:</strong> Tests · 1 of 8 failed. "Blocks the release: the dense fixture was not drawn".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Stopped with a reason</strong> · the mapping was edited in another tab during the run</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00">Stopped after 3 of 8: the mapping changed</h2>
+          <p style="margin: 0">"To, seconds" went from 350 to 360 while the test was running. Results from two mappings cannot be mixed, so these three were discarded.</p>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The run from day 4 is still on the page. Your expected results are unchanged. v1.2 cannot go to review until a full run passes.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Run all 8 with the new mapping</button>
+            <a href="Studio-1440.dc.html#map-h" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 24px">Open the mapping</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> run again, or put the old value back.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading that gives the reason.<br><strong style="font-weight: 600">Release strip:</strong> Tests · Stopped, not finished. "Blocks the release: the mapping changed during the run".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Not ready to run</strong> · one expected result is still empty</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Write what you expect first</h2>
+          <p style="margin: 0">7 of 8 are written. A result you write after seeing the picture proves nothing, so the test waits for the last one.</p>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Short, 3 km only: what should happen?
+            <input type="text" placeholder="Example: refused, it needs 12" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Save this expected result</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> write the last one, then run all 8.<br><strong style="font-weight: 600">Focus goes to:</strong> the empty field.<br><strong style="font-weight: 600">Release strip:</strong> Tests · Needs you: 1 expected result.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Rule set in Studio</strong> · the artist chose "Hold the last height, drawn dashed"</p>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px">
+          <fieldset style="margin: 0; max-width: 376px; box-sizing: border-box; border: 2px solid #181917; background: #FFFFFF; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+            <legend style="padding: 0 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">2 · Missing split</legend>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1E5E3A">Rule set: hold the last height, drawn dashed.</p>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">When a split is missing
+              <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Hold the last height, drawn dashed</option><option>Leave a gap</option><option>Stop the piece and ask for the split</option></select>
+            </label>
+            <a href="TestBench-1440.dc.html#fixed" style="margin-top: 8px; background: #AA3029; color: #FFFFFF; text-decoration: none; text-align: center; font-weight: 600; padding: 10px 20px">Run the tests again</a>
+          </fieldset>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> run the tests again. Any other rule is set too, but then the page says that the test would fail, and offers no run.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays in the list. The new line is read out politely, and the next Tab reaches the button.<br><strong style="font-weight: 600">Release strip:</strong> Studio has none. Its Checks bar says "Gap rule set, not tested yet".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Release strip opened</strong> · on a phone, the artist pressed the line under the header</p>
+        <div style="width: 390px; max-width: 100%; box-sizing: border-box; border: 1px solid #181917; background: #F8F7F2">
+          <nav aria-label="Release v1.2, six steps" style="font-size: 14px; line-height: 20px">
+            <details open>
+              <summary style="margin: 0 16px; padding: 12px 0 12px 15px; text-indent: -15px; list-style-position: inside; cursor: pointer; color: #51534F">Release v1.2 · step 2 of 6 · <span style="display: inline-block; text-indent: 0; font-weight: 600; color: #181917">Tests · <span style="color: #AA3029">1 of 8 failed</span></span></summary>
+              <ol role="list" style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D6CC">
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Studio-1440.dc.html#missing-split" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">1. Mapping <span style="color: #7A4B00">Needs you: no gap rule</span></a></li>
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px; background: #FFFFFF; box-shadow: inset 0 3px 0 #181917"><a href="TestBench-1440.dc.html" aria-current="step" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 600">2. Tests <span style="color: #AA3029">1 of 8 failed</span></a></li>
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Provenance-1440.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">3. Sources <span style="color: #1E5E3A">Done</span></a></li>
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="PrintApproval-1440.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">4. Print <span style="font-weight: 400; color: #51534F">Not started</span></a></li>
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Terms-1440.dc.html#accepted" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">5. Terms and shares <span style="font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></a></li>
+                <li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><a href="Release-1440.dc.html" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; text-decoration: none; font-weight: 500">6. Review <span style="color: #AA3029">Blocked by the failed test</span></a></li>
+              </ol>
+              <p style="margin: 0; padding: 14px 16px"><strong style="font-weight: 600; color: #AA3029">Blocks the release:</strong> kilometre 9 has no rule. <a href="Studio-1440.dc.html#missing-split" style="padding: 12px 0; font-weight: 600">Fix it in Studio</a></p>
+            </details>
+          </nav>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> follow the one link under the list, or open a step.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays on the line, which opens and closes the list.<br><strong style="font-weight: 600">Release strip:</strong> closed, it is only the first line. On a wide screen the six steps are always in view.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2590}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('TestBench-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

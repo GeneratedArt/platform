@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>After the Bend · an Artist System by Mira Vale · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="font: inherit; font-weight: 500; color: #181917; background: transparent; border: 1px solid #181917; min-height: 44px; padding: 0 16px">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+      <a href="Moments-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 8px 16px 40px; display: flex; flex-direction: column; gap: 16px">
+      <a href="Home-390.dc.html" style="font-size: 14px; line-height: 20px; min-height: 44px; display: flex; align-items: center; align-self: flex-start">Back to "I ran a marathon"</a>
+
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 12px">
+          <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+        </div>
+        <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span>Ribbon · 12 made-up split times</figcaption>
+      </figure>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 6px">
+            <img src="art/radial.svg" alt="Fine rings wound around an open centre, violet at the outer edge and pale orange inside, slightly lopsided." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917">Example</span> · Radial, same times</figcaption>
+        </figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D6CC; padding: 6px">
+            <img src="art/ribbon-wide.svg" alt="The middle of a wide, low ribbon of fine lines on a cream ground, orange along the top edge and violet beneath." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </div>
+          <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917">Example</span> · Wide ribbon, detail, same times</figcaption>
+        </figure>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 8px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Artist System · version v1.2</p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">After the Bend</h1>
+        <p style="margin: 0; font-size: 18px; line-height: 26px">by <a href="#artist" style="font-weight: 600">Mira Vale</a> <span style="color: #51534F">· with Tomas Reyes</span></p>
+        <div style="display: flex"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 4px 10px">Drawn by code · no AI image</span></div>
+        <p style="margin: 0; color: #51534F">A way of drawing a race as one band of fine lines. Your twelve kilometre times set where the line rises and falls. Everything else is the artist's hand.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <a href="MakeStart-390.dc.html#own" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 16px; text-align: center">Make mine with this system</a>
+        <a href="Artist-390.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 16px; text-align: center">View artist</a>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Version v1.2 goes with you into Make. The pictures here are examples drawn from made-up times; an example cannot be saved, quoted or ordered.</p>
+      </div>
+
+      <div style="border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Preview only</span>
+          <span style="font-weight: 600">Price not published</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You can make and keep a piece. Ordering a print is closed until the print and the sale terms are confirmed. <a href="Edition-390.dc.html">See the print we are preparing</a></p>
+      </div>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC; padding: 40px 16px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">See what changed</p>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Change one number. Watch one part of the line move.</h2>
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: #FFFFFF; border: 1px solid #181917; padding: 12px">
+          <sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}">
+            <img src="art/ribbon-base-hl.svg" alt="The ribbon with a pale blue band standing over its seventh part, where the line makes a small bump." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </sc-if>
+          <sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}">
+            <img src="art/ribbon-changed.svg" alt="The same ribbon. Inside the pale blue band the line now rises to a tall narrow peak; the rest is as before." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover">
+          </sc-if>
+        </div>
+        <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="color: #181917; border: 1px solid #181917; padding: 0 6px; margin-right: 8px">Example</span><span style="color: #1755C8">Blue band</span> = kilometre 7. A guide, not part of the print.</figcaption>
+      </figure>
+      <div aria-live="polite" style="display: flex; flex-direction: column">
+        <sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; color: #51534F">This is the example as drawn from the twelve times in the table. Kilometre 7 took 294 seconds.</p>
+          <button type="button" ref="{{ legRef }}" onClick="{{ makeSlow }}" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; padding: 12px 16px; min-height: 48px; cursor: pointer">Make kilometre 7 slower (294 s → 338 s)</button>
+        </div></sc-if>
+        <sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; border-left: 3px solid #1755C8; padding-left: 12px">Only kilometre 7 moved: a slower split lifts the line there. Colour and texture did not change; the artist fixed them.</p>
+          <button type="button" ref="{{ legRef }}" onClick="{{ putBack }}" style="font: inherit; font-weight: 600; color: #181917; background: #FFFFFF; border: 1px solid #181917; padding: 12px 16px; min-height: 48px; cursor: pointer">Put it back</button>
+        </div></sc-if>
+      </div>
+
+      <div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+        <caption style="text-align: left; padding: 8px 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">The 12 example split times · made up, not measured</caption>
+        <thead><tr>
+          <th scope="col" style="width: 20%; text-align: left; padding: 6px 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Km</th>
+          <th scope="col" style="width: 28%; text-align: right; padding: 6px 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Seconds</th>
+          <th scope="col" style="width: 52%; text-align: left; padding: 6px 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Note</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">1</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">315</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">2</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">298</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">3</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">287</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">4</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">304</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">5</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">322</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">6</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">314</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 600; padding: 5px 10px; border-bottom: 1px solid #D9D6CC; border-left: 3px solid #1755C8">7</th><td style="text-align: right; font-weight: 600; padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}"><span>294</span></sc-if><sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}"><span>338</span></sc-if></td><td style="font-weight: 600; padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><sc-if value="{{ isBase }}" hint-placeholder-val="{{ true }}"><span>The one you can change</span></sc-if><sc-if value="{{ isSlow }}" hint-placeholder-val="{{ false }}"><span>Changed · was 294</span></sc-if></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">8</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">302</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">9</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">307</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">10</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">326</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">11</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">333</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+          <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">12</th><td style="text-align: right; padding: 5px 10px; border-bottom: 1px solid #D9D6CC">345</td><td style="padding: 5px 10px; border-bottom: 1px solid #D9D6CC"><br></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section style="padding: 40px 16px; display: flex; flex-direction: column; gap: 24px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What comes from you, and what the artist decided</h2>
+      <div style="border-top: 3px solid #1755C8; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1755C8; text-transform: uppercase; letter-spacing: 0.06em">Blue · from the data</span>
+        <span style="font-weight: 600; font-size: 18px">Line height</span>
+        <span style="color: #51534F">Each kilometre takes the same width. A longer split lifts the line in that part. When a kilometre has no time, the line holds its last height and is drawn dashed.</span>
+      </div>
+      <div style="border-top: 3px solid #AA3029; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Red · from the artist</span>
+        <span style="font-weight: 600; font-size: 18px">Colour, texture, line count, curve</span>
+        <span style="color: #51534F">Mira Vale chose these. They do not stand for anything you did. The band opens and closes along the sheet, so compare two kilometres at its middle.</span>
+      </div>
+      <div style="border-top: 3px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">What it accepts</span>
+        <span style="font-weight: 600; font-size: 18px">12 split times, in seconds</span>
+        <span style="color: #51534F">One time per kilometre. Or compose by hand with no data at all <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #181917; border: 1px solid #181917; padding: 0 6px">proposed</span></span>
+      </div>
+      <div style="border-top: 3px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">What you may adjust</span>
+        <span style="font-weight: 600; font-size: 18px">Three controls the artist allows</span>
+        <ul style="margin: 0; padding-left: 20px; color: #51534F"><li>Treatment: ribbon or radial</li><li>The instant you capture</li><li>Where it sits on the sheet</li></ul>
+        <span style="font-size: 14px; line-height: 20px; color: #51534F">Locked by the artist: palette, texture, line count.</span>
+      </div>
+    </section>
+
+    <section style="border-top: 1px solid #D9D6CC; padding: 40px 16px; display: flex; flex-direction: column; gap: 32px">
+      <div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+        <caption style="text-align: left; padding: 0 0 12px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">The print and its terms</caption>
+        <thead><tr>
+          <th scope="col" style="width: 24%; text-align: left; padding: 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Item</th>
+          <th scope="col" style="width: 44%; text-align: left; padding: 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Planned</th>
+          <th scope="col" style="width: 32%; text-align: left; padding: 10px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Status</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px; border-bottom: 1px solid #D9D6CC">Product</th><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">One unframed print, 30 × 40 cm sheet. No frame.</td><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">Preview only</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px; border-bottom: 1px solid #D9D6CC">Price</th><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">Shown in full before you pay.</td><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">Not published</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px; border-bottom: 1px solid #D9D6CC">Edition</th><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">Whether prints are numbered.</td><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC; color: #7A4B00; font-weight: 600">To be agreed</td></tr>
+          <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px; border-bottom: 1px solid #D9D6CC">Rights</th><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC">What you may do with your piece.</td><td style="vertical-align: top; padding: 10px; border-bottom: 1px solid #D9D6CC; color: #7A4B00; font-weight: 600">To be agreed</td></tr>
+        </tbody>
+      </table></div>
+
+      <div id="artist" style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">The artist</p>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Mira Vale</h2>
+        <p style="margin: 0; color: #51534F">Mira Vale wrote the drawing rules for After the Bend and chose its palette. Tomas Reyes is credited as collaborator on version v1.2. A piece you make keeps the version it was made with.</p>
+        <a href="MakeStart-390.dc.html#own" style="font-weight: 600; min-height: 44px; display: flex; align-items: center; align-self: flex-start">Make mine with this system</a>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":4650}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Model-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+state = { menu: false, slow: false };
+legend = false;
+legRef = (el) => { if (el && this.legend) { this.legend = false; el.focus(); } };
+renderVals() {
+var slow = !!this.state.slow;
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+isSlow: slow,
+isBase: !slow,
+legRef: this.legRef,
+makeSlow: () => { this.legend = true; this.setState({ slow: true }); },
+putBack: () => { this.legend = true; this.setState({ slow: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

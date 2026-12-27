@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For artists · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">For artists · states</h1>
+      <p style="margin: 0; color: #51534F; max-width: 44em">Only the invitation box or the maker sign-in changes. The rest of the page stays readable in every state.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Invitation pending · the code is right and nobody has accepted yet</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Waiting for you</span>
+            <h3 tabindex="-1" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">The studio has invited you</h3>
+          </div>
+          <p style="margin: 0">You can start one system in Studio. Accepting does not agree any terms, price or share; those come later, in writing.</p>
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Sent day 1 · open until day 14 (illustrative)</p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <a href="Overview-1440.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Accept and set up maker sign-in</a>
+            <button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Decline</button>
+          </div>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> accept, decline, or leave it until day 14.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "The studio has invited you".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Not invited · the code matches no invitation</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Not found</span>
+            <h3 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">We found no invitation for this code</h3>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="s-code" style="font-size: 14px; line-height: 20px">Invitation code</label>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <input id="s-code" type="text" value="AB12-EXAMPLE" aria-invalid="true" aria-describedby="s-code-err" style="flex: 1 1 220px; min-width: 0; font: inherit; color: #181917; background: #FFFFFF; border: 2px solid #AA3029; border-radius: 0; min-height: 44px; padding: 0 12px; box-sizing: border-box">
+              <button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 44px; cursor: pointer">Check again</button>
+            </div>
+            <span id="s-code-err" style="font-size: 14px; line-height: 20px; color: #AA3029">Not found: check the code against the studio's letter.</span>
+          </div>
+          <p style="margin: 0; border-top: 1px solid #D9D6CC; padding-top: 16px">No letter? The studio invites artists itself and there is no open sign-up. You can send a link to your work. That is not an invitation, and we cannot promise a reply.</p>
+          <a href="ArtistHome-1440.dc.html#write-work" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Send the studio a link to your work</a>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> correct the code, or send a link to your work.<br><strong style="font-weight: 600">Focus goes to:</strong> the code field, with its error read out.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Sign-in failed · the wallet message was closed or refused</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Maker sign-in</h3>
+          <div role="alert" tabindex="-1" style="border: 1px solid #AA3029; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600; color: #AA3029">Not signed in</span>
+            <span>The message in your wallet was not approved. Nothing was changed, paid or sent.</span>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+            <button type="button" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Try again</button>
+            <a href="ArtistHome-1440.dc.html#write-wallet" style="font-weight: 600; padding: 12px 8px">I no longer have this wallet</a>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Your email code for buying prints does not work here. <a href="Pieces-1440.dc.html">Go to buyer sign-in</a></p>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> try again, or ask for help with a lost wallet.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Not signed in" message, then Try again.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Service unavailable · our sign-in service does not answer</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Maker sign-in</h3>
+          <div role="alert" tabindex="-1" style="border: 1px solid #7A4B00; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600; color: #7A4B00">Sign-in is not available right now</span>
+            <span>The fault is ours, not your wallet or your invitation. We cannot check invitation codes either, so your status is unknown, not refused.</span>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+            <button type="button" style="background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Try again</button>
+            <a href="ArtistHome-1440.dc.html#release-needs" style="font-weight: 600; padding: 12px 8px">Read what a release needs</a>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You can still read the release list, the O42 example and <a href="Artist-1440.dc.html">Mira Vale's page</a>. They do not depend on sign-in.</p>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> try again later, or keep reading.<br><strong style="font-weight: 600">Focus goes to:</strong> the "not available" message.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Invitation accepted · the code was already used by its artist</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Accepted</span>
+            <h3 tabindex="-1" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">This invitation is in use</h3>
+          </div>
+          <p style="margin: 0">Sign in with the wallet linked when it was accepted. We do not show the artist's name here.</p>
+          <a href="Overview-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Sign in as a maker</a>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> sign in as a maker.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "This invitation is in use".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Invitation expired · the code is right but day 14 has passed</h2>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Expired</span>
+            <h3 tabindex="-1" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">This invitation closed on day 14</h3>
+          </div>
+          <p style="margin: 0">It can no longer be accepted. You can ask the studio for a new one; asking does not reopen it.</p>
+          <a href="ArtistHome-1440.dc.html#write-invite" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Ask for a new invitation</a>
+        </div>
+        <p style="margin: 0"><strong style="font-weight: 600">Next:</strong> ask the studio for a new invitation.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "This invitation closed on day 14".</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1581}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('ArtistHome-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

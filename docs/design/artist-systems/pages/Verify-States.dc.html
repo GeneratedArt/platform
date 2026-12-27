@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verify · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 48px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Verify · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 40px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><strong style="font-weight: 500; color: #181917">INVALID</strong> · the service answered: this number was never issued</p>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Invalid · not a number we issued</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">We did not issue this number.</h2>
+          <p style="margin: 0; color: #51534F">You typed "C-0O42". Check it against the paper: a number looks like <span style="white-space: nowrap">C-0042</span>, with zeros, not the letter O. If it matches the paper, <a href="Support-1440.dc.html#other">tell support</a>.</p>
+          <div style="background: #EFEDE5; padding: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+            <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><label for="v1" style="font-weight: 600">Certificate number</label><input id="v1" type="text" autocomplete="off" value="C-0O42" style="width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+            <button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; padding: 0 24px; min-height: 48px">Check this number</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> correct the number, or tell support if the paper says the same.<br><strong style="font-weight: 600">Focus goes to:</strong> the result heading; what was typed is kept.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><strong style="font-weight: 500; color: #181917">UNAVAILABLE</strong> · the service did not answer, so there is no result</p>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Unavailable · not checked</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">We cannot check C-0042 right now.</h2>
+          <p style="margin: 0; color: #51534F">The fault is ours. This says nothing about the certificate: it is neither confirmed nor refused.</p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <button type="button" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; padding: 0 24px; min-height: 48px">Try again</button>
+            <a href="Support-1440.dc.html#other" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 20px">Ask support to check it</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> try again, or ask support.<br><strong style="font-weight: 600">Focus goes to:</strong> the result heading.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><strong style="font-weight: 500; color: #181917">SUPERSEDED</strong> · we issued it, and later replaced it with another</p>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Superseded · no longer current</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">C-0030 was replaced by <span style="white-space: nowrap">C-0031.</span></h2>
+          <p style="margin: 0; color: #51534F">We issued both for the same print. Only C-0031 counts now. The reason is not public. The owner can ask support for it.</p>
+          <button type="button" style="align-self: flex-start; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; padding: 0 24px; min-height: 48px">Open the current one, C-0031</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> open the current certificate.<br><strong style="font-weight: 600">Focus goes to:</strong> the result heading.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><strong style="font-weight: 500; color: #181917">LOADING</strong> · the number was sent and the answer has not come yet</p>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Checking</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">Checking C-0042.</h2>
+          <p role="status" style="margin: 0; color: #51534F">No result yet. The facts appear here only once our service confirms the number.</p>
+          <div aria-hidden="true" style="border-bottom: 1px solid #181917">
+            <div style="padding: 14px 0; border-top: 1px solid #181917"><div style="height: 20px; width: 60%; background: #EFEDE5"></div></div>
+            <div style="padding: 14px 0; border-top: 1px solid #D9D6CC"><div style="height: 20px; width: 44%; background: #EFEDE5"></div></div>
+            <div style="padding: 14px 0; border-top: 1px solid #D9D6CC"><div style="height: 20px; width: 52%; background: #EFEDE5"></div></div>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait, or type another number.<br><strong style="font-weight: 600">Focus goes to:</strong> stays on the button until there is a result.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1186}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Verify-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

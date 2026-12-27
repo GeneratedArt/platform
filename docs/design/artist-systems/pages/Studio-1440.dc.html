@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Mapping editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.hit{position:relative;display:inline-block}.hit::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Overview-1440.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 8px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <nav aria-label="Artist" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="Overview-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Overview</a>
+        <a href="NewSystem-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">My systems</a>
+        <a href="Studio-1440.dc.html" aria-current="page" style="padding: 12px 12px 9px; text-decoration: none; font-weight: 600; border-bottom: 3px solid #181917">Studio</a>
+        <a href="Release-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Releases</a>
+        <a href="Earnings-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Earnings</a>
+        <a href="Payouts-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 32px 24px 72px; display: flex; flex-direction: column; gap: 24px" id="main" tabindex="-1">
+    <div id="tested" style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">After the Bend · v1.2 draft · synthetic fixtures only</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Mapping editor</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Earlier moment in the simulation: before v1.2 went live.</p>
+    </div>
+
+    <section aria-label="Checks" style="border: 1px solid #181917; background: #FFFFFF; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center">
+      <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">Checks</span>
+      <sc-if value="{{untested}}" hint-placeholder-val="{{ true }}"><a class="hit" href="TestBench-1440.dc.html" style="color: #1E5E3A; font-weight: 600">Reference passed</a></sc-if><sc-if value="{{tested}}" hint-placeholder-val="{{ false }}"><a class="hit" href="TestBench-1440.dc.html#fixed" style="color: #1E5E3A; font-weight: 600">Reference passed</a></sc-if>
+      <span style="color: #1E5E3A; font-weight: 600">Print crop passed</span>
+      <sc-if value="{{noRule}}" hint-placeholder-val="{{ true }}"><span style="flex: 999 1 320px"><span style="color: #AA3029; font-weight: 600">Gap rule missing.</span> <span style="font-size: 14px; color: #51534F">The fixture with one kilometre removed has no rule to follow, so v1.2 cannot go to review.</span></span>
+      <a href="#missing-split" onClick="{{toRule}}" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 20px">Fix gap rule</a></sc-if>
+      <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><span style="flex: 999 1 320px"><span style="font-weight: 600">Gap rule set, not tested yet.</span> <span style="font-size: 14px; color: #51534F">The fixture with one kilometre removed must pass before v1.2 can go to review.</span></span>
+      <a href="TestBench-1440.dc.html#fixed" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 9px 20px">Run the tests again</a></sc-if>
+      <sc-if value="{{other}}" hint-placeholder-val="{{ false }}"><span style="flex: 999 1 320px"><span style="color: #7A4B00; font-weight: 600">Gap rule would fail.</span> <span style="font-size: 14px; color: #51534F">The fixture with one kilometre removed expects another rule, so v1.2 cannot go to review.</span></span>
+      <a href="#missing-split" onClick="{{toRule}}" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 20px">Fix gap rule</a></sc-if>
+      <sc-if value="{{tested}}" hint-placeholder-val="{{ false }}"><span style="flex: 999 1 320px"><span style="color: #1E5E3A; font-weight: 600">Gap rule passed.</span> <span style="font-size: 14px; color: #51534F">All 8 tests passed on day 5.</span></span></sc-if>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+      <section aria-labelledby="inputs-h" style="flex: 1 1 224px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="inputs-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Permitted inputs</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <li style="border-top: 1px solid #181917; padding: 12px 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600">Split duration</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">seconds per kilometre</span>
+            <span style="font-size: 14px; line-height: 20px"><sc-if value="{{noRule}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029; font-weight: 600">If missing: no rule set.</span> Follows the Missing split row.</sc-if><sc-if value="{{isSet}}" hint-placeholder-val="{{ false }}">If missing: {{ruleText}}.</sc-if></span>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">Mapped to Line height</span>
+          </li>
+          <li style="border-top: 1px solid #181917; padding: 12px 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600">Kilometre index</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">whole number, 1 to 12</span>
+            <span style="font-size: 14px; line-height: 20px">If missing: cannot be. It is the place in the list.</span>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">Mapped to position across, equal widths</span>
+          </li>
+          <li style="border-top: 1px solid #181917; border-bottom: 1px solid #181917; padding: 12px 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600">Total time</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{isBase}}" hint-placeholder-val="{{ true }}">seconds · 3,747 in this fixture</sc-if><sc-if value="{{isSlow}}" hint-placeholder-val="{{ false }}">seconds · 3,791 in this fixture</sc-if></span>
+            <span style="font-size: 14px; line-height: 20px">If missing: added up from the splits.</span>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">Not mapped</span>
+          </li>
+        </ul>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">A system can read these three and nothing else. No name, date or place reaches it.</p>
+      </section>
+
+      <section aria-labelledby="art-h" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 id="art-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Live artwork</h2>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px">Seed 2041 · pinned</span>
+        </div>
+        <sc-if value="{{isBase}}" hint-placeholder-val="{{ true }}"><img src="art/ribbon-wide.svg" alt="A wide ribbon of fine lines, orange above and violet below, rising and falling across a cream ground." style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid #D9D6CC"></sc-if>
+        <sc-if value="{{isSlow}}" hint-placeholder-val="{{ false }}"><div style="position: relative; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #D9D6CC; background: #EFEDE5"><div style="position: absolute; inset: 12px; display: flex; gap: 16px; justify-content: center"><sc-if value="{{both}}" hint-placeholder-val="{{ false }}"><img src="art/ribbon-base-hl.svg" alt="The ribbon with a pale blue band standing over its seventh part, where the line dips low." style="display: block; height: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if><img src="art/ribbon-changed.svg" alt="The same ribbon. Inside the pale blue band the line now rises to a tall narrow peak; the rest is as before." style="display: block; height: 100%; aspect-ratio: 4 / 5; object-fit: cover"></div></div></sc-if>
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{isBase}}" hint-placeholder-val="{{ true }}">Example · drawn by code from the 12 made-up splits below · the seed stays the same, so only your change moves the line</sc-if><sc-if value="{{isSlow}}" hint-placeholder-val="{{ false }}"><sc-if value="{{both}}" hint-placeholder-val="{{ false }}">Example · left: before, km 7 at 294 s · right: after, 338 s</sc-if><sc-if value="{{single}}" hint-placeholder-val="{{ false }}">Example · after: km 7 at 338 s</sc-if> · the blue band marks kilometre 7, it is not part of the print</sc-if></p>
+
+        <h3 style="margin: 12px 0 0; font-size: 16px; line-height: 24px; font-weight: 600">Synthetic timeline <span style="font-weight: 400; color: #51534F">· split duration in seconds</span></h3>
+        <div role="group" aria-label="Synthetic splits, kilometre 1 to 12" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace">
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 1, 315 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 1<br>315</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 2, 298 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 2<br>298</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 3, 287 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 3<br>287</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 4, 304 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 4<br>304</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 5, 322 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 5<br>322</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 6, 314 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 6<br>314</button>
+          <button type="button" aria-pressed="true" onClick="{{only7}}" aria-label="{{km7}}" style="min-height: 52px; border: 1px solid #181917; background: #181917; color: #F8F7F2; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 7<br><sc-if value="{{isBase}}" hint-placeholder-val="{{ true }}">294</sc-if><sc-if value="{{isSlow}}" hint-placeholder-val="{{ false }}">338</sc-if></button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 8, 302 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 8<br>302</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 9, 307 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 9<br>307</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 10, 326 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 10<br>326</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 11, 333 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 11<br>333</button>
+          <button type="button" onClick="{{only7}}" aria-label="Kilometre 12, 345 seconds" style="min-height: 52px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 13px; line-height: 18px; padding: 4px 0; cursor: pointer">km 12<br>345</button>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500; flex: 1 1 200px">Kilometre 7 split, seconds
+            <input type="number" value="{{split}}" onChange="{{typed}}" min="200" max="600" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 10px">
+          </label>
+          <button type="button" onClick="{{change}}" style="min-height: 44px; border: 1px solid #181917; background: #F8F7F2; color: #181917; font: inherit; font-weight: 600; padding: 0 16px; cursor: pointer">Change one split</button>
+          <button type="button" onClick="{{compare}}" aria-pressed="{{pair}}" style="min-height: 44px; border: 1px solid #181917; background: #F8F7F2; color: #181917; font: inherit; font-weight: 600; padding: 0 16px; cursor: pointer">Compare<sc-if value="{{both}}" hint-placeholder-val="{{ false }}"> · on</sc-if></button>
+          <button type="button" onClick="{{reset}}" style="min-height: 44px; border: 1px solid #181917; background: #F8F7F2; color: #181917; font: inherit; font-weight: 600; padding: 0 16px; cursor: pointer">Reset</button>
+        </div>
+        <p role="status" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{changedNote}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600; color: #181917">{{note}}</strong> </sc-if><sc-if value="{{isBase}}" hint-placeholder-val="{{ true }}">294 s sits at 0.20 of the 280–350 s range, so kilometre 7 is drawn at a fifth of full height.</sc-if><sc-if value="{{isSlow}}" hint-placeholder-val="{{ false }}">338 s sits at 0.83 of the 280–350 s range, so kilometre 7 is drawn at about four fifths of full height.</sc-if> Compare shows before and after side by side; Reset returns to the 12 splits above.</p>
+        <p style="margin: 8px 0 0; border-top: 1px solid #D9D6CC; padding-top: 12px; font-weight: 500">Customer data never enters Studio: you test on made-up fixtures.</p>
+      </section>
+
+      <section aria-labelledby="map-h" style="flex: 1 1 376px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 id="map-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Mapping</h2>
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Feature → transformation → mark. Everything is set with the fields below; nothing needs dragging.</p>
+        </div>
+
+        <fieldset style="margin: 0; border: 0; border-top: 3px solid #1755C8; padding: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <legend style="padding: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">1 · From the data</legend>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Feature
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Split duration</option><option>Kilometre index</option><option>Total time</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Transformation
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Scale to 0–1</option><option>Rank</option><option>Use as is</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">From, seconds
+            <input type="number" value="280" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 10px">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">To, seconds
+            <input type="number" value="350" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 10px">
+          </label>
+          <label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Mark
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Line height</option><option>Line spacing</option></select>
+          </label>
+        </fieldset>
+
+        <fieldset id="missing-split" style="margin: 0; border: 2px solid {{ruleEdge}}; background: #FFFFFF; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+          <legend style="padding: 0 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">2 · Missing split</legend>
+          <p id="rule-line" role="status" style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600"><sc-if value="{{noRule}}" hint-placeholder-val="{{ true }}"><span style="color: #AA3029">Problem: no rule chosen yet.</span></sc-if><sc-if value="{{held}}" hint-placeholder-val="{{ false }}"><span style="color: #1E5E3A">Rule set: hold the last height, drawn dashed.</span></sc-if><sc-if value="{{other}}" hint-placeholder-val="{{ false }}"><span style="color: #7A4B00">Rule set: {{ruleText}}.</span></sc-if></p>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">When a split is missing
+            <select id="gap-rule" aria-describedby="rule-line" value="{{rule}}" onChange="{{setRule}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option value="">Choose a rule</option><option value="hold">Hold the last height, drawn dashed</option><option value="gap">Leave a gap</option><option value="stop">Stop the piece and ask for the split</option></select>
+          </label>
+          <p role="status" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{noRule}}" hint-placeholder-val="{{ true }}">Suggested: hold the last height and draw that part dashed. Never draw zero: a zero would read as a kilometre run in no time.</sc-if><sc-if value="{{other}}" hint-placeholder-val="{{ false }}">The test expects the last height, held and dashed, so it would fail again with this rule.</sc-if><sc-if value="{{tested}}" hint-placeholder-val="{{ false }}">All 8 tests passed with this rule on day 5.</sc-if></p>
+          <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><a href="TestBench-1440.dc.html#fixed" style="background: #AA3029; color: #FFFFFF; text-decoration: none; text-align: center; font-weight: 600; padding: 10px 20px">Run the tests again</a></sc-if>
+        </fieldset>
+
+        <fieldset style="margin: 0; border: 0; border-top: 3px solid #AA3029; padding: 12px 0 0; display: flex; flex-direction: column; gap: 8px">
+          <legend style="padding: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">3 · From the artist</legend>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Palette
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Locked by artist</option><option>Buyer may pick from a set</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Line count
+            <input type="number" value="72" min="48" max="96" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 10px">
+          </label>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Orange above, violet below, 72 lines. No input changes colour, texture or the number of lines.</p>
+        </fieldset>
+
+        <fieldset style="margin: 0; border: 0; border-top: 3px solid #181917; padding: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <legend style="padding: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-transform: uppercase; letter-spacing: 0.06em">4 · Buyer may choose</legend>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Treatment
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Ribbon or radial</option><option>Ribbon only</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Placement
+            <select style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 8px"><option>Fit or Fill</option><option>Fit only</option></select>
+          </label>
+          <p style="grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The buyer also picks the instant that is captured. Palette, texture and line count stay locked.</p>
+        </fieldset>
+      </section>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1538}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Studio-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const tested = GA_HASH === '#tested';
+this.state = { slow: false, both: false, split: '294', note: '', rule: tested ? 'hold' : '', tested };
+}
+componentDidMount() {
+const id = GA_HASH.slice(1);
+if (id) setTimeout(() => { const el = document.getElementById(id); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); }, 60);
+if (id === 'missing-split') this.toRule();
+}
+toRule() {
+setTimeout(() => { const el = document.getElementById('gap-rule'); if (el) el.focus({ preventScroll: true }); }, 120);
+}
+renderVals() {
+const s = this.state;
+const say = (note) => this.setState({ note });
+const set = s.rule !== '';
+const held = s.rule === 'hold';
+return {
+rule: s.rule, setRule: (e) => this.setState({ rule: e.target.value, tested: false }), toRule: () => this.toRule(),
+noRule: !set, isSet: set, held, other: set && !held, ready: held && !s.tested, tested: s.tested, untested: !s.tested,
+ruleEdge: set ? '#181917' : '#AA3029', ruleText: { '': '', hold: 'hold the last height, drawn dashed', gap: 'leave a gap', stop: 'stop the piece and ask for the split' }[s.rule],
+isBase: !s.slow, isSlow: s.slow, both: s.both, single: s.slow && !s.both, pair: s.both ? 'true' : 'false', changedNote: s.note !== '', note: s.note,
+split: s.split, typed: (e) => this.setState({ split: e.target.value }),
+km7: 'Kilometre 7, ' + (s.slow ? '338' : '294') + ' seconds, selected',
+only7: () => say('In this simulation only kilometre 7 can be changed.'),
+change: () => this.setState({ slow: true, split: '338', note: s.slow ? 'Kilometre 7 is already at 338 s. Reset puts it back.' : 'Only kilometre 7 moved: 294 s is now 338 s. The seed, the colours and the texture are the same. This simulation has one change, to 338 s.' }),
+compare: () => this.setState(s.slow ? { both: !s.both, note: s.both ? 'Compare is off.' : 'Before and after are side by side.' } : { note: 'Nothing to compare yet. Change one split first.' }),
+reset: () => this.setState({ slow: false, both: false, split: '294', note: 'Reset. The 12 splits are as they were.' })
+};
+}
+}
+</script>
+</body>
+</html>

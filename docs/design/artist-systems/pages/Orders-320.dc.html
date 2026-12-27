@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your orders and order lookup · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.s[aria-disabled="true"]{background:#EFEDE5!important;color:#51534F!important;border:1px dashed #51534F!important;cursor:not-allowed!important}
+p:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+[aria-invalid="true"]{border:2px solid #AA3029 !important}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-320.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-320.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div style="padding: 8px 16px 40px; display: flex; flex-direction: column; gap: 24px">
+      <nav aria-label="Account" style="display: flex; gap: 0 20px; flex-wrap: wrap">
+        <a href="Pieces-390.dc.html" style="padding: 10px 0; text-decoration: none">Pieces</a>
+        <a href="Orders-320.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600; text-underline-offset: 6px">Orders</a>
+        <a href="Privacy-390.dc.html" style="padding: 10px 0; text-decoration: none">Data and privacy</a>
+        <a href="Support-320.dc.html" style="padding: 10px 0; text-decoration: none">Help</a>
+      </nav>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Your orders</h1>
+        <p style="margin: 0; color: #51534F">You have one order. Signed in as a•••@example.com.</p>
+        <a href="#lk" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 500">Find an order without signing in</a>
+      </div>
+
+      <section aria-labelledby="o42" style="border-top: 1px solid #181917; padding-top: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; gap: 16px; align-items: center">
+          <div style="width: 112px; flex: none; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(24,25,23,0.18)"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream ground, with a white paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 600">Order O42 · €116.00 (illustrative)</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend v1.2 by Mira Vale · proof 3 · unframed print, 30 × 40 cm</span>
+          </div>
+        </div>
+        <h2 id="o42" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Your replacement is being printed.</h2>
+        <a href="Order-390.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Open order O42</a>
+        <div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+          <thead><tr>
+            <th scope="col" style="width: 28%; text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Step</th>
+            <th scope="col" style="width: 35%; text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">First print, job 1</th>
+            <th scope="col" style="width: 37%; text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">New print, job 2</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Payment</th><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Paid once, day 1</td><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Nothing to pay</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Time to cancel</th><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Ended, end of day 2</td><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Closed, already printing</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Printing</th><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Printed, day 3</td><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC; font-weight: 600">Now, since day 10</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Dispatch</th><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Shipped, day 4</td><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Not sent yet</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Tracking</th><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Ended with delivery</td><td style="vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #D9D6CC">Opens when it is sent</td></tr>
+            <tr><th scope="row" style="text-align: left; vertical-align: top; font-weight: 600; padding: 10px 8px">Delivery</th><td style="vertical-align: top; padding: 10px 8px">Confirmed, day 8. Arrived damaged.</td><td style="vertical-align: top; padding: 10px 8px">No estimate yet</td></tr>
+          </tbody>
+        </table></div>
+        <p style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">Requested, not confirmed:</strong> a partial refund of €20.00 (illustrative). No money has moved.</p>
+        <p style="margin: 0; color: #51534F">Cancelling and changing the address are closed for this order.</p>
+        <a href="Support-320.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 16px; border: 1px solid #181917; font-weight: 600; text-decoration: none">Report a problem</a>
+      </section>
+    </div>
+
+    <section id="lk" aria-labelledby="lkh" style="background: #EFEDE5; border-top: 1px solid #D9D6CC; padding: 32px 16px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="lkh" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Find an order</h2>
+      <p style="margin: 0">No sign-in needed. This works even when your account cannot load.</p>
+      <div style="display: flex; flex-direction: column; gap: 4px"><label for="rn" style="font-size: 14px; line-height: 20px; font-weight: 500">Receipt number</label><input id="rn" type="text" autocomplete="off" aria-describedby="rnh mis" aria-invalid="{{badRn}}" onChange="{{setRn}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><span id="rnh" style="font-size: 14px; line-height: 20px; color: #51534F">At the top of the receipt we emailed you.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><label for="em" style="font-size: 14px; line-height: 20px; font-weight: 500">Email used for the order</label><input id="em" type="email" autocomplete="email" aria-describedby="mis" aria-invalid="{{badEm}}" onChange="{{setEm}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+      <button type="button" class="s" aria-disabled="{{lockedAria}}" onClick="{{send}}" style="width: 100%; font: inherit; font-weight: 600; color: #F8F7F2; background: #181917; border: 1px solid #181917; padding: 0 16px; min-height: 48px; cursor: pointer">{{sendLabel}}</button>
+      <div role="status">
+        <sc-if value="{{missing}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">{{missText}}</p>
+        </sc-if>
+        <sc-if value="{{before}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">If the two match an order, a code goes to that email. It works for 10 minutes (illustrative). The answer here is the same either way, so nobody can use this form to find out who ordered.</p>
+        </sc-if>
+        <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; overflow-wrap: anywhere"><strong style="font-weight: 600">If the two match an order, a code is on its way to {{masked}}.</strong> It works for 10 minutes (illustrative). You see this same message either way.</p>
+        </sc-if>
+      </div>
+      <sc-if value="{{askCode}}" hint-placeholder-val="{{ false }}">
+        <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="cd" style="font-size: 14px; line-height: 20px; font-weight: 500">Six-digit code</label><input id="cd" type="text" inputmode="numeric" autocomplete="one-time-code" aria-invalid="{{badCd}}" aria-describedby="cde" value="{{code}}" onChange="{{setCode}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+          <div id="cde" role="alert"><sc-if value="{{wrong}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">That code does not work. Tries left: {{left}}.</p></sc-if></div>
+          <button type="button" onClick="{{checkCode}}" style="width: 100%; font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 16px; min-height: 48px; cursor: pointer">Find the order</button>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Simulation: 424242 is the right code. No email is sent.</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+        <p id="lk2" tabindex="-1" style="margin: 0; color: #AA3029; font-weight: 500">Too many tries. This code no longer works. Send a new code in 15 minutes (illustrative).</p>
+      </sc-if>
+      <sc-if value="{{found}}" hint-placeholder-val="{{ false }}">
+        <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h3 id="fnd" tabindex="-1" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: #1E5E3A">Code accepted. We found one order.</h3>
+          <a href="Order-390.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 16px; border: 1px solid #181917; font-weight: 600; text-decoration: none">See the order you looked up</a>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">This opens that one order on this device. It does not sign you in.</span>
+        </div>
+      </sc-if>
+      <a href="Support-320.dc.html#open" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 500">No receipt or no code? Contact support</a>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="#lk" style="display: inline-flex; align-items: center; min-height: 44px">Find an order</a><a href="Support-320.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Help</a><a href="Privacy-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="display: inline-flex; align-items: center; min-height: 44px">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":2319}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Orders-320.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { menu: false, rn: '', em: '', step: 'start', masked: '', code: '', left: 5, wrong: false };
+}
+focus(id) {
+setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 0);
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id) setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+el.scrollIntoView();
+if (el.tabIndex < 0) { el.tabIndex = -1; el.style.outline = 'none'; }
+el.focus();
+}, 60);
+}
+renderVals() {
+const s = this.state, okEm = /^[^@\s]+@[^@\s]+$/.test(s.em.trim());
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+before: s.step === 'start',
+missing: s.step === 'missing', missText: !s.rn.trim() && !okEm ? 'No code sent. Type the receipt number and a full email address.' : !s.rn.trim() ? 'No code sent. Type the receipt number.' : 'No code sent. Type a full email address.',
+badRn: String(s.step === 'missing' && !s.rn.trim()), badEm: String(s.step === 'missing' && !okEm), badCd: String(s.wrong),
+sent: s.step === 'code' || s.step === 'found',
+askCode: s.step === 'code',
+locked: s.step === 'locked', lockedAria: String(s.step === 'locked'), sendLabel: s.step === 'locked' ? 'Send a new code · unavailable' : 'Send a code',
+found: s.step === 'found',
+masked: s.masked,
+code: s.code,
+wrong: s.wrong,
+left: String(s.left),
+setRn: (e) => this.setState({ rn: e.target.value }),
+setEm: (e) => this.setState({ em: e.target.value }),
+setCode: (e) => this.setState({ code: e.target.value }),
+send: () => {
+if (s.step === 'locked') return;
+const em = s.em.trim();
+if (!s.rn.trim() || !/^[^@\s]+@[^@\s]+$/.test(em)) { this.setState({ step: 'missing' }); this.focus(s.rn.trim() ? 'em' : 'rn'); return; }
+this.setState({ step: 'code', masked: em[0] + '•••@' + em.split('@')[1], code: '', left: 5, wrong: false });
+this.focus('cd');
+},
+checkCode: () => {
+if (s.code.trim() === '424242') { this.setState({ step: 'found', wrong: false }); this.focus('fnd'); return; }
+if (s.left <= 1) { this.setState({ step: 'locked', wrong: false }); this.focus('lk2'); return; }
+this.setState({ wrong: true, left: s.left - 1 });
+this.focus('cd');
+}
+};
+}
+}
+</script>
+</body>
+</html>

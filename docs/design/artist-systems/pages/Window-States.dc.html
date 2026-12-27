@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Window · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Window · states</h1>
+      <p style="margin: 0; color: #51534F">After the Bend v1.2 draws 12 kilometres in a row. A kilometre with no time can be kept and drawn dashed. We never make up a time.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SEVERAL ACTIVITIES</strong> · the file holds three</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; width: 100%">
+            <legend style="padding: 0; margin-bottom: 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Which activity is your moment?</legend>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-top: 1px solid #D9D6CC"><input type="radio" name="act" aria-disabled="true" checked="{{no}}" onChange="{{stay}}" aria-describedby="act1" style="appearance: none; box-sizing: border-box; width: 20px; height: 20px; margin: 0; border: 1px solid #C9C6BC; border-radius: 50%; background: #F8F7F2"><span style="flex: 1 1 0; color: #51534F">Warm-up · 08:50 · 2 kilometres</span><span id="act1" style="font-size: 14px; line-height: 20px; color: #7A4B00">Too short, needs 12</span></label>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-top: 1px solid #D9D6CC"><input type="radio" name="act" checked="{{race}}" onChange="{{stay}}" style="width: 20px; height: 20px; margin: 0; accent-color: #181917"><span style="flex: 1 1 0; font-weight: 600">Race · 09:30 · 21 kilometres</span><span style="font-size: 14px; line-height: 20px; color: #51534F">Has one gap</span></label>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC"><input type="radio" name="act" aria-disabled="true" checked="{{no}}" onChange="{{stay}}" aria-describedby="act3" style="appearance: none; box-sizing: border-box; width: 20px; height: 20px; margin: 0; border: 1px solid #C9C6BC; border-radius: 50%; background: #F8F7F2"><span style="flex: 1 1 0; color: #51534F">Walk home · 12:10 · 3 kilometres</span><span id="act3" style="font-size: 14px; line-height: 20px; color: #7A4B00">Too short, needs 12</span></label>
+          </fieldset>
+          <button type="button" style="min-height: 48px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Use the race</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">One activity at a time. If one race was recorded in two parts, export it as one activity first.</p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> use the race, then choose its 12 kilometres.<br><strong style="font-weight: 600">Focus goes to:</strong> the chosen activity.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">DUPLICATE TIMES</strong> · one kilometre is in the file twice</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Needs your decision</p>
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; width: 100%">
+            <legend style="padding: 0; margin-bottom: 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Kilometre 14 has two times.</legend>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Keep the first, 5:11</label>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Keep the second, 5:19</label>
+          </fieldset>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We do not average or add them. The one you leave out stays in your file.</p>
+          <button type="button" aria-disabled="true" aria-describedby="d2" style="min-height: 48px; padding: 0 20px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: not-allowed">Continue</button>
+          <p id="d2" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Continue opens when you keep one.</p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep one of the two times.<br><strong style="font-weight: 600">Focus goes to:</strong> the first choice.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">INCOMPATIBLE WITH THIS SYSTEM</strong> · splits are in miles</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">After the Bend cannot draw this</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Your file has a time for each mile, not each kilometre.</h3>
+          <p style="margin: 0">To turn miles into kilometres we would have to guess the speed inside each mile. We do not guess.</p>
+          <p style="margin: 0"><strong style="font-weight: 600">No system takes mile splits yet.</strong> Geometry shows, with made-up numbers, how a list of times could look.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Import-1440.dc.html" style="padding: 11px 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Bring kilometre splits</a>
+            <a href="Moments-1440.dc.html" style="padding: 11px 20px; background: #FFFFFF; border: 1px solid #181917; font-weight: 600; text-decoration: none">See Geometry, an example</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> export by kilometre and keep this system.<br><strong style="font-weight: 600">Focus goes to:</strong> the message, which reads out the reason.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">TOO SHORT</strong> · you set the window to 14 to 21</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Not ready to draw</p>
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Too short: 8 kilometres.</h3>
+            <p id="w4e" style="margin: 0">After the Bend draws 12 in a row. Add 4 more.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button type="button" style="min-height: 52px; padding: 0 16px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Use kilometres 10 to 21</button>
+              <button type="button" aria-disabled="true" aria-describedby="w4w" style="min-height: 52px; padding: 0 16px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: not-allowed">Continue</button>
+            </div>
+            <p id="w4w" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Continue opens with 12 kilometres in a row.</p>
+            <div style="display: flex; gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 4px"><label for="w4a" style="font-size: 14px; line-height: 20px; font-weight: 600">Start kilometre</label><input id="w4a" type="number" min="1" max="21" value="14" aria-invalid="true" aria-describedby="w4e" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #7A4B00; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div>
+              <div style="display: flex; flex-direction: column; gap: 4px"><label for="w4b" style="font-size: 14px; line-height: 20px; font-weight: 600">End kilometre</label><input id="w4b" type="number" min="1" max="21" value="21" aria-describedby="w4e" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div>
+            </div>
+          </div>
+          <figure style="margin: 0; flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 8px"><div style="box-sizing: border-box; aspect-ratio: 4 / 5; padding: 8px; border: 1px dashed #51534F; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">The preview needs 12 kilometres in a row.</strong><span style="color: #51534F">This window has 8.</span></div></div>
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend · no preview yet</figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> use the offered window, or change the numbers.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new; it stays in the field you typed in and the message is announced.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">GAP KEPT</strong> · you chose "Keep the gap, drawn dashed"</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Gap kept</p>
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Kilometre 9 is drawn dashed.</h3>
+            <p style="margin: 0">By the artist's rule, the line holds the height of kilometre 8. No time is made up.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <a href="Compare-1440.dc.html#gap" style="padding: 13px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Continue</a>
+              <button type="button" style="min-height: 52px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Use 10 to 21 instead</button>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you compare two ways to draw it.</p>
+          </div>
+          <figure style="margin: 0; flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 8px"><img src="{{kept}}" alt="A ribbon of fine orange and violet lines on a cream sheet, kilometres 1 to 12 from left to right. At kilometre 9 it is dashed and holds the height of kilometre 8." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6"></div>
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend, with your kilometres · preview, not saved</figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> continue with the gap, or change to kilometres 10 to 21.<br><strong style="font-weight: 600">Focus goes to:</strong> this message, just before "Continue".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">GAP COMES FIRST</strong> · you moved the window to 9 to 20</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Gap in this window</p>
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Kilometre 9 is missing, not zero.</h3>
+            <p style="margin: 0">It comes first here, so the line has no last height to hold. Kilometres 10 to 21 have no gap.</p>
+            <button type="button" style="min-height: 52px; padding: 0 16px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Use kilometres 10 to 21</button>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Or start earlier, so that kilometre 9 is not the first.</p>
+          </div>
+          <figure style="margin: 0; flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 8px"><img src="{{first}}" alt="A ribbon of fine orange and violet lines on a cream sheet, kilometres 9 to 20 from left to right. Kilometre 9, at the left edge, is blank paper." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6"></div>
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend, with your kilometres · preview, not saved</figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> use the offered window, or move the start back.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new; it stays on the slider and the message is announced.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">NO GAP</strong> · you chose kilometres 10 to 21</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">No gap in this window</p>
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">All 12 kilometres have a time.</h3>
+            <p style="margin: 0">Kilometre 9 is outside the window and is not used.</p>
+            <a href="Compare-1440.dc.html#mine" style="padding: 11px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Continue</a>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you compare two ways to draw it.</p>
+          </div>
+          <figure style="margin: 0; flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 8px"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines on a cream sheet, kilometres 10 to 21 from left to right, without a break." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend, with your kilometres · preview, not saved</figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> continue to compare two ways to draw it.<br><strong style="font-weight: 600">Focus goes to:</strong> this message, just before "Continue".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">RESTORED</strong> · you came back in the same browser</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Your window is still here.</h3>
+            <p style="margin: 0">Kilometres 10 to 21 of the race, with After the Bend v1.2. This draft is only on this device, and your browser may clear it.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px">
+              <a href="Compare-1440.dc.html#mine" style="padding: 11px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Continue</a>
+              <a href="Import-1440.dc.html" style="padding: 11px 20px; background: #FFFFFF; border: 1px solid #181917; font-weight: 600; text-decoration: none">Start with another file</a>
+            </div>
+          </div>
+          <figure style="margin: 0; flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px">
+            <div style="background: #FFFFFF; border: 1px solid #181917; padding: 8px"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines on a cream sheet, kilometres 10 to 21 from left to right, without a break." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+            <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend, with your kilometres · preview, not saved</figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> go on, or start again with another file.<br><strong style="font-weight: 600">Focus goes to:</strong> the page heading; the message is announced.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2143}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Window-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+renderVals() {
+var S = [318, 312, 306, 304, 308, 313, 309, 316, null, 322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338];
+return { race: true, no: false, stay: function () {}, kept: ribbonSrc(S.slice(0, 12), { lines: 64, weight: 1.35, hold: true }), first: ribbonSrc(S.slice(8), { lines: 64, weight: 1.35 }) };
+}
+}
+</script>
+</body>
+</html>

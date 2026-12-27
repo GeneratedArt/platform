@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Start a new Artist System</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Overview-1440.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 8px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <nav aria-label="Studio" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="Overview-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Overview</a>
+        <a href="NewSystem-1440.dc.html" aria-current="true" style="padding: 12px 12px 9px; text-decoration: none; font-weight: 600; border-bottom: 3px solid #181917">My systems</a>
+        <a href="Studio-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Studio</a>
+        <a href="Release-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Releases</a>
+        <a href="Earnings-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Earnings</a>
+        <a href="Payouts-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-direction: column; gap: 24px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">My systems · Mira Vale · new</p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Start a new Artist System</h1>
+        <p style="margin: 0; font-size: 20px; line-height: 30px; max-width: 38em; color: #51534F">Choose how it draws. The method decides where it runs, what leaves the buyer's browser, what it costs and whether it can be printed.</p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: flex-start">
+        <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="sysname" style="font-weight: 600">Working name</label>
+            <input id="sysname" type="text" value="Untitled system" aria-describedby="sysname-help" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; padding: 0 16px; height: 52px; box-sizing: border-box; width: 100%">
+            <span id="sysname-help" style="font-size: 14px; line-height: 20px; color: #51534F">Only you and the studio see it until a version is released.</span>
+          </div>
+
+          <div role="group" aria-labelledby="method-h" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 id="method-h" style="margin: 0 0 4px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">How does it draw?</h2>
+
+            <button type="button" aria-pressed="{{codeOn}}" onClick="{{pickCode}}" style="position: relative; font: inherit; text-align: left; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 18px 20px; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+              <span style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Drawn by code</span><sc-if value="{{codeOn}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Chosen</span></sc-if></span>
+              <span style="color: #51534F">Your rules turn the numbers into marks. No AI image.</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Runs in the buyer's browser</span>
+              <sc-if value="{{codeOn}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; inset: -1px; border: 3px solid #181917; pointer-events: none"></span></sc-if>
+            </button>
+
+            <button type="button" aria-pressed="{{hybridOn}}" onClick="{{pickHybrid}}" style="position: relative; font: inherit; text-align: left; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 18px 20px; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+              <span style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Hybrid: AI texture, line drawn by code</span><sc-if value="{{hybridOn}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Chosen</span></sc-if></span>
+              <span style="color: #51534F">You make and approve one AI texture in advance. Code draws the line on top.</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Runs in the buyer's browser</span>
+              <sc-if value="{{hybridOn}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: -1px; border: 3px solid #181917; pointer-events: none"></span></sc-if>
+            </button>
+
+            <button type="button" aria-pressed="{{trainedOn}}" onClick="{{pickTrained}}" style="position: relative; font: inherit; text-align: left; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 18px 20px; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+              <span style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Your trained version</span><sc-if value="{{trainedOn}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500">Chosen</span></sc-if></span>
+              <span style="color: #51534F">An AI version trained on your own work makes the image. 1 of your 2 versions is eligible.</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Sent to a reviewed service</span>
+              <sc-if value="{{trainedOn}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: -1px; border: 3px solid #181917; pointer-events: none"></span></sc-if>
+            </button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <a href="Studio-1440.dc.html" style="font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; padding: 13px 24px; text-decoration: none">Create draft and open Studio</a>
+              <a href="Overview-1440.dc.html" style="font-weight: 600; border: 1px solid #181917; padding: 13px 24px; text-decoration: none">Leave without creating</a>
+            </div>
+            <span style="font-size: 14px; line-height: 20px; color: #51534F">This makes a private draft with the starter below. Nothing is public, for sale or sent to review. In this simulation, Studio opens After the Bend v1.2, not your new draft.</span>
+          </div>
+        </div>
+
+        <div aria-live="polite" style="flex: 1 1 480px; min-width: 0; border: 1px solid #181917; background: #FFFFFF; padding: 28px 28px 12px">
+          <sc-if value="{{codeOn}}" hint-placeholder-val="{{ true }}">
+            <div>
+              <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">What this method means</p>
+              <h2 style="margin: 8px 0 20px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Drawn by code</h2>
+              <dl style="margin: 0">
+                <div style="border-top: 1px solid #181917; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Where it runs</dt><dd style="margin: 0; flex: 1 1 240px">On the buyer's own device, each time they change something.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Privacy class</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600">Runs in the buyer's browser.</strong> Their numbers are not sent anywhere to draw the piece.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Cost</dt><dd style="margin: 0; flex: 1 1 240px">No compute tokens, for you or the buyer.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Print</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600; color: #1E5E3A">Eligible.</strong> Unframed print, 30 × 40 cm sheet, after your tests and print approval.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">You must show</dt><dd style="margin: 0; flex: 1 1 240px">Who wrote the code, and the source of any texture or font. If an AI tool helped write the code, say so: it gets its own review.</dd></div>
+              </dl>
+            </div>
+          </sc-if>
+          <sc-if value="{{hybridOn}}" hint-placeholder-val="{{ false }}">
+            <div>
+              <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">What this method means</p>
+              <h2 style="margin: 8px 0 20px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Hybrid</h2>
+              <dl style="margin: 0">
+                <div style="border-top: 1px solid #181917; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Where it runs</dt><dd style="margin: 0; flex: 1 1 240px">The texture is made once, before any buyer arrives. The line is drawn on the buyer's own device.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Privacy class</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600">Runs in the buyer's browser.</strong> No buyer number ever reaches the AI service.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Cost</dt><dd style="margin: 0; flex: 1 1 240px">Compute tokens from your balance when you make the texture. None for each piece.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Print</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600; color: #7A4B00">Eligible once the texture record is complete.</strong> Then the same tests and print approval.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">You must show</dt><dd style="margin: 0; flex: 1 1 240px">Base model, material, consent and allowed uses for the texture. <a href="Provenance-1440.dc.html" style="display: inline-block; padding: 10px 0">See an example record</a></dd></div>
+              </dl>
+            </div>
+          </sc-if>
+          <sc-if value="{{trainedOn}}" hint-placeholder-val="{{ false }}">
+            <div>
+              <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">What this method means</p>
+              <h2 style="margin: 8px 0 16px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Your trained version</h2>
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px">
+                <label for="tv" style="font-weight: 600">Version to use</label>
+                <select id="tv" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; height: 48px; padding: 0 12px; width: 100%; box-sizing: border-box"><option>Trained version 1 · eligible, record complete</option><option disabled>Trained version 2 · not eligible, licence missing</option></select>
+              </div>
+              <dl style="margin: 0">
+                <div style="border-top: 1px solid #181917; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Where it runs</dt><dd style="margin: 0; flex: 1 1 240px">On a service the studio has reviewed, once for each piece.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Privacy class</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600">Sent to a reviewed service.</strong> The line's shape is sent, never a name, date or place. A shape can still reveal something, so the buyer is told and asked first.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Cost</dt><dd style="margin: 0; flex: 1 1 240px">Compute tokens for every image. You set a ceiling; drawing stops when it is reached.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">Print</dt><dd style="margin: 0; flex: 1 1 240px"><strong style="font-weight: 600; color: #7A4B00">Not yet.</strong> Screen drafts only until a print test for this method is agreed.</dd></div>
+                <div style="border-top: 1px solid #D9D6CC; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 4px 20px"><dt style="flex: 0 0 120px; font-weight: 600">You must show</dt><dd style="margin: 0; flex: 1 1 240px">A complete record of the base model and every work it was trained on. <a href="Provenance-1440.dc.html" style="display: inline-block; padding: 10px 0">See an example record</a></dd></div>
+              </dl>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: center">
+        <div style="flex: 0 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+            <sc-if value="{{base}}" hint-placeholder-val="{{ true }}"><img src="art/ribbon-base-hl.svg" alt="A ribbon of fine orange and violet lines across a cream sheet, with a pale blue band standing over its seventh part, where the line dips low." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if>
+            <sc-if value="{{slow}}" hint-placeholder-val="{{ false }}"><img src="art/ribbon-changed.svg" alt="The same ribbon. Inside the pale blue band the line now rises to a tall narrow peak, and its slopes on either side follow." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover"></sc-if>
+          </div>
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><span style="border: 1px solid #181917; color: #181917; padding: 0 6px">Example</span> <span style="color: #1755C8">Blue band</span> = kilometre 7. A guide, not part of the drawing.</p>
+        </div>
+        <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Your starter · made-up numbers</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px; max-width: 18em">A drawing that already works, so you never start from a blank page.</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 28px; color: #51534F; max-width: 34em">It uses the line rules from your After the Bend v1.2 and twelve invented kilometre times. All three methods start with this example line.</p>
+          <ol aria-label="Twelve made-up split times, in seconds" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; text-align: center">
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 1<br>315 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 2<br>298 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 3<br>287 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 4<br>304 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 5<br>322 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 6<br>314 s</li>
+            <li style="background: #181917; color: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 7<br><sc-if value="{{base}}" hint-placeholder-val="{{ true }}"><span>294 s</span></sc-if><sc-if value="{{slow}}" hint-placeholder-val="{{ false }}"><span>338 s</span></sc-if></li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 8<br>302 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 9<br>307 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 10<br>326 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 11<br>333 s</li>
+            <li style="background: #FFFFFF; border: 1px solid #181917; padding: 8px 0">km 12<br>345 s</li>
+          </ol>
+          <div style="display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center">
+            <button type="button" onClick="{{toggleSlow}}" style="font: inherit; font-weight: 600; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; padding: 13px 24px; min-height: 52px; cursor: pointer"><sc-if value="{{base}}" hint-placeholder-val="{{ true }}"><span>Make kilometre 7 slower</span></sc-if><sc-if value="{{slow}}" hint-placeholder-val="{{ false }}"><span>Put kilometre 7 back</span></sc-if></button>
+            <span role="status" style="flex: 1 1 280px; font-size: 15px; line-height: 22px"><sc-if value="{{base}}" hint-placeholder-val="{{ true }}"><span>Try it: a longer time lifts the line in that kilometre.</span></sc-if><sc-if value="{{slow}}" hint-placeholder-val="{{ false }}"><span>Kilometre 7 went from 294 s to 338 s. The line rises there, and its slopes on either side follow.</span></sc-if></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="max-width: 1280px; margin: 0 auto; padding: 72px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 48px 64px">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Work on it directly</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917">
+          <li style="border-bottom: 1px solid #D9D6CC; padding: 12px 0; display: flex; flex-direction: column"><span style="font-weight: 600; padding: 10px 0">Code editor</span><span style="color: #51534F">Write the drawing yourself and test it on made-up numbers.</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; padding-top: 4px">Existing page: /studio/ · not drawn in this design</span></li>
+          <li style="border-bottom: 1px solid #D9D6CC; padding: 12px 0; display: flex; flex-direction: column"><a href="Overview-1440.dc.html#tools" style="font-weight: 600; padding: 10px 0; align-self: flex-start">Find datasets and training in Overview</a><span style="color: #51534F">Gather your own work and train a version. Compute tokens are used here.</span></li>
+        </ul>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Not possible yet</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #181917">
+          <li style="border-bottom: 1px solid #D9D6CC; padding: 22px 0 12px; display: flex; flex-direction: column; gap: 10px"><span style="display: flex; justify-content: space-between; gap: 16px"><strong style="font-weight: 600">Pipelines</strong><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #7A4B00">Planned</span></span><span style="color: #51534F">Several tools joined in a row. Cannot be started, tested or released.</span></li>
+          <li style="border-bottom: 1px solid #D9D6CC; padding: 22px 0 12px; display: flex; flex-direction: column; gap: 10px"><span style="display: flex; justify-content: space-between; gap: 16px"><strong style="font-weight: 600">Recipes</strong><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #7A4B00">Planned</span></span><span style="color: #51534F">Saved settings reused from one system to the next. No date is set.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2397}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('NewSystem-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+state = { method: 'code', slow: false };
+renderVals() {
+const m = this.state.method;
+return {
+codeOn: m === 'code', hybridOn: m === 'hybrid', trainedOn: m === 'trained',
+pickCode: () => this.setState({ method: 'code' }),
+pickHybrid: () => this.setState({ method: 'hybrid' }),
+pickTrained: () => this.setState({ method: 'trained' }),
+base: !this.state.slow, slow: this.state.slow,
+toggleSlow: () => this.setState({ slow: !this.state.slow })
+};
+}
+}
+</script>
+</body>
+</html>

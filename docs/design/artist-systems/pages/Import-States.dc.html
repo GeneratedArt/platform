@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+summary:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+.d{border-top:1px solid #181917}
+.d>summary{margin-left:18px;padding:12px 0;min-height:44px;cursor:pointer;list-style-position:outside}
+.d>summary>h2{display:inline;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.d>summary>h4{display:inline;font:600 16px/24px Inter,system-ui,sans-serif}
+.d>summary>span{display:block;margin-top:2px;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+progress{appearance:none;-webkit-appearance:none;border:1px solid #181917;background:#F8F7F2}
+progress::-webkit-progress-bar{background:#F8F7F2}
+progress::-webkit-progress-value{background:#181917}
+progress::-moz-progress-bar{background:#181917}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Import · states</h1>
+      <p style="margin: 0; color: #51534F">The page itself opens at "Choose a file". After the Bend v1.2 stays chosen in every state below. No state sends the file anywhere.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">READING</strong> · a file was chosen, here or on Make</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Reading race.csv</h3>
+          <div style="display: flex; gap: 16px; align-items: center">
+            <progress value="13" max="21" aria-label="Reading race.csv" style="flex: 1 1 0; min-width: 0; height: 16px"></progress>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; line-height: 22px">Row 13 of 21</span>
+            <button type="button" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Cancel</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing to press; the result comes by itself after about two seconds. Or cancel.<br><strong style="font-weight: 600">Focus goes to:</strong> "Reading race.csv". The start and the end are read out, not each row.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">READING, LESS MOTION</strong> · the device asks for less motion</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Reading race.csv</h3>
+          <div style="display: flex; gap: 16px; align-items: center">
+            <p style="margin: 0; flex: 1 1 0">This takes about two seconds.</p>
+            <button type="button" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Cancel</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> the same. Words take the place of the moving bar.<br><strong style="font-weight: 600">Focus goes to:</strong> "Reading race.csv".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">READ, ONE TIME MISSING</strong> · our guess fits the file</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">race.csv · 1 KB</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px; max-width: 20em">We read 21 kilometres with split times. Kilometre 9 has no time.</h3>
+          <p style="margin: 0">Next you pick 12 kilometres in a row. You can leave kilometre 9 out, or keep the gap.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Window-1440.dc.html" style="padding: 11px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Choose the moment</a>
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Use another file</button>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">We use it only to draw here, because you chose it. Nothing has been saved or sent.</p>
+          <details class="d" style="align-self: stretch; margin-top: 4px; border-top-color: #D9D6CC">
+            <summary><h4>Change how we read it</h4><span>"km" as kilometres, "split" as seconds</span></summary>
+            <p style="margin: 0; padding: 8px 0 0; font-size: 14px; line-height: 20px; color: #51534F">The column and unit choices open here, as in the next state.</p>
+          </details>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> choose the moment. The columns are one press away, for anyone who doubts our guess.<br><strong style="font-weight: 600">Focus goes to:</strong> the result. If the person has moved on to the help below, focus stays there and the result is read out.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">CHANGED BY HAND, DOES NOT FIT</strong> · a wrong column was picked</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Read this way, the file does not fit.</h3>
+          <p style="margin: 0">Change a choice below, or go back to our guess.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" aria-disabled="true" aria-describedby="s4" style="min-height: 48px; padding: 0 20px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif">Choose the moment</button>
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Use another file</button>
+          </div>
+          <div style="align-self: stretch; margin-top: 4px; border-top: 1px solid #D9D6CC; padding-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><label for="s4a" style="font-size: 14px; line-height: 20px; font-weight: 600">Split time column</label><select id="s4a" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>heart_rate</option><option>split</option><option>km</option><option>start</option></select></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><label for="s4b" style="font-size: 14px; line-height: 20px; font-weight: 600">Split time unit</label><select id="s4b" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>Seconds</option><option>Minutes:seconds</option><option>Decimal minutes</option></select></div>
+          </div>
+          <p id="s4" style="margin: 0; border: 1px solid #7A4B00; padding: 12px 16px"><strong style="font-weight: 600; color: #7A4B00">This does not fit yet.</strong> The column "heart_rate" holds heart rate, not split times.</p>
+          <button type="button" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Go back to our guess</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> pick the right column, or go back to our guess in one press.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays in the field and the reason is read out. Pressing the closed button leads to the reason.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">NEEDS YOUR DECISION</strong> · our guess is uncertain, so we ask</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Needs your decision</p>
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; width: 100%">
+            <legend style="padding: 0; margin-bottom: 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What does 5.15 mean in "split"?</legend>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC"><input type="radio" name="unit" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">5 minutes 15 seconds</label>
+            <label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC"><input type="radio" name="unit" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">5.15 minutes, which is 5 minutes 9 seconds</label>
+          </fieldset>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The two give different drawings, so we do not guess.</p>
+          <button type="button" aria-disabled="true" aria-describedby="s6" style="min-height: 48px; padding: 0 20px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif">Choose the moment</button>
+          <p id="s6" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">It opens when you pick one.</p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> pick a meaning; it applies to the whole column.<br><strong style="font-weight: 600">Focus goes to:</strong> the first choice.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">STOPPED AS UNSUPPORTED</strong> · a GPX file for this system</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Stopped · not supported</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">run.gpx has no split times we can use.</h3>
+          <p style="margin: 0">From a GPX file we use heart rate and time only. After the Bend needs a time for each kilometre, and we do not work it out for you.</p>
+          <p style="margin: 0"><strong style="font-weight: 600">Can we read it?</strong> Yes.<br><strong style="font-weight: 600">Can After the Bend draw it?</strong> No.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Choose a CSV with splits</button>
+            <a href="Moments-1440.dc.html" style="padding: 11px 20px; background: #FFFFFF; border: 1px solid #181917; font-weight: 600; text-decoration: none">See Flow, an example</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> bring a file with splits. No Artist System takes heart rate yet; Flow is an example with made-up numbers.<br><strong style="font-weight: 600">Focus goes to:</strong> the message, which gives the reason.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">READ UNCHANGED</strong> · every value fits as it is</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Read unchanged</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">All 12 split times are used as they are.</h3>
+          <p style="margin: 0">laps.json writes 5:15 and we read 315 seconds. Same time, same drawing.</p>
+          <p style="margin: 0"><strong style="font-weight: 600">Can we read it?</strong> Yes, 12 of 12 kilometres.<br><strong style="font-weight: 600">May we use it?</strong> Only to draw here, because you chose it.</p>
+          <a href="Window-1440.dc.html" style="padding: 11px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Choose the moment</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> choose the moment.<br><strong style="font-weight: 600">Focus goes to:</strong> the result.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">READ WITH A DECLARED CHANGE</strong> · times had tenths</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Read with one change</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">We rounded the times to whole seconds.</h3>
+          <p style="margin: 0">Your file has tenths, such as 318.4. After the Bend draws whole seconds, so that becomes 318. No kilometre moves by more than half a second.</p>
+          <p style="margin: 0"><strong style="font-weight: 600">Can we read it?</strong> Yes, with this one change.<br><strong style="font-weight: 600">May we use it?</strong> Only to draw here, because you chose it.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Window-1440.dc.html" style="padding: 11px 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none">Accept and choose the moment</a>
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Use another file</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> accept the rounding, or bring another file. Your own file is not altered.<br><strong style="font-weight: 600">Focus goes to:</strong> the result, which names the change.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">CANCELLED</strong> · you pressed Cancel</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Reading cancelled.</h3>
+          <p style="margin: 0">Nothing from race.csv was kept.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Read race.csv again</button>
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif">Choose another file</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> try again or choose another file.<br><strong style="font-weight: 600">Focus goes to:</strong> "Reading cancelled".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">FILE TOO LARGE</strong> · checked before reading</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Too large · not read</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">export.zip is 84 MB. The limit is 60 MB.</h3>
+          <p style="margin: 0">Export one activity instead of your whole history. The limit is illustrative.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center">
+            <button type="button" style="min-height: 48px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Choose a smaller file</button>
+            <a href="Import-1440.dc.html#export" style="padding: 12px 0; font-weight: 600">How to export one activity</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> export one activity and choose that file.<br><strong style="font-weight: 600">Focus goes to:</strong> the message, then "Choose a smaller file".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">PERMISSION DECLINED</strong> · an invited person said no</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <div><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Connect a wearable</h3><p style="margin: 2px 0 0; font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">invited accounts only</p></div>
+          <p style="margin: 0"><strong style="font-weight: 600">Declined.</strong> Nothing was read or connected. After the Bend v1.2 is still chosen. <a href="Import-1440.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Go on with a file</a></p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> go on with a file; we do not ask again on this page. The invitation stays open until the end of day 14 (illustrative).<br><strong style="font-weight: 600">Focus goes to:</strong> "Declined", then "Go on with a file", which leads back to the file at the top.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">OFFLINE</strong> · the connection dropped on this page</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Offline</p>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">You can still read a file.</h3>
+          <p style="margin: 0">Reading happens in this browser and needs no connection. Connecting a wearable and saving wait until you are back online. Keep this tab open.</p>
+          <button type="button" style="min-height: 48px; padding: 0 20px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif">Choose a file</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> carry on with a file.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new; it stays where it was and the message is announced.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2696}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Import-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

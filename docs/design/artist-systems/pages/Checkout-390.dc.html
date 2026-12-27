@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkout · Review the new price · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+html{--bar:176px;scroll-padding-top:40px;scroll-padding-bottom:var(--bar)}
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+#rev:focus,#perm:focus,#adok:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+#pay a,#pay button{scroll-margin-bottom:calc(-1*var(--bar))}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+@media (max-width:359px){.q{display:none}}
+@media print{#pay{position:static!important}}
+#need a{padding:0 6px;margin:0 -6px}#need a:focus-visible{outline-offset:-3px}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="display: block" id="main" tabindex="-1">
+    <div style="padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 32px">
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <figure style="margin: 0; display: flex; gap: 16px; align-items: center">
+          <div style="width: 112px; flex: none; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(24,25,23,0.18)"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream ground, with a white paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+          <figcaption style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <span style="font-weight: 600">After the Bend v1.2 · proof 3</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Piece P17 · by Mira Vale · unframed print, 30 × 40 cm sheet</span>
+            <a href="Proof-390.dc.html#approved" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 500">Look at it again</a>
+          </figcaption>
+        </figure>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em; overflow-wrap: break-word">Check everything, then pay.</h1>
+          <p style="margin: 0; font-size: 18px; line-height: 26px; color: #51534F">Nothing is charged on this page.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="overflow-x: auto"><div class="tw"><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr>
+              <th scope="col" style="width: 68%; text-align: left; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Quote Q2 · illustrative</th>
+              <th scope="col" style="width: 32%; text-align: right; padding: 12px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">EUR</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Print</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€100.00</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Discount</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">−€10.00</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">Shipping</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #D9D6CC">€8.00</td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid #181917">Tax, added to the price</th><td style="text-align: right; padding: 10px 12px; border-bottom: 1px solid #181917">€18.00</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row" style="text-align: left; padding: 12px; font-weight: 600; font-size: 18px">Total to pay</th><td style="text-align: right; padding: 12px; font-weight: 600; font-size: 18px">€116.00</td></tr></tfoot>
+          </table></div></div>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F"><strong style="font-weight: 600; color: #181917">Valid for 30 minutes</strong> (illustrative). If it runs out, nothing is charged and you review a new price.</span>
+        </div>
+      </div>
+
+      <section aria-labelledby="qt" style="border: 1px solid #181917; background: #FFFFFF; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+        <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Quote Q1 expired</span>
+        <h2 id="qt" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">The price went up by €2.00.</h2>
+        <p style="margin: 0; color: #51534F">Only shipping changed in the new quote.</p>
+        <div style="overflow-x: auto"><div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border-top: 1px solid #181917">
+          <thead><tr>
+            <th scope="col" style="width: 38%; text-align: left; padding: 10px 8px 10px 0; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Illustrative</th>
+            <th scope="col" style="width: 34%; text-align: right; padding: 10px 8px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Q1 expired</th>
+            <th scope="col" style="width: 28%; text-align: right; padding: 10px 0 10px 8px; border-bottom: 1px solid #181917; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500">Q2 now</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-weight: 400; padding: 10px 8px 10px 0; border-bottom: 1px solid #D9D6CC">Shipping</th><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #D9D6CC; color: #51534F">€6.00</td><td style="text-align: right; padding: 10px 0 10px 8px; border-bottom: 1px solid #D9D6CC; font-weight: 600">€8.00</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 600; padding: 10px 8px 0 0">Total</th><td style="text-align: right; padding: 10px 8px 0; color: #51534F">€114.00</td><td style="text-align: right; padding: 10px 0 0 8px; font-weight: 600">€116.00</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <section id="answers" aria-labelledby="an" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="an" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Your two answers</h2>
+        <div style="border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+          <div style="padding: 8px 0">
+            <label for="rev" style="display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 500; cursor: pointer"><input id="rev" type="checkbox" checked="{{rev}}" onChange="{{toggleRev}}" aria-describedby="revm" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I have reviewed the new price</label>
+            <sc-if value="{{missRev}}" hint-placeholder-val="{{ false }}">
+              <p id="revm" style="margin: 0 0 4px 36px; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Tick this box first. We never take you to payment with a price you have not reviewed.</p>
+            </sc-if>
+          </div>
+          <div style="border-top: 1px solid #D9D6CC; padding: 8px 0 12px">
+            <label for="perm" style="display: flex; gap: 12px; align-items: center; min-height: 48px; font-weight: 500; cursor: pointer"><input id="perm" type="checkbox" checked="{{perm}}" onChange="{{togglePerm}}" aria-describedby="permd permm" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">Send proof 3 to the print partner, for this one print</label>
+            <p id="permd" style="margin: 4px 0 0 36px; font-size: 14px; line-height: 20px; color: #51534F">Separate from paying. The partner gets the picture, the print size, your name and the delivery address, not your split times. Nothing is made public.</p>
+            <sc-if value="{{missPerm}}" hint-placeholder-val="{{ false }}">
+              <p id="permm" style="margin: 4px 0 0 36px; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Tick this box first. Without your permission we cannot make the print.</p>
+            </sc-if>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="dl" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="dl" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Delivery</h2>
+        <div style="border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 14px 0">
+            <h3 style="margin: 0; flex: 0 0 auto; min-width: 112px; font-size: 16px; line-height: 24px; font-weight: 600">Going to</h3>
+            <sc-if value="{{closed}}" hint-placeholder-val="{{ true }}">
+              <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+                <sc-if value="{{showFirst}}" hint-placeholder-val="{{ true }}">
+                  <p style="margin: 0">A. E.<br>Example Street 1<br>8000 Exampletown<br>Switzerland</p>
+                </sc-if>
+                <sc-if value="{{showSaved}}" hint-placeholder-val="{{ false }}">
+                  <div role="status" style="display: flex; flex-direction: column; gap: 8px">
+                    <p style="margin: 0; overflow-wrap: anywhere">{{name}}<br>{{street}}<br>{{zip}} {{town}}<br>Switzerland</p>
+                    <p id="adok" tabindex="-1" style="margin: 0; font-size: 14px; line-height: 20px; color: #1E5E3A; font-weight: 500">Address checked. Shipping, tax and total are the same, so quote Q2 still applies.</p>
+                  </div>
+                </sc-if>
+                <button id="chg" type="button" onClick="{{openForm}}" style="align-self: flex-start; font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Change the address</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+              <div role="group" aria-label="Delivery address" style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+                <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">If a new address changes the price, you review a new quote first.</p>
+                <div style="display: flex; flex-direction: column; gap: 4px"><label for="nm" style="font-size: 14px; line-height: 20px; font-weight: 500">Recipient</label><input id="nm" type="text" autocomplete="name" aria-describedby="nme" aria-invalid="{{nmInv}}" value="{{name}}" onChange="{{setName}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><sc-if value="{{badNm}}" hint-placeholder-val="{{ false }}"><p id="nme" role="alert" style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Enter a recipient. Not saved yet; what you typed is kept.</p></sc-if></div>
+                <div style="display: flex; flex-direction: column; gap: 4px"><label for="st" style="font-size: 14px; line-height: 20px; font-weight: 500">Street and number</label><input id="st" type="text" autocomplete="address-line1" aria-describedby="ste" aria-invalid="{{stInv}}" value="{{street}}" onChange="{{setStreet}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><sc-if value="{{badSt}}" hint-placeholder-val="{{ false }}"><p id="ste" role="alert" style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Enter a street and number. Not saved yet; what you typed is kept.</p></sc-if></div>
+                <div style="display: flex; flex-direction: column; gap: 4px"><label for="zp" style="font-size: 14px; line-height: 20px; font-weight: 500">Postal code</label><input id="zp" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="zpe" aria-invalid="{{zpInv}}" value="{{zip}}" onChange="{{setZip}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><sc-if value="{{badZp}}" hint-placeholder-val="{{ false }}"><p id="zpe" role="alert" style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Enter a postal code of four digits. Not saved yet; what you typed is kept.</p></sc-if></div>
+                <div style="display: flex; flex-direction: column; gap: 4px"><label for="tw" style="font-size: 14px; line-height: 20px; font-weight: 500">Town</label><input id="tw" type="text" autocomplete="address-level2" aria-describedby="twe" aria-invalid="{{twInv}}" value="{{town}}" onChange="{{setTown}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><sc-if value="{{badTw}}" hint-placeholder-val="{{ false }}"><p id="twe" role="alert" style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Enter a town. Not saved yet; what you typed is kept.</p></sc-if></div>
+                <div style="display: flex; flex-direction: column; gap: 4px"><label for="co" style="font-size: 14px; line-height: 20px; font-weight: 500">Country</label><select id="co" autocomplete="country" aria-describedby="coe" value="{{country}}" onChange="{{setCountry}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"><option value="CH">Switzerland</option><option value="other">Another country</option></select></div>
+                <div id="coe"><sc-if value="{{badCountry}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">We cannot deliver to that country yet. Choose Switzerland, or keep your approved proof for later. Your other fields are kept.</p></sc-if></div>
+                <button type="button" onClick="{{saveAddress}}" style="font: inherit; font-weight: 600; color: #F8F7F2; background: #181917; border: 1px solid #181917; padding: 0 16px; min-height: 48px; cursor: pointer">Check this address</button>
+                <button type="button" onClick="{{cancelForm}}" style="font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 16px; min-height: 48px; cursor: pointer">Keep the old one</button>
+              </div>
+            </sc-if>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+            <h3 style="margin: 0; flex: 0 0 auto; min-width: 112px; font-size: 16px; line-height: 24px; font-weight: 600">Service</h3>
+            <p style="margin: 0; flex: 1 1 180px; min-width: 0">Standard parcel with tracking</p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+            <h3 style="margin: 0; flex: 0 0 auto; min-width: 112px; font-size: 16px; line-height: 24px; font-weight: 600">Arrives</h3>
+            <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <p style="margin: 0">Between day 7 and day 11 after you pay <span style="white-space: nowrap; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.06em">estimate</span></p>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Illustrative, and not a promise.</p>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+            <h3 style="margin: 0; flex: 0 0 auto; min-width: 112px; font-size: 16px; line-height: 24px; font-weight: 600">Import duties</h3>
+            <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <p style="margin: 0">Who pays them: to be agreed.</p>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">In this simulation: GeneratedArt, €0.00 to pay at the door (illustrative).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="saleterms" aria-labelledby="cn" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="cn" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Sale terms (draft)</h2>
+        <p style="margin: 0"><strong style="font-weight: 600">You can cancel until the end of day 2</strong> (illustrative). Printing starts after that. You can still report a problem with the print.</p>
+        <p style="margin: 0">Returns and refunds: to be agreed. Edition terms: to be agreed.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You pay in euro (EUR), on a page hosted by the payment provider. We never see your card number. If your card uses another currency, your bank sets the rate.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">This makes one order, O42. It counts as paid only when the provider confirms it to us.</p>
+      </section>
+    </div>
+
+    <section id="pay" aria-label="Total and payment" style="position: sticky; bottom: 0; z-index: 1; background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px">
+      <p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span><span class="q">Quote </span>Q2 · valid 30 min</span></p>
+      <div id="need" role="status" style="flex: 1 1 220px; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500">
+        <sc-if value="{{needBoth}}" hint-placeholder-val="{{ true }}"><a href="#rev" onClick="{{goNext}}" style="min-height: 44px; display: flex; align-items: center">Still needed: review the new price, allow printing</a></sc-if>
+        <sc-if value="{{needRev}}" hint-placeholder-val="{{ false }}"><a href="#rev" onClick="{{goNext}}" style="min-height: 44px; display: flex; align-items: center">Still needed: review the new price</a></sc-if>
+        <sc-if value="{{needPerm}}" hint-placeholder-val="{{ false }}"><a href="#perm" onClick="{{goNext}}" style="min-height: 44px; display: flex; align-items: center">Still needed: allow printing</a></sc-if>
+        <sc-if value="{{needAddr}}" hint-placeholder-val="{{ false }}"><a href="#nm" onClick="{{goNext}}" style="min-height: 44px; display: flex; align-items: center">Still needed: check the address, or keep the old one</a></sc-if>
+        <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><span style="color: #1E5E3A">Both answers given. You pay on the next page.</span></sc-if>
+      </div>
+      <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}">
+        <button type="button" aria-disabled="true" aria-describedby="need" onClick="{{tryPay}}" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button>
+      </sc-if>
+      <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
+        <a href="Return-390.dc.html" style="flex: 1 1 200px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 8px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Continue to payment</a>
+      </sc-if>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Find an order</a><a href="Support-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Help</a><a href="Privacy-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Data and privacy</a><a href="#saleterms" style="display: inline-flex; align-items: center; min-height: 44px">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2570}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Checkout-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.first = { name: 'A. E.', street: 'Example Street 1', zip: '8000', town: 'Exampletown', country: 'CH' };
+this.state = { menu: false, rev: false, perm: false, tried: false, editing: false, err: '', draft: this.first, saved: null };
+}
+// moves focus to a part of the page and keeps it clear of the bar
+go(id) {
+setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+const r = el.getBoundingClientRect();
+const bar = document.getElementById('pay');
+if (r.top < 64 || r.bottom > (bar ? bar.getBoundingClientRect().top : window.innerHeight) - 24) window.scrollTo(0, r.top + window.scrollY - window.innerHeight * 0.4);
+el.focus({ preventScroll: true });
+}, 0);
+}
+componentDidMount() {
+// the bar holds on to the bottom of the window while it needs a third of it or less (large text, zoom); the page keeps that much room free
+const bar = document.getElementById('pay');
+if (bar) {
+this.fit = () => {
+const hold = bar.offsetHeight * 3 <= window.innerHeight;
+bar.style.position = hold ? 'sticky' : 'static';
+document.documentElement.style.setProperty('--bar', (hold ? bar.offsetHeight : 0) + 24 + 'px');
+};
+this.size = new ResizeObserver(this.fit);
+this.size.observe(bar);
+window.addEventListener('resize', this.fit);
+}
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id) setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+if (el.tabIndex < 0) { el.tabIndex = -1; el.style.outline = 'none'; }
+el.focus({ preventScroll: true });
+}, 60);
+}
+componentWillUnmount() {
+if (!this.size) return;
+this.size.disconnect();
+window.removeEventListener('resize', this.fit);
+}
+renderVals() {
+const s = this.state;
+const a = s.editing ? s.draft : (s.saved || this.first);
+const next = !s.rev ? 'rev' : !s.perm ? 'perm' : s.editing ? 'nm' : '';
+const set = (k) => (e) => this.setState({ draft: { ...s.draft, [k]: e.target.value } });
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+name: a.name, street: a.street, zip: a.zip, town: a.town, country: a.country,
+showFirst: !s.saved,
+showSaved: !!s.saved,
+closed: !s.editing,
+editing: s.editing,
+badNm: s.err === 'nm', badSt: s.err === 'st', badZp: s.err === 'zp', badTw: s.err === 'tw',
+nmInv: String(s.err === 'nm'), stInv: String(s.err === 'st'), zpInv: String(s.err === 'zp'), twInv: String(s.err === 'tw'),
+badCountry: s.err === 'country',
+rev: s.rev, perm: s.perm,
+missRev: s.tried && !s.rev,
+missPerm: s.tried && !s.perm,
+needBoth: !s.rev && !s.perm,
+needRev: !s.rev && s.perm,
+needPerm: s.rev && !s.perm,
+needAddr: next === 'nm',
+ready: !next,
+notReady: !!next,
+toggleRev: (e) => this.setState({ rev: e.target.checked }),
+togglePerm: (e) => this.setState({ perm: e.target.checked }),
+setName: set('name'), setStreet: set('street'), setZip: set('zip'), setTown: set('town'), setCountry: set('country'),
+openForm: () => { this.setState({ editing: true, err: '', draft: s.saved || this.first }); this.go('nm'); },
+cancelForm: () => { this.setState({ editing: false, err: '' }); this.go('chg'); },
+saveAddress: () => {
+const d = s.draft;
+if (d.country !== 'CH') { this.setState({ err: 'country' }); this.go('co'); return; }
+const bad = !d.name.trim() ? 'nm' : !d.street.trim() ? 'st' : !/^\d{4}$/.test(d.zip.trim()) ? 'zp' : !d.town.trim() ? 'tw' : '';
+if (bad) { this.setState({ err: bad }); this.go(bad); return; }
+this.setState({ editing: false, err: '', saved: d });
+this.go('adok');
+},
+goNext: (e) => { e.preventDefault(); this.go(next); },
+tryPay: () => { this.setState({ tried: true }); this.go(next); }
+};
+}
+}
+</script>
+</body>
+</html>
