@@ -89,7 +89,7 @@
     "viem": "^2.58.14"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/state": "^6.6.0",
@@ -98,7 +98,7 @@
     "codemirror": "^6.0.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "ethers": {
