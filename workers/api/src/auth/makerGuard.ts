@@ -15,6 +15,7 @@
 //                   larger only for the upload routes. 413
 //                   `payload_too_large`.
 
+import { routePath } from "hono/route";
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
@@ -55,7 +56,7 @@ export const makerOriginGuard: MiddlewareHandler<Ctx> = async (c, next) => {
   if (!problem) return next();
   if ((c.env.MAKER_ORIGIN_CHECK || "enforce") === "report") {
     // Route template only, never the raw path (REL-510 #40 allow-list).
-    logEvent("maker_origin_check_report", { error_code: problem.error, method: c.req.method, route: routeTemplate(c.req.routePath), request_id: c.get("requestId") }, "warn");
+    logEvent("maker_origin_check_report", { error_code: problem.error, method: c.req.method, route: routeTemplate(routePath(c, -1)), request_id: c.get("requestId") }, "warn");
     return next();
   }
   return c.json({ error: problem.error }, problem.status);

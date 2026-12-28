@@ -8,6 +8,7 @@
 //
 // The middleware itself never throws — all logging is best-effort.
 
+import { routePath } from "hono/route";
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../types";
 import type { AuthVariables } from "../auth/middleware";
@@ -46,7 +47,10 @@ export const accessMiddleware: MiddlewareHandler<{
     const latency_ms = Date.now() - t0;
     // The matched route template; never the raw path, which can carry
     // anything a client typed (REL-510 #40).
-    const route = routeTemplate(c.req.routePath);
+    // Hono 5 restores the middleware index after next(); select the terminal
+    // registered route instead to retain the endpoint template.
+    const matchedPath = routePath(c, -1);
+    const route = routeTemplate(matchedPath);
     // app.onError handles handler errors inside next(), so they reach here
     // as c.error rather than as a throw.
     const failure: unknown = caught ?? c.error ?? null;
@@ -58,7 +62,7 @@ export const accessMiddleware: MiddlewareHandler<{
     if (
       c.res &&
       status >= 400 &&
-      !EXACT_BODY_ROUTES.has(c.req.routePath) &&
+      !EXACT_BODY_ROUTES.has(matchedPath) &&
       (c.res.headers.get("content-type") ?? "").includes("application/json")
     ) {
       try {
