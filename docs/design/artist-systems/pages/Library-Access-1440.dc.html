@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · access</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.t th a{display:inline-flex;align-items:center;min-height:44px;margin:-11px 0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.h3{margin:0;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.lab{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.v{font-weight:600}
+.n{font-weight:600;color:#7A4B00}
+.o{border-top:1px solid #181917;padding-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:24px 48px;align-items:start}
+.o p{margin:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · access</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 40em">What a person hears and where the keyboard goes, part by part and screen by screen. Then the five other ways through.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" style="padding: 10px 0">Tokens</a>
+        <a href="Library-Components-1440.dc.html" style="padding: 10px 0">Components</a>
+        <a href="Library-States-1440.dc.html" style="padding: 10px 0">States</a>
+        <a href="Library-Access-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">Access</a>
+      </nav>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px 48px; border-top: 1px solid #181917; padding-top: 20px">
+        <p style="margin: 0"><strong class="v">Polite</strong> waits until the person's reader has finished its sentence. Used for progress, results and anything that went as expected.</p>
+        <p style="margin: 0"><strong class="n">Assertive</strong> interrupts. Used only when something the person did was refused or has failed.</p>
+        <p style="margin: 0"><strong style="font-weight: 600">Focus</strong> moves only as the result of the person's own action. A message that arrives by itself never moves it.</p>
+      </div>
+      <p style="margin: 0; max-width: 52em"><strong style="font-weight: 600">What was checked:</strong> the Tab order and focus moves at 1440, in one browser, with a script. <strong style="font-weight: 600">What was not:</strong> screen readers, voice control and people who use them. That test is still to be done.</p>
+    </div>
+
+    <section aria-labelledby="cmp" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="cmp" class="h2">The 18 components</h2>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 16%">Component</th>
+          <th scope="col" style="width: 28%">Keyboard order</th>
+          <th scope="col" style="width: 26%">Where focus goes</th>
+          <th scope="col" style="width: 30%">What is announced</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row">1 · Availability badge</th><td>Its one next action. An unavailable button is a stop too, and reads its reason.</td><td>Stays where it was</td><td><span class="v">Polite:</span> the status, if it arrives after the page.<br><span class="n">Assertive:</span> "We could not load the current details of the print".</td></tr>
+          <tr><th scope="row">2 · Artist System card</th><td>Open the system, Make mine with it. The pictures are not stops.</td><td>Coming back: the link that was used to leave</td><td><span class="v">Polite:</span> the result line, once for each filter change.<br><span class="n">Assertive:</span> "We can't load the Artist Systems right now."</td></tr>
+          <tr><th scope="row">3 · Input compatibility row</th><td>"Choose a file". While it reads: Cancel. After it: the next step, another file, the columns. The rows are read, not stops.</td><td>"Reading race.csv", then the result. Cancel: "Reading cancelled."</td><td><span class="v">Polite:</span> the start and the end of reading, not each row; whether the columns fit.</td></tr>
+          <tr><th scope="row">4 · Mapping legend</th><td>The button that changes kilometre 7, then "Put it back" in the same place</td><td>The button that takes its place</td><td><span class="v">Polite:</span> "Only kilometre 7 moved: a slower split lifts the line there."</td></tr>
+          <tr><th scope="row">5 · Quality summary</th><td>The offered window, "Keep the gap", then the slider, start and end kilometre, two presets</td><td>The summary, after either choice. The slider and typing do not move it.</td><td><span class="v">Polite:</span> the whole summary when the window changes.</td></tr>
+          <tr><th scope="row">6 · Capture contact sheet</th><td>One stop for each capture, oldest first</td><td>Stays on the capture that was pressed</td><td>The button gives its picture, "Capture 2 · 0:14", "Chosen", and that it is pressed.<br><span class="v">Polite:</span> "Capture 3 · 0:16 added. It is your chosen still."</td></tr>
+          <tr><th scope="row">7 · Proof viewer</th><td>Fit, Fill, Zoom out, Zoom in, Reset, the sheet, X, Y, then the tick box and Approve. After a change of the placement: "Make a new proof"</td><td>Fit and Fill keep it. After a new proof: the line that names it. After approval: "Continue to delivery".</td><td><span class="v">Polite:</span> the zoom, the Fill warning with its millimetres, "Proof 3 stays until proof 4 is ready", "Approved".<br><span class="n">Assertive:</span> "Not approved yet. Tick the box above"; "We could not load proof 3. Nothing is approved."</td></tr>
+          <tr><th scope="row">8 · Cost and delivery summary</th><td>The two answers, "Change the address", what is still missing, "Continue to payment"</td><td>If refused: the first box without a tick, or the field that is wrong</td><td><span class="v">Polite:</span> "Address checked. Shipping, tax and total are the same".<br><span class="n">Assertive:</span> what is missing, in one sentence.</td></tr>
+          <tr><th scope="row">9 · Saved-state indicator</th><td>Not a stop</td><td>The receipt, once the server confirms</td><td><span class="v">Polite:</span> "Sending. Not saved yet.", then the receipt.<br><span class="n">Assertive:</span> "The save failed. Nothing is lost."</td></tr>
+          <tr><th scope="row">10 · Status timeline</th><td>Not a stop. Read as a list; the step that is happening now is marked as current.</td><td>Stays where it was</td><td>Nothing while the page is open on Order.<br><span class="v">Polite</span> on Return: the payment result.</td></tr>
+          <tr><th scope="row">11 · Provenance panel</th><td>Rows are read, not stops. Then the action below them.</td><td>The heading that names what blocks release, or "Upload again"</td><td><span class="n">Assertive:</span> "Upload stopped. The file was not saved."</td></tr>
+          <tr><th scope="row">12 · Earnings breakdown</th><td>Filters, then in each line: release, contract, proof, order</td><td>Stays on the filter that was changed</td><td>Column names are read with every amount.<br><span class="v">Polite:</span> how many orders match.</td></tr>
+          <tr><th scope="row">13 · Adjustment row</th><td>Straight after the line it corrects</td><td>Does not take focus</td><td>Read in the table: "Requested, not confirmed, linked to line 1". Never by colour or minus sign alone.</td></tr>
+          <tr><th scope="row">14 · Confirmation dialog</th><td>Keep, then Request deletion, then on with the page. Tab is not trapped.</td><td>Opens: the question. Keep: back to "Delete P17". Request: the result.</td><td>The question, because focus is on it.<br><span class="v">Polite:</span> "Deletion requested, not finished yet".<br><span class="n">Assertive:</span> "We could not confirm the deletion".</td></tr>
+          <tr><th scope="row">15 · Live preview</th><td>Not a stop. The slider beside it is.</td><td>Stays on the slider</td><td>The picture's description names the kilometres, the highest, the lowest and the gap.<br><span class="v">Polite:</span> nothing of its own; the summary speaks for both.</td></tr>
+          <tr><th scope="row">16 · Pay bar</th><td>After the page: what is still missing, then "Continue to payment"</td><td>The first open question, from either of the two. It stays clear of the bar.</td><td><span class="v">Polite:</span> what is still missing, when it changes; "Both answers given".</td></tr>
+          <tr><th scope="row">17 · Section that opens on request</th><td>"Open all", then one stop for each title</td><td>Stays on the title. A link to a section goes to its title and opens it.</td><td>The title says "collapsed" or "expanded".</td></tr>
+          <tr><th scope="row">18 · Release strip</th><td>Six links, then the link in the line below. On a phone: one stop that opens them.</td><td>Stays where it was; the current step leads to the decision on the page</td><td>Read as a list: the step, then its state. The current one says so.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="scr" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="scr" class="h2">Key screens</h2>
+      <p style="margin: 0; max-width: 46em">The order inside the main part. Before it comes "Skip to content", the first stop of every page, and then the header links. On arrival, focus starts at the top of the page and the title is read.</p>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 16%">Screen</th>
+          <th scope="col" style="width: 36%">Keyboard order</th>
+          <th scope="col" style="width: 24%">Where focus goes</th>
+          <th scope="col" style="width: 24%">What is announced</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="Moments-1440.dc.html">Moments</a></th><td>Six moments, five filters, Open the system, Make mine with it</td><td>Stays on the moment or filter. After "Clear filters": the result line.</td><td><span class="v">Polite:</span> "Showing one Artist System and six examples."</td></tr>
+          <tr><th scope="row"><a href="Model-1440.dc.html">Artist System page</a></th><td>Artist, Make mine, View artist, the print in preparation, change kilometre 7, Make mine</td><td>The button that replaces the one pressed</td><td><span class="v">Polite:</span> what moved and what did not</td></tr>
+          <tr><th scope="row"><a href="Import-1440.dc.html">Import my file</a></th><td>Change the system, Choose a file. After it: go on, use another file, change how we read it, files we can read, export help, connect</td><td>"Reading race.csv", then the result. Cancel: "Reading cancelled."</td><td><span class="v">Polite:</span> the start and the end; a column that does not fit</td></tr>
+          <tr><th scope="row"><a href="Window-1440.dc.html">Choose the moment</a></th><td>Change, the offered window, keep the gap, slider, start, end, two presets, another file, time zone</td><td>The summary, after the offered window or after keeping the gap</td><td><span class="v">Polite:</span> the summary</td></tr>
+          <tr><th scope="row"><a href="Compare-1440.dc.html">Compare</a></th><td>Change, ribbon or radial (arrow keys inside), show one or both, Undo, Reset, go on, back to the window</td><td>Stays on the control</td><td><span class="v">Polite:</span> which treatment is chosen, and what Undo did</td></tr>
+          <tr><th scope="row"><a href="Capture-1440.dc.html">Capture</a></th><td>Change, Play, Step back, Step forward, slider, seconds, Capture, five keyframes, two captures, go on</td><td>Stays on the control</td><td><span class="v">Polite:</span> the capture that was added</td></tr>
+          <tr><th scope="row"><a href="Save-1440.dc.html">Save privately</a></th><td>Code, Check, new code, other email, three boxes, Save privately</td><td>Code field, then the first box without a tick, then receipt</td><td><span class="v">Polite:</span> code sent, signed in, sending, receipt<br><span class="n">Assertive:</span> wrong code, a box not ticked, save failed</td></tr>
+          <tr><th scope="row"><a href="Proof-1440.dc.html">Proof</a></th><td>Placement, zoom, reset, sheet, X, Y, what changed, tick box, Approve or Make a new proof</td><td>Stays on the control. After a new proof: its heading. After approval: the next step</td><td><span class="v">Polite:</span> zoom, warning, approved<br><span class="n">Assertive:</span> not approved, and why</td></tr>
+          <tr><th scope="row"><a href="Checkout-1440.dc.html">Checkout</a></th><td>Two answers, address, look at the proof, what is still missing, Continue to payment, sale terms</td><td>The first thing that still needs an answer. Opening the address form: its first field.</td><td><span class="v">Polite:</span> address checked; what is still missing<br><span class="n">Assertive:</span> each field error; why payment is refused</td></tr>
+          <tr><th scope="row"><a href="Return-1440.dc.html">Return from payment</a></th><td>Open order O42, Check again now, Contact support</td><td>Stays on "Check again now" while there is no answer; then the heading "Paid. Your order is in."</td><td><span class="v">Polite:</span> "No answer yet. You still don't need to pay again.", then the result</td></tr>
+          <tr><th scope="row"><a href="Order-1440.dc.html">Order</a></th><td>Track the replacement (unavailable, reads why), report a problem, support, receipt, then receipt number, email, Send a code</td><td>Does not move</td><td>Nothing by itself. The steps are a list.<br><span class="v">Polite:</span> the same answer after "Send a code", whether or not an order matches</td></tr>
+          <tr><th scope="row"><a href="Piece-1440.dc.html">Piece P17</a></th><td>Back, two captures, system, Make a print, proof, order, certificate, sharing, Delete P17</td><td>The question, and back</td><td><span class="v">Polite:</span> which capture is shown large; the deletion request</td></tr>
+          <tr><th scope="row"><a href="ArtistHome-1440.dc.html#write">For artists: Write to the studio</a></th><td>Four topics (arrow keys inside), message, email address, Send to the studio</td><td>If something is missing: that field. After sending: "The studio has your message."</td><td>The error is read with its field. A link can choose the topic; then the form starts at its heading.</td></tr>
+          <tr><th scope="row"><a href="Provenance-1440.dc.html">Provenance</a></th><td>Continue to test bench, Start a new version</td><td>Does not move</td><td>Nothing by itself. Two tables with column heads.</td></tr>
+          <tr><th scope="row"><a href="Earnings-1440.dc.html">Earnings and sales</a></th><td>Download, Dispute a line, five filters, the links of line 1, the links of line 2</td><td>Stays on the control. After "Withdraw the dispute": back to "Dispute a line".</td><td><span class="v">Polite:</span> what a dispute moved; how many orders match</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="art" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="art" class="h2">The picture and the data are described apart</h2>
+      <p style="margin: 0; max-width: 46em">The text description says what the picture looks like, as one would tell a friend. It carries no figures. What the marks stand for is ordinary text on the page, so everybody gets it, not only people who use a reader.</p>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 15%">Picture</th>
+          <th scope="col" style="width: 41%">Description of the art, read with the image</th>
+          <th scope="col" style="width: 44%">Explanation of the data, on the page</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high." style="display: block; width: 104px; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 8px">Ribbon, example</th><td>"A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet. It dips early, climbs twice and ends high."</td><td>Each kilometre takes the same width. A longer split lifts the line in that part. The 12 example times are in a table beside it. Colour, texture and the curve of the band stand for nothing in the data.</td></tr>
+          <tr><th scope="row"><img src="art/radial.svg" alt="Fine rings wound around an open centre, violet at the outer edge and pale orange inside, slightly lopsided." style="display: block; width: 104px; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 8px">Radial, example</th><td>"Fine rings wound around an open centre, violet at the outer edge and pale orange inside, slightly lopsided."</td><td>Read it clockwise from the top. Each kilometre takes an equal slice. A longer split pushes the ring outward. The times are the same as for the ribbon.</td></tr>
+          <tr><th scope="row"><img src="art/ribbon-changed.svg" alt="The ribbon with a pale blue band. Inside it the line rises to a tall narrow peak." style="display: block; width: 104px; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 8px">One value changed</th><td>"The same ribbon. Inside the pale blue band the line now rises to a tall narrow peak; the rest is as before."</td><td>Only kilometre 7 moved: a slower split lifts the line there. It went from 294 to 338 seconds. The band is a guide, not part of the print.</td></tr>
+          <tr><th scope="row"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines crossing a cream ground, with white paper all round." style="display: block; width: 104px; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 8px">Piece P17 on the proof</th><td>"Your piece, shown whole: a ribbon of fine orange and violet lines crossing a cream ground from edge to edge, with white paper all round it."</td><td>The full image fits inside the trim. A border of the paper shows all round: 19 mm at the top and bottom, 5 mm at the sides. The four lines are named in words next to the sheet.</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; max-width: 46em">A chart is different from art: its bars are data. On <a href="Window-1440.dc.html">Choose the moment</a> the chart has one short description, and "The same window in words" gives every kilometre, with "Missing, not zero" for the gap.</p>
+    </section>
+
+    <section aria-labelledby="way" style="display: flex; flex-direction: column; gap: 40px">
+      <h2 id="way" class="h2">Five other ways through</h2>
+
+      <div class="o">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">Without dragging</h3>
+          <p>Everything a pointer can drag also has a number field and buttons beside it. The window has start and end kilometre and two presets. The proof has X and Y in millimetres. The drawing has seconds and step buttons.</p>
+          <p style="color: #51534F">On <a href="Window-1440.dc.html">Choose the moment</a>, <a href="Capture-1440.dc.html">Capture</a>, <a href="Proof-1440.dc.html">Proof</a>, <a href="Studio-1440.dc.html">Studio</a>.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end">
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="from" style="font-size: 14px; line-height: 20px; font-weight: 600">Start kilometre</label><input id="from" type="number" min="1" max="21" value="10" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="to" style="font-size: 14px; line-height: 20px; font-weight: 600">End kilometre</label><input id="to" type="number" min="1" max="21" value="21" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><label for="offx" style="font-size: 14px; line-height: 20px; font-weight: 500">Move right, X (mm)</label><input id="offx" type="number" step="0.5" value="0" style="width: 140px; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+        </div>
+      </div>
+
+      <div class="o">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">Without motion</h3>
+          <p>Only Capture moves, and only after the person presses Play. Five keyframes give finished stills, and a still leads to the same capture as a moving drawing.</p>
+          <p>No page has motion behind text, and nothing starts to move by itself when a person scrolls.</p>
+          <p style="color: #51534F">When a device asks for less motion, Play shows the finished still, and a line says why.</p>
+        </div>
+        <div style="background: #EFEDE5; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+          <h4 class="h3">Choose from keyframes</h4>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Each button puts a finished still on the canvas, with no motion.</span>
+          <div role="group" aria-label="Keyframes" style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 15px/22px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:04</button>
+            <button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 15px/22px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:08</button>
+            <button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 15px/22px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:12</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="o">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">High zoom and large text</h3>
+          <p>Columns fold into one, in the order art, summary, action, detail. A 1280 wide window at 400% leaves 320, the width the phone boards are also drawn for. Text wraps; no line is cut with dots. Buttons grow with their words.</p>
+          <p>The proof has its own zoom of 100, 150 and 200%, so the sheet can be enlarged without enlarging the page. Only the sheet then scrolls inside its frame.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <p>Drawn with text at 200%:</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Order-LargeText.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 9px 20px">Order</a>
+            <a href="Earnings-LargeText.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 9px 20px">Earnings</a>
+            <a href="Proof-LargeText.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 9px 20px">Proof</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="o">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">Slow or broken connection</h3>
+          <p>Words, prices and buttons come first. The picture's space is held, so nothing jumps under a finger. Each part fails on its own: a missing balance does not hide the tasks.</p>
+          <p>Reading a file and drawing it happen in the browser, so they go on without a connection. Saving waits, and the page says the piece is not saved yet. A number that did not load is never shown as zero.</p>
+        </div>
+        <div aria-busy="true" style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <p style="font-weight: 600">Loading the Artist Systems. You can already pick a moment.</p>
+          <div style="display: flex; gap: 24px; align-items: flex-start">
+            <div style="flex: 0 0 136px; box-sizing: border-box; background: #EFEDE5; border: 1px solid #D9D6CC; aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F">Loading picture</div>
+            <div aria-hidden="true" style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 8px"><span style="height: 28px; width: 70%; background: #E4DFD3"></span><span style="height: 16px; width: 50%; background: #EFEDE5"></span><span style="height: 16px; background: #EFEDE5"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="o">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">A device that cannot draw</h3>
+          <p>The person sees finished stills of the example and can still compare and choose. To draw their own run they open Make on another device. Their file is not on that device until they choose it there.</p>
+          <p>Buying is not affected: a proof is a finished picture, not a live drawing.</p>
+          <p style="color: #51534F">Drawn on <a href="Compare-States.dc.html">Compare · states</a>.</p>
+        </div>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <p><strong style="font-weight: 600">This device cannot draw the pictures. These are finished stills of the example.</strong> They show both treatments of the same 12 splits.</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 360px">
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><img src="art/ribbon.svg" alt="Still of the ribbon: a band of fine orange and violet lines rising and falling across a cream sheet." style="display: block; width: 100%; box-sizing: border-box; background: #FFFFFF; border: 1px solid #181917; padding: 8px; aspect-ratio: 4 / 5; object-fit: cover"><figcaption><strong style="font-weight: 600">Ribbon</strong> · example still</figcaption></figure>
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><img src="art/radial.svg" alt="Still of the radial: an uneven ring of fine lines, orange inside and violet at the rim, on a cream sheet." style="display: block; width: 100%; box-sizing: border-box; background: #FFFFFF; border: 1px solid #181917; padding: 8px; aspect-ratio: 4 / 5; object-fit: cover"><figcaption><strong style="font-weight: 600">Radial</strong> · example still</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="opn" style="display: flex; flex-direction: column; gap: 16px">
+      <h2 id="opn" class="h2">What the drawings cannot show</h2>
+      <p style="margin: 0; max-width: 46em">The boards follow the tables above. Three things still need a real build: a reader's own voice and rotor, voice control, and a phone with large text set on the phone itself. On the boards, text at 200% was made by a script: no page of 390 px scrolls sideways, and a wide table scrolls inside its own frame.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6778}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-Access-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

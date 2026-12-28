@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support · Report a problem · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,h2:focus-visible,p:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+input[type=radio],input[type=checkbox]{accent-color:#181917}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+[aria-invalid="true"]{border:2px solid #AA3029 !important}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="padding: 8px 16px 48px; display: flex; flex-direction: column; gap: 32px" id="main" tabindex="-1">
+    <nav aria-label="Account" style="display: flex; gap: 0 20px; flex-wrap: wrap">
+      <a href="Pieces-390.dc.html" style="padding: 10px 0; text-decoration: none">Pieces</a>
+      <a href="Orders-390.dc.html" style="padding: 10px 0; text-decoration: none">Orders</a>
+      <a href="Privacy-390.dc.html" style="padding: 10px 0; text-decoration: none">Data and privacy</a>
+      <a href="Support-390.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600; text-underline-offset: 6px">Help</a>
+    </nav>
+    <sc-if value="{{knownOrder}}" hint-placeholder-val="{{ true }}">
+    <figure style="margin: 0; display: flex; gap: 16px; align-items: center">
+      <div style="width: 88px; flex: none; aspect-ratio: 3 / 4; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(24,25,23,0.18)"><img src="art/p17.svg" alt="A ribbon of fine orange and violet lines on a white sheet, with a paper border all round." style="display: block; width: 96.7%; aspect-ratio: 4 / 5; object-fit: cover"></div>
+      <figcaption style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-weight: 600">Order O42 · proof 3</span>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">After the Bend v1.2 · this is how it should look</span>
+        <a href="Orders-390.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px">Choose another order</a>
+      </figcaption>
+    </figure>
+    </sc-if>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Support · {{when}}</p>
+      <sc-if value="{{writing}}" hint-placeholder-val="{{ true }}">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Tell us what went wrong.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 26px; color: #51534F">Choose one problem. You get a case number as soon as we have received it, and a person reads every case.</p>
+      </sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">We have your report.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 26px; color: #51534F">{{lead}}</p>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{writing}}" hint-placeholder-val="{{ true }}">
+    <form style="display: flex; flex-direction: column; gap: 32px">
+      <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+        <legend style="padding: 0 0 12px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px"><span id="another" tabindex="-1">What is the problem?</span></legend>
+        <div style="border-top: 1px solid #181917; border-bottom: 1px solid #181917">
+          <label style="display: flex; gap: 12px; padding: 14px 0"><input type="radio" name="problem" id="open" checked="{{pOpen}}" onChange="{{pickOpen}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">I cannot open my order</strong><br><span style="color: #51534F">You do not need to sign in to report this.</span></span></label>
+          <label style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #D9D6CC"><input type="radio" name="problem" checked="{{pLost}}" onChange="{{pickLost}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">My parcel is lost</strong><br><span style="color: #51534F">Tracking has stopped, or it says delivered and nothing came.</span></span></label>
+          <label style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #D9D6CC"><input type="radio" name="problem" checked="{{pDamaged}}" onChange="{{pickDamaged}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">The print is damaged</strong><br><span style="color: #51534F">Bent, torn, marked or wet when it arrived.</span></span></label>
+          <label style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #D9D6CC"><input type="radio" name="problem" checked="{{pWrong}}" onChange="{{pickWrong}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">It is the wrong print</strong><br><span style="color: #51534F">Another picture, crop or size than the proof you approved.</span></span></label>
+          <label style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #D9D6CC"><input type="radio" name="problem" checked="{{pCert}}" onChange="{{pickCert}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">The certificate is missing</strong><br><span style="color: #51534F">The print is fine, but no certificate came with it.</span></span></label>
+          <label style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #D9D6CC"><input type="radio" name="problem" id="other" checked="{{pOther}}" onChange="{{pickOther}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">Something else</strong><br><span style="color: #51534F">A payment, a missing piece, saving, or your data. No order needed.</span></span></label>
+        </div>
+      </fieldset>
+
+      <sc-if value="{{needsPhoto}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="ph" style="display: flex; flex-direction: column; gap: 16px">
+        <h2 id="ph" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Photos, if you have them</h2>
+        <div style="background: #EFEDE5; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <strong style="font-weight: 600; color: #7A4B00">Before you add a photo</strong>
+          <span>Cover the address label, and keep faces and rooms out of the picture. The file can also hold the place and time it was taken. A photo of the print and its edges is enough.</span>
+          <span style="color: #51534F">Seen by: order care and print review. Not by the artist. Kept for: to be agreed.</span>
+        </div>
+        <div style="border-top: 1px solid #181917">
+          <sc-if value="{{ph1}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><span><strong style="font-weight: 600">Photo 1</strong> · torn corner<br><span style="color: #1E5E3A">Ready to send</span></span><button type="button" id="rm1" onClick="{{rm1}}" aria-label="Remove photo 1" style="font: inherit; color: #181917; background: none; border: 0; text-decoration: underline; min-height: 44px; padding: 0 8px">Remove</button></div></sc-if>
+          <sc-if value="{{ph2}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><span><strong style="font-weight: 600">Photo 2</strong> · whole sheet<br><span style="color: #1E5E3A">Ready to send</span></span><button type="button" id="rm2" onClick="{{rm2}}" aria-label="Remove photo 2" style="font: inherit; color: #181917; background: none; border: 0; text-decoration: underline; min-height: 44px; padding: 0 8px">Remove</button></div></sc-if>
+          <sc-if value="{{ph3}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><span><strong style="font-weight: 600">Photo 3</strong> · the one you added<br><span style="color: #1E5E3A">Ready to send</span></span><button type="button" id="rm3" onClick="{{rm3}}" aria-label="Remove photo 3" style="font: inherit; color: #181917; background: none; border: 0; text-decoration: underline; min-height: 44px; padding: 0 8px">Remove</button></div></sc-if>
+        </div>
+        <p role="status" style="margin: 0; font-size: 14px; line-height: 20px">{{removed}}</p>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="file" style="font-size: 14px; line-height: 20px; font-weight: 500">Add another photo</label><input id="file" type="file" accept="image/*" onChange="{{addPhoto}}" style="font: inherit; min-height: 44px; box-sizing: border-box; padding: 8px; border: 1px solid #181917; background: #FFFFFF; width: 100%; min-width: 0"></div>
+        <p style="margin: 0"><strong style="font-weight: 600">Rather not upload?</strong> <span style="color: #51534F">Send without photos. We ask our questions by email and you can answer in words.</span></p>
+      </section>
+
+      <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+        <legend style="padding: 0 0 8px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">What would put it right?</legend>
+        <p style="margin: 0 0 8px; color: #51534F">You can ask for both. Each is decided on its own, and asking is not yet a yes.</p>
+        <label style="display: flex; gap: 12px; padding: 10px 0"><input type="checkbox" checked="{{wantPrint}}" onChange="{{togPrint}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">Print it again</strong> <span style="color: #51534F">from the same approved proof 3, at no charge</span></span></label>
+        <label style="display: flex; gap: 12px; padding: 10px 0"><input type="checkbox" checked="{{wantMoney}}" onChange="{{togMoney}}" style="width: 20px; height: 20px; margin: 2px 0 0; flex: none"><span><strong style="font-weight: 600">Give money back</strong> <span style="color: #51534F">part or all of the €116.00 paid (illustrative)</span></span></label>
+      </fieldset>
+      </sc-if>
+
+      <sc-if value="{{pOpen}}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Help us find the order</h2>
+        <div style="display: flex; flex-direction: column; gap: 4px"><label for="rn" style="font-size: 14px; line-height: 20px; font-weight: 500">Receipt number, if you have it</label><input id="rn" type="text" autocomplete="off" value="{{rn}}" onChange="{{setRn}}" aria-invalid="{{badRn}}" aria-describedby="opene" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><label for="em" style="font-size: 14px; line-height: 20px; font-weight: 500">Email we can answer</label><input id="em" type="email" autocomplete="email" value="{{em}}" onChange="{{setEm}}" aria-invalid="{{badEm}}" aria-describedby="opene" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+        <p style="margin: 0; color: #51534F">We answer at this address. For safety we do not say here whether an order exists, and we send order details only to the email on the order.</p>
+        <div id="opene" role="alert"><sc-if value="{{noFind}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Not sent yet. Give us the receipt number or an email we can answer.</p></sc-if><sc-if value="{{oddMail}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Not sent yet. That is not a full email address.</p></sc-if></div>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{pLost}}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">No photo needed</h2>
+        <p style="margin: 0; color: #51534F">The carrier reported job 1 as delivered on day 8. If it is not with you, send this and we ask the carrier. What we offer for a lost parcel: to be agreed.</p>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{pCert}}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Your certificate is C-0042</h2>
+        <p style="margin: 0; color: #51534F">You can <a href="Verify-390.dc.html">check it on its public page</a> now. Send this to ask for a new paper copy with the same number. We confirm it in your case. The print does not need to come back.</p>
+      </section>
+      </sc-if>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <label for="msg" style="font-weight: 600"><sc-if value="{{optional}}" hint-placeholder-val="{{ true }}">Anything else we should know? <span style="font-weight: 400; color: #51534F">Optional</span></sc-if><sc-if value="{{pOther}}" hint-placeholder-val="{{ false }}"><span id="order">What do you need help with?</span> <span style="font-weight: 400; color: #51534F">Required</span></sc-if></label>
+        <textarea id="msg" rows="3" value="{{msg}}" onChange="{{setMsg}}" aria-required="{{need}}" aria-invalid="{{badMsg}}" aria-describedby="msge" style="font: inherit; padding: 12px; box-sizing: border-box; width: 100%; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; resize: vertical"></textarea>
+          <div id="msge"><sc-if value="{{noMsg}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: #AA3029; font-weight: 500">Not sent yet. Write a few words about what you need.</p></sc-if><sc-if value="{{noPick}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: #AA3029; font-weight: 500">Not sent yet. Choose one problem at the top.</p></sc-if></div>
+        <button type="button" onClick="{{send}}" style="font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; padding: 0 24px; min-height: 52px">Send to support</button>
+      </div>
+    </form>
+    </sc-if>
+
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+    <section role="status" style="display: flex; flex-direction: column; gap: 20px; border: 1px solid #181917; background: #FFFFFF; padding: 20px 16px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Received · {{sentDay}}</span>
+        <h2 id="case" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Case {{caseNo}}: {{what}}</h2>
+        <p style="margin: 0; color: #51534F">Keep this number. {{copyTo}}</p>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px">
+        <dt style="color: #51534F">Order</dt><dd style="margin: 0">{{orderText}}</dd>
+        <dt style="color: #51534F">Photos</dt><dd style="margin: 0">{{photoText}}</dd>
+        <dt style="color: #51534F">You asked for</dt><dd style="margin: 0">{{asked}}</dd>
+        <dt style="color: #51534F">Status</dt><dd style="margin: 0; font-weight: 600; color: #7A4B00">{{status}}</dd>
+        <dt style="color: #51534F">{{answerBy}}</dt><dd style="margin: 0">{{answerDay}}</dd>
+      </dl>
+      <sc-if value="{{knownOrder}}" hint-placeholder-val="{{ true }}"><a href="Order-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 16px; text-align: center">Follow it on order O42</a></sc-if>
+      <button type="button" onClick="{{again}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 48px">Add or correct something</button>
+    </section>
+    </sc-if>
+
+    <section aria-labelledby="nx" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="nx" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">After you send</h2>
+      <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+        <li style="padding: 12px 0; border-top: 1px solid #181917"><strong style="font-weight: 600">Received</strong><br><span style="color: #51534F">You see your case number here and by email.</span></li>
+        <li style="padding: 12px 0; border-top: 1px solid #D9D6CC"><strong style="font-weight: 600">Read</strong><br><span style="color: #51534F">A person checks it. They may ask you one question.</span></li>
+        <li style="padding: 12px 0; border-top: 1px solid #D9D6CC"><strong style="font-weight: 600">Decided</strong><br><span style="color: #51534F">A new print and a refund are answered separately. A refund counts as paid only when the payment provider confirms it.</span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="es" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 id="es" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Not happy with the answer?</h2>
+      <p style="margin: 0; color: #51534F">Ask for a second person. Someone who did not decide the first time reads the whole case.</p>
+      <sc-if value="{{canEsc}}" hint-placeholder-val="{{ false }}"><button type="button" id="besc" onClick="{{escalate}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 16px; min-height: 44px">Ask for a second person</button></sc-if>
+      <sc-if value="{{escOff}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Opens after the first answer.</strong> Send your report first.</p></sc-if>
+        <sc-if value="{{escWait}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Opens when you have a first answer.</strong> Nothing is decided yet.</p><button type="button" onClick="{{showAnswer}}" style="align-self: flex-start; min-height: 44px; padding: 0; background: none; border: 0; color: #181917; text-decoration: underline; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Simulation: show the first answer</button></sc-if>
+      <sc-if value="{{esc}}" hint-placeholder-val="{{ false }}"><p id="esc2" tabindex="-1" style="margin: 0; font-weight: 600; color: #7A4B00">Second person requested, day 10. Not yet assigned.</p></sc-if>
+    </section>
+
+    <section aria-labelledby="ow" style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #181917; padding-top: 16px">
+      <h2 id="ow" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Another way to reach us</h2>
+      <p style="margin: 0; color: #51534F">Reply to any email about your order. It reaches the same people. Phone and post: to be agreed.</p>
+        <p style="margin: 0; color: #51534F">An artist, or a rights concern? <a href="ArtistHome-390.dc.html#write">Write to the studio</a></p>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Find an order</a><a href="Support-390.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 44px">Help</a><a href="Privacy-390.dc.html" style="display: inline-flex; align-items: center; min-height: 44px">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="display: inline-flex; align-items: center; min-height: 44px">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3332}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Support-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let hash = '';
+try { hash = GA_HASH; } catch (e) {}
+this.state = { menu: false, part: hash.slice(1), p: hash === '#open' ? 'open' : hash === '#other' || hash === '#order' ? 'other' : hash === '#another' ? '' : 'damaged', ph1: hash !== '#another', ph2: hash !== '#another', ph3: false, print: hash !== '#another', money: hash !== '#another', sent: hash === '#case', esc: false, ans: hash === '#case', rn: '', em: '', bad: '', msg: '', noMsg: false, removed: '' };
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id) setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+el.focus();
+}, 60);
+}
+renderVals() {
+const s = this.state;
+const photo = s.p === 'damaged' || s.p === 'wrong';
+const n = (s.ph1 ? 1 : 0) + (s.ph2 ? 1 : 0) + (s.ph3 ? 1 : 0);
+/* #order: from an order, about anything. #another: a second report on day 10. #case: the report of day 9, answered. */
+const about = s.part === 'order', later = s.part === 'another', mail = s.em.trim(), okMail = /^[^@\s]+@[^@\s]+$/.test(mail);
+const pick = (p) => () => this.setState({ p, noMsg: false, bad: '' });
+const focus = (id) => setTimeout(() => { const e = document.getElementById(id); if (e) e.focus(); }, 50);
+const both = [s.print ? 'a new print' : '', s.money ? 'money back' : ''].filter(Boolean).join(' and ');
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+pOpen: s.p === 'open', pLost: s.p === 'lost', pDamaged: s.p === 'damaged', pWrong: s.p === 'wrong', pCert: s.p === 'cert', pOther: s.p === 'other',
+pickOpen: pick('open'), pickLost: pick('lost'), pickDamaged: pick('damaged'), pickWrong: pick('wrong'), pickCert: pick('cert'), pickOther: pick('other'), optional: s.p !== 'other', noMsg: s.noMsg, need: s.p === 'other' ? 'true' : 'false', badMsg: s.noMsg ? 'true' : 'false',
+msg: s.msg, setMsg: (e) => this.setState({ msg: e.target.value, noMsg: false }),
+when: about ? 'about order O42' : later || s.part === 'case' ? 'day 10' : 'day 9, the day after the first print arrived', sentDay: about ? 'today' : later ? 'day 10' : 'day 9',
+rn: s.rn, em: s.em, setRn: (e) => this.setState({ rn: e.target.value, bad: '' }), setEm: (e) => this.setState({ em: e.target.value, bad: '' }),
+badRn: s.bad === 'find' ? 'true' : 'false', badEm: s.bad === 'mail' || s.bad === 'find' ? 'true' : 'false', noFind: s.bad === 'find', oddMail: s.bad === 'mail', noPick: s.bad === 'pick',
+copyTo: s.p !== 'open' ? 'A copy goes to a•••@example.com.' : okMail ? 'A copy goes to ' + mail[0] + '•••@' + mail.split('@')[1] + '.' : 'We write to the email on the order.',
+needsPhoto: photo, knownOrder: s.p !== 'open' && (s.p !== 'other' || about), ph1: s.ph1, ph2: s.ph2, ph3: s.ph3,
+addPhoto: (e) => { if (e.target.files && e.target.files.length) this.setState({ ph3: true, removed: 'Your photo was added. It is ready to send.' }); },
+rm3: () => { const f = document.getElementById('file'); if (f) f.value = ''; this.setState({ ph3: false, removed: 'Your photo was removed.' }); focus('file'); },
+rm1: () => { this.setState({ ph1: false, removed: 'Photo 1 removed.' }); focus(s.ph2 ? 'rm2' : 'file'); },
+rm2: () => { this.setState({ ph2: false, removed: 'Photo 2 removed.' }); focus(s.ph1 ? 'rm1' : 'file'); }, removed: s.removed,
+wantPrint: s.print, wantMoney: s.money,
+togPrint: () => this.setState({ print: !s.print }), togMoney: () => this.setState({ money: !s.money }),
+writing: !s.sent, sent: s.sent, caseNo: s.p === 'damaged' && !later ? 'C-7' : 'C-10',
+answerBy: s.part === 'case' && s.ans ? 'First answer' : 'First answer by', answerDay: s.part === 'case' && s.ans ? 'Day 10' : 'To be agreed',
+lead: s.part === 'case' && s.ans ? 'A person has read it and answered. The status below is from day 10.' : 'It is with our support people now. Nothing more is needed from you.',
+what: { open: 'cannot open the order', lost: 'lost parcel', damaged: 'damaged print', wrong: 'wrong print', cert: 'certificate missing', other: 'something else' }[s.p],
+orderText: s.p === 'other' && !about ? 'Not about an order' : s.p === 'open' ? 'Not opened yet. We look for it with what you gave us.' : 'O42 · one unframed print',
+photoText: !photo || n === 0 ? 'None. We may ask a question by email.' : n + (n === 1 ? ' photo received' : ' photos received'),
+asked: photo ? (both || 'Nothing chosen. We will ask you.') : { open: 'help to open the order', lost: 'a search for the parcel', cert: 'a new paper certificate', other: 'an answer to your message' }[s.p],
+send: () => {
+if (!s.p) { this.setState({ bad: 'pick' }); focus('open'); return; }
+if (s.p === 'open' && mail && !okMail) { this.setState({ bad: 'mail' }); focus('em'); return; }
+if (s.p === 'open' && !mail && !s.rn.trim()) { this.setState({ bad: 'find' }); focus('rn'); return; }
+if (s.p === 'other' && !s.msg.trim()) { this.setState({ noMsg: true }); focus('msg'); return; }
+this.setState({ sent: true }); focus('case');
+},
+again: () => { this.setState({ sent: false, esc: false, ans: false }); focus('msg'); },
+canEsc: s.sent && s.ans && !s.esc, escWait: s.sent && !s.ans, showAnswer: () => { this.setState({ ans: true }); focus('besc'); },
+status: s.part === 'case' && s.ans ? 'Answered, day 10. The new print is confirmed. The refund of €20.00 is asked for and not decided.' : s.ans ? 'A person has answered, day 10 (simulated).' : 'Waiting for a person to read it. Nothing is decided yet.', escOff: !s.sent, esc: s.sent && s.esc,
+escalate: () => { this.setState({ esc: true }); focus('esc2'); }
+};
+}
+}
+</script>
+</body>
+</html>

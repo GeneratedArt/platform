@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operations queue · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left;font-weight:400}
+.t thead th{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500;border-bottom:1px solid #181917}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px">
+    <h1 style="margin: 0 0 40px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Operations queue · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 32px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">EMPTY · every case of this role is closed</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Nothing is waiting for you</h2>
+          <p style="margin: 0; color: #51534F">Order care has no open case. The server confirmed this at 10:40, day 10. Six cases are open with other roles.</p>
+          <a href="OpsQueue-1440.dc.html#others" style="align-self: flex-start; padding: 12px 0">See the other roles' cases</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> read other roles' cases, or leave. New cases appear when the list is read again.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">NOT YOUR ROLE · Order care opened a Finance case</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">C-6 · Refund failed, order O38</h2>
+          <p style="margin: 0"><strong style="font-weight: 600">You can read this case, not act on it.</strong> Finance is responsible, by day 11.</p>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 40%">Fact</th><th scope="col" style="width: 60%">What you see</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Reason</th><td>The bank sent the refund back</td></tr>
+              <tr><th scope="row">Amount and account</th><td>Hidden. Finance only.</td></tr>
+              <tr><th scope="row">Next customer update</th><td>By day 11, from Finance</td></tr>
+            </tbody>
+          </table>
+          <button type="button" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Leave a note for Finance</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> leave a note, or go back to your own cases.<br><strong style="font-weight: 600">Focus goes to:</strong> the case heading. No blocked button is in the way.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">STALE LIST · the last refresh got no answer</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <div role="status" style="border-top: 3px solid #7A4B00; padding-top: 12px; display: flex; flex-direction: column; gap: 12px">
+            <p style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">This list may be out of date.</strong> It was read at 10:40. A refresh at 11:05 got no answer. Someone may have acted since.</p>
+            <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Read the list again</button>
+          </div>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 56%">Case, as of 10:40</th><th scope="col" style="width: 44%">What you can do</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">C-3 · Stuck payment, O41</th><td>Off until the list is read</td></tr>
+              <tr><th scope="row">C-5 · Undelivered, O39</th><td>Off until the list is read</td></tr>
+              <tr><th scope="row">C-7 · Damaged print, O42</th><td>Off until the list is read</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> read the list again. Reading old entries still works.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. The message is announced; focus stays where it was.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">OUTCOME UNKNOWN · an update was sent, no answer came</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">C-7 · Next customer update</h2>
+          <p role="status" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">Update sent. Outcome unknown.</strong> The server has not confirmed it yet. All actions on this case are off, for every operator, so nothing goes out twice.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" aria-disabled="true" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 20px; min-height: 48px; cursor: not-allowed">Send this update</button>
+            <button type="button" aria-disabled="true" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 20px; min-height: 48px; cursor: not-allowed">Ask the print partner</button>
+            <button type="button" aria-disabled="true" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 20px; min-height: 48px; cursor: not-allowed">Pass to Print review</button>
+          </div>
+          <button type="button" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Check the outcome</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check the outcome. It reads the state and sends nothing.<br><strong style="font-weight: 600">Focus goes to:</strong> the message, then "Check the outcome".</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">LOADING · the first read of the list</p>
+        <div aria-busy="true" style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Your cases</h2>
+          <p role="status" style="margin: 0; color: #51534F">Reading the list. No count is shown until the server answers.</p>
+          <div aria-hidden="true" style="border: 1px solid #D9D6CC; background: #FFFFFF; padding: 20px 16px; display: flex; flex-direction: column; gap: 20px"><span style="height: 14px; width: 70%; background: #EFEDE5"></span><span style="height: 14px; width: 55%; background: #EFEDE5"></span><span style="height: 14px; width: 62%; background: #EFEDE5"></span></div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait. If nothing arrives, the stale or error message replaces this.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. It stays at the top of the page.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">SIGNED OUT · the session ended; the service is working</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">You are signed out</h2>
+          <p style="margin: 0; color: #51534F">The cases have been removed from this screen. Nothing is wrong with the service, and no action was sent.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Sign in again</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> sign in. You return to the same case, read fresh.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1637}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('OpsQueue-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

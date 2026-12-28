@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Print approval · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #D9D6CC}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Print approval · states</h1>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 56px 48px; align-items: flex-start">
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Specimen missing</strong> · limits are saved, nothing has been printed yet</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00">No specimen yet, so there is nothing to approve</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 40%">Object</th><th scope="col" style="width: 60%">State</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Creative source</th><td>v1.2, tests passed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Approved master</th><td>M-12, fixed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Production derivative</th><td>D-12, ready to print</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Physical specimen</th><td style="color: #7A4B00; font-weight: 600">Missing</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">The preview draws correctly. That does not count as a print: the product stays blocked until a real sheet is made and measured.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Ask the studio for a specimen</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> ask for a specimen. The page then says "Requested", not "Made".<br><strong style="font-weight: 600">Focus goes to:</strong> the line that confirms the request.<br><strong style="font-weight: 600">Release strip:</strong> Print · Needs you: ask for a specimen.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Specimen failed</strong> · another outcome for S-1: the operator recorded a failure on day 10</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #AA3029">Specimen S-1 failed: lines merged</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+            <thead><tr><th scope="col" style="width: 38%">Measured</th><th scope="col" style="width: 20%">Limit</th><th scope="col" style="width: 20%">S-1</th><th scope="col" style="width: 22%">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Merged or broken lines</th><td>None</td><td>6 of 72</td><td style="color: #AA3029; font-weight: 600">Outside</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Colour difference</th><td>ΔE 3.0</td><td>ΔE 2.1</td><td style="color: #1E5E3A; font-weight: 600">Inside</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Trim shift</th><td>1.0 mm</td><td>0.5 mm</td><td style="color: #1E5E3A; font-weight: 600">Inside</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">Print site A · matte paper 1 · recorded by the studio operator. The record of S-1 stays, whatever you do next.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Studio-1440.dc.html#map-h" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Change the line count in Studio</a>
+            <button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Ask for another paper</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> change the drawing or the paper. Either one needs a new specimen, S-2.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading that names the failure.<br><strong style="font-weight: 600">Release strip:</strong> Print · S-1 failed. "Blocks the release: lines merged on S-1".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Site or paper changed</strong> · after approval, the studio moved printing from site A to site B</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00">Needs reassessment: your approval does not cover site B</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 30%">Part</th><th scope="col" style="width: 35%">You approved</th><th scope="col" style="width: 35%">Now proposed</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">Print site</th><td>Site A</td><td style="font-weight: 600">Site B · changed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Paper</th><td>Matte paper 1</td><td style="font-weight: 600">Matte paper 2 · changed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Print file</th><td>D-12</td><td style="font-weight: 600">D-13 · changed</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Master</th><td>M-12</td><td style="color: #51534F">M-12 · same</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Specimen</th><td>S-1, passed</td><td style="color: #7A4B00; font-weight: 600">None yet</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">New orders are paused for this print. Work already printed is not affected. An order that is paid but not printed waits for your answer: it is never redrawn or moved without one.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Ask for a specimen from site B</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> ask for a specimen from the new site, then decide again.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading; the link in the artist's message opens here.<br><strong style="font-weight: 600">Release strip:</strong> Print · Needs you: site and paper changed.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Approved</strong> · the artist pressed "Approve this print" and the server recorded it</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #1E5E3A">Approved by Mira Vale on day 12</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 34%">This approval covers</th><th scope="col" style="width: 66%">Exactly this</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">System</th><td>After the Bend v1.2</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Product</th><td>Unframed print, 30 × 40 cm sheet</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Site and paper</th><td>Print site A, matte paper 1</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Limits</th><td>Cut up to 13 mm left and right, 3 mm top and bottom · ΔE 3.0 · trim shift 1.0 mm</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Based on</th><td>Specimen S-1, a first sample. No repeat sample yet.</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">Not on sale yet: buyers can order only after v1.2 is released and the sale terms are agreed. All other products stay blocked.</p>
+          <a href="Release-1440.dc.html" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 24px">Continue to release</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> continue to release, or withdraw the approval.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Approved" heading.<br><strong style="font-weight: 600">Release strip:</strong> Print · Done. "Next: submit for review".</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Product blocked</strong> · the artist opened the scarf, which only has a preview</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #AA3029">Scarf: blocked</h2>
+          <table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 50%">Check</th><th scope="col" style="width: 50%">State</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 600">On-screen preview</th><td style="color: #1E5E3A; font-weight: 600">Draws correctly</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Rules for seam and repeat</th><td style="color: #AA3029; font-weight: 600">Not written</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Fabric specimen</th><td style="color: #AA3029; font-weight: 600">Missing</td></tr>
+              <tr><th scope="row" style="font-weight: 600">Your approval</th><td>Cannot be given yet</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0">The studio is starting with one unframed print. The limits for a paper sheet cannot be stretched to fit cloth.</p>
+          <a href="PrintApproval-1440.dc.html" style="align-self: flex-start; border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 24px">Go to the unframed print</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> go back to the print that can be approved.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Scarf: blocked" heading.<br><strong style="font-weight: 600">Release strip:</strong> no change. The scarf is not part of release v1.2.</p>
+      </section>
+
+      <section style="flex: 1 1 560px; max-width: 616px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px"><strong style="font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">Approval not recorded</strong> · the connection dropped after the button was pressed</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00">We do not know yet if your approval was saved</h2>
+          <p style="margin: 0">The studio's server did not answer. Treat this print as not approved. Your limits are kept in this browser tab.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Check again</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Checking first looks for your earlier approval, so it cannot be recorded twice.</p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check again. The page shows "Approved" only when the server confirms it.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Check again" button.<br><strong style="font-weight: 600">Release strip:</strong> Print · Sent, not recorded yet.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2125}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('PrintApproval-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

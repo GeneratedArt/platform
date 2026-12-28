@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reconcile · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left;font-weight:400}
+.t thead th{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500;border-bottom:1px solid #181917}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px">
+    <h1 style="margin: 0 0 40px; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Reconcile · states</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 32px; align-items: start">
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">MISMATCH FOUND · the daily comparison met a missing decision</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">One record does not match</h2>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 30%">Record</th><th scope="col" style="width: 48%">What it says</th><th scope="col" style="width: 22%">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">7 · Remedy, replacement</th><td>Confirmed day 10 by Print review</td><td style="color: #1E5E3A">Match</td></tr>
+              <tr><th scope="row" style="background: #EFEDE5">8 · Remedy, partial refund</th><td style="background: #EFEDE5">€20.00 requested. No decision recorded.</td><td style="background: #EFEDE5; color: #AA3029"><strong style="font-weight: 600">Mismatch</strong></td></tr>
+              <tr><th scope="row">9 · Entitlement</th><td>C-0042, one certificate</td><td style="color: #1E5E3A">Match</td></tr>
+            </tbody>
+          </table>
+          <a href="Reconcile-1440.dc.html#hold" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; font-weight: 600; text-decoration: none; padding: 12px 24px">Review the hold</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> hold the refund with a reason, or get the missing decision recorded.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading, which names the number of mismatches.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">OUTCOME UNKNOWN · "Confirm hold" was sent, no answer came</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #7A4B00">Hold sent. Outcome unknown.</h2>
+          <p id="s-unknown" role="status" style="margin: 0">The refund may or may not be held. Reprint, refund and hold are all off, for every operator, until we know.</p>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Your reason: Refund has no decision on case C-7.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" aria-disabled="true" aria-describedby="s-unknown" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 20px; min-height: 48px; cursor: not-allowed">Confirm hold · already sent</button>
+            <button type="button" style="font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 20px; min-height: 48px; cursor: pointer">Check the outcome</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check the outcome. It reads the state and never sends a second hold.<br><strong style="font-weight: 600">Focus goes to:</strong> the message. Tab meets both buttons, and the closed one says why.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">ACTION REFUSED · the server said no to a refund by one person</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #AA3029">Refund refused. Nothing was sent.</h2>
+          <p role="alert" style="margin: 0">A refund needs a second operator, and none has agreed. No money has moved. The attempt is in the history. Your reason is kept.</p>
+          <button type="button" style="align-self: flex-start; font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; padding: 0 24px; min-height: 48px; cursor: pointer">Ask a second operator</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> ask a second operator, or hold the refund for now. Trying again alone gives the same answer.<br><strong style="font-weight: 600">Focus goes to:</strong> the refusal heading.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">RESOLVED · another outcome, not the one the other screens follow: a second operator agreed and the refund was confirmed</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">All eleven records match</h2>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+            <thead><tr><th scope="col" style="width: 30%">Record</th><th scope="col" style="width: 48%">What it says</th><th scope="col" style="width: 22%">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">4 · Production, job 2</th><td>New job on C-0042, €0.00</td><td style="color: #1E5E3A">Match</td></tr>
+              <tr><th scope="row">8 · Remedy, partial refund</th><td>€20.00 confirmed, day 12. Hold lifted.</td><td style="color: #1E5E3A">Match</td></tr>
+              <tr><th scope="row">11 · Artist line 2, credit</th><td>−€2.80 and −€1.20 now count. Earned: €9.80 and €4.20.</td><td style="color: #1E5E3A">Match</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Illustrative. Line 1 was not edited. Any tax change is handled separately.</p>
+          <a href="OpsQueue-1440.dc.html" style="align-self: flex-start; padding: 12px 0">Back to the queue</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing here. Order care tells the buyer.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">RECORDS UNAVAILABLE · the carrier did not answer</p>
+        <div style="border: 1px solid #181917; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Two records could not be read</h2>
+          <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <thead><tr><th scope="col" style="width: 30%">Record</th><th scope="col" style="width: 48%">What it says</th><th scope="col" style="width: 22%">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">5 · Carrier, job 1</th><td>Last read day 8: delivered</td><td style="color: #7A4B00"><strong style="font-weight: 600">Not checked</strong></td></tr>
+              <tr><th scope="row">6 · Carrier, job 2</th><td>No answer from the carrier</td><td style="color: #7A4B00"><strong style="font-weight: 600">Not checked</strong></td></tr>
+            </tbody>
+          </table>
+          <button type="button" style="align-self: flex-start; font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 20px; min-height: 48px; cursor: pointer">Read the carrier again</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> read the carrier again. "Not checked" is never counted as a match or a mismatch.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. The change is announced.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">OFFLINE · the connection dropped while writing the reason</p>
+        <div style="border: 1px solid #181917; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Hold the €20.00 refund</h2>
+          <p id="s-offline" role="status" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">You are offline.</strong> No hold was sent. Your reason stays in this window.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="s-reason" style="font-weight: 500">Reason, kept in the history</label>
+            <input id="s-reason" type="text" value="Refund has no decision on case C-7" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; padding: 0 12px; min-height: 44px; width: 100%; box-sizing: border-box">
+          </div>
+          <button type="button" aria-disabled="true" aria-describedby="s-offline" style="align-self: flex-start; font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 20px; min-height: 48px; cursor: not-allowed">Confirm hold · needs a connection</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> reconnect. The records are read again before "Confirm hold" returns; nothing is sent by itself.<br><strong style="font-weight: 600">Focus goes to:</strong> nowhere new. It stays in the reason field.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1756}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Reconcile-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

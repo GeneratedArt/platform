@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio · Print approval</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #D9D6CC}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <a href="Overview-1440.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Studio</span></a>
+      <nav aria-label="Studio" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <a href="Overview-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Overview</a>
+        <a href="NewSystem-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">My systems</a>
+        <a href="Studio-1440.dc.html" aria-current="true" style="padding: 12px 12px 9px; text-decoration: none; font-weight: 600; border-bottom: 3px solid #181917">Studio</a>
+        <a href="Release-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Releases</a>
+        <a href="Earnings-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Earnings</a>
+        <a href="Payouts-1440.dc.html" style="padding: 12px; text-decoration: none; font-weight: 500">Settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav aria-label="Release v1.2, six steps" style="border-bottom: 1px solid #D9D6CC">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px 4px">
+      <ol role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px">
+        <li style="flex: 36 1 156px"><a href="Studio-1440.dc.html#tested" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li>
+        <li style="flex: 112 1 80px"><a href="TestBench-1440.dc.html#fixed" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">2. Tests <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li>
+        <li style="flex: 110 1 82px"><a href="Provenance-1440.dc.html#done" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">3. Sources <span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></a></li>
+        <li style="flex: 20 1 172px"><a href="#decision" aria-current="step" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid #181917; text-decoration: none; font-weight: 600">4. Print <sc-if value="{{undecided}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; line-height: 20px; color: #7A4B00">Needs you: decide on S-1</span></sc-if><sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Specimen requested</span></sc-if><sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 20px; color: #AA3029">Cannot be approved yet</span></sc-if><sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Sent, not recorded yet</span></sc-if><sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 20px; color: #1E5E3A">Done</span></sc-if></a></li>
+        <li style="flex: 23 1 217px"><a href="Terms-1440.dc.html#done" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></a></li>
+        <li style="flex: 20 1 172px"><a href="Release-1440.dc.html" style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; text-decoration: none; font-weight: 500">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">{{review}}</span></a></li>
+      </ol>
+      <div style="min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px">
+        <p style="margin: 0"><sc-if value="{{undecided}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600">Next:</strong> <a href="#decision" style="padding: 10px 0; font-weight: 600">approve the print, or ask for another specimen</a></sc-if><sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">Next:</strong> wait for the new specimen, or <a href="#decision" style="padding: 10px 0; font-weight: 600">approve S-1</a></sc-if><sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600; color: #AA3029">Blocks the release:</strong> your new choices cannot be approved. <a href="#decision" style="padding: 10px 0; font-weight: 600">See why</a></sc-if><sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">Next:</strong> <a href="#decision" style="padding: 10px 0; font-weight: 600">check that your approval is recorded</a></sc-if><sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><sc-if value="{{unfiled}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600">Next:</strong> <a href="#approved" style="padding: 10px 0; font-weight: 600">submit for review</a></sc-if><sc-if value="{{filed}}" hint-placeholder-val="{{ false }}"><strong style="font-weight: 600">Next:</strong> wait for the reviewer</sc-if></sc-if></p>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Release v1.2 · step 4 of 6</span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 40px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">After the Bend · v1.2 · unframed print, 30 × 40 cm sheet</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Print approval</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 40em">Set what may be cut and how far a print may differ. Then compare your limits with the sheet that was printed, and decide.</p>
+    </section>
+
+    <section aria-label="Four objects" style="max-width: 1280px; margin: 0 auto; padding: 0 24px 48px">
+      <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px">
+        <li style="border-top: 1px solid #181917; padding-top: 14px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Creative source</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">The code, texture and settings of v1.2. You can still edit a later version.</span>
+        </li>
+        <li style="border-top: 1px solid #181917; padding-top: 14px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Approved master</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">M-12, one fixed picture drawn from the example splits. It never changes.</span>
+        </li>
+        <li style="border-top: 3px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Production derivative</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">D-12, the print file made from M-12 for this sheet, site and paper.</span>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Shown in the preview below</span>
+        </li>
+        <li style="border-top: 1px solid #181917; padding-top: 14px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px">Physical specimen</span>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">S-1, the sheet printed from D-12. For inspection only, never sold.</span>
+          <a href="#specimen" style="align-self: flex-start; padding: 12px 0">Read its record</a>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="prev-h" style="background: #EFEDE5; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 56px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+        <div style="flex: 1 1 480px; max-width: 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+          <h2 id="prev-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">The sheet after cutting</h2>
+          <div role="group" aria-label="How the picture sits on the sheet" style="display: flex"><button type="button" aria-pressed="{{isFit}}" onClick="{{pickFit}}" style="min-height: 44px; padding: 0; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; cursor: pointer"><sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}"><span style="display: block; padding: 9px 20px; font-weight: 600; background: #181917; color: #F8F7F2">Fit · on</span></sc-if><sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}"><span style="display: block; padding: 9px 20px; font-weight: 500">Fit</span></sc-if></button><button type="button" aria-pressed="{{isFill}}" onClick="{{pickFill}}" style="min-height: 44px; padding: 0; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-left: 0; cursor: pointer"><sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}"><span style="display: block; padding: 9px 20px; font-weight: 600; background: #181917; color: #F8F7F2">Fill · on</span></sc-if><sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}"><span style="display: block; padding: 9px 20px; font-weight: 500">Fill</span></sc-if></button></div>
+
+          <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}">
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="position: relative; width: 100%; aspect-ratio: 300 / 400; background: #FFFFFF; outline: 2px solid #181917; overflow: hidden">
+                <img src="art/ribbon.svg" alt="The whole artwork on the sheet: a ribbon of orange and violet lines on cream, with white paper all round." style="position: absolute; left: 1.67%; top: 4.69%; width: 96.67%; aspect-ratio: 4 / 5; object-fit: cover; display: block">
+                <div aria-hidden="true" style="position: absolute; inset: 1.25% 1.67%; border: 2px dashed #181917"></div>
+              </div>
+              <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Fit · nothing is cut · picture 290 mm wide · 19 mm of paper above and below, 5 mm at each side</figcaption>
+            </figure>
+          </sc-if>
+          <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}">
+            <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="position: relative; width: 100%; aspect-ratio: 300 / 400; background: #FFFFFF; outline: 2px solid #181917; overflow: hidden">
+                <img src="art/ribbon.svg" alt="The artwork enlarged to cover the whole sheet: the ribbon runs off the paper at the left and right." style="position: absolute; left: -4.13%; top: -0.75%; width: 108.27%; height: 101.5%; max-width: none; object-fit: cover; display: block">
+                <div aria-hidden="true" style="position: absolute; inset: 1.25% 1.67%; border: 2px dashed #181917"></div>
+              </div>
+              <figcaption role="status" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Fill · picture at 112% · 12.4 mm cut at the left and at the right, 3 mm at the top and bottom
+                <span style="display: block; margin-top: 8px; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px"><strong style="font-weight: 600; color: #AA3029">The ribbon runs past the safe area at the left and right.</strong> <sc-if value="{{fillOver}}" hint-placeholder-val="{{ false }}"><span>It is also outside your crop limits, so a buyer cannot make a proof like this and is offered Fit only.</span></sc-if><sc-if value="{{fillIn}}" hint-placeholder-val="{{ true }}"><span>Your crop limits allow it, so a buyer can make and approve a proof like this, after a warning. To offer Fit only, lower the left and right limit below 12.4 mm.</span></sc-if></span>
+              </figcaption>
+            </figure>
+          </sc-if>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The outer line is the final cut edge. The dashed line is the safe area, 5 mm inside. Example picture, not to scale. A screen cannot show the paper's colour or surface: judge those on the specimen.</p>
+        </div>
+
+        <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Your limits</h2>
+            <p style="margin: 0; color: #51534F">Mira Vale sets these. The numbers are illustrative; the studio's own tolerances are still to be agreed.</p>
+          </div>
+
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Paper
+            <select value="{{paper}}" onChange="{{setPaper}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"><option value="P1">Matte paper 1 · specimen S-1 exists</option><option value="P2">Matte paper 2 · no specimen yet</option></select>
+          </label>
+
+          <fieldset style="margin: 0; min-width: 0; border: 0; border-top: 1px solid #181917; padding: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 24px; align-items: end">
+            <legend style="padding: 0 12px 0 0; font-weight: 600">What may be cut, and the scale</legend>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Left and right, each up to (mm)
+              <input type="number" min="0" step="0.5" value="{{cutX}}" onChange="{{setCutX}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Top and bottom, each up to (mm)
+              <input type="number" min="0" step="0.5" value="{{cutY}}" onChange="{{setCutY}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Smallest scale (%)
+              <input type="number" min="50" value="{{min}}" onChange="{{setMin}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Largest scale (%)
+              <input type="number" max="200" value="{{max}}" onChange="{{setMax}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <p style="grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 20px; color: #51534F">100% is Fit. Buyers can move or enlarge a picture only inside these limits.</p>
+          </fieldset>
+
+          <fieldset style="margin: 0; min-width: 0; border: 0; border-top: 1px solid #181917; padding: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 24px; align-items: end">
+            <legend style="padding: 0 12px 0 0; font-weight: 600">How far a print may differ</legend>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Colour difference, up to (ΔE)
+              <input type="number" min="0" step="0.1" value="{{colour}}" onChange="{{setColour}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500">Trim shift, up to (mm)
+              <input type="number" min="0" step="0.1" value="{{trim}}" onChange="{{setTrim}}" style="height: 44px; box-sizing: border-box; width: 100%; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: inherit; font-size: 16px; font-weight: 400; padding: 0 12px"></label>
+            <p style="grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 20px; color: #51534F">ΔE is a measured colour difference: 0 is an exact match. Lines may never merge or break, so that has no number.</p>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section id="specimen" aria-labelledby="spec-h" style="max-width: 1280px; margin: 0 auto; padding: 56px 24px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+      <div style="flex: 1.6 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="spec-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">Specimen S-1 is inside the limits set on day 7</h2>
+        <p style="margin: 0; color: #51534F; max-width: 44em">The studio operator printed, measured and recorded this sheet. You can read the record but not change it.</p>
+        <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+          <thead><tr><th scope="col" style="width: 34%">Measured on the sheet</th><th scope="col" style="width: 22%">Limit, day 7</th><th scope="col" style="width: 22%">S-1</th><th scope="col" style="width: 22%">Result</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 600">Colour difference</th><td>ΔE 3.0</td><td>ΔE 2.1</td><td style="color: #1E5E3A; font-weight: 600">Inside</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Trim shift</th><td>1.0 mm</td><td>0.5 mm</td><td style="color: #1E5E3A; font-weight: 600">Inside</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Merged or broken lines</th><td>None</td><td>None of 72</td><td style="color: #1E5E3A; font-weight: 600">Inside</td></tr>
+          </tbody>
+        </table>
+        <table class="t" aria-label="Record of specimen S-1" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+          <thead><tr><th scope="col" style="width: 34%">Specimen record</th><th scope="col" style="width: 66%">S-1 · first sample</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 600">Site</th><td>Print site A</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Material</th><td>Matte paper 1, 30 × 40 cm</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Made from</th><td>Production derivative D-12, from master M-12</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Printed and inspected</th><td>Printed day 8 · inspected day 10, under a daylight lamp</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Result</th><td style="color: #1E5E3A; font-weight: 600">Passed</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Reviewer role</th><td>Studio operator</td></tr>
+            <tr><th scope="row" style="font-weight: 600">Repeat sample</th><td style="color: #7A4B00">Not made. One good sheet does not show that every sheet will match.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="decision" role="group" aria-label="Your decision on the print" tabindex="-1" style="flex: 1 1 340px; min-width: 0; border-top: 3px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 16px">
+        <sc-if value="{{canApprove}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px" id="decide-h" tabindex="-1">Your decision</h2>
+            <p style="margin: 0">Your approval covers this set only: system v1.2, sheet 30 × 40 cm, print site A and matte paper 1, with the limits above.</p>
+            <button id="approve-btn" type="button" onClick="{{approve}}" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 52px; cursor: pointer">Approve this print</button>
+            <sc-if value="{{canAskMore}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{askMore}}" style="align-self: flex-start; background: transparent; color: #181917; border: 0; padding: 0; font: inherit; font-weight: 500; text-decoration: underline; min-height: 48px; cursor: pointer">Ask for another specimen</button></sc-if><sc-if value="{{askedMore}}" hint-placeholder-val="{{ false }}"><p id="asked-more" tabindex="-1" style="margin: 0; padding: 12px 0; font-weight: 600; color: #7A4B00">Specimen requested from the studio. Not made yet.</p></sc-if>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">If the site, the paper or the print file changes, approval stops and the studio asks you again.</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 16px">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px; color: #AA3029">Cannot be approved yet</h2>
+            <sc-if value="{{badPaper}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Matte paper 2 has no specimen. S-1 was printed on paper 1 and says nothing about paper 2.</p></sc-if>
+            <sc-if value="{{badColour}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">S-1 measured ΔE 2.1. That is above the colour limit you have now set.</p></sc-if>
+            <sc-if value="{{badTrim}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">S-1 was cut 0.5 mm from the right place. That is above the limit you have now set.</p></sc-if>
+            <sc-if value="{{badLimits}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">A crop or scale limit is missing or impossible. The smallest scale must be 100% or less and the largest 100% or more.</p></sc-if>
+            <button type="button" onClick="{{reset}}" style="align-self: flex-start; background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Go back to the limits of day 7</button>
+            <sc-if value="{{canAskNew}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{askNew}}" style="align-self: flex-start; background: transparent; color: #181917; border: 0; padding: 0; font: inherit; font-weight: 500; text-decoration: underline; min-height: 48px; cursor: pointer">Ask for a new specimen</button></sc-if><sc-if value="{{askedNew}}" hint-placeholder-val="{{ false }}"><p id="asked-new" tabindex="-1" style="margin: 0; padding: 12px 0; font-weight: 600; color: #7A4B00">Specimen requested from the studio for these choices. Not made yet.</p></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <h2 id="sent-h" tabindex="-1" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px; color: #7A4B00">Approval sent. Not recorded yet.</h2>
+            <p style="margin: 0">Until the server records it, treat this print as not approved. If you change a limit now, you decide again.</p>
+            <button type="button" onClick="{{check}}" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 52px; cursor: pointer">Check again</button>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Checking looks for the approval you sent, so it cannot be recorded twice.</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{approved}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 16px">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px; color: #1E5E3A" id="approved" tabindex="-1">Approved by you, recorded by the server on day 12</h2>
+            <p style="margin: 0">System v1.2 may be printed on a 30 × 40 cm sheet at print site A, on matte paper 1. It is not on sale until v1.2 is released and the sale terms are agreed.</p>
+            <sc-if value="{{unfiled}}" hint-placeholder-val="{{ true }}"><p style="margin: 0"><strong style="font-weight: 600">Steps 1 to 4 are done and the shares are accepted.</strong> <span style="color: #51534F">Eleven sale terms are still open. They stop orders, not the review.</span></p><button type="button" id="file-btn" onClick="{{file}}" style="align-self: flex-start; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; padding: 0 20px; min-height: 52px; cursor: pointer">Submit v1.2 for review</button></sc-if><sc-if value="{{filed}}" hint-placeholder-val="{{ false }}"><p id="filed" tabindex="-1" style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Submitted for review, day 12.</strong> A person at the studio reads v1.2. It cannot change meanwhile.</p><a href="Release-1440.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Simulation: open the reviewer's first answer</a></sc-if>
+            <sc-if value="{{unfiled}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{undo}}" style="align-self: flex-start; background: transparent; color: #181917; border: 0; padding: 0; font: inherit; font-weight: 500; text-decoration: underline; min-height: 44px; cursor: pointer">Withdraw approval</button></sc-if>
+          </div>
+        </sc-if>
+      </div>
+    </section>
+
+    <section aria-labelledby="prod-h" style="max-width: 1280px; margin: 0 auto; padding: 0 24px 72px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="prod-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 32px; line-height: 38px">A good preview does not open a product</h2>
+      <p style="margin: 0; color: #51534F; max-width: 44em">These are two separate checks. A product stays blocked until it has its own limits, its own specimen and your approval, however well it draws on screen.</p>
+      <table class="t" aria-labelledby="prod-h" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr><th scope="col" style="width: 26%">Product</th><th scope="col" style="width: 18%">On-screen preview</th><th scope="col" style="width: 22%">Can be ordered</th><th scope="col" style="width: 34%">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight: 600">Unframed print, 30 × 40 cm</th><td>Draws correctly</td><td style="color: #7A4B00; font-weight: 600">Not yet</td><td><sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><span>Approved by you. Waits for the release of v1.2 and for the sale terms.</span></sc-if><sc-if value="{{canApprove}}" hint-placeholder-val="{{ true }}"><span>Specimen passed. Needs your approval, then a release.</span></sc-if><sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><span>Approval sent, not recorded yet.</span></sc-if><sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><span>Your new choices cannot be approved yet.</span></sc-if></td></tr>
+          <tr><th scope="row" style="font-weight: 600">Unframed print, 50 × 70 cm</th><td>Draws correctly</td><td style="color: #AA3029; font-weight: 600">Blocked</td><td>No specimen at this size. Line spacing has not been checked.</td></tr>
+          <tr><th scope="row" style="font-weight: 600">Framed print</th><td>Draws correctly</td><td style="color: #AA3029; font-weight: 600">Blocked</td><td>No rule for how much the frame covers, and no specimen.</td></tr>
+          <tr><th scope="row" style="font-weight: 600">Scarf</th><td>Draws correctly</td><td style="color: #AA3029; font-weight: 600">Blocked</td><td>No rules for the seam, and no fabric specimen. A sheet's crop cannot be reused.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 20px; flex-wrap: wrap"><a href="Orders-1440.dc.html" style="display: inline-block; padding: 12px 0">Find an order</a><a href="Support-1440.dc.html" style="display: inline-block; padding: 12px 0">Help</a><a href="Privacy-1440.dc.html" style="display: inline-block; padding: 12px 0">Data and privacy</a><a href="Checkout-1440.dc.html#terms" style="display: inline-block; padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3175}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('PrintApproval-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.start = { paper: 'P1', cutX: '13', cutY: '3', min: '95', max: '112', colour: '3.0', trim: '1.0' };
+let hash = '';
+try { hash = GA_HASH; } catch (e) {}
+this.state = { ...this.start, view: 'fit', step: hash === '#approved' ? 'approved' : 'form', askedMore: false, askedNew: false, filed: false };
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id !== 'approved') return;
+setTimeout(() => {
+const el = document.getElementById(id);
+if (!el) return;
+window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 3);
+el.focus({ preventScroll: true });
+}, 120);
+}
+renderVals() {
+const s = this.state;
+const set = (k) => (e) => this.setState({ [k]: e.target.value, step: 'form', filed: false, askedNew: false });
+const low = (v, n) => v === '' || Number(v) < n;
+const badPaper = s.paper !== 'P1';
+const badColour = low(s.colour, 2.1);
+const badTrim = low(s.trim, 0.5);
+const num = (v) => v === '' ? NaN : Number(v);
+const badLimits = !(num(s.cutX) >= 0) || !(num(s.cutY) >= 0) || !(num(s.min) > 0) || !(num(s.min) <= 100) || !(num(s.max) >= 100);
+const fillOver = low(s.cutX, 12.4) || low(s.cutY, 3) || low(s.max, 112);
+const needSpecimen = badPaper || badColour || badTrim;
+const ok = !needSpecimen && !badLimits;
+const go = (next, id) => { this.setState(next); setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 60); };
+return {
+paper: s.paper, cutX: s.cutX, cutY: s.cutY, min: s.min, max: s.max, colour: s.colour, trim: s.trim,
+setPaper: set('paper'), setCutX: set('cutX'), setCutY: set('cutY'), setMin: set('min'), setMax: set('max'), setColour: set('colour'), setTrim: set('trim'),
+isFit: s.view === 'fit',
+isFill: s.view === 'fill',
+pickFit: () => this.setState({ view: 'fit' }),
+pickFill: () => this.setState({ view: 'fill' }),
+fillOver, fillIn: !fillOver,
+badPaper, badColour, badTrim, badLimits,
+blocked: !ok,
+canApprove: ok && s.step === 'form',
+undecided: ok && s.step === 'form' && !s.askedMore,
+waiting: ok && s.step === 'form' && s.askedMore,
+sent: ok && s.step === 'sent',
+approved: ok && s.step === 'approved', filed: s.filed, unfiled: !s.filed, review: s.filed ? 'In review' : 'Not started',
+file: () => go({ filed: true }, 'filed'),
+canAskMore: !s.askedMore, askedMore: s.askedMore,
+canAskNew: needSpecimen && !s.askedNew, askedNew: needSpecimen && s.askedNew,
+askMore: () => go({ askedMore: true }, 'asked-more'),
+askNew: () => go({ askedNew: true }, 'asked-new'),
+approve: () => go({ step: 'sent' }, 'sent-h'),
+check: () => go({ step: 'approved' }, 'approved'),
+undo: () => go({ step: 'form' }, 'approve-btn'),
+reset: () => go({ ...this.start, step: 'form', askedNew: false }, 'decide-h')
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proof 3 · Text at 200% · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.sheet{z-index:0;scroll-margin-top:40px}.sheet>*{z-index:-1}
+.sheet:focus-visible{outline:3px solid #1755C8!important;outline-offset:3px!important}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 32px; line-height: 48px; overflow-wrap: break-word">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; padding: 16px; text-align: center"><strong style="font-weight: 500; display: block; border-bottom: 1px solid #F8F7F2; padding-bottom: 8px; margin-bottom: 8px">Text at 200%</strong>Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 40px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{menuOpen}}" aria-controls="menu" onClick="{{toggleMenu}}" style="font: inherit; font-weight: 500; color: #181917; background: none; border: 1px solid #181917; padding: 4px 16px; min-height: 44px; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+        <a href="MakeStart-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Make</a>
+        <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+        <a href="Edition-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Editions</a>
+        <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+        <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 24px 16px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Piece P17 · unframed print 30 × 40 cm</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 68px; line-height: 76px; letter-spacing: -0.02em">This is the sheet we will print.</h1>
+      <p tabindex="-1" ref="{{titleRef}}" style="margin: 0; font-weight: 600">{{proofTitle}}</p>
+      <a href="#changes" onClick="{{jump}}" style="font-weight: 500">{{sinceLink}}</a>
+    </section>
+
+    <section style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+      <div role="group" aria-label="Placement" style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+        <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex"><button type="button" aria-pressed="true" ref="{{placeRef}}" onClick="{{pickFit}}" style="padding: 6px 20px; font: inherit; font-weight: 600; background: #181917; color: #F8F7F2; border: 1px solid #181917; cursor: pointer">Fit · on</button><button type="button" aria-pressed="false" onClick="{{pickFill}}" style="padding: 6px 20px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-left: 0; cursor: pointer">Fill</button></div>
+        </sc-if>
+        <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex"><button type="button" aria-pressed="false" onClick="{{pickFit}}" style="padding: 6px 20px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-right: 0; cursor: pointer">Fit</button><button type="button" aria-pressed="true" ref="{{placeRef}}" onClick="{{pickFill}}" style="padding: 6px 20px; font: inherit; font-weight: 600; background: #181917; color: #F8F7F2; border: 1px solid #181917; cursor: pointer">Fill · on</button></div>
+        </sc-if>
+        <button type="button" onClick="{{reset}}" style="padding: 6px 0; font: inherit; font-weight: 500; text-align: left; background: transparent; color: #181917; border: 0; text-decoration: underline; cursor: pointer">Reset to proof {{n}}</button>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+          <button type="button" onClick="{{zoomOut}}" style="padding: 6px 10px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; cursor: pointer">Zoom out</button>
+          <button type="button" onClick="{{zoomIn}}" style="padding: 6px 10px; font: inherit; font-weight: 500; background: #FFFFFF; color: #181917; border: 1px solid #181917; cursor: pointer">Zoom in</button>
+          <span aria-live="polite" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px">
+            <sc-if value="{{z100}}" hint-placeholder-val="{{ true }}"><span>100%</span></sc-if>
+            <sc-if value="{{z150}}" hint-placeholder-val="{{ false }}"><span>150%</span></sc-if>
+            <sc-if value="{{z200}}" hint-placeholder-val="{{ false }}"><span>200%</span></sc-if>
+            <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap">{{say}}</span>
+          </span>
+        </div>
+      </div>
+
+      <figure style="margin: 0; background: #EFEDE5; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+        <div style="min-width: 0">
+          <sc-if value="{{isFit}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F; text-align: center">Paper border at the top · {{topGap}} mm</span>
+              <div tabindex="{{zoomTab}}" role="{{zoomRole}}" aria-label="{{zoomName}}" style="overflow: auto; margin: -4px -12px; outline-offset: 0; scroll-margin-top: 40px"><div style="width: {{zoomW}}; box-sizing: border-box; padding: 6px {{zoomPad}}; overflow: hidden">
+<div class="sheet" id="sheet" tabindex="0" role="group" aria-label="Sheet preview. Arrow keys move the picture 1 mm, Shift 5 mm" onKeyDown="{{nudge}}" style="position: relative; width: 100%; aspect-ratio: 306 / 406; background: #FFFFFF; outline: 1px solid #8A867A; overflow: hidden">
+                <img src="art/p17.svg" alt="Your piece, shown whole: a ribbon of fine orange and violet lines crossing a cream ground from edge to edge, with white paper all round it." style="position: absolute; left: 2.61%; top: 5.36%; width: 94.78%; aspect-ratio: 4 / 5; object-fit: cover; display: block; outline: 2px dotted #1755C8; transform: {{shift}}">
+                <sc-if value="{{isCut}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; box-shadow: 0 0 0 200px rgba(239,237,229,0.75)"></div></sc-if>
+                <div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; border: 1.5px solid #181917"></div>
+                <div aria-hidden="true" style="position: absolute; inset: 1.97% 2.61%; border: 1.5px dashed #181917"></div>
+              </div>
+</div></div>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F; text-align: center">Paper border at the bottom · {{bottomGap}} mm</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{isFill}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F; text-align: center">{{edgeNote}}</span>
+              <div tabindex="{{zoomTab}}" role="{{zoomRole}}" aria-label="{{zoomName}}" style="overflow: auto; margin: -4px -12px; outline-offset: 0; scroll-margin-top: 40px"><div style="width: {{zoomW}}; box-sizing: border-box; padding: 6px {{zoomPad}}; overflow: hidden">
+<div class="sheet" id="sheet" tabindex="0" role="group" aria-label="Sheet preview. Arrow keys move the picture 1 mm, Shift 5 mm" onKeyDown="{{nudge}}" style="position: relative; width: 100%; aspect-ratio: 306 / 406; background: #FFFFFF; outline: 1px solid #8A867A">
+                <img src="art/p17.svg" alt="Your piece enlarged to cover the whole sheet: the ribbon of orange and violet lines now runs past the dashed safe-area line at the left and the right." style="position: absolute; left: -3.07%; top: 0; width: 106.14%; height: 100%; object-fit: cover; display: block; transform: {{shift}}">
+                <div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; box-shadow: 0 0 0 200px rgba(239,237,229,0.75)"></div>
+                <div aria-hidden="true" style="position: absolute; left: -3.07%; top: 0; width: 106.14%; height: 100%; box-sizing: border-box; border: 2px dotted #1755C8; transform: {{shift}}"></div>
+                <div aria-hidden="true" style="position: absolute; inset: 0.74% 0.98%; border: 1.5px solid #181917"></div>
+                <div aria-hidden="true" style="position: absolute; inset: 1.97% 2.61%; border: 1.5px dashed #181917"></div>
+              </div>
+</div></div>
+              <div style="display: flex; flex-direction: column; gap: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #AA3029">
+                <span>Left · {{leftOut}} mm out</span>
+                <span style="text-align: right">Right · {{rightOut}} mm out</span>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <figcaption style="display: flex; flex-direction: column; gap: 16px; font-size: 28px; line-height: 40px; border-top: 1px solid #D9D6CC; padding-top: 20px">
+          <div style="display: flex; flex-direction: column; gap: 10px"><span aria-hidden="true" style="width: 96px; border-top: 1px solid #8A867A"></span><span><strong style="font-weight: 600">Thin grey = outer sheet edge,</strong> before cutting.</span></div>
+          <div style="display: flex; flex-direction: column; gap: 10px"><span aria-hidden="true" style="width: 96px; border-top: 2px solid #181917"></span><span><strong style="font-weight: 600">Solid = trim,</strong> cut to 30 × 40 cm.</span></div>
+          <div style="display: flex; flex-direction: column; gap: 10px"><span aria-hidden="true" style="width: 96px; border-top: 2px dashed #181917"></span><span><strong style="font-weight: 600">Dashed = safe area, 5 mm inside.</strong></span></div>
+          <div style="display: flex; flex-direction: column; gap: 10px"><span aria-hidden="true" style="width: 96px; border-top: 2px dotted #1755C8"></span><span><strong style="font-weight: 600">Dotted blue = image boundary.</strong></span></div>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">Illustrative measure, not to print scale.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section role="status" style="padding: 28px 16px 0">
+      <sc-if value="{{fitRest}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.06em">Fit · inside the safe area</span>
+          <p style="margin: 0; font-size: 34px; line-height: 52px">The full image fits inside the trim. A border of the paper shows all round: 19 mm at the top and bottom, 5 mm at the sides.</p>
+          <sc-if value="{{fitOther}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">{{notThis}}</p></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{fillRest}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px; border: 1px solid #181917; padding: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; border: 1px solid #7A4B00; color: #7A4B00; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.06em">Warning · Fill</span>
+          <p style="margin: 0; font-size: 34px; line-height: 52px; font-weight: 500">Part of the artwork is outside the safe area: about 17 mm at the left and 17 mm at the right.</p>
+          <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">The cut takes 12.4 mm off each of these sides, and 3 mm off the top and bottom. Choose Fit to keep the whole picture. {{notThis}}</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{moved}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px; border: 1px solid #181917; padding: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; border: 1px solid {{movedInk}}; color: {{movedInk}}; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.06em">{{movedBy}}</span>
+          <p style="margin: 0; font-size: 34px; line-height: 52px; font-weight: 500">{{movedSafe}}</p>
+          <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">{{movedCut}} {{notThis}}</p>
+        </div>
+      </sc-if>
+    </section>
+
+    <section style="padding: 28px 16px 0; display: flex; flex-direction: column; gap: 20px">
+      <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F"><strong style="font-weight: 600; color: #181917">Paper and screen colours may differ.</strong> The orange and violet can look quieter in print.</p>
+      <label for="chk" style="display: flex; gap: 16px; align-items: flex-start; font-weight: 500; cursor: pointer"><input id="chk" type="checkbox" checked="{{checked}}" onChange="{{toggle}}" style="flex: none; width: 48px; height: 48px; margin: 0; accent-color: #181917"><span style="min-width: 0">I have checked the crop and the edges</span></label>
+      <sc-if value="{{canAsk}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{approve}}" style="width: 100%; padding: 14px 16px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Approve proof {{n}}</button>
+      </sc-if>
+      <sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}">
+        <p role="alert" style="margin: 0; font-size: 28px; line-height: 40px; color: #AA3029; font-weight: 500">Not approved yet. Tick the box above to say you have checked the crop and the edges.</p>
+      </sc-if>
+      <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <button type="button" aria-disabled="true" aria-describedby="why" style="width: 100%; padding: 14px 16px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Approve proof {{n}} · unavailable</button>
+          <p id="why" style="margin: 0; font-size: 28px; line-height: 40px"><strong style="font-weight: 600">Why:</strong> {{whyText}}</p>
+          <sc-if value="{{canMake}}" hint-placeholder-val="{{ false }}"><button type="button" aria-disabled="{{makeBusy}}" onClick="{{make}}" style="width: 100%; padding: 14px 16px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">{{makeLabel}}</button></sc-if>
+          <p role="status" style="margin: 0; font-size: 28px; line-height: 40px">{{makeSay}}</p>
+          <sc-if value="{{tooFar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><button type="button" aria-disabled="true" aria-describedby="far" style="width: 100%; padding: 14px 16px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Make a new proof · unavailable</button><p id="far" style="margin: 0; font-size: 28px; line-height: 40px"><strong style="font-weight: 600">Why:</strong> {{farText}}</p></div></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{approved}}" hint-placeholder-val="{{ false }}">
+        <div id="approved" role="status" tabindex="-1" style="display: flex; flex-direction: column; gap: 16px">
+          <p id="approved-line" style="margin: 0; font-weight: 600; color: #1E5E3A">Approved. Proof {{n}} is the sheet we will print.</p>
+          <a href="Checkout-390.dc.html" ref="{{nextRef}}" aria-describedby="approved-line" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 16px; text-align: center">Continue to delivery</a>
+          <sc-if value="{{otherStory}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">Design simulation · the rest of this story shows proof 3, with Fit</p></sc-if>
+        </div>
+      </sc-if>
+      <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">Changing the placement, the system version or the product needs a new proof.</p>
+    </section>
+
+    <section style="padding: 40px 16px 48px; display: flex; flex-direction: column; gap: 20px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 48px; line-height: 60px; border-top: 1px solid #181917; padding-top: 20px">Move it by number</h2>
+      <div style="display: flex; flex-direction: column; gap: 4px"><label for="offx" style="font-size: 28px; line-height: 40px; font-weight: 500">Move right, X (mm)</label><input id="offx" type="number" step="0.5" value="{{x}}" onChange="{{setX}}" style="width: 100%; min-height: 64px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><label for="offy" style="font-size: 28px; line-height: 40px; font-weight: 500">Move down, Y (mm)</label><input id="offy" type="number" step="0.5" value="{{y}}" onChange="{{setY}}" style="width: 100%; min-height: 64px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0"></div>
+      <sc-if value="{{moved}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-weight: 500">{{movedBy}}. <a href="#sheet" onClick="{{jump}}">See it on the sheet</a></p></sc-if>
+      <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">With a keyboard: select the sheet, then the arrow keys move the picture 1 mm. Hold Shift for 5 mm. Nothing here needs dragging.</p>
+      <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">After the Bend v1.2 by Mira Vale · piece P17, capture 2.</p>
+    </section>
+
+    <section id="changes" tabindex="-1" aria-labelledby="changes-h" style="outline-offset: -3px; background: #EFEDE5; border-top: 1px solid #D9D6CC; padding: 40px 16px 48px; display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">{{sinceTag}}</p>
+      <h2 id="changes-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 48px; line-height: 60px">{{changedTitle}}</h2>
+      <p style="margin: 0; font-size: 28px; line-height: 40px; color: #51534F">{{oldGone}} The piece, system version and product are the same in both.</p>
+      <div style="margin-top: 8px; border: 1px solid #181917; background: #FFFFFF; font-size: 28px; line-height: 40px">
+        <div style="padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font: inherit; font-weight: 600">Status</h3>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{oldName}}</dt><dd style="margin: 0">Superseded</dd></div><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{newName}}</dt><dd style="margin: 0; font-weight: 600">This one</dd></div></dl>
+        </div>
+        <div style="border-top: 1px solid #181917; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font: inherit; font-weight: 600">Placement</h3>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{oldName}}</dt><dd style="margin: 0">{{wasPlace}}</dd></div><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{newName}}</dt><dd style="margin: 0; font-weight: 600">{{nowPlace}}</dd></div></dl>
+        </div>
+        <div style="border-top: 1px solid #181917; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font: inherit; font-weight: 600">Edges</h3>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{oldName}}</dt><dd style="margin: 0">{{wasEdges}}</dd></div><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{newName}}</dt><dd style="margin: 0; font-weight: 600">{{nowEdges}}</dd></div></dl>
+        </div>
+        <div style="border-top: 1px solid #181917; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font: inherit; font-weight: 600">Paper border</h3>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{oldName}}</dt><dd style="margin: 0">{{wasBorder}}</dd></div><div><dt style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 26px; line-height: 36px; color: #51534F">{{newName}}</dt><dd style="margin: 0; font-weight: 600">{{nowBorder}}</dd></div></dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 28px; line-height: 40px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 0 28px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 8px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 8px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 8px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 8px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":6430}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Proof-LargeText.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let hash = '';
+try { hash = GA_HASH; } catch (e) {}
+const done = hash === '#approved';
+this.state = { menu: false, mode: 'fit', x: '0', y: '0', zoom: 1, say: '', checked: done, tried: false, approved: done, making: false,
+/* The proof that can be approved now, and the placement of the one before it. */
+kept: { n: 3, mode: 'fit', x: 0, y: 0 }, before: { mode: 'fill', x: 0, y: 0 } };
+this.titled = false;
+this.titleRef = (el) => { this.titleEl = el; };
+this.place = false;
+this.next = false;
+this.placeRef = (el) => { if (el && this.place) { this.place = false; el.focus(); } };
+this.nextRef = (el) => { if (el && this.next) { this.next = false; el.focus(); } };
+}
+componentDidMount() {
+let id = '';
+try { id = GA_HASH.slice(1); } catch (e) {}
+if (id === 'approved') setTimeout(() => { const el = document.getElementById(id); if (el) { window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2); el.focus({ preventScroll: true }); } }, 60);
+}
+componentDidUpdate() { if (this.titled && this.titleEl) { this.titled = false; this.titleEl.focus(); } }
+componentWillUnmount() { clearTimeout(this.timer); }
+renderVals() {
+const s = this.state;
+const fit = s.mode === 'fit';
+const z = s.zoom;
+const mm = (n) => String(Math.round(n * 10) / 10);
+const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const nx = Number(mm(Number(s.x) || 0));
+const ny = Number(mm(Number(s.y) || 0));
+const moved = nx !== 0 || ny !== 0;
+const K = s.kept;
+const is = (mode, x, y) => mode === K.mode && Number(mm(Number(x) || 0)) === K.x && Number(mm(Number(y) || 0)) === K.y;
+const ok = is(s.mode, nx, ny);
+// An approval stands as long as the placement is still that proof.
+const still = (mode, x, y) => s.approved && is(mode, x, y);
+const sides = ['left', 'right', 'top', 'bottom'];
+const side = (k) => k === 'left' || k === 'right';
+// The picture in mm: Fit 290 × 362.5; Fill is 112% of that, 324.8 × 406. The sheet is cut to 300 × 400 and the safe area starts 5 mm inside the cut.
+// over = how far each edge of the picture runs over the cut. Below zero: paper shows.
+const geo = (mode, x, y) => {
+const f = mode === 'fit', w = f ? 290 : 324.8, h = f ? 362.5 : 406;
+const over = { left: w / 2 - 150 - x, right: w / 2 - 150 + x, top: h / 2 - 200 - y, bottom: h / 2 - 200 + y };
+return { w: w, h: h, over: over, size: { left: w, right: w, top: h, bottom: h },
+cut: sides.filter((k) => over[k] > 0.04), bare: sides.filter((k) => over[k] < -0.04), out: sides.filter((k) => over[k] + 5 > 0.04 && (f || side(k))),
+dirs: [x ? mm(Math.abs(x)) + ' mm ' + (x > 0 ? 'right' : 'left') : '', y ? mm(Math.abs(y)) + ' mm ' + (y > 0 ? 'down' : 'up') : ''].filter(Boolean).join(' · ') };
+};
+const { w, h, over, size, cut, bare, out, dirs } = geo(s.mode, nx, ny);
+const outBy = (k) => Math.min(over[k] + 5, size[k]);
+// The artist's crop limits, from the print approval page.
+const LIMIT = 'The artist allows a cut of up to 13 mm at the sides and 3 mm at the top and bottom.';
+const far = sides.filter((k) => over[k] > (side(k) ? 13 : 3) + 0.04);
+const tell = (p) => { const g = geo(p.mode, p.x, p.y); return { place: (p.mode === 'fit' ? 'Fit' : 'Fill') + (g.dirs ? ', moved ' + g.dirs : ''), edges: g.out.length ? 'Past the safe area at the ' + list(g.out) : 'Whole picture inside the safe area', border: g.bare.length === 4 ? 'All round' : g.bare.length ? 'At the ' + list(g.bare) : 'None' }; };
+const was = tell(s.before), now = tell(K);
+const diff = (a, b) => a === b ? b + ' · same' : b + ' · changed';
+return {
+titleRef: this.titleRef,
+n: K.n, proofTitle: 'Proof ' + K.n + ' · replaces proof ' + (K.n - 1) + (K.n === 3 ? ' (crop changed)' : ' (placement changed)'),
+sinceLink: 'See what changed since proof ' + (K.n - 1), sinceTag: 'Since proof ' + (K.n - 1),
+changedTitle: K.n === 3 ? 'Only the crop changed.' : 'Only the placement changed.', oldGone: 'Proof ' + (K.n - 1) + ' can no longer be ordered.',
+oldName: 'Proof ' + (K.n - 1), newName: 'Proof ' + K.n,
+wasPlace: was.place, nowPlace: diff(was.place, now.place), wasEdges: was.edges, nowEdges: diff(was.edges, now.edges), wasBorder: was.border, nowBorder: diff(was.border, now.border),
+notThis: !ok ? 'This placement is not proof ' + K.n + ': keeping it needs a new proof.' : out.length ? 'You can still approve it like this. ' + LIMIT : 'You can approve it like this.',
+fitOther: fit && !moved && !ok, whyText: 'this placement is not proof ' + K.n + '. "Reset to proof ' + K.n + '" goes back to it.',
+canMake: !ok && !far.length, tooFar: !ok && far.length > 0, makeLabel: s.making ? 'Drawing proof ' + (K.n + 1) : 'Make a new proof with this placement', makeBusy: s.making ? 'true' : 'false',
+makeSay: s.making ? 'Proof ' + K.n + ' stays until proof ' + (K.n + 1) + ' is ready.' : '',
+farText: LIMIT + ' Here it would be ' + list(far.map((k) => mm(Math.min(over[k], size[k])) + ' mm off the ' + k)) + '.',
+make: () => {
+if (s.making) return;
+this.setState({ making: true });
+this.timer = setTimeout(() => { this.titled = true; this.setState({ making: false, kept: { n: K.n + 1, mode: s.mode, x: nx, y: ny }, before: { mode: K.mode, x: K.x, y: K.y }, checked: false, tried: false, approved: false, say: '' }); }, 900);
+},
+otherStory: K.n > 3,
+placeRef: this.placeRef, nextRef: this.nextRef,
+jump: (e) => { const el = document.getElementById(e.currentTarget.getAttribute('href').slice(1)); if (el) setTimeout(() => el.focus({ preventScroll: true }), 0); },
+menu: s.menu,
+menuOpen: s.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !s.menu }),
+isFit: fit,
+isFill: !fit,
+x: s.x,
+y: s.y,
+zoomW: z * 100 + '%',
+zoomPad: z * 3.5 + '%',
+zoomTab: z > 1 ? 0 : undefined,
+zoomRole: z > 1 ? 'group' : undefined,
+zoomName: z > 1 ? 'Enlarged sheet. Arrow keys scroll' : undefined,
+z100: z === 1,
+z150: z === 1.5,
+z200: z === 2,
+say: s.say,
+zoomIn: () => this.setState(z < 2 ? { zoom: z + 0.5, say: '' } : { say: 'is the largest size' }),
+zoomOut: () => this.setState(z > 1 ? { zoom: z - 0.5, say: '' } : { say: 'is the smallest size' }),
+shift: 'translate(' + nx / w * 100 + '%, ' + ny / h * 100 + '%)',
+topGap: Math.max(0, Math.round(-over.top)),
+bottomGap: Math.max(0, Math.round(-over.bottom)),
+leftOut: Math.max(0, Math.round(over.left + 5)),
+rightOut: Math.max(0, Math.round(over.right + 5)),
+edgeNote: !fit && bare.length ? 'Paper shows at the ' + list(bare) : 'No paper border · picture runs off the sheet',
+isCut: cut.length > 0,
+fitRest: fit && !moved,
+fillRest: !fit && !moved,
+moved: moved,
+movedInk: out.length ? '#7A4B00' : '#181917',
+movedBy: (fit ? 'Moved ' : 'Fill · moved ') + dirs,
+movedSafe: out.length ? 'Part of the artwork is outside the safe area: ' + (fit ? '' : 'about ') + list(out.map((k) => (fit ? mm(outBy(k)) : Math.round(outBy(k))) + ' mm at the ' + k)) + '.' : 'The whole picture is still inside the safe area.',
+movedCut: cut.length ? 'The cut takes ' + list(cut.map((k) => mm(Math.min(over[k], size[k])) + ' mm off the ' + k)) + '.' : out.length ? 'That part may be cut off.' : '',
+blocked: !ok,
+checked: s.checked,
+canAsk: ok && !s.approved,
+showErr: ok && s.tried && !s.checked && !s.approved,
+approved: ok && s.approved,
+pickFit: () => { this.place = s.mode !== 'fit'; this.setState({ mode: 'fit', x: '0', y: '0', say: '', approved: still('fit', 0, 0), tried: false }); },
+pickFill: () => { this.place = s.mode !== 'fill'; this.setState({ mode: 'fill', x: '0', y: '0', say: '', approved: still('fill', 0, 0), tried: false }); },
+reset: () => this.setState(ok && z === 1 ? { say: '· nothing to reset, this is proof ' + K.n } : { mode: K.mode, x: String(K.x), y: String(K.y), zoom: 1, say: '', approved: ok && s.approved }),
+setX: (e) => this.setState({ x: e.target.value, say: '', approved: still(s.mode, e.target.value, s.y), tried: false }),
+setY: (e) => this.setState({ y: e.target.value, say: '', approved: still(s.mode, s.x, e.target.value), tried: false }),
+nudge: (e) => {
+const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+if (!d) return;
+e.preventDefault();
+const k = e.shiftKey ? 5 : 1;
+this.setState({ x: mm(nx + d[0] * k), y: mm(ny + d[1] * k), say: '', approved: false, tried: false });
+},
+toggle: (e) => this.setState({ checked: e.target.checked, approved: false, tried: s.approved && !e.target.checked }),
+approve: () => { this.next = s.checked; this.setState(s.checked ? { approved: true, tried: false } : { tried: true }); }
+};
+}
+}
+</script>
+</body>
+</html>

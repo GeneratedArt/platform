@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make · Capture a still for piece P17 (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;overflow-wrap:break-word}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="min-height: 44px; padding: 0 16px; background: none; color: #181917; border: 1px solid #181917; font: 500 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 20px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}">Step 4 of 5 · Capture</sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><span id="radial">Step 4 of 5 · Capture · radial</span></sc-if></p>
+      <a href="{{backTo}}" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Back to compare, step 3</a>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Stop the drawing where it looks right.</h1>
+    </div>
+
+    <figure style="margin: 0 -16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="background: #EFEDE5; border-top: 1px solid #181917; border-bottom: 1px solid #181917; display: flex; justify-content: center">
+        <img src="{{big}}" alt="{{bigAlt}}" style="display: block; width: 62%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6">
+      </div>
+      <figcaption style="padding: 0 16px; display: flex; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">
+        <span>P17 · <sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}">radial · </sc-if>from your 12 splits</span>
+        <span>At {{posLabel}} of 0:20</span>
+      </figcaption>
+    </figure>
+
+    <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 16px">
+      <div role="group" aria-label="Playback" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.5em, 100%), 1fr)); gap: 8px">
+        <button type="button" onClick="{{toggle}}" style="min-height: 44px; padding: 0 4px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 15px/22px Inter, system-ui, sans-serif; cursor: pointer"><sc-if value="{{paused}}" hint-placeholder-val="{{true}}">Play</sc-if><sc-if value="{{playing}}" hint-placeholder-val="{{false}}">Pause</sc-if></button>
+        <button type="button" onClick="{{back}}" style="min-height: 44px; padding: 0 4px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 15px/22px Inter, system-ui, sans-serif; cursor: pointer">Step back</button>
+        <button type="button" onClick="{{forward}}" style="min-height: 44px; padding: 0 4px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 15px/22px Inter, system-ui, sans-serif; cursor: pointer">Step forward</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="display: flex; flex-direction: column; gap: 4px; flex: none">
+          <label for="pos" style="font-size: 14px; line-height: 20px; font-weight: 600">Position (seconds)</label>
+          <input id="pos" type="number" inputmode="numeric" min="0" max="20" step="1" value="{{pos}}" onChange="{{setPos}}" style="width: 128px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace">
+        </div>
+        <div style="flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <label for="scrub" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; color: #51534F; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px"><span>Scrub</span><span>{{posLabel}} of 0:20</span></label>
+          <input id="scrub" type="range" min="0" max="20" step="1" value="{{pos}}" onChange="{{setPos}}" style="width: 100%; height: 44px; margin: 0; accent-color: #181917">
+        </div>
+      </div>
+      <button type="button" onClick="{{capture}}" style="min-height: 48px; padding: 0 24px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Capture</button>
+      <p role="status" style="margin: 0; font-weight: 600">{{said}}</p>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{calm}}" hint-placeholder-val="{{false}}"><strong style="font-weight: 600; color: #181917">Your device asks for less motion, so Play shows the finished still.</strong> </sc-if>Type a second, use the slider or the step buttons: each moves one second. Capture adds the still above to your shortlist and chooses it.</p>
+      <p style="margin: 0">Using <strong style="font-weight: 600">After the Bend v1.2</strong> · <a href="Moments-390.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a><span style="display: block; font-size: 14px; line-height: 20px; color: #51534F">Changing the system starts a second version of P17. Your chosen still stays the favourite until you choose another.</span></p>
+    </div>
+
+    <section aria-label="Capture shortlist" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid #181917; padding-bottom: 8px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Shortlist</h2>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">{{count}} captures</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <button type="button" onClick="{{pick1}}" aria-pressed="{{c1}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px">
+          <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><img src="art/p17-b.svg" alt="Capture 1: a sparse ribbon of a few orange and violet lines on a cream sheet, early in the drawing." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF"></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><img src="{{ring1}}" alt="Capture 1: a sparse ring of a few orange and violet lines around an open centre on a cream sheet, early in the drawing." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF"></sc-if>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 1 · 0:09</span>
+          <sc-if value="{{c1}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+          <sc-if value="{{n1}}" hint-placeholder-val="{{true}}"><span style="font-size: 14px; line-height: 28px; font-weight: 600; text-decoration: underline">Choose this one</span></sc-if>
+        </button>
+        <button type="button" onClick="{{pick2}}" aria-pressed="{{c2}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px">
+          <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}"><img src="art/p17.svg" alt="Capture 2: a fuller ribbon of many fine orange and violet lines rising and falling across a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF"></sc-if><sc-if value="{{isRadial}}" hint-placeholder-val="{{false}}"><img src="art/p17-radial.svg" alt="Capture 2: a fuller ring of many fine lines, pale orange inside and violet at the rim, on a cream sheet." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF"></sc-if>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Capture 2 · 0:14</span>
+          <sc-if value="{{c2}}" hint-placeholder-val="{{true}}"><span style="align-self: flex-start; background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+          <sc-if value="{{n2}}" hint-placeholder-val="{{false}}"><span style="font-size: 14px; line-height: 28px; font-weight: 600; text-decoration: underline">Choose this one</span></sc-if>
+        </button>
+        <sc-for list="{{more}}" as="m" hint-placeholder-count="0"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="padding: 0; background: none; border: 0; color: #181917; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px">
+          <img src="{{m.img}}" alt="{{m.alt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917; box-sizing: border-box; background: #FFFFFF">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">{{m.label}}</span>
+          <sc-if value="{{m.on}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></sc-if>
+          <sc-if value="{{m.off}}" hint-placeholder-val="{{false}}"><span style="font-size: 14px; line-height: 28px; font-weight: 600; text-decoration: underline">Choose this one</span></sc-if>
+        </button></sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">If a render fails, your captures stay.</p>
+    </section>
+
+    <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-weight: 600">Capture {{chosen}}, at {{chosenAt}}, is your chosen still.</p>
+      <a href="{{saveLink}}" style="border: 1px solid #181917; color: #181917; text-decoration: none; font-weight: 600; padding: 11px 24px; text-align: center">Continue to save</a>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you save P17 privately. Seeing it on a sheet comes after that.</p>
+    </div>
+
+    <div style="background: #EFEDE5; margin: 0 -16px; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Choose from keyframes</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">For a device that cannot play the drawing. Each button puts a finished still on the canvas, with no motion.</p>
+      <div role="group" aria-label="Keyframes" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" onClick="{{k4}}" style="min-height: 44px; padding: 0 8px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 14px/20px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:04</button>
+        <button type="button" onClick="{{k8}}" style="min-height: 44px; padding: 0 8px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 14px/20px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:08</button>
+        <button type="button" onClick="{{k12}}" style="min-height: 44px; padding: 0 8px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 14px/20px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:12</button>
+        <button type="button" onClick="{{k16}}" style="min-height: 44px; padding: 0 8px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 14px/20px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:16</button>
+        <button type="button" onClick="{{k20}}" style="grid-column: 1 / -1; min-height: 44px; padding: 0 8px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 500 14px/20px 'JetBrains Mono', ui-monospace, monospace; cursor: pointer">Still at 0:20 · finished</button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2197}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Capture-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+/* The same run as a ring. Same rule as the still pictures (art/art.py): an equal slice per kilometre, clockwise from the top; a longer split pushes the ring outward.
+   A missing kilometre keeps the last distance from the centre and is drawn dashed. Returns an SVG data address for <img src>. */
+var ringSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 60, n = splits.length, N = n * 18, k, j;
+var v = []; splits.forEach(function (s, i) { v.push(s === null ? v[i - 1] : (s - 280) / 70); });
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var a = j / N * 2 * Math.PI, x = j / N * n, i = Math.floor(x) % n, t = x - Math.floor(x), miss = splits[i] === null;
+var h = miss ? v[i] : v[i] * (1 - t) + v[(i + 1) % n] * t;
+var r = 0.84 * (W * (0.10 + 0.24 * u) + h * W * 0.20 * (0.3 + u)) + Math.sin(a * 3 + u * 4) * W / 120;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (W / 2 + r * Math.sin(a)).toFixed(1) + ' ' + (H / 2 - r * Math.cos(a)).toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(1 - u) + '" stroke-width="' + (3 * W / 1200 * (o.weight || 1)).toFixed(2) + '" stroke-opacity=".92"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+/* #c3-9-14-4: the stills that Save shows, the third is chosen. The same part leads there and back. */
+var cm = /^#c(\d+)((?:-\d+)+)/.exec(hash), secs = cm ? cm[2].slice(1).split('-').map(Number) : [9, 14], pick = cm && secs[cm[1] - 1] ? Number(cm[1]) : 2;
+this.state = { menu: false, radial: /radial$/.test(hash), chosen: pick, pos: secs[pick - 1], playing: false, calm: false, caps: secs.slice(2), said: '' };
+}
+componentWillUnmount() { clearInterval(this.clock); }
+renderVals() {
+var s = this.state;
+var self = this;
+var stop = function () { clearInterval(self.clock); };
+var go = function (n) {
+stop();
+var v = Math.max(0, Math.min(20, Math.round(Number(n) || 0)));
+self.setState({ pos: v, playing: false });
+};
+var key = function (n) { return function () { go(n); }; };
+/* Kilometres 10 to 21. More lines join as the seconds pass: 48 at 0:09 and 96 at 0:14, as in the two captures. */
+var P = [322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338, 331];
+var linesAt = function (p) { return Math.round(p <= 9 ? 48 * p / 9 : p <= 14 ? 48 + 9.6 * (p - 9) : 96 + 4 * (p - 14)); };
+var draw = function (p) { return s.radial ? ringSrc(P, { lines: Math.round(linesAt(p) * 0.625) }) : ribbonSrc(P, { w: 960, h: 1200, lines: linesAt(p), weight: 1 }); };
+var clock = function (p) { return '0:' + (p < 10 ? '0' : '') + p; };
+var all = [9, 14].concat(s.caps);
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+backTo: 'Compare-390.dc.html#' + (s.radial ? 'mine-radial' : 'mine'),
+isRibbon: !s.radial, isRadial: s.radial,
+ring1: s.radial ? ringSrc(P, { lines: 30 }) : '',
+big: draw(s.pos),
+bigAlt: s.pos === 0 ? 'An empty cream field. The drawing has not started.' : (s.radial ? 'An uneven ring of fine lines around an open centre, pale orange inside and violet at the rim, widest at the upper left' : 'A ribbon of fine lines, orange above and violet below. It starts high at the left, dips twice and climbs to a crest near the right edge') + (s.pos === 20 ? '. The drawing is finished.' : ', part-way through being drawn, after ' + s.pos + ' of 20 seconds.'),
+chosen: s.chosen,
+c1: s.chosen === 1, n1: s.chosen !== 1,
+c2: s.chosen === 2, n2: s.chosen !== 2,
+pick1: function () { self.setState({ chosen: 1, said: '' }); },
+pick2: function () { self.setState({ chosen: 2, said: '' }); },
+count: all.length, chosenAt: clock(all[s.chosen - 1]),
+more: s.caps.map(function (p, i) {
+var n = i + 3, on = s.chosen === n;
+return { label: 'Capture ' + n + ' · ' + clock(p), img: draw(p), alt: 'Capture ' + n + ': your ' + (s.radial ? 'ring' : 'ribbon') + ' after ' + p + ' of 20 seconds, with ' + (p < 9 ? 'fewer' : 'more') + ' lines than capture 1.', on: on, off: !on, pressed: on ? 'true' : 'false', pick: function () { self.setState({ chosen: n, said: '' }); } };
+}),
+said: s.said,
+/* The newest still is the chosen one, as on the site today. A second that is on the list already is not added twice. */
+capture: function () {
+stop();
+if (s.pos === 0) { self.setState({ playing: false, said: 'Nothing is drawn at 0:00. Move to a later second first.' }); return; }
+var had = all.indexOf(s.pos);
+if (had >= 0) { self.setState({ playing: false, chosen: had + 1, said: clock(s.pos) + ' is on your shortlist already, as capture ' + (had + 1) + '. It is your chosen still.' }); return; }
+self.setState({ playing: false, caps: s.caps.concat([s.pos]), chosen: all.length + 1, said: 'Capture ' + (all.length + 1) + ' · ' + clock(s.pos) + ' added. It is your chosen still.' });
+},
+/* The part after # tells Save which stills there are and which one is chosen. */
+saveLink: 'Save-390.dc.html' + (s.caps.length || s.chosen !== 2 ? '#c' + s.chosen + '-' + all.join('-') + (s.radial ? '-radial' : '') : s.radial ? '#radial' : ''),
+pos: s.pos,
+posLabel: '0:' + (s.pos < 10 ? '0' : '') + s.pos,
+playing: s.playing, paused: !s.playing, calm: s.calm,
+toggle: function () {
+stop();
+if (s.playing) { self.setState({ playing: false }); return; }
+var calm = false;
+try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+if (calm) { self.setState({ calm: true, pos: 20 }); return; }
+self.setState({ playing: true, pos: s.pos < 20 ? s.pos : 0 });
+self.clock = setInterval(function () {
+var p = self.state.pos + 1;
+if (p >= 20) stop();
+self.setState({ pos: Math.min(20, p), playing: p < 20 });
+}, 1000);
+},
+back: function () { go(s.pos - 1); },
+forward: function () { go(s.pos + 1); },
+setPos: function (e) { go(e.target.value); },
+k4: key(4), k8: key(8), k12: key(12), k16: key(16), k20: key(20)
+};
+}
+}
+</script>
+</body>
+</html>

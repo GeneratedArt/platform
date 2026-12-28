@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payouts · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Payouts · states</h1>
+      <p style="margin: 0; color: #51534F; max-width: 46em">What the batch panel shows in each state. States 3, 4 and 6 follow batch 1 in order. States 1, 2, 5, 7 and 8 each stand on their own. The €12.60 is illustrative in all of them.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 56px 40px; align-items: start">
+
+      <section aria-labelledby="s1" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s1" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">1 · Setup incomplete · tax details were never finished</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #7A4B00">On hold · setup incomplete</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 waits for your tax details</h3>
+          <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Identity</span><span style="font-weight: 600; color: #1E5E3A">Complete</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Tax details</span><span style="font-weight: 600; color: #7A4B00">Not finished</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Bank account</span><span style="font-weight: 600; color: #1E5E3A">•••• 4410 · added</span></li>
+          </ul>
+          <p style="margin: 0">You keep what you earned. The studio does not see your documents or tax number.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Finish setup at the provider</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> finish the setup on the provider's page. The hold ends when the provider reports it complete.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "€12.60 waits for your tax details".</p>
+      </section>
+
+      <section aria-labelledby="s2" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s2" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">2 · Held · Mira disputed the O42 line before the batch was sent</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #7A4B00">Held · disputed line</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 is held until a person decides</h3>
+          <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>What is held</span><span style="font-weight: 600">O42, line 1</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Why</span><span style="font-weight: 600">You disputed it on day 21</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Who decides</span><span style="font-weight: 600">A person at the studio</span></li>
+          </ul>
+          <p style="margin: 0">Only this line is held. No decision date is promised.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px"><button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Add a note to the dispute</button><button type="button" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 600; padding: 0 20px; min-height: 48px; cursor: pointer">Withdraw the dispute</button></div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait for the decision, add a note, or withdraw the dispute.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "€12.60 is held until a person decides".</p>
+      </section>
+
+      <section aria-labelledby="s3" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s3" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">3 · Initiated · the studio sent transfer 1 on day 22</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #7A4B00">Transfer initiated · not paid yet</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 is on its way to •••• 4410</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px 40px; border-top: 1px solid #181917; padding-top: 16px">
+            <span><span style="display: block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Owed to you</span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60</span></span>
+            <span><span style="display: block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">Paid</span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€0.00</span></span>
+          </div>
+          <p style="margin: 0"><strong style="font-weight: 600">A scheduled day is not a payment.</strong> This changes to paid only when the provider confirms it.</p>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing to do. The account cannot be changed for a transfer that has started.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays where it was. The change is read out.</p>
+      </section>
+
+      <section aria-labelledby="s4" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s4" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">4 · Failed, with retry · account closed, then a new one was added</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #AA3029">Failed · still owed</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 can be sent again</h3>
+          <ol style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 23 · transfer 1 to •••• 4410, account closed</span><span style="font-weight: 600; color: #AA3029">Failed</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Day 24 · account changed to •••• 7731</span><span style="color: #51534F">Changed</span></li>
+          </ol>
+          <p style="margin: 0">Transfer 1 is closed, so a retry cannot pay you twice.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Retry €12.60 to •••• 7731</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check the last four digits, then retry.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "€12.60 can be sent again".</p>
+      </section>
+
+      <section aria-labelledby="s5" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s5" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">5 · Returned · the bank sent the money back after it was paid</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #AA3029">Returned · owed again</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 came back from your bank</h3>
+          <ol style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 26 · transfer 2 to •••• 7731, +€12.60</span><span style="font-weight: 600; color: #1E5E3A">Paid</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Day 28 · transfer 2 sent back, −€12.60</span><span style="font-weight: 600; color: #AA3029">Returned</span></li>
+          </ol>
+          <p style="margin: 0">The paid line is not erased. A second line takes it back, and the €12.60 is owed to you again. The bank gave no reason.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Check account at the provider</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check or change the account. Then a retry is offered.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "€12.60 came back from your bank".</p>
+      </section>
+
+      <section aria-labelledby="s6" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s6" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">6 · Paid · the provider confirmed transfer 2 on day 26</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #1E5E3A">Paid</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">€12.60 was paid to •••• 7731</h3>
+          <ol style="list-style: none; margin: 0; padding: 0; border: 1px solid #181917; background: #FFFFFF">
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 22 · transfer 1 to •••• 4410</span><span style="font-weight: 600; color: #7A4B00">Initiated</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 23 · transfer 1, account closed</span><span style="font-weight: 600; color: #AA3029">Failed</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 24 · account changed to •••• 7731</span><span style="color: #51534F">Changed</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #D9D6CC"><span>Day 25 · transfer 2 to •••• 7731</span><span style="font-weight: 600; color: #7A4B00">Initiated</span></li>
+            <li style="display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px"><span>Day 26 · transfer 2</span><span style="font-weight: 600; color: #1E5E3A">Paid</span></li>
+          </ol>
+          <a href="Earnings-1440.dc.html#o42" style="align-self: flex-start; padding: 10px 0">Open the O42 statement</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing to do. The old account stays in the history.<br><strong style="font-weight: 600">Focus goes to:</strong> it stays where it was. "Paid" is read out.</p>
+      </section>
+
+      <section aria-labelledby="s7" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s7" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">7 · Stale · the payout provider does not answer</h2>
+        <div style="background: #EFEDE5; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-weight: 600; color: #7A4B00">Last known: transfer 2 initiated, day 25</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">We cannot check this transfer right now</h3>
+          <p style="margin: 0">The provider is not answering. The €12.60 may or may not have arrived. We keep it as owed until we know. Retry is off, so it cannot be sent twice.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Check again</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> check again later. Checking does not send money.<br><strong style="font-weight: 600">Focus goes to:</strong> the "Check again" button after each try.</p>
+      </section>
+
+      <section aria-labelledby="s8" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s8" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px">8 · Signed out · the session ended; nothing is broken</h2>
+        <div style="background: #F8F7F2; border: 1px solid #181917; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 28px; line-height: 34px">Sign in to see your payouts</h3>
+          <p style="margin: 0">You were signed out, so amounts and accounts are hidden. A transfer that has started is not affected.</p>
+          <button type="button" style="align-self: flex-start; background: #AA3029; color: #FFFFFF; border: 0; font: inherit; font-weight: 600; padding: 0 24px; min-height: 48px; cursor: pointer">Sign in</button>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> sign in and come back to this page.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading "Sign in to see your payouts".</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2319}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Payouts-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

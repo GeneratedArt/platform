@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #D9D6CC;vertical-align:middle;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.h3{margin:0;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.cap{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · tokens</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em">The fixed values every screen is built from: paper, ink, one red action, hairline rules and square corners.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">Tokens</a>
+        <a href="Library-Components-1440.dc.html" style="padding: 10px 0">Components</a>
+        <a href="Library-States-1440.dc.html" style="padding: 10px 0">States</a>
+        <a href="Library-Access-1440.dc.html" style="padding: 10px 0">Access</a>
+      </nav>
+    </div>
+
+    <section aria-labelledby="col" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="col" class="h2">Colour</h2>
+      <p style="margin: 0; max-width: 46em">Ratios are computed from the values with the WCAG 2 formula and rounded down. Normal text needs 4.5 to 1. Large text, field edges and the focus ring need 3 to 1.</p>
+
+      <h3 class="h3">Surfaces</h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 96px; background: #F8F7F2; border: 1px solid #181917"></div><strong style="font-weight: 600">Paper</strong><span class="cap">#F8F7F2</span><span style="font-size: 14px; line-height: 20px">The page. Never pure white.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 96px; background: #FFFFFF; border: 1px solid #181917"></div><strong style="font-weight: 600">White sheet</strong><span class="cap">#FFFFFF</span><span style="font-size: 14px; line-height: 20px">Artwork mounts, tables, fields.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 96px; background: #EFEDE5; border: 1px solid #181917"></div><strong style="font-weight: 600">Tinted band</strong><span class="cap">#EFEDE5</span><span style="font-size: 14px; line-height: 20px">A second section, held space while loading, unavailable buttons.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 96px; background: #DFE7F6; border: 1px solid #181917; box-shadow: inset 0 4px 0 #1755C8"></div><strong style="font-weight: 600">Window band</strong><span class="cap">#DFE7F6</span><span style="font-size: 14px; line-height: 20px">Only behind the kilometres a person chose. Ink on it is 14.19 to 1.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 96px; background: #181917; border: 1px solid #181917"></div><strong style="font-weight: 600">Ink</strong><span class="cap">#181917</span><span style="font-size: 14px; line-height: 20px">The strip on top, a chosen item. Paper on it is 16.44 to 1, white 17.64 to 1.</span></div>
+      </div>
+
+      <h3 class="h3">Text and signals</h3>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+        <thead><tr>
+          <th scope="col" style="width: 20%">Colour</th>
+          <th scope="col" style="width: 11%">Value</th>
+          <th scope="col" style="width: 39%">Used for</th>
+          <th scope="col" style="width: 10%">On paper</th>
+          <th scope="col" style="width: 10%">On white</th>
+          <th scope="col" style="width: 10%">On band</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #181917"></span><span style="color: #181917">Ink</span></span></th><td>#181917</td><td>Text, strong rules, field and button edges, chosen items</td><td>16.44</td><td>17.64</td><td>15.05</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #51534F"></span><span style="color: #51534F">Secondary</span></span></th><td>#51534F</td><td>Supporting sentences, captions, the words on an unavailable button. The lightest grey allowed for text.</td><td>7.25</td><td>7.77</td><td>6.63</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #AA3029"></span><span style="color: #AA3029">Accent</span></span></th><td>#AA3029</td><td>The one main action, the step caption, "from the artist", a problem in words. White text on it is 6.63 to 1.</td><td>6.18</td><td>6.63</td><td>5.66</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #1755C8"></span><span style="color: #1755C8">Blue</span></span></th><td>#1755C8</td><td>The focus ring, and "from the data" in a legend or a chart</td><td>6.17</td><td>6.62</td><td>5.65</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #1E5E3A"></span><span style="color: #1E5E3A">Settled</span></span></th><td>#1E5E3A</td><td>Confirmed facts: "Paid", "Delivered", "Saved to your account"</td><td>7.20</td><td>7.72</td><td>6.59</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #7A4B00"></span><span style="color: #7A4B00">Open</span></span></th><td>#7A4B00</td><td>Not settled: "Requested", "Pending", "To be agreed", "estimate"</td><td>6.90</td><td>7.41</td><td>6.32</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #8A867A"></span><span>Sheet edge</span></span></th><td>#8A867A</td><td>The outer edge of the paper in the proof viewer. A line, never text.</td><td>3.39</td><td>3.63</td><td>3.10</td></tr>
+          <tr><th scope="row"><span style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="flex: none; width: 24px; height: 24px; background: #D9D6CC"></span><span>Hairline</span></span></th><td>#D9D6CC</td><td>A quiet rule between rows. Decoration only: no control and no meaning may depend on it.</td><td>1.35</td><td>1.45</td><td>1.24</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; max-width: 46em">Colour never carries a state alone. The word is always there:</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Fit · inside the safe area</span>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Quote Q1 expired</span>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Damaged print</span>
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Preview only</span>
+        <span style="background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="acc" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="acc" class="h2">When the one accent is used</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 32px 48px; align-items: start">
+        <div style="border-top: 2px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <h3 class="h3">Filled red: one per decision</h3>
+          <button type="button" style="min-height: 52px; padding: 0 28px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Approve proof 3</button>
+          <p style="margin: 0">The step that moves the person forward. When a problem blocks that step, the red button becomes the fix.</p>
+        </div>
+        <div style="border-top: 2px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <h3 class="h3">Outlined or underlined: the rest</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px"><a href="Artist-1440.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 13px 24px">View artist</a><a href="Proof-1440.dc.html#approved" style="font-weight: 600; padding: 14px 0">Open proof 3</a></div>
+          <p style="margin: 0">Second choices, going back, leaving. Never a second red button in the same panel.</p>
+        </div>
+        <div style="border-top: 2px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <h3 class="h3">Not red: final or destructive steps</h3>
+          <button type="button" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #181917; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Request deletion</button>
+          <p style="margin: 0">Deleting is black, so red never means both "go on" and "lose this". The words say what goes.</p>
+        </div>
+      </div>
+      <p style="margin: 0; max-width: 46em">Red words, not filled, have three uses: the small step caption above a heading, "from the artist" in a legend, and a problem that is named in the same line. A text link turns red under the pointer.</p>
+    </section>
+
+    <section aria-labelledby="typ" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="typ" class="h2">Type</h2>
+      <p style="margin: 0; max-width: 46em">Three families. Space Grotesk for headings and large figures, Inter for reading and controls, JetBrains Mono for short captions beside a mark.</p>
+      <table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr>
+          <th scope="col" style="width: 15%">Style</th>
+          <th scope="col" style="width: 14%">Desktop</th>
+          <th scope="col" style="width: 12%">Phone</th>
+          <th scope="col" style="width: 59%">Sample, at desktop size</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row">Page heading</th><td>56 / 60 · 700</td><td>34 / 38</td><td><span style="font: 700 56px/60px 'Space Grotesk', Inter, sans-serif; letter-spacing: -0.02em">Which 12 kilometres?</span></td></tr>
+          <tr><th scope="row">Large figure</th><td>40 / 44 · 600</td><td>28 / 34</td><td><span style="font: 600 40px/44px 'Space Grotesk', Inter, sans-serif">€12.60</span></td></tr>
+          <tr><th scope="row">Section heading</th><td>32 / 38 · 600</td><td>24 / 30</td><td><span style="font: 600 32px/38px 'Space Grotesk', Inter, sans-serif">Only the crop changed.</span></td></tr>
+          <tr><th scope="row">Part heading</th><td>22 / 28 · 600</td><td>20 / 26</td><td><span style="font: 600 22px/28px 'Space Grotesk', Inter, sans-serif">Two remedies on this order</span></td></tr>
+          <tr><th scope="row">Lead</th><td>20 / 30 · 400</td><td>18 / 26</td><td><span style="font-size: 20px; line-height: 30px; color: #51534F">Check where your picture sits on the paper, then approve it.</span></td></tr>
+          <tr><th scope="row">Body, controls</th><td>16 / 24 · 400, 600</td><td>16 / 24</td><td><span style="font-size: 16px; line-height: 24px">Lines are never edited: a correction is added as a new line.</span></td></tr>
+          <tr><th scope="row">Table</th><td>15 / 22 · 400, 600</td><td>15 / 22</td><td>Whole picture inside the safe area</td></tr>
+          <tr><th scope="row">Small</th><td>14 / 20 · 400, 600</td><td>14 / 20</td><td><span style="font-size: 14px; line-height: 20px; color: #51534F">Refunded so far: €0.00. No refund has been confirmed.</span></td></tr>
+          <tr><th scope="row">Caption</th><td>13 / 18 · 400, 500</td><td>13 / 18</td><td><span class="cap">Capture 2 · 0:14 · After the Bend v1.2</span></td></tr>
+          <tr><th scope="row">Label</th><td>13 / 18 · capitals, 0.06em</td><td>13 / 18</td><td><span class="cap" style="text-transform: uppercase; letter-spacing: 0.06em">What you can do now</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; max-width: 46em">Nothing is smaller than 13 px. Mono is for one line, never for a paragraph. Money lines up with tabular figures, and a minus is a real minus sign (−€2.80).</p>
+    </section>
+
+    <section aria-labelledby="spc" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="spc" class="h2">Spacing and size</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 32px 48px; align-items: start">
+        <dl style="margin: 0; border-top: 1px solid #181917">
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">4</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 4px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Label to its field, heading to its first line</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">8</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 8px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Picture to caption, buttons in one group</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">12</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 12px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Separate buttons, table cells top and bottom</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">16</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 16px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Parts of a panel, side margin on a phone</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">24</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 24px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Grid gutter, panel padding, side margin on desktop</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="flex: 0 0 48px; font-weight: 600">48</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 48px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Artwork beside its controls</dd></div>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid #181917"><dt style="flex: 0 0 48px; font-weight: 600">72</dt><dd style="margin: 0; flex: 0 0 72px"><span aria-hidden="true" style="display: block; width: 72px; height: 16px; background: #181917"></span></dd><dd style="margin: 0">Between page sections on desktop</dd></div>
+        </dl>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0">The rhythm is 8. Steps of 4 are for fine controls. 20, 32, 40 and 56 are also in use between larger parts. A few approved screens have a gap of 6, 10 or 14; new work does not add more.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end">
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Undo</button><span class="cap">44 · smallest control</span></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><button type="button" style="min-height: 48px; padding: 0 24px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Try again</button><span class="cap">48 · inside a panel</span></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><button type="button" style="min-height: 52px; padding: 0 28px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Continue to payment</button><span class="cap">52 · the main action</span></div>
+          </div>
+          <label for="tk" style="display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 500; cursor: pointer"><input id="tk" type="checkbox" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I have checked the crop and the edges</label>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The box is 24 px; the whole line can be pressed and is at least 44 px high.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="grd" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="grd" class="h2">Grids</h2>
+      <h3 class="h3">Desktop: 12 columns</h3>
+      <p style="margin: 0; max-width: 46em">Widest layout 1280, side margin 24, so 1232 for content. Gutter 24, column 80.7. The artwork takes 7 to 8 columns and the controls take the rest.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div aria-hidden="true" class="cap" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; text-align: center">
+          <span style="background: #EFEDE5; padding: 8px 0">1</span><span style="background: #EFEDE5; padding: 8px 0">2</span><span style="background: #EFEDE5; padding: 8px 0">3</span><span style="background: #EFEDE5; padding: 8px 0">4</span><span style="background: #EFEDE5; padding: 8px 0">5</span><span style="background: #EFEDE5; padding: 8px 0">6</span><span style="background: #EFEDE5; padding: 8px 0">7</span><span style="background: #EFEDE5; padding: 8px 0">8</span><span style="background: #EFEDE5; padding: 8px 0">9</span><span style="background: #EFEDE5; padding: 8px 0">10</span><span style="background: #EFEDE5; padding: 8px 0">11</span><span style="background: #EFEDE5; padding: 8px 0">12</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+          <div style="grid-column: span 8; background: #FFFFFF; border: 1px solid #181917"><img src="art/ribbon-wide.svg" alt="A wide ribbon of fine lines, orange above and violet below, across a cream field." style="display: block; width: 100%; aspect-ratio: 3 / 1; object-fit: cover"></div>
+          <div style="grid-column: span 4; border: 1px dashed #51534F; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px"><strong style="font-weight: 600">Summary, action, detail</strong><span style="font-size: 14px; line-height: 20px; color: #51534F">In that order. Columns 9 to 12.</span></div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; margin-top: 16px">
+        <div style="flex: 0 0 390px; box-sizing: border-box; border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+          <div aria-hidden="true" class="cap" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; text-align: center"><span style="background: #EFEDE5; padding: 8px 0">1</span><span style="background: #EFEDE5; padding: 8px 0">2</span><span style="background: #EFEDE5; padding: 8px 0">3</span><span style="background: #EFEDE5; padding: 8px 0">4</span></div>
+          <img src="art/ribbon-wide.svg" alt="The same wide ribbon at phone width." style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover">
+          <span style="border-top: 1px solid #181917; padding-top: 8px">1 · Art</span>
+          <span style="border-top: 1px solid #D9D6CC; padding-top: 8px">2 · Summary</span>
+          <span style="border-top: 1px solid #D9D6CC; padding-top: 8px">3 · Action</span>
+          <span style="border-top: 1px solid #D9D6CC; padding-top: 8px">4 · Detail</span>
+        </div>
+        <div style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 12px">
+          <h3 class="h3">Phone: 4 columns</h3>
+          <p style="margin: 0; max-width: 36em">Drawn at 390. Side margin 16, gutter 16. Most parts use all four columns; two pictures side by side use two each.</p>
+          <p style="margin: 0; max-width: 36em">At 320 the margins stay at 16 and the columns shrink. Nothing scrolls sideways.</p>
+          <p style="margin: 0; max-width: 36em">Menus, notices and actions sit in the page, never over it. The space for something that is loading is held, so nothing jumps.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="brd" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="brd" class="h2">Borders, corners and depth</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 32px 24px">
+        <div style="border-top: 1px solid #D9D6CC; padding-top: 12px"><strong style="font-weight: 600">1 px hairline</strong><br>Between rows of the same kind</div>
+        <div style="border-top: 1px solid #181917; padding-top: 12px"><strong style="font-weight: 600">1 px ink</strong><br>Starts a list; edges of fields, tables and buttons</div>
+        <div style="border-top: 2px solid #181917; padding-top: 12px"><strong style="font-weight: 600">2 px ink</strong><br>Starts the decision column</div>
+        <div style="display: flex; flex-direction: column"><div style="border-top: 3px solid #1755C8"></div><div style="border-top: 3px solid #AA3029; margin-top: 4px; padding-top: 12px"><strong style="font-weight: 600">3 px blue or red</strong><br>Legend only: from the data, from the artist</div></div>
+        <div style="border: 1px dashed #51534F; padding: 12px"><strong style="font-weight: 600">1 px dashed</strong><br>Unavailable, requested or empty</div>
+        <div style="border: 2px solid #AA3029; padding: 12px"><strong style="font-weight: 600">2 px red</strong><br>A field with an error, plus the reason below it. Amber when the value can stand but is not enough yet.</div>
+        <div style="background: #EFEDE5; padding: 24px; display: flex; gap: 24px; align-items: center"><img src="art/p17.svg" alt="Piece P17 as a small unframed sheet with a soft shadow." style="display: block; width: 72px; aspect-ratio: 3 / 4; object-fit: cover; background: #FFFFFF; box-shadow: 0 10px 24px rgba(24,25,23,0.18); flex: none"><span><strong style="font-weight: 600">One shadow</strong><br>Only under a paper sheet</span></div>
+        <div style="background: #181917; color: #F8F7F2; padding: 24px"><strong style="font-weight: 600">Corners are square</strong><br>Radius 0 on buttons, fields, panels and pictures</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="foc" style="display: flex; flex-direction: column; gap: 24px">
+      <h2 id="foc" class="h2">Focus ring</h2>
+      <p style="margin: 0; max-width: 46em">3 px solid blue, 3 px away from a button or link. On a field it touches the edge, so that it stays off the label. It shows for keyboard use and is never removed. The gap keeps it on the page surface, so it reads the same beside a red, black or white button. Drawn below as it looks.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; padding: 8px">
+        <button type="button" style="min-height: 52px; padding: 0 28px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer; outline: 3px solid #1755C8; outline-offset: 3px">Approve proof 3</button>
+        <button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer; outline: 3px solid #1755C8; outline-offset: 3px">Step forward</button>
+        <button type="button" aria-disabled="true" aria-describedby="fw" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 13px 24px; min-height: 48px; cursor: not-allowed; outline: 3px solid #1755C8; outline-offset: 3px">Track the replacement</button>
+        <span style="display: flex; flex-direction: column; gap: 4px"><label for="fx" style="font-size: 14px; line-height: 20px; font-weight: 500">Move right, X (mm)</label><input id="fx" type="number" step="0.5" value="0" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; font: inherit; background: #FFFFFF; color: #181917; border: 1px solid #181917; border-radius: 0; outline: 3px solid #1755C8; outline-offset: 3px"></span>
+        <a href="Proof-1440.dc.html#approved" style="font-weight: 500; padding: 10px 0; outline: 3px solid #1755C8; outline-offset: 3px">Open proof 3</a>
+      </div>
+      <p id="fw" style="margin: 0; max-width: 46em; font-size: 14px; line-height: 20px; color: #51534F">An unavailable button stays in the Tab order when a person needs to hear why it is closed. The Access board says which screens do this today.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5143}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-Tokens-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

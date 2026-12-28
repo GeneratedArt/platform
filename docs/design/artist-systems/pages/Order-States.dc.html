@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order · states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 16px;border-bottom:1px solid #D9D6CC;text-align:left;font-weight:400}
+.t td{text-align:right}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0;border-top:1px solid #181917;font-weight:600}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Order · states</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em">The order page is set on day 10. The first four states here are the days before it, for the same order, O42. The last two show each remedy on its own. They are other outcomes, not the one the other screens follow.</p>
+      <a href="Order-1440.dc.html" style="align-self: flex-start; font-weight: 600; padding: 10px 0">Open order O42 on day 10</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(540px, 100%), 1fr)); gap: 56px 48px; align-items: start">
+
+      <section aria-labelledby="s1" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s1" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">ON HOLD, DAY 2</strong> · paid on day 1; the time to cancel is still open</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · on hold</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Paid. You can still cancel today.</h3>
+          <p style="margin: 0; color: #51534F">Your order waits until the end of day 2. The print partner has nothing yet.</p>
+          <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #181917">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 1</span>
+              <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Payment</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Paid</span></div>
+                <span style="color: #51534F">€116.00 paid once (illustrative).</span>
+              </div>
+            </li>
+            <li aria-current="step" style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 2</span>
+              <span aria-hidden="true" style="width: 8px; height: 8px; border: 2px solid #181917; background: #FFFFFF; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Cancellation hold</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Now · open</span></div>
+                <span>It ends by itself at the end of day 2 (illustrative). Printing starts after that.</span>
+              </div>
+            </li>
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span></span>
+              <span aria-hidden="true" style="width: 10px; height: 10px; border: 1px dashed #51534F; margin-top: 6px"></span>
+              <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Production</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Not started</span></div>
+            </li>
+          </ol>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; cursor: pointer">Change the address</button>
+            <button type="button" style="min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; background: transparent; color: #181917; border: 1px solid #181917; cursor: pointer">Cancel the order</button>
+          </div>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Each one is a request until this page says "confirmed". How the €116.00 comes back after you cancel: to be agreed.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> change the address, cancel, or do nothing.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading. After "Cancel the order": the question that asks once more, before anything is sent.</p>
+      </section>
+
+      <section aria-labelledby="s2" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s2" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">PRINTING, DAY 3</strong> · the hold has ended and the print partner has started</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · in production</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Your print is being made.</h3>
+          <p style="margin: 0; color: #51534F">Job 1 is printed from proof 3, the sheet you approved. It has not been sent yet.</p>
+          <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #181917">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 2</span>
+              <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Cancellation hold</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Ended</span></div>
+                <span style="color: #51534F">The order was not cancelled.</span>
+              </div>
+            </li>
+            <li aria-current="step" style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 3</span>
+              <span aria-hidden="true" style="width: 8px; height: 8px; border: 2px solid #181917; background: #FFFFFF; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Production</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Now · in production</span></div>
+                <span>Job 1 is being printed from proof 3.</span>
+              </div>
+            </li>
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span></span>
+              <span aria-hidden="true" style="width: 10px; height: 10px; border: 1px dashed #51534F; margin-top: 6px"></span>
+              <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Dispatch</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Not yet</span></div>
+            </li>
+          </ol>
+          <div style="display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap">
+            <button type="button" aria-disabled="true" aria-describedby="w2" style="min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; cursor: not-allowed">Track the print</button>
+            <p id="w2" style="margin: 0; flex: 1 1 240px; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Not available yet.</strong> Tracking opens when the print is handed to the carrier.</p>
+          </div>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Cancelling and changing the address are closed: printing has started.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing is needed. We write to a•••@example.com when it is sent.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading. "Track the print" can be reached, and says why it is closed.</p>
+      </section>
+
+      <section aria-labelledby="s3" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s3" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">SHIPPED, DELAYED, DAY 6</strong> · the carrier's tracking has not changed for two days</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · on its way, delayed</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">On its way, with a delay.</h3>
+          <p style="margin: 0; color: #51534F">The carrier has the parcel, but its tracking shows nothing new. That is a delay. It does not mean that the parcel is lost.</p>
+          <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #181917">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 4</span>
+              <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Dispatch</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Shipped</span></div>
+                <span style="color: #51534F">Job 1 handed to the carrier.</span>
+              </div>
+            </li>
+            <li aria-current="step" style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 6</span>
+              <span aria-hidden="true" style="width: 8px; height: 8px; border: 2px solid #7A4B00; background: #FFFFFF; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Tracking</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; border: 1px solid #7A4B00; color: #7A4B00; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Now · delayed</span></div>
+                <span>Nothing new from the carrier since day 4.</span>
+              </div>
+            </li>
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span></span>
+              <span aria-hidden="true" style="width: 10px; height: 10px; border: 1px dashed #51534F; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Delivery</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Estimate</span></div>
+                <span style="color: #51534F">Between day 7 and day 11 (illustrative). An estimate is not a promise.</span>
+              </div>
+            </li>
+          </ol>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" style="min-height: 48px; padding: 0 24px; font: inherit; font-weight: 600; background: #AA3029; color: #FFFFFF; border: 0; cursor: pointer">Track the parcel</button>
+            <a href="Support-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Report a problem</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> look at the tracking, or wait. If nothing has come after day 11, report the parcel as lost.<br><strong style="font-weight: 600">Focus goes to:</strong> stays where it was. The change to "delayed" is read out.</p>
+      </section>
+
+      <section aria-labelledby="s4" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s4" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">DELIVERED, DAY 8</strong> · the carrier confirmed it; no problem is reported yet</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · delivered</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Your print has been delivered.</h3>
+          <p style="margin: 0; color: #51534F">Please look at the print and its edges. If something is wrong, tell us. A photo helps, but you do not need one.</p>
+          <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #181917">
+            <li style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #181917">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 6</span>
+              <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Tracking</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Delay noted</span></div>
+                <span style="color: #51534F">It stopped for two days, then resumed.</span>
+              </div>
+            </li>
+            <li aria-current="step" style="display: grid; grid-template-columns: 56px 12px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid #D9D6CC">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #51534F">day 8</span>
+              <span aria-hidden="true" style="width: 12px; height: 12px; background: #181917; margin-top: 6px"></span>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600; font-size: 18px">Delivery</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">Delivered</span></div>
+                <span>Confirmed by the carrier, not an estimate.</span>
+              </div>
+            </li>
+          </ol>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <a href="Support-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Report a problem</a>
+            <a href="Verify-1440.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Check certificate C-0042</a>
+            <a href="Order-1440.dc.html#receipt" style="display: flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #181917; text-decoration: none; font-weight: 600">Open the receipt</a>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> keep the print, or report a problem. In this story the buyer reports a damaged print on day 9.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading, when opened from the email.</p>
+      </section>
+
+      <section aria-labelledby="s5" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s5" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">REPLACEMENT ONLY</strong> · another outcome: the buyer asked for a new print and for no money back</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #181917; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · replacement in production</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">Your replacement is being printed.</h3>
+          <div style="border: 1px solid #181917; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-weight: 600; font-size: 18px">Replacement, job 2</span>
+            <span style="color: #1E5E3A; font-weight: 600">Confirmed · day 10</span>
+            <span style="color: #51534F; font-size: 14px; line-height: 20px">A new print job on order O42, from the same proof 3. No new payment and no new sale.</span>
+          </div>
+          <table class="t" aria-label="Amounts with a replacement only" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <tbody>
+              <tr><th scope="row" style="width: 66%">Paid, day 1</th><td style="width: 34%">€116.00</td></tr>
+              <tr><th scope="row">Replacement, job 2</th><td>€0.00</td></tr>
+              <tr><th scope="row">Refund</th><td>None</td></tr>
+              <tr><th scope="row">Paid in the end (illustrative)</th><td>€116.00</td></tr>
+            </tbody>
+          </table>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Tracking opens when job 2 is handed to the carrier. Whether the damaged print has to come back: to be agreed.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> wait for the new print.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading, when opened from the email.</p>
+      </section>
+
+      <section aria-labelledby="s6" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s6" style="margin: 0; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace; color: #51534F"><strong style="font-weight: 500; color: #181917">REFUND CONFIRMED ONLY</strong> · another outcome: the buyer asked for money back and for no new print</h2>
+        <div style="border: 1px solid #181917; background: #F8F7F2; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <span style="align-self: flex-start; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; border: 1px solid #1E5E3A; color: #1E5E3A; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.06em">Order O42 · partly refunded</span>
+          <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">€20.00 has been paid back.</h3>
+          <div style="border: 1px solid #181917; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-weight: 600; font-size: 18px">Partial refund €20.00</span>
+            <span style="color: #1E5E3A; font-weight: 600">Confirmed · day 12</span>
+            <span style="color: #51534F; font-size: 14px; line-height: 20px">The payment provider confirmed it. No new print is made, so there is no job 2.</span>
+          </div>
+          <table class="t" aria-label="Amounts with a refund only" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF">
+            <tbody>
+              <tr><th scope="row" style="width: 66%">Paid, day 1</th><td style="width: 34%">€116.00</td></tr>
+              <tr><th scope="row">Replacement</th><td>None</td></tr>
+              <tr><th scope="row">Refund, day 12</th><td>−€20.00</td></tr>
+              <tr><th scope="row">Paid in the end (illustrative)</th><td>€96.00</td></tr>
+            </tbody>
+          </table>
+          <span style="font-size: 14px; line-height: 20px; color: #51534F">Your bank decides when you see it in your account. Whether the damaged print has to come back: to be agreed.</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px"><strong style="font-weight: 600">Next:</strong> nothing is needed. Asking for a second person stays possible.<br><strong style="font-weight: 600">Focus goes to:</strong> the heading, when opened from the email.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2472}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Order-States.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

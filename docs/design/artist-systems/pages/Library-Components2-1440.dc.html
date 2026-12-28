@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · components · part 2 of 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.h3{margin:0;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.cap{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.cap b{font-weight:500;color:#181917;text-transform:uppercase;letter-spacing:.06em}
+.b{border-top:1px solid #181917;padding-top:24px;display:flex;flex-direction:column;gap:32px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:40px 32px;align-items:start}
+.s{display:flex;flex-direction:column;gap:12px;min-width:0}
+.x{box-sizing:border-box;border:1px solid #181917;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.x p{margin:0}
+.w{background:#FFFFFF}
+.sm{font-size:14px;line-height:20px;color:#51534F}
+.new{display:inline-block;border:1px dashed #51534F;padding:0 6px;color:#51534F}
+.na{margin:0;border-top:1px solid #D9D6CC}
+.na div{display:flex;gap:24px;padding:10px 0;border-bottom:1px solid #D9D6CC}
+.na dt{flex:0 0 280px;font-weight:600}
+.na dd{margin:0}
+.red{display:inline-flex;align-items:center;box-sizing:border-box;min-height:48px;padding:0 24px;background:#AA3029;color:#FFFFFF;border:1px solid #AA3029;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+a.red:hover{color:#FFFFFF}
+.out{display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;padding:0 20px;background:#FFFFFF;color:#181917;border:1px solid #181917;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.blk{background:#181917;color:#FFFFFF}
+.off{box-sizing:border-box;min-height:48px;padding:0 24px;background:#EFEDE5;color:#51534F;border:1px dashed #51534F;font:600 16px/24px Inter,system-ui,sans-serif;cursor:not-allowed}
+.ring{outline:3px solid #1755C8;outline-offset:3px}
+.tag{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;border:1px solid currentColor;padding:2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.lab{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.pill{border:1px solid currentColor;font-weight:600;font-size:14px;line-height:20px;padding:3px 10px}
+.ok{color:#1E5E3A}.warn{color:#7A4B00}.bad{color:#AA3029}
+.c{border-top:1px solid #181917;padding-top:24px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px 48px;align-items:start}
+.i{display:flex;flex-direction:column;gap:12px}
+.i p{margin:0}
+.p{margin:0;border-top:1px solid #D9D6CC;font-size:14px;line-height:20px}
+.p div{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid #D9D6CC}
+.p dt{flex:0 0 112px;font:500 13px/20px 'JetBrains Mono',ui-monospace,monospace}
+.p dd{margin:0}
+.u{font-size:14px;line-height:20px;color:#51534F}
+.u a{font-weight:600}
+.d{border-top:1px solid #181917}
+.d>summary{padding:12px 0 12px 17px;text-indent:-17px;min-height:44px;cursor:pointer;list-style-position:inside}
+.d>summary>h3{display:inline;margin:0;font:600 20px/26px 'Space Grotesk',Inter,sans-serif}
+.d>summary>span{display:block;margin-top:2px;text-indent:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+summary:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+.ph{box-sizing:border-box;width:390px;max-width:100%;border:1px solid #181917;background:#F8F7F2}
+@media (max-width:960px){.c{grid-template-columns:minmax(0,1fr)}}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · components, part 2</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 38em">Four parts that came with the easier paths. Each one stands here with its states. The specimens are taken from the screen named beside them.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" style="padding: 10px 0">Tokens</a>
+        <a href="Library-Components-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">Components</a>
+        <a href="Library-States-1440.dc.html" style="padding: 10px 0">States</a>
+        <a href="Library-Access-1440.dc.html" style="padding: 10px 0">Access</a>
+      </nav>
+      <nav aria-label="Parts of this board" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Components-1440.dc.html" style="padding: 10px 0">1 to 14 · badge to confirmation</a>
+        <a href="Library-Components2-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">15 to 18 · live preview, pay bar, sections, release strip</a>
+      </nav>
+    </div>
+
+    <section id="live-preview" aria-labelledby="n15" class="c">
+      <div class="i">
+        <p class="cap">15 of 18</p>
+        <h2 id="n15" class="h2">Live preview</h2>
+        <p>The person's own kilometres, drawn small while they choose. The browser draws it with the artwork's own rule, so the preview and the piece agree. Nothing is saved or sent.</p>
+        <dl class="p">
+          <div><dt>splits</dt><dd>12 times in seconds, or none for a kilometre without one</dd></div>
+          <div><dt>gap</dt><dd>blank until the person decides; then held at the last height and dashed</dd></div>
+          <div><dt>label</dt><dd>under the picture: which kilometre is blank or dashed, and why</dd></div>
+          <div><dt>alt</dt><dd>the kilometres, the highest, the lowest and the gap, in words</dd></div>
+          <div><dt>caption</dt><dd>always ends with "preview, not saved"</dd></div>
+        </dl>
+        <p class="u">From <a href="Window-1440.dc.html">Choose the moment</a>. Compare and Capture use the same rule at full size.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 40px 24px; align-items: start">
+        <div class="s"><p class="cap"><b>Default</b> · live here, use the slider</p><figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div style="background: #FFFFFF; border: 1px solid #181917; padding: 12px 12px 8px"><img src="{{live}}" alt="{{liveAlt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6"><div style="min-height: 48px; box-sizing: border-box; padding-top: 4px; font-size: 14px; line-height: 20px"><sc-if value="{{liveGap}}" hint-placeholder-val="{{true}}"><span style="display: block; box-sizing: border-box; height: 6px; margin-left: {{gapLeft}}; width: 8.33%; border: 2px solid #7A4B00; border-top: 0"></span><span style="display: table; margin-top: 2px; position: relative; left: {{gapMid}}; transform: translateX({{gapBack}}); font-weight: 600; color: #7A4B00">Kilometre 9 is blank</span></sc-if><sc-if value="{{liveWhole}}" hint-placeholder-val="{{false}}"><span style="display: block; margin-top: 8px; color: #51534F">The whole line, no gap</span></sc-if></div></div><figcaption class="cap">{{liveSpan}} · preview, not saved</figcaption></figure><div style="display: flex; flex-direction: column; gap: 4px"><label for="lp" style="font-size: 14px; line-height: 20px; font-weight: 600">Slide a 12-kilometre window</label><input id="lp" type="range" min="1" max="10" step="1" value="{{at}}" onChange="{{slide}}" aria-valuetext="{{liveSpan}}" style="width: 100%; height: 44px; margin: 0; accent-color: #181917"></div></div>
+        <div class="s"><p class="cap"><b>Selected</b> · the gap is kept</p><figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div style="background: #FFFFFF; border: 1px solid #181917; padding: 12px 12px 8px"><img src="{{kept}}" alt="A ribbon of fine orange and violet lines, kilometres 1 to 12. At kilometre 9 it is dashed and holds the height of kilometre 8." style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6"><div style="min-height: 48px; box-sizing: border-box; padding-top: 4px; font-size: 14px; line-height: 20px"><span style="display: block; box-sizing: border-box; height: 6px; margin-left: 65.84%; width: 9.16%; border: 2px solid #7A4B00; border-top: 0"></span><span style="display: table; margin-top: 2px; position: relative; left: 70.83%; transform: translateX(-70.83%); font-weight: 600; color: #7A4B00">Kilometre 9 dashed: no time</span></div></div><figcaption class="cap">After the Bend, with your kilometres · preview, not saved</figcaption></figure></div>
+        <div class="s"><p class="cap"><b>Empty</b> · the window is not 12</p><figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div style="background: #FFFFFF; border: 1px solid #181917; padding: 12px 12px 8px"><div style="box-sizing: border-box; aspect-ratio: 4 / 5; padding: 16px; border: 1px dashed #51534F; display: flex; flex-direction: column; justify-content: center; gap: 8px"><strong style="font-weight: 600">The preview needs 12 kilometres in a row.</strong><span style="color: #51534F">This window has 8.</span></div><div style="min-height: 48px"></div></div><figcaption class="cap">After the Bend · no preview yet</figcaption></figure></div>
+      </div>
+      <dl class="na" style="grid-column: 1 / -1">
+        <div><dt>Loading: does not apply</dt><dd>It is drawn at once, in the browser, from the file that is already read.</dd></div>
+        <div><dt>Error</dt><dd>If a browser cannot draw, the step shows finished stills of the example: <a href="Compare-States.dc.html">Compare · states</a>.</dd></div>
+        <div><dt>Stale: does not apply</dt><dd>It is drawn again with every change of the window.</dd></div>
+        <div><dt>Focus and voice</dt><dd>Not a stop. The slider keeps the focus. The label is read out with the message beside the chart, once for each change.</dd></div>
+      </dl>
+    </section>
+
+    <section id="pay-bar" aria-labelledby="n16" class="c">
+      <div class="i">
+        <p class="cap">16 of 18</p>
+        <h2 id="n16" class="h2">Pay bar</h2>
+        <p>Keeps the total and the next step in reach on a phone. It names what is still missing and takes the person there. It never hides a price or a term: both stay on the page above it.</p>
+        <dl class="p">
+          <div><dt>total</dt><dd>the full price, with "illustrative" until prices are real</dd></div>
+          <div><dt>quote</dt><dd>which quote, and how long it holds</dd></div>
+          <div><dt>need</dt><dd>what is still missing, as a link; or that both answers are given</dd></div>
+          <div><dt>action</dt><dd>one button; closed, with its reason, until nothing is missing</dd></div>
+          <div><dt>place</dt><dd>stays at the bottom while it takes a third of the window or less; with large text it goes back into the page</dd></div>
+        </dl>
+        <p class="u">From <a href="Checkout-390.dc.html">Checkout on a phone</a>. On a desktop the summary at the side says the same.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 40px 24px; align-items: start">
+        <div class="s"><p class="cap"><b>Default</b> · both answers missing, so the button is <b>unavailable</b></p><div class="ph"><div aria-hidden="true" style="height: 56px; padding: 12px 16px; box-sizing: border-box; color: #51534F; font-size: 14px; line-height: 20px">The page scrolls behind the bar</div><div style="background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px"><p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p><div style="flex: 1 1 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><a href="Checkout-1440.dc.html#answers" style="min-height: 44px; padding: 0 6px; margin: 0 -6px; display: flex; align-items: center">Still needed: review the new price, allow printing</a></div><button type="button" aria-disabled="true" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button></div></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · one answer given</p><div class="ph"><div aria-hidden="true" style="height: 56px; padding: 12px 16px; box-sizing: border-box; color: #51534F; font-size: 14px; line-height: 20px">The page scrolls behind the bar</div><div style="background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px"><p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p><div style="flex: 1 1 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><a href="Checkout-1440.dc.html#answers" style="min-height: 44px; padding: 0 6px; margin: 0 -6px; display: flex; align-items: center">Still needed: allow printing</a></div><button type="button" aria-disabled="true" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button></div></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on what is missing</p><div class="ph"><div aria-hidden="true" style="height: 56px; padding: 12px 16px; box-sizing: border-box; color: #51534F; font-size: 14px; line-height: 20px">The page scrolls behind the bar</div><div style="background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px"><p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p><div style="flex: 1 1 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><a href="Checkout-1440.dc.html#answers" class="ring" style="min-height: 44px; padding: 0 6px; margin: 0 -6px; display: flex; align-items: center; outline-offset: -3px">Still needed: review the new price</a></div><button type="button" aria-disabled="true" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button></div></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · ready to pay</p><div class="ph"><div aria-hidden="true" style="height: 56px; padding: 12px 16px; box-sizing: border-box; color: #51534F; font-size: 14px; line-height: 20px">The page scrolls behind the bar</div><div style="background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px"><p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€116.00</strong> illustrative</span><span>Quote Q2 · valid 30 min</span></p><div style="flex: 1 1 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><span class="ok">Both answers given. You pay on the next page.</span></div><a href="Return-1440.dc.html" style="flex: 1 1 200px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 8px; font-weight: 600; background: #AA3029; color: #FFFFFF; text-decoration: none">Continue to payment</a></div></div></div>
+        <div class="s"><p class="cap"><b>Stale</b> · quote Q1 ran out</p><div class="ph"><div aria-hidden="true" style="height: 56px; padding: 12px 16px; box-sizing: border-box; color: #51534F; font-size: 14px; line-height: 20px">The page scrolls behind the bar</div><div style="background: #FFFFFF; border-top: 1px solid #181917; padding: 8px 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px"><p style="margin: 0; flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 20px; color: #51534F"><span><strong style="font-weight: 600; font-size: 20px; line-height: 28px; color: #181917">€114.00</strong> no longer valid</span><span class="warn" style="font-weight: 600">Quote Q1 · expired</span></p><div style="flex: 1 1 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500"><a href="Checkout-1440.dc.html#answers" style="min-height: 44px; padding: 0 6px; margin: 0 -6px; display: flex; align-items: center">Still needed: a new price</a></div><button type="button" aria-disabled="true" style="flex: 1 1 200px; min-height: 52px; padding: 0 8px; font: inherit; font-weight: 600; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; cursor: not-allowed">Continue to payment</button></div></div></div>
+      </div>
+      <dl class="na" style="grid-column: 1 / -1">
+        <div><dt>Error</dt><dd>The bar names the step that failed: "Still needed: check the address, or keep the old one". See <a href="Checkout-States.dc.html">Checkout · states</a>.</dd></div>
+        <div><dt>Restored</dt><dd>An unpaid order takes the place of the button: "Continue with order O42".</dd></div>
+        <div><dt>Loading: does not apply</dt><dd>The bar opens with the page, once there is a price.</dd></div>
+        <div><dt>Focus and voice</dt><dd>Order: what is missing, then the button. Pressing the closed button moves to the first open question. The change of words is read out politely.</dd></div>
+      </dl>
+    </section>
+
+    <section id="sections" aria-labelledby="n17" class="c">
+      <div class="i">
+        <p class="cap">17 of 18</p>
+        <h2 id="n17" class="h2">Section that opens on request</h2>
+        <p>Shortens a long page on a phone. Each title says in one line what is inside. The text is in the page all the time, so a link, a search or a reader finds it.</p>
+        <dl class="p">
+          <div><dt>title</dt><dd>a real heading, inside the control</dd></div>
+          <div><dt>line</dt><dd>what is inside, or what changed: "off since day 10"</dd></div>
+          <div><dt>open</dt><dd>closed at first; open when a link points to it or an action changed it</dd></div>
+          <div><dt>openAll</dt><dd>one button at the top that opens or closes all of them</dd></div>
+          <div><dt>desktop</dt><dd>everything is open, and the titles are plain headings</dd></div>
+        </dl>
+        <p class="u">From <a href="Privacy-390.dc.html">Data and privacy</a>. Also on For artists, Terms and Import.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 40px 24px; align-items: start">
+        <div class="s"><p class="cap"><b>Default</b> and <b>Active</b> · live here</p><div class="ph" style="padding: 0 16px 4px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><p class="cap">Data and privacy · day 10</p><button type="button" aria-expanded="{{allState}}" onClick="{{toggleAll}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; padding: 0; min-height: 44px; cursor: pointer"><sc-if value="{{notAll}}" hint-placeholder-val="{{true}}">Open all</sc-if><sc-if value="{{all}}" hint-placeholder-val="{{false}}">Close all</sc-if></button></div><div onToggleCapture="{{sync}}"><details class="d" id="c2" open="{{oc}}"><summary><h3>Get a copy</h3><span>one file · deletes nothing</span></summary><p style="margin: 0; padding: 0 0 16px">Your recipe, pictures, order and receipts in one file.</p></details><details class="d" id="h2" open="{{oh}}"><summary><h3>What we hold</h3><span>7 things · who has each, until when</span></summary><p style="margin: 0; padding: 0 0 16px">The seven rows of the page: what it is, who has it, kept until.</p></details></div></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · opened by itself after an action</p><div class="ph" style="padding: 12px 16px 4px"><details class="d" open="{{yes}}"><summary><h3>Revoke one link</h3><span>link 1 · off since day 10</span></summary><p style="margin: 0; padding: 0 0 16px">Link 1 is off. Receipt R-2, day 10. The old address shows "This link has been switched off", with no picture and no name.</p></details></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on the title</p><div class="ph" style="padding: 20px"><details class="d" style="border-top: 0"><summary class="ring"><h3>Get a copy</h3><span>one file · deletes nothing</span></summary><p style="margin: 0">Your recipe, pictures, order and receipts in one file.</p></details></div></div>
+      </div>
+      <dl class="na" style="grid-column: 1 / -1">
+        <div><dt>Never inside</dt><dd>A price, a term that has to be agreed to, an error, or the main button.</dd></div>
+        <div><dt>Unavailable, empty, loading: do not apply</dt><dd>A section with nothing in it is not drawn.</dd></div>
+        <div><dt>Focus and voice</dt><dd>Each title is one stop and says "collapsed" or "expanded". The focus stays on it. "Open all" says what it did.</dd></div>
+      </dl>
+    </section>
+
+    <section id="release-strip" aria-labelledby="n18" class="b">
+      <div class="c" style="border-top: 0; padding-top: 0">
+      <div class="i">
+        <p class="cap">18 of 18</p>
+        <h2 id="n18" class="h2">Release strip</h2>
+        <p>The same six steps on every release page: where v1.2 stands, and what comes next. It never says ready while something is open, and a step that is blocked says what blocks it.</p>
+        <dl class="p">
+          <div><dt>steps</dt><dd>six, always the same, each with its state in words</dd></div>
+          <div><dt>current</dt><dd>the page the person is on; a black line and aria-current</dd></div>
+          <div><dt>line</dt><dd>"Next", "Now" or "Blocks the release", with a link to the place</dd></div>
+          <div><dt>phone</dt><dd>one line; the six steps open below it</dd></div>
+        </dl>
+        <p class="u">From <a href="TestBench-1440.dc.html">Test bench</a>. Also on Provenance, Print approval, Terms, Release and Review and publish.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 40px 24px; align-items: start">
+        <div class="s"><p class="cap"><b>Default</b> on a phone · one line</p><div class="ph"><details><summary style="padding: 12px 16px 12px 31px; text-indent: -15px; list-style-position: inside; cursor: pointer; color: #51534F">Release v1.2 · step 4 of 6 · <span style="display: inline-block; text-indent: 0; font-weight: 600; color: #181917">Print · <span class="warn">Needs you: decide on S-1</span></span></summary><ol role="list" style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D6CC"><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">1. Mapping <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">2. Tests <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">3. Sources <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px; background: #FFFFFF; box-shadow: inset 0 3px 0 #181917"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 600">4. Print <span style="color: #7A4B00">Needs you: decide on S-1</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">5. Terms and shares <span style="font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">6. Review <span style="font-weight: 400; color: #51534F">Not started</span></span></li></ol><p style="margin: 0; padding: 14px 16px"><strong style="font-weight: 600">Next:</strong> <a href="PrintApproval-390.dc.html#decision" style="padding: 12px 0; font-weight: 600">approve the print, or ask for another specimen</a></p></details></div></div>
+        <div class="s"><p class="cap"><b>Active</b> on a phone · the steps are open</p><div class="ph"><details open="{{yes}}"><summary style="padding: 12px 16px 12px 31px; text-indent: -15px; list-style-position: inside; cursor: pointer; color: #51534F">Release v1.2 · step 4 of 6 · <span style="display: inline-block; text-indent: 0; font-weight: 600; color: #181917">Print · <span class="warn">Needs you: decide on S-1</span></span></summary><ol role="list" style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D6CC"><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">1. Mapping <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">2. Tests <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">3. Sources <span style="color: #1E5E3A">Done</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px; background: #FFFFFF; box-shadow: inset 0 3px 0 #181917"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 600">4. Print <span style="color: #7A4B00">Needs you: decide on S-1</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">5. Terms and shares <span style="font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></span></li><li style="border-top: 1px solid #D9D6CC; padding: 0 16px"><span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-weight: 500">6. Review <span style="font-weight: 400; color: #51534F">Not started</span></span></li></ol><p style="margin: 0; padding: 14px 16px"><strong style="font-weight: 600">Next:</strong> <a href="PrintApproval-390.dc.html#decision" style="padding: 12px 0; font-weight: 600">approve the print, or ask for another specimen</a></p></details></div></div>
+      </div>
+      </div>
+      <div class="s"><p class="cap"><b>Default</b> on a desktop · Print approval</p><div style="border: 1px solid #181917; background: #F8F7F2; padding: 0 24px 4px"><ol role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px"><li style="flex: 36 1 156px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 112 1 80px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">2. Tests <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 110 1 82px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">3. Sources <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid #181917; font-weight: 600">4. Print <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #7A4B00">Needs you: decide on S-1</span></span></li><li style="flex: 23 1 217px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Not started</span></span></li></ol><div style="min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px"><p style="margin: 0"><strong style="font-weight: 600">Next:</strong> <a href="PrintApproval-1440.dc.html#decision" style="padding: 10px 0; font-weight: 600">approve the print, or ask for another specimen</a></p><span class="cap">Release v1.2 · step 4 of 6</span></div></div></div>
+      <div class="s"><p class="cap"><b>Error</b> · Test bench, a test failed</p><div style="border: 1px solid #181917; background: #F8F7F2; padding: 0 24px 4px"><ol role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px"><li style="flex: 36 1 156px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #7A4B00">Needs you: no gap rule</span></span></li><li style="flex: 112 1 80px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid #181917; font-weight: 600">2. Tests <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #AA3029">1 of 8 failed</span></span></li><li style="flex: 110 1 82px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">3. Sources <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">4. Print <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Not started</span></span></li><li style="flex: 23 1 217px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #AA3029">Blocked by the failed test</span></span></li></ol><div style="min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px"><p style="margin: 0"><strong style="font-weight: 600; color: #AA3029">Blocks the release:</strong> kilometre 9 has no rule. <a href="Studio-1440.dc.html#missing-split" style="padding: 10px 0; font-weight: 600">Fix it in Studio</a></p><span class="cap">Release v1.2 · step 2 of 6</span></div></div></div>
+      <div class="s"><p class="cap"><b>Success</b> · Review and publish, live</p><div style="border: 1px solid #181917; background: #F8F7F2; padding: 0 24px 4px"><ol role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px"><li style="flex: 36 1 156px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">1. Mapping <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 112 1 80px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">2. Tests <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 110 1 82px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">3. Sources <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">4. Print <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done</span></span></li><li style="flex: 23 1 217px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid transparent; font-weight: 500">5. Terms and shares <span style="font-size: 14px; line-height: 20px; font-weight: 400; color: #51534F">Shares accepted · 11 terms open</span></span></li><li style="flex: 20 1 172px"><span style="display: flex; flex-direction: column; padding: 9px 0 8px; border-top: 3px solid #181917; font-weight: 600">6. Review <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #1E5E3A">Done · live</span></span></li></ol><div style="min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px"><p style="margin: 0">Open sale terms keep print orders closed. They do not stop the release. <a href="Terms-1440.dc.html#open-terms" style="padding: 10px 0; font-weight: 600">See the open terms</a></p><span class="cap">Release v1.2 · step 6 of 6</span></div></div></div>
+      <dl class="na">
+        <div><dt>Loading</dt><dd>A step says "Running now" or "Sent, not recorded yet". It turns to "Done" only when the server confirms it.</dd></div>
+        <div><dt>Stale</dt><dd>A new version starts its own strip. The old one is not changed.</dd></div>
+        <div><dt>Focus and voice</dt><dd>Each step is a link. The current one leads to the decision on the page. The strip is read as a list, with the state after the name of the step.</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4452}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-Components2-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { at: 1, c2: false, h2: false };
+}
+renderVals() {
+var self = this, s = this.state, a = s.at;
+var S = [318, 312, 306, 304, 308, 313, 309, 316, null, 322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338, 331];
+var gap = a <= 9, mid = ((9 - a + 0.5) / 12 * 100).toFixed(2) + '%', all = s.c2 && s.h2;
+return {
+yes: true, at: a, slide: function (e) { self.setState({ at: Number(e.target.value) }); },
+live: ribbonSrc(S.slice(a - 1, a + 11), { lines: 64, weight: 1.35 }), liveGap: gap, liveWhole: !gap,
+liveSpan: 'Kilometres ' + a + ' to ' + (a + 11),
+liveAlt: 'A ribbon of fine orange and violet lines, kilometres ' + a + ' to ' + (a + 11) + '. ' + (gap ? 'At kilometre 9 the paper is blank.' : 'It runs on without a break.'),
+gapLeft: ((9 - a) / 12 * 100).toFixed(2) + '%', gapMid: mid, gapBack: '-' + mid,
+kept: ribbonSrc(S.slice(0, 12), { lines: 64, weight: 1.35, hold: true }),
+oc: s.c2, oh: s.h2, all: all, notAll: !all, allState: all ? 'true' : 'false',
+toggleAll: function () { self.setState({ c2: !all, h2: !all }); },
+sync: function (e) { var k = e.target.id, on = e.target.open; if (k in self.state && self.state[k] !== on) { var n = {}; n[k] = on; self.setState(n); } }
+};
+}
+}
+</script>
+</body>
+</html>

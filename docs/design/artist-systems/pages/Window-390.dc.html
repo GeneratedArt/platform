@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make · Choose the moment (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;overflow-wrap:break-word}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{overflow-wrap:anywhere}
+.t th,.t td{padding:7px 12px;border-bottom:1px solid #D9D6CC}
+.t thead th{padding:11px 12px;border-bottom:1px solid #181917}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+[aria-invalid="true"]{border:2px solid #AA3029 !important}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px">
+      <a href="Home-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="min-height: 44px; padding: 0 16px; background: none; color: #181917; border: 1px solid #181917; font: 500 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-390.dc.html" aria-current="true" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 24px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em"><sc-if value="{{fresh}}" hint-placeholder-val="{{true}}">Step 2 of 5 · Choose the moment</sc-if><sc-if value="{{back}}" hint-placeholder-val="{{false}}"><span id="{{backId}}">Step 2 of 5 · Choose the moment</span></sc-if></p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Which 12 kilometres?</h1>
+    </div>
+
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+      <div role="img" aria-label="Bar chart of the split time for each of the 21 kilometres in the file. Kilometre 9 is an empty dashed box marked missing. The window is a pale blue band. Its values are written out below." style="background: #FFFFFF; border: 1px solid #181917; padding: 0 8px 0 0; display: flex; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px">
+        <div style="flex: none; width: 3.0769em; position: relative; text-align: center">
+          <span style="position: absolute; left: 4px; bottom: calc(120px + 1.61539em)">5:30</span><span style="position: absolute; left: 4px; bottom: calc(60px + 1.61539em)">5:00</span><span style="position: absolute; left: 4px; bottom: calc(4px + 1.61539em)">4:30</span>
+        </div>
+        <div style="flex: 1 1 0; min-width: 0; position: relative; padding-top: 4em">
+          <sc-if value="{{isDef}}" hint-placeholder-val="{{true}}"><div style="position: absolute; top: 0; bottom: 0; left: 0; width: 57.143%; background: #DFE7F6; border-top: 4px solid #1755C8; box-sizing: border-box; padding: 8px 4px; font-weight: 500; white-space: nowrap">Window 1 to 12</div></sc-if>
+          <sc-if value="{{isAlt}}" hint-placeholder-val="{{false}}"><div style="position: absolute; top: 0; bottom: 0; left: 42.857%; width: 57.143%; background: #DFE7F6; border-top: 4px solid #1755C8; box-sizing: border-box; padding: 8px 4px; font-weight: 500; white-space: nowrap">Window 10 to 21</div></sc-if>
+          <sc-if value="{{band}}" hint-placeholder-val="{{false}}"><div style="position: absolute; top: 0; bottom: 0; left: {{bl}}; width: {{bw}}; background: #DFE7F6; border-top: 4px solid #1755C8; box-sizing: border-box; padding: 8px 4px; font-weight: 500; white-space: nowrap">{{bandLabel}}</div></sc-if>
+          <div style="position: relative; height: 144px; display: flex; align-items: flex-end; border-bottom: 1px solid #181917">
+            <span style="flex: 1 1 0; margin: 0 2px; height: 96px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 84px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 72px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 68px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 76px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 86px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 78px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 92px; background: #1755C8"></span>
+            <span style="flex: 1 1 0; min-width: 0; position: relative; height: 136px; box-sizing: border-box; border: 1px dashed #7A4B00; border-bottom: 0; background: #FFFFFF; color: #7A4B00; font-weight: 500"><span style="position: absolute; bottom: 137px; left: 50%; transform: translateX(-50%); white-space: nowrap">9 missing</span></span>
+            <span style="flex: 1 1 0; margin: 0 2px; height: 104px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 78px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 62px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 52px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 82px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 96px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 70px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 58px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 90px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 118px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 136px; background: #1755C8"></span><span style="flex: 1 1 0; margin: 0 2px; height: 122px; background: #1755C8"></span>
+          </div>
+          <div style="position: relative; height: 2.30769em">
+            <span style="position: absolute; top: 6px; left: 2.381%; transform: translateX(-50%)">1</span><span style="position: absolute; top: 6px; left: 21.429%; transform: translateX(-50%)">5</span><span style="position: absolute; top: 6px; left: 40.476%; transform: translateX(-50%)">9</span><span style="position: absolute; top: 6px; left: 54.762%; transform: translateX(-50%)">12</span><span style="position: absolute; top: 6px; left: 73.81%; transform: translateX(-50%)">16</span><span style="position: absolute; top: 6px; left: 97.619%; transform: translateX(-50%)">21</span>
+          </div>
+        </div>
+      </div>
+      <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F">Minutes:seconds for each kilometre. Taller is slower. Bars start at 4:30, not at zero.</figcaption>
+    </figure>
+
+    <section id="verdict" tabindex="-1" aria-label="This window" aria-live="polite" style="box-sizing: border-box; min-height: 298px; background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+      <sc-if value="{{isGap}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Gap in this window</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Kilometre 9 is missing, not zero.</h2>
+          <p style="margin: 0"><sc-if value="{{canKeep}}" hint-placeholder-val="{{true}}">We do not guess if you paused or lost the signal. Kilometres 10 to 21 have no gap.</sc-if><sc-if value="{{gapFirst}}" hint-placeholder-val="{{false}}">It comes first here, so the line has no last height to hold. Kilometres 10 to 21 have no gap.</sc-if></p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" onClick="{{useAlt}}" style="flex: 1 1 auto; min-height: 48px; padding: 0 12px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Use kilometres 10 to 21</button>
+            <sc-if value="{{canKeep}}" hint-placeholder-val="{{true}}"><button type="button" aria-describedby="why" onClick="{{keep}}" style="flex: 1 1 auto; min-height: 48px; padding: 0 12px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Keep the gap, drawn dashed</button></sc-if>
+          </div>
+          <p id="why" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F"><sc-if value="{{canKeep}}" hint-placeholder-val="{{true}}">The line then holds the height of kilometre 8.</sc-if><sc-if value="{{gapFirst}}" hint-placeholder-val="{{false}}">Or start earlier, so that kilometre 9 is not the first.</sc-if></p>
+        </div>
+      </sc-if>
+      <sc-if value="{{isKept}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Gap kept</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Kilometre 9 is drawn dashed.</h2>
+          <p style="margin: 0">By the artist's rule, the line holds the height of kilometre 8. No time is made up.</p>
+          <a href="{{next}}" style="padding: 11px 16px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none; text-align: center">Continue</a>
+          <button type="button" onClick="{{useAlt}}" style="min-height: 48px; padding: 0 12px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Use 10 to 21 instead</button>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you compare two ways to draw it.</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{isAlt}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #1E5E3A; text-transform: uppercase; letter-spacing: 0.06em">No gap in this window</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">All 12 kilometres have a time.</h2>
+          <p style="margin: 0">Kilometre 9 is outside the window and is not used.</p>
+          <a href="Compare-390.dc.html#mine" style="padding: 11px 16px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font-weight: 600; text-decoration: none; text-align: center">Continue</a>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Next you compare two ways to draw it.</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{isOther}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #7A4B00; text-transform: uppercase; letter-spacing: 0.06em">Not ready to draw</p>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">{{title}}</h2>
+          <p style="margin: 0">{{text}}</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" onClick="{{useAlt}}" style="flex: 1 1 auto; min-height: 48px; padding: 0 12px; background: #AA3029; color: #FFFFFF; border: 1px solid #AA3029; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Use kilometres 10 to 21</button>
+            <button type="button" aria-disabled="true" aria-describedby="why2" onClick="{{toWhy}}" style="flex: 1 1 auto; min-height: 48px; padding: 0 12px; background: #EFEDE5; color: #51534F; border: 1px dashed #51534F; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: not-allowed">Continue</button>
+          </div>
+          <p id="why2" tabindex="-1" style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Continue opens with 12 kilometres in a row.</p>
+        </div>
+      </sc-if>
+    </section>
+
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="background: #FFFFFF; border: 1px solid #181917; padding: 12px 12px 8px">
+        <sc-if value="{{drawn}}" hint-placeholder-val="{{true}}">
+          <div style="position: relative">
+            <img src="{{preview}}" alt="{{previewAlt}}" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #EDE6D6">
+            <sc-if value="{{drawnGap}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: 60%; bottom: 0; left: {{gapLeft}}; width: {{gapWidth}}; box-sizing: border-box; border: 1px dashed #7A4B00; border-top: 0; border-bottom: 0"></span></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{notDrawn}}" hint-placeholder-val="{{false}}">
+          <div style="box-sizing: border-box; aspect-ratio: 4 / 5; padding: 24px; border: 1px dashed #51534F; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+            <strong style="font-weight: 600">The preview needs 12 kilometres in a row.</strong>
+            <span style="color: #51534F">{{need}}</span>
+          </div>
+        </sc-if>
+        <div style="min-height: 32px; box-sizing: border-box; padding-top: 4px; font-size: 14px; line-height: 20px">
+          <sc-if value="{{drawnGap}}" hint-placeholder-val="{{true}}">
+            <span style="display: block; box-sizing: border-box; height: 6px; margin-left: {{gapLeft}}; width: {{gapWidth}}; border: 2px solid #7A4B00; border-top: 0"></span>
+            <span style="display: table; margin-top: 2px; position: relative; left: {{gapMid}}; transform: translateX({{gapBack}}); font-weight: 600; color: #7A4B00">{{gapWord}}</span>
+          </sc-if>
+          <sc-if value="{{drawnWhole}}" hint-placeholder-val="{{false}}">
+            <span style="display: block; margin-top: 8px; color: #51534F">Kilometres 10 to 21, the whole line</span>
+          </sc-if>
+        </div>
+      </div>
+      <figcaption style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F"><sc-if value="{{drawn}}" hint-placeholder-val="{{true}}">After the Bend, with your kilometres · preview, not saved</sc-if><sc-if value="{{notDrawn}}" hint-placeholder-val="{{false}}">After the Bend · no preview yet</sc-if></figcaption>
+    </figure>
+
+    <section aria-label="Set the window yourself" style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="slide" style="font-size: 14px; line-height: 20px; font-weight: 600">Slide a 12-kilometre window</label>
+        <input id="slide" type="range" min="1" max="10" step="1" value="{{slide}}" onChange="{{setSlide}}" aria-valuetext="{{slideText}}" style="width: 100%; height: 44px; margin: 0; accent-color: #181917">
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="from" style="font-size: 14px; line-height: 20px; font-weight: 600">Start kilometre</label>
+          <input id="from" type="number" inputmode="numeric" min="1" max="21" step="1" value="{{from}}" onChange="{{setFrom}}" aria-invalid="{{unread}}" aria-describedby="fte" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="to" style="font-size: 14px; line-height: 20px; font-weight: 600">End kilometre</label>
+          <input id="to" type="number" inputmode="numeric" min="1" max="21" step="1" value="{{to}}" onChange="{{setTo}}" aria-invalid="{{unread}}" aria-describedby="fte" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace">
+        </div>
+      </div>
+      <div id="fte" role="alert" style=""><sc-if value="{{isUnread}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 600">Use whole kilometres from 1 to 21, with the start before the end.</p></sc-if></div>
+        <div role="group" aria-label="Preset windows" style="display: flex; flex-direction: column; gap: 8px">
+        <button type="button" onClick="{{pickDef}}" aria-pressed="{{isDef}}" style="min-height: 44px; padding: 0 12px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">First 12 · has a gap<sc-if value="{{isDef}}" hint-placeholder-val="{{true}}"><span style="font-weight: 400"> · chosen</span></sc-if></button>
+        <button type="button" onClick="{{pickAlt}}" aria-pressed="{{isAlt}}" style="min-height: 44px; padding: 0 12px; background: #FFFFFF; color: #181917; border: 1px solid #181917; font: 600 16px/24px Inter, system-ui, sans-serif; cursor: pointer">Last 12 · no gap<sc-if value="{{isAlt}}" hint-placeholder-val="{{false}}"><span style="font-weight: 400"> · chosen</span></sc-if></button>
+      </div>
+    </section>
+
+    <section aria-label="Activity and time zone" style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600">Activity</p>
+        <p style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">Race · started 09:30 · 21 km</p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The only activity in race.csv. <a href="Import-390.dc.html" style="display: inline-block; padding: 12px 0">Use another file</a></p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="tz" style="font-size: 14px; line-height: 20px; font-weight: 600">Time zone of the start</label>
+        <select id="tz" value="{{tz}}" onChange="{{setTz}}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif">
+          <option>Zurich</option><option>London</option><option>New York</option><option>Tokyo</option><option>UTC</option>
+        </select>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">The file says 09:30 but not where. Tell us the place. It never changes the drawing.</p>
+      </div>
+      <p style="margin: 0">Using <strong style="font-weight: 600">After the Bend v1.2</strong> · <a href="Moments-390.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a><span style="display: block; font-size: 14px; line-height: 20px; color: #51534F">It draws 12 kilometres in a row. A missing time is never made up.</span></p>
+    </section>
+
+    <section aria-labelledby="words" style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="words" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">The same window in words</h2>
+      <sc-if value="{{isDef}}" hint-placeholder-val="{{true}}">
+        <dl style="margin: 0">
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Coverage</dt><dd style="margin: 0">11 of 12 kilometres have a time.</dd></div>
+          <sc-if value="{{isKept}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Drawing</dt><dd style="margin: 0">Kilometre 9 holds the height of kilometre 8 and is dashed.</dd></div></sc-if>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Pauses</dt><dd style="margin: 0">None marked in the file. Kilometre 9 may hide one; the file does not say.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Duplicates</dt><dd style="margin: 0">None. Each kilometre appears once.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Range</dt><dd style="margin: 0">From 5:01 at kilometre 12 to 5:22 at kilometre 10.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Recorded time</dt><dd style="margin: 0">56:58 over 11 kilometres. The full time is unknown because of the gap.</dd></div>
+          <div style="padding: 8px 0"><dt style="font-weight: 600">Clock time</dt><dd style="margin: 0">The window starts at 09:30, {{tz}} time.</dd></div>
+        </dl>
+        <div class="tw"><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; text-align: left">
+          <thead><tr><th scope="col" style="width: 40%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">Kilometre</th><th scope="col" style="width: 60%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">Split time</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 400">1</th><td>5:18</td></tr>
+            <tr><th scope="row" style="font-weight: 400">2</th><td>5:12</td></tr>
+            <tr><th scope="row" style="font-weight: 400">3</th><td>5:06</td></tr>
+            <tr><th scope="row" style="font-weight: 400">4</th><td>5:04</td></tr>
+            <tr><th scope="row" style="font-weight: 400">5</th><td>5:08</td></tr>
+            <tr><th scope="row" style="font-weight: 400">6</th><td>5:13</td></tr>
+            <tr><th scope="row" style="font-weight: 400">7</th><td>5:09</td></tr>
+            <tr><th scope="row" style="font-weight: 400">8</th><td>5:16</td></tr>
+            <tr><th scope="row" style="font-weight: 600; color: #7A4B00">9</th><td style="font-weight: 600; color: #7A4B00">Missing, not zero</td></tr>
+            <tr><th scope="row" style="font-weight: 400">10</th><td>5:22</td></tr>
+            <tr><th scope="row" style="font-weight: 400">11</th><td>5:09</td></tr>
+            <tr><th scope="row" style="font-weight: 400">12</th><td>5:01</td></tr>
+          </tbody>
+        </table></div>
+      </sc-if>
+      <sc-if value="{{isAlt}}" hint-placeholder-val="{{false}}">
+        <dl style="margin: 0">
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Coverage</dt><dd style="margin: 0">12 of 12 kilometres have a time.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Pauses</dt><dd style="margin: 0">None marked in the file.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Duplicates</dt><dd style="margin: 0">None. Each kilometre appears once.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Range</dt><dd style="margin: 0">From 4:56 at kilometre 13 to 5:38 at kilometre 20.</dd></div>
+          <div style="padding: 8px 0; border-bottom: 1px solid #D9D6CC"><dt style="font-weight: 600">Recorded time</dt><dd style="margin: 0">1:02:54 over 12 kilometres.</dd></div>
+          <div style="padding: 8px 0"><dt style="font-weight: 600">Clock time</dt><dd style="margin: 0">Not known for this window: kilometre 9 comes before it and has no time.</dd></div>
+        </dl>
+        <div class="tw"><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF; text-align: left">
+          <thead><tr><th scope="col" style="width: 40%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">Kilometre</th><th scope="col" style="width: 60%; font: 500 13px/18px 'JetBrains Mono', ui-monospace, monospace">Split time</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 400">10</th><td>5:22</td></tr>
+            <tr><th scope="row" style="font-weight: 400">11</th><td>5:09</td></tr>
+            <tr><th scope="row" style="font-weight: 400">12</th><td>5:01</td></tr>
+            <tr><th scope="row" style="font-weight: 400">13</th><td>4:56</td></tr>
+            <tr><th scope="row" style="font-weight: 400">14</th><td>5:11</td></tr>
+            <tr><th scope="row" style="font-weight: 400">15</th><td>5:18</td></tr>
+            <tr><th scope="row" style="font-weight: 400">16</th><td>5:05</td></tr>
+            <tr><th scope="row" style="font-weight: 400">17</th><td>4:59</td></tr>
+            <tr><th scope="row" style="font-weight: 400">18</th><td>5:15</td></tr>
+            <tr><th scope="row" style="font-weight: 400">19</th><td>5:29</td></tr>
+            <tr><th scope="row" style="font-weight: 400">20</th><td>5:38</td></tr>
+            <tr><th scope="row" style="font-weight: 400">21</th><td>5:31</td></tr>
+          </tbody>
+        </table></div>
+      </sc-if>
+      <sc-if value="{{isMixed}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0">{{words}}</p>
+      </sc-if>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3345}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Window-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+/* After the Bend, drawn small and live. Same rule as the still pictures (art/art.py): equal width per kilometre, a longer split lifts the line.
+   splits: 12 numbers in seconds, or null where the file has no time. A missing kilometre is never drawn as zero: it is left blank, or, with hold, it keeps the last height and is drawn dashed (the artist's rule). Returns an SVG data address for <img src>. */
+var ribbonSrc = function (splits, opt) {
+var o = opt || {}, W = o.w || 480, H = o.h || 600, L = o.lines || 40, N = 120, n = splits.length, k, j;
+var v = splits.map(function (s) { return s === null ? null : (s - 280) / 70; });
+for (k = 0; k < n; k++) if (v[k] === null) { var l = k, r = k; while (l >= 0 && v[l] === null) l--; while (r < n && v[r] === null) r++; v[k] = l < 0 ? v[r] : r >= n || o.hold ? v[l] : (v[l] + v[r]) / 2; }
+var at = function (x) { var i = Math.min(Math.floor(x), n - 2), t = x - i, a = v[Math.max(i - 1, 0)], b = v[i], c = v[i + 1], d = v[Math.min(i + 2, n - 1)]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+var S = [[0, [42, 34, 110]], [0.3, [140, 40, 120]], [0.55, [196, 48, 60]], [0.78, [236, 110, 50]], [1, [246, 170, 96]]];
+var col = function (t) { for (var i = 0; i < 4; i++) if (t <= S[i + 1][0]) { var q = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return 'rgb(' + [0, 1, 2].map(function (c) { return Math.round(S[i][1][c] + (S[i + 1][1][c] - S[i][1][c]) * q); }).join(',') + ')'; } return 'rgb(246,170,96)'; };
+var out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#EDE6D6"/>'];
+for (k = 0; k < L; k++) {
+var u = k / (L - 1), d = '', g = '', pen = '';
+for (j = 0; j <= N; j++) {
+var f = j / N, seg = Math.min(n - 1, Math.floor(f * n)), miss = splits[seg] === null;
+if (miss && !o.hold) { pen = ''; continue; }
+var x = Math.max(0, Math.min(n - 1, f * n - 0.5)), h = miss ? v[seg] : at(x);
+var y = H * 0.70 - h * H * 0.44 + (u - 0.5) * 2 * H * (0.09 + 0.13 * (0.5 + 0.5 * Math.sin(f * 7.3 + 1.1))) * (0.7 + 0.7 * h) * Math.cos(u * 2.2 + f * 3.1) + Math.sin(f * 5.1 + u * 3.0) * H * 0.03;
+var p = (pen === (miss ? 'g' : 'd') ? 'L' : 'M') + (f * W).toFixed(1) + ' ' + y.toFixed(1);
+if (miss) { g += p; pen = 'g'; } else { d += p; pen = 'd'; }
+}
+var ink = ' fill="none" stroke="' + col(u) + '" stroke-width="' + ((2.2 + 2.6 * Math.abs(Math.sin(u * 9))) * W / 1200 * (o.weight || 1.7)).toFixed(2) + '" stroke-opacity=".9"/>';
+out.push('<path d="' + d + '"' + ink + (g ? '<path d="' + g + '" pathLength="100" stroke-dasharray="22 17"' + ink : ''));
+}
+return 'data:image/svg+xml,' + encodeURIComponent(out.join('') + '</svg>');
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+var back = hash === '#last-12', kept = /^#kept(?:-([2-8]))?$/.exec(hash);
+var start = back ? 10 : kept ? Number(kept[1] || 1) : 1;
+this.state = { menu: false, back: back || !!kept, backId: hash.slice(1), hold: !!kept, from: String(start), to: String(start + 11), tz: 'Zurich' };
+}
+renderVals() {
+var self = this;
+var S = [318, 312, 306, 304, 308, 313, 309, 316, null, 322, 309, 301, 296, 311, 318, 305, 299, 315, 329, 338, 331];
+var a = Number(this.state.from), b = Number(this.state.to);
+var ok = this.state.from !== '' && this.state.to !== '' && a % 1 === 0 && b % 1 === 0 && a >= 1 && b <= 21 && a <= b;
+var n = b - a + 1;
+var twelve = ok && n === 12;
+var def = twelve && a === 1, alt = twelve && a === 10;
+var gap = ok && a <= 9 && b >= 9;
+var hold = this.state.hold && twelve && gap && a < 9;
+var fmt = function (v) { return Math.floor(v / 60) + ':' + (v % 60 < 10 ? '0' : '') + v % 60; };
+var km = function (k) { return k + (k === 1 ? ' kilometre' : ' kilometres'); };
+var title = '', text = '', words = '', high = 0, low = 0, top = 0, bottom = 0;
+if (!ok) {
+title = 'This window cannot be read.';
+text = 'Use whole kilometres from 1 to 21, with the start before the end.';
+words = 'No window to describe yet.';
+} else {
+var also = gap ? ' Kilometre 9 is also missing, not zero.' : '';
+if (n < 12) { title = 'Too short: ' + km(n) + '.'; text = 'After the Bend draws 12 in a row. Add ' + (12 - n) + ' more.' + also; }
+if (n > 12) { title = 'Too long: ' + km(n) + '.'; text = 'After the Bend draws 12 in a row. Take away ' + (n - 12) + '.' + also; }
+var list = [], got = 0;
+for (var i = a; i <= b; i++) {
+var s = S[i - 1];
+if (s === null) { list.push(i + ' is missing, not zero'); continue; }
+got++; list.push(i + ' took ' + fmt(s));
+/* Where the middle of the band stands: the split, and the artist's slow wave (see ribbonSrc). */
+var m = 0.44 * (s - 280) / 70 - 0.03 * Math.sin((i - a + 0.5) / 12 * 5.1 + 1.5);
+if (!high || m > top) { high = i; top = m; }
+if (!low || m < bottom) { low = i; bottom = m; }
+}
+words = got + ' of ' + km(n) + (n === 1 ? ' has' : ' have') + ' a time. No duplicates and no pauses marked. Kilometre by kilometre: ' + list.join(', ') + '.' + (hold ? ' In the drawing, kilometre 9 holds the height of kilometre 8 and is dashed.' : '');
+}
+var set = function (x, y) { self.setState({ from: String(x), to: String(y) }); };
+var go = function (id) { var el = document.getElementById(id); if (el) el.focus(); };
+var mid = ((9 - a + 0.5) / 12 * 100).toFixed(2) + '%';
+return {
+menu: this.state.menu, menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+fresh: !this.state.back, back: this.state.back, backId: this.state.backId,
+from: this.state.from, to: this.state.to,
+tz: this.state.tz, setTz: function (e) { self.setState({ tz: e.target.value }); },
+isDef: def, isAlt: alt, isMixed: !def && !alt,
+isGap: twelve && gap && !hold, isKept: hold, isOther: !twelve,
+canKeep: a < 9, gapFirst: a === 9,
+next: 'Compare-390.dc.html#gap' + (a > 1 ? '-' + a : ''),
+gapWord: 'Kilometre 9 ' + (hold ? 'dashed' : 'left blank') + ': it has no time',
+band: ok && !def && !alt,
+bl: (ok ? (a - 1) / 21 * 100 : 0) + '%', bw: (ok ? n / 21 * 100 : 0) + '%',
+bandLabel: n > 8 ? 'Window ' + a + ' to ' + b : '',
+title: title, text: text, words: words, unread: ok ? 'false' : 'true', isUnread: !ok,
+drawn: twelve, notDrawn: !twelve, drawnGap: twelve && gap, drawnWhole: twelve && !gap,
+preview: twelve ? ribbonSrc(S.slice(a - 1, b), { lines: 64, weight: 1.35, hold: hold }) : '',
+previewAlt: 'A ribbon of fine orange and violet lines on a cream sheet, kilometres ' + a + ' to ' + b + ' from left to right. The middle of the band is highest at kilometre ' + high + ' and lowest at kilometre ' + low + '. ' + (!gap ? 'It runs on without a break.' : hold ? 'At kilometre 9 it is dashed and holds the height of kilometre 8.' : a === 9 ? 'Kilometre 9, at the left edge, is blank paper.' : 'At kilometre 9 it breaks off and the paper is blank.'),
+gapLeft: (a < 9 ? (9 - a) / 12 * 100 - 0.83 : 0).toFixed(2) + '%', gapWidth: a < 9 ? '9.16%' : '8.33%', gapMid: mid, gapBack: '-' + mid,
+need: ok ? 'This window has ' + n + '.' : 'This window cannot be read.',
+slide: ok ? Math.min(10, a) : 1,
+slideText: ok ? 'Kilometres ' + a + ' to ' + b + (twelve ? (hold ? ', kilometre 9 is dashed' : gap ? ', kilometre 9 has no time' : ', no gap') : ', not 12') : 'No window',
+setFrom: function (e) { self.setState({ from: e.target.value }); },
+setTo: function (e) { self.setState({ to: e.target.value }); },
+setSlide: function (e) { var v = Number(e.target.value); set(v, v + 11); },
+pickDef: function () { set(1, 12); },
+pickAlt: function () { set(10, 21); },
+useAlt: function () { self.setState({ from: '10', to: '21', hold: false }); go('verdict'); },
+keep: function () { self.setState({ hold: true }); go('verdict'); },
+toWhy: function () { go('why2'); }
+};
+}
+}
+</script>
+</body>
+</html>

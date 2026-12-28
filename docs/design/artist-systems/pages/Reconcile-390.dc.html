@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operations · Reconcile order O42 (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button[aria-controls="menu"][aria-expanded="true"]{background:#181917!important;color:#F8F7F2!important}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 8px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left;font-weight:400}
+.t thead th{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:18px;font-weight:500;border-bottom:1px solid #181917}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+[aria-invalid="true"]{border:2px solid #AA3029 !important}
+.tw{overflow-x:auto;min-width:0}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · later: ordering is open · people, prices and orders are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px">
+      <a href="OpsQueue-390.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px">GeneratedArt <span style="font-weight: 500; color: #51534F">Operations</span></a>
+      <button type="button" aria-expanded="{{menuOpen}}" aria-controls="menu" onClick="{{toggleMenu}}" style="background: transparent; color: #181917; border: 1px solid #181917; font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer; flex: none"><sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}">Menu</sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">Close menu</sc-if></button>
+    </div>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <nav id="menu" aria-label="Operations" style="padding: 0 16px 8px">
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li style="border-top: 1px solid #D9D6CC"><a href="OpsQueue-390.dc.html" style="display: flex; align-items: center; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 500">Queue</a></li>
+          <li style="border-top: 1px solid #D9D6CC"><a href="Reconcile-390.dc.html" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-decoration: none; font-size: 17px; font-weight: 600"><span>Reconcile</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400; color: #51534F">You are here</span></a></li>
+        </ul>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section style="padding: 32px 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Finance · day 10</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Order O42: one record does not match</h1>
+      <p style="margin: 0; color: #51534F">A €20.00 refund was requested, but nobody has recorded a decision on it. Hold it until someone does.</p>
+      <a href="#hold" onClick="{{jump}}" style="align-self: flex-start; padding: 10px 0">Go to the hold</a>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Read from the server at 10:40, day 10. Amounts are illustrative, in EUR.</p>
+    </section>
+
+    <section aria-labelledby="cmp" style="padding: 0 16px 40px; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="cmp" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Eleven records, checked</h2>
+      <div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF; font-variant-numeric: tabular-nums">
+        <thead><tr>
+          <th scope="col" style="width: 32%">Record</th>
+          <th scope="col" style="width: 43%">Should say, and says</th>
+          <th scope="col" style="width: 25%">Result</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><strong style="font-weight: 600">1 · Proof</strong></th><td><span style="color: #51534F">Should: proof 3, approved, v1.2</span><br>Says: proof 3, approved, v1.2</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">2 · Paid order</strong></th><td><span style="color: #51534F">Should: O42 paid once, €116.00, quote Q2</span><br>Says: paid once, day 1, €116.00, quote Q2</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">3 · Production, job 1</strong></th><td><span style="color: #51534F">Should: one print from proof 3</span><br>Says: printed from proof 3, day 3</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">4 · Production, job 2</strong></th><td><span style="color: #51534F">Should: a new job on the original entitlement, proof 3, no charge</span><br>Says: new job on C-0042, proof 3, €0.00, in production</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">5 · Carrier, job 1</strong></th><td><span style="color: #51534F">Should: one parcel, delivered</span><br>Says: handed over day 4, delivered day 8</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">6 · Carrier, job 2</strong></th><td><span style="color: #51534F">Should: no parcel while printing</span><br>Says: no parcel recorded</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">7 · Remedy, replacement</strong></th><td><span style="color: #51534F">Should: a decision on case C-7 for job 2</span><br>Says: confirmed day 10 by Print review</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row" style="background: #EFEDE5"><strong style="font-weight: 600">8 · Remedy, partial refund</strong></th><td style="background: #EFEDE5"><span style="color: #51534F">Should: a decision on the €20.00 request</span><br>Says: requested, no decision, no money moved<sc-if value="{{isHeld}}" hint-placeholder-val="{{ false }}"><br><strong style="font-weight: 600">On hold since day 10</strong></sc-if></td><td style="background: #EFEDE5"><strong style="font-weight: 600; color: #AA3029">Mismatch</strong></td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">9 · Entitlement</strong></th><td><span style="color: #51534F">Should: one certificate for O42</span><br>Says: C-0042, no second one for job 2</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">10 · Artist line 1, sale</strong></th><td><span style="color: #51534F">Should: €90.00 × 20% = €18.00</span><br>Says: €12.60 + €5.40 = €18.00, pending</td><td style="color: #1E5E3A">Match</td></tr>
+          <tr><th scope="row"><strong style="font-weight: 600">11 · Artist line 2, credit</strong></th><td><span style="color: #51534F">Should: <span style="white-space: nowrap">−€4.00</span>, only if the refund is confirmed</span><br>Says: −€2.80 and <span style="white-space: nowrap">−€1.20</span> = <span style="white-space: nowrap">−€4.00</span>, requested, not counted</td><td style="color: #1E5E3A">Match</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Shipping (€8.00) and tax (€18.00) are outside the artist basis. The replacement is not a new sale, so job 2 has no artist line. Buyer name, address, email and run data are hidden from Finance.</p>
+    </section>
+
+    <section style="background: #EFEDE5; border-top: 1px solid #181917; border-bottom: 1px solid #D9D6CC; padding: 32px 16px 40px; display: flex; flex-direction: column; gap: 20px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Reprint, refund or hold</h2>
+
+      <div style="background: #FFFFFF; border: 1px solid #181917; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Refund €20.00</h3>
+        <p style="margin: 0"><strong style="font-weight: 600">Off for you alone.</strong> Needs a second operator.</p>
+        <sc-if value="{{unasked}}" hint-placeholder-val="{{ true }}"><button type="button" id="bask" onClick="{{ask}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Ask a second operator</button></sc-if><sc-if value="{{asked}}" hint-placeholder-val="{{ false }}"><p id="asked" tabindex="-1" style="margin: 0"><strong style="font-weight: 600; color: #7A4B00">Asked, day 10. Not decided.</strong> Finance decides it by day 12 (illustrative).</p></sc-if>
+      </div>
+
+      <div id="hold" tabindex="-1" role="group" aria-label="Hold the €20.00 refund" style="scroll-margin-top: 24px; background: #FFFFFF; border: 1px solid #181917; padding: 16px">
+        <sc-if value="{{isForm}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <h3 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Hold the €20.00 refund</h3><sc-if value="{{lifted}}" hint-placeholder-val="{{ false }}"><p id="lifted" tabindex="-1" role="status" style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">The hold was lifted, day 10.</strong> The refund is requested again and still not decided.</p></sc-if>
+            <p style="margin: 0"><strong style="font-weight: 600; color: #1E5E3A">Allowed for Finance.</strong> It stops the refund from being sent. It does not touch job 2, the certificate or artist line 1.</p>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="reason" style="font-weight: 500">Reason, kept in the history</label>
+              <textarea id="reason" rows="3" onChange="{{setReason}}" aria-describedby="reason-help" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; padding: 10px 12px; width: 100%; box-sizing: border-box; resize: vertical"></textarea>
+              <span id="reason-help" style="font-size: 14px; line-height: 20px; color: #51534F">Say what does not match. Do not write names or addresses.</span>
+            </div>
+            <label for="sure" style="display: flex; gap: 12px; align-items: center; min-height: 44px; cursor: pointer"><input id="sure" type="checkbox" onChange="{{setSure}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #181917">I have checked row 8 and want to hold this refund</label>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}"><button type="button" aria-disabled="true" aria-describedby="why" onClick="{{toMissing}}" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 16px; min-height: 48px; cursor: not-allowed">Confirm hold</button></sc-if>
+              <sc-if value="{{isReady}}" hint-placeholder-val="{{ false }}"><button type="button" aria-describedby="why" onClick="{{confirm}}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: #AA3029; border: 0; padding: 0 16px; min-height: 48px; cursor: pointer">Confirm hold</button></sc-if>
+              <p id="why" role="status" style="margin: 0; font-size: 14px; line-height: 20px"><sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}"><strong style="font-weight: 600">Not available yet.</strong> {{missing}}</sc-if><sc-if value="{{isReady}}" hint-placeholder-val="{{ false }}"><span style="color: #51534F">Sends one hold request. You can lift the hold later, with a reason.</span></sc-if></p>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{isUnknown}}" hint-placeholder-val="{{ false }}">
+          <div id="hold-unknown" tabindex="-1" role="group" aria-labelledby="unknown-h" aria-describedby="unknown-p" style="display: flex; flex-direction: column; gap: 16px">
+            <h3 id="unknown-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px; color: #7A4B00">Hold sent. Outcome unknown.</h3>
+            <p id="unknown-p" role="status" style="margin: 0">The server has not answered yet, so the refund may or may not be held. Reprint, refund and hold are all off until we know.</p>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F; overflow-wrap: anywhere">Your reason: {{reason}}</p>
+            <button type="button" aria-disabled="true" aria-describedby="unknown-p" style="font: inherit; font-weight: 600; color: #51534F; background: #EFEDE5; border: 1px dashed #51534F; padding: 0 12px; min-height: 48px; cursor: not-allowed">Confirm hold · already sent</button>
+            <button type="button" onClick="{{check}}" style="font: inherit; font-weight: 600; color: #181917; background: transparent; border: 1px solid #181917; padding: 0 12px; min-height: 48px; cursor: pointer">Check the outcome</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{isHeld}}" hint-placeholder-val="{{ false }}">
+          <div id="hold-done" tabindex="-1" role="group" aria-labelledby="held-h" aria-describedby="held-p" style="display: flex; flex-direction: column; gap: 16px">
+            <h3 id="held-h" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px; color: #1E5E3A">The refund is on hold</h3>
+            <p id="held-p" role="status" style="margin: 0">Confirmed by the server, day 10. One hold was recorded. No money has moved. Row 8 stays a mismatch until a second operator records a decision.</p>
+            <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F; overflow-wrap: anywhere">Your reason: {{reason}}</p>
+              <div style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px"><label for="why-lift" style="font-weight: 500">Reason to lift the hold, kept in the history</label><textarea id="why-lift" rows="2" onChange="{{setWhy}}" aria-invalid="{{noWhy}}" aria-describedby="lift-e" style="font: inherit; color: #181917; background: #FFFFFF; border: 1px solid #181917; border-radius: 0; padding: 10px 12px; width: 100%; box-sizing: border-box; resize: vertical"></textarea><div id="lift-e" role="alert"><sc-if value="{{needWhy}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #AA3029; font-weight: 500">Not lifted. Write a reason first.</p></sc-if></div><button type="button" onClick="{{lift}}" style="font: inherit; font-weight: 600; color: #181917; background: none; border: 1px solid #181917; padding: 0 20px; min-height: 44px; cursor: pointer">Lift the hold</button></div>
+            <a href="OpsQueue-390.dc.html" style="align-self: flex-start; padding: 12px 0">Back to the queue</a>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 4px">
+        <h3 style="margin: 0; font-weight: 600; font-size: 18px; line-height: 24px">Reprint · off for you</h3>
+        <span><strong style="font-weight: 600">Permission:</strong> Print review only.</span>
+        <span><strong style="font-weight: 600">Reason:</strong> damaged print, case C-7. Confirmed by Print review.</span>
+        <span><strong style="font-weight: 600">Result:</strong> job 2 is in production. A second reprint is off: it would be a duplicate.</span>
+      </div>
+      <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 4px">
+        <h3 style="margin: 0; font-weight: 600; font-size: 18px; line-height: 24px">Refund €20.00 · off for you alone</h3>
+        <span><strong style="font-weight: 600">Permission:</strong> needs a second operator.</span>
+        <span><strong style="font-weight: 600">Reason:</strong> none recorded, no decision.</span>
+        <span><strong style="font-weight: 600">Result:</strong> requested, not confirmed.</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="hist" style="padding: 40px 16px 48px; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="hist" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">History of O42</h2>
+      <div class="tw"><table class="t" style="width: 100%; font-size: 14px; line-height: 20px; border: 1px solid #181917; background: #FFFFFF">
+        <thead><tr><th scope="col" style="width: 20%">When</th><th scope="col" style="width: 27%">Who</th><th scope="col" style="width: 53%">Recorded</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">day 9</th><td>Buyer</td><td>Damaged print reported, new print and money back asked, case C-7</td></tr>
+          <tr><th scope="row">day 10</th><td>Print review</td><td>Replacement confirmed. Job 2 opened on C-0042.</td></tr>
+          <tr><th scope="row">day 10</th><td>Order care</td><td>Requested refund set at €20.00. No decision recorded.</td></tr>
+          <tr><th scope="row">day 10</th><td>System</td><td>Daily comparison: row 8 does not match</td></tr>
+        </tbody>
+      </table></div>
+      <sc-if value="{{isHeld}}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><strong style="font-weight: 600">Added now:</strong> day 10 · Finance · refund held, with your reason.</p></sc-if><sc-if value="{{lifted}}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><strong style="font-weight: 600">Added now:</strong> day 10 · Finance · hold lifted, with your reason.</p></sc-if>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Entries are added, never edited or removed. The next customer update is due by day 12, from Order care.</p>
+      <a href="Verify-390.dc.html" style="align-self: flex-start; padding: 10px 0">Open certificate C-0042</a>
+      <a href="OpsQueue-390.dc.html#c-7" style="align-self: flex-start; padding: 10px 0">Open case C-7 in the queue</a><a href="Order-390.dc.html" style="align-self: flex-start; padding: 10px 0">Open order O42 as the buyer sees it</a>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">Order O42 opens on the buyer's own page, because this simulation has no order page for operations. The real tool would hide the address and the buyer's initials from Finance.</p>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #181917">
+    <div style="padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #51534F">
+      <span>GeneratedArt · art made from a moment, printed and delivered</span>
+      <span style="display: flex; gap: 4px 20px; flex-wrap: wrap"><a href="Orders-390.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-390.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":4165}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Reconcile-390.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 'form', reason: '', sure: false, asked: false, lifted: false, whyLift: '', noWhy: false, menu: false };
+}
+componentDidMount() {
+const id = GA_HASH.slice(1);
+if (id) setTimeout(() => { const el = document.getElementById(id); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY); }, 60);
+}
+renderVals() {
+const s = this.state;
+const wrote = s.reason.trim().length > 0;
+const ready = wrote && s.sure;
+const focus = (id) => setTimeout(() => { const n = document.getElementById(id); if (n) n.focus(); }, 0);
+return {
+menuOpen: s.menu,
+menuClosed: !s.menu,
+toggleMenu: () => this.setState({ menu: !s.menu }),
+jump: (e) => { const el = document.getElementById(e.currentTarget.getAttribute('href').slice(1)); if (el) setTimeout(() => el.focus({ preventScroll: true }), 0); },
+isForm: s.step === 'form',
+isUnknown: s.step === 'unknown',
+isHeld: s.step === 'held',
+notReady: !ready,
+isReady: ready,
+missing: wrote ? 'Tick the box first.' : s.sure ? 'Write a reason first.' : 'Write a reason and tick the box first.',
+toMissing: () => focus(wrote ? 'sure' : 'reason'),
+reason: s.reason, lifted: s.lifted && s.step === 'form', unasked: !s.asked, asked: s.asked, ask: () => { this.setState({ asked: true }); focus('asked'); },
+noWhy: String(s.noWhy), needWhy: s.noWhy, setWhy: (e) => this.setState({ whyLift: e.target.value, noWhy: false }),
+lift: () => { if (!s.whyLift.trim()) { this.setState({ noWhy: true }); focus('why-lift'); return; } this.setState({ step: 'form', reason: '', sure: false, lifted: true, whyLift: '' }); focus('lifted'); },
+setReason: (e) => this.setState({ reason: e.target.value }),
+setSure: (e) => this.setState({ sure: e.target.checked }),
+confirm: () => { if (!ready || s.step !== 'form') return; this.setState({ step: 'unknown' }); focus('hold-unknown'); },
+check: () => { this.setState({ step: 'held' }); focus('hold-done'); }
+};
+}
+}
+</script>
+</body>
+</html>

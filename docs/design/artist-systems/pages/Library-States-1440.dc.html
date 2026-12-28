@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · states · part 1 of 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #D9D6CC;vertical-align:top;text-align:left}
+.t thead th{border-bottom:1px solid #181917;font:500 13px/18px 'JetBrains Mono',ui-monospace,monospace}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.h2{margin:0;font:600 32px/38px 'Space Grotesk',Inter,sans-serif}
+.h3{margin:0;font:600 22px/28px 'Space Grotesk',Inter,sans-serif}
+.cap{margin:0;font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;color:#51534F}
+.cap b{font-weight:500;color:#181917;text-transform:uppercase;letter-spacing:.06em}
+.b{border-top:1px solid #181917;padding-top:24px;display:flex;flex-direction:column;gap:32px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:40px 32px;align-items:start}
+.s{display:flex;flex-direction:column;gap:12px;min-width:0}
+.x{box-sizing:border-box;border:1px solid #181917;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.x p{margin:0}
+.w{background:#FFFFFF}
+.sm{font-size:14px;line-height:20px;color:#51534F}
+.new{display:inline-block;border:1px dashed #51534F;padding:0 6px;color:#51534F}
+.na{margin:0;border-top:1px solid #D9D6CC}
+.na div{display:flex;gap:24px;padding:10px 0;border-bottom:1px solid #D9D6CC}
+.na dt{flex:0 0 280px;font-weight:600}
+.na dd{margin:0}
+.red{display:inline-flex;align-items:center;box-sizing:border-box;min-height:48px;padding:0 24px;background:#AA3029;color:#FFFFFF;border:1px solid #AA3029;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+a.red:hover{color:#FFFFFF}
+.out{display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;padding:0 20px;background:#FFFFFF;color:#181917;border:1px solid #181917;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.blk{background:#181917;color:#FFFFFF}
+.off{box-sizing:border-box;min-height:48px;padding:0 24px;background:#EFEDE5;color:#51534F;border:1px dashed #51534F;font:600 16px/24px Inter,system-ui,sans-serif;cursor:not-allowed}
+.ring{outline:3px solid #1755C8;outline-offset:3px}
+.tag{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;border:1px solid currentColor;padding:2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.lab{font:400 13px/18px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.pill{border:1px solid currentColor;font-weight:600;font-size:14px;line-height:20px;padding:3px 10px}
+.ok{color:#1E5E3A}.warn{color:#7A4B00}.bad{color:#AA3029}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 24px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 72px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px; letter-spacing: -0.02em">Library · states</h1>
+      <p style="margin: 0; font-size: 20px; line-height: 30px; color: #51534F; max-width: 40em">Each component in every state it can be in, cut from the screens. A state that cannot happen is listed with the reason, so nobody designs it by accident. Parts 15 to 18 stand with their states in <a href="Library-Components2-1440.dc.html">components, part 2</a>.</p>
+      <nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-Tokens-1440.dc.html" style="padding: 10px 0">Tokens</a>
+        <a href="Library-Components-1440.dc.html" style="padding: 10px 0">Components</a>
+        <a href="Library-States-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">States</a>
+        <a href="Library-Access-1440.dc.html" style="padding: 10px 0">Access</a>
+      </nav>
+      <nav aria-label="Parts of this board" style="display: flex; flex-wrap: wrap; gap: 0 24px">
+        <a href="Library-States-1440.dc.html" aria-current="page" style="padding: 10px 0; font-weight: 600">1 to 5 · badge, card, input row, legend, quality</a>
+        <a href="Library-States2-1440.dc.html" style="padding: 10px 0">6 to 10 · captures, proof, cost, saved state, timeline</a>
+        <a href="Library-States3-1440.dc.html" style="padding: 10px 0">11 to 14 · provenance, earnings, adjustment, confirmation</a>
+      </nav>
+      <dl class="na" style="max-width: 860px">
+        <div><dt>Active</dt><dd>In use right now: open, moving, being typed in, or the current step.</dd></div>
+        <div><dt>Selected</dt><dd>Chosen by the person, and it stays chosen.</dd></div>
+        <div><dt>Stale</dt><dd>It was true, and may not be true any more.</dd></div>
+        <div><dt>Restored</dt><dd>Brought back after the person left, on the same device or account.</dd></div>
+        <div><dt><span class="new cap">New here</span></dt><dd>Drawn for this library in the same markup. No screen shows it yet, so it needs a review.</dd></div>
+      </dl>
+    </div>
+
+    <section aria-labelledby="s1" class="b">
+      <h2 id="s1" class="h2">1 · Availability badge</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Artist System page</p><div class="x" style="gap: 8px"><div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap"><span class="tag">Preview only</span><span style="font-weight: 600">Price not published</span></div><p class="sm">You can make and keep a piece. Ordering a print is closed until the print and the sale terms are confirmed. <a href="Edition-1440.dc.html">See the print we are preparing</a></p></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on its next action</p><div class="x" style="gap: 8px"><div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap"><span class="tag">Preview only</span><span style="font-weight: 600">Price not published</span></div><p class="sm">Ordering a print is closed until the print and the sale terms are confirmed.</p><p class="sm"><a class="ring" href="Edition-1440.dc.html">See the print we are preparing</a></p></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · Edition</p><div class="x"><span class="tag warn">Specimen being checked</span><button type="button" class="off" aria-disabled="true" aria-describedby="a1">Order this print</button><p id="a1" class="sm"><strong style="font-weight: 600; color: #181917">Not available yet.</strong> Ordering waits for the approved specimen. We give no date, because we do not have one.</p></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · Edition</p><div class="x" aria-busy="true"><p style="font-weight: 600">Checking which countries are served</p><div aria-hidden="true" style="height: 48px; width: 100%; background: #EFEDE5"></div><p style="color: #51534F">The size and the drawing of the sheet are already here.</p></div></div>
+        <div class="s"><p class="cap"><b>Stale</b> · Moments, offline</p><div class="x" style="gap: 4px"><span class="h3">After the Bend</span><span>Mira Vale · v1.2 · example picture</span><span class="warn" style="font-size: 14px; line-height: 20px; font-weight: 600">Its page opens when you are back online</span></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Edition</p><div class="x w" style="border-color: #AA3029; gap: 8px"><p class="bad" style="font-weight: 600">We could not load the current details of the print</p><p>This is a fault on our side. The size is 30 × 40 cm. Paper, countries and price status are hidden, so you do not read an old answer.</p><button type="button" class="red">Try again</button></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Active, selected: does not apply</dt><dd>A badge states a fact. Nobody presses or chooses it.</dd></div>
+        <div><dt>Empty: does not apply</dt><dd>If a status is unknown the badge says so ("Not published", "To be agreed"). It is never left blank.</dd></div>
+        <div><dt>Success: does not apply yet</dt><dd>No print is open for sale. An "available" form waits until the print, the price and the sale terms are confirmed.</dd></div>
+        <div><dt>Restored: does not apply</dt><dd>The status is asked again on every visit, never remembered.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s2" class="b">
+      <h2 id="s2" class="h2">2 · Artist System card</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Moments, small form</p><div class="x"><div style="display: flex; gap: 16px; align-items: flex-start"><img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet." style="flex: 0 0 120px; width: 120px; aspect-ratio: 4 / 5; object-fit: cover"><div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><span class="cap" style="color: #181917; border: 1px solid #181917; padding: 0 6px">Example picture</span><h3 class="h3">After the Bend</h3><p>An Artist System by Mira Vale · v1.2</p><p class="sm">Takes 12 split times · in this browser · unframed print in preview</p></div></div><a class="red" href="Model-1440.dc.html">Open the system</a></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on "Open the system"</p><div class="x"><h3 class="h3">After the Bend</h3><p>An Artist System by Mira Vale · v1.2</p><div style="padding: 6px"><a class="red ring" href="Model-1440.dc.html">Open the system</a></div></div></div>
+        <div class="s"><p class="cap"><b>Selected</b> · the steps of Make</p><div class="x"><p>Using <strong style="font-weight: 600">After the Bend v1.2</strong> · <a href="Moments-1440.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a></p><p class="sm">The card shrinks to one line and goes with the person from step to step.</p></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · Your pieces, system retired</p><div class="x" style="gap: 8px"><span class="tag ok">Saved · proof 3 approved</span><h3 class="h3">Piece P17</h3><p>After the Bend v1.2 · <span class="warn" style="font-weight: 600">system retired</span></p><p style="color: #51534F">P17 stays yours and unchanged. New pieces cannot be started with this system.</p></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · Moments</p><div class="x" aria-busy="true"><p style="font-weight: 600">Loading the Artist Systems. You can already pick a moment.</p><div style="display: flex; gap: 16px; width: 100%"><div class="cap" style="flex: 0 0 120px; box-sizing: border-box; background: #EFEDE5; border: 1px solid #D9D6CC; aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px">Loading picture</div><div aria-hidden="true" style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 8px"><span style="height: 28px; width: 70%; background: #E4DFD3"></span><span style="height: 16px; width: 50%; background: #EFEDE5"></span><span style="height: 16px; background: #EFEDE5"></span></div></div></div></div>
+        <div class="s"><p class="cap"><b>Empty</b> · Moments, "I didn't sleep."</p><div class="x"><h3 class="h3">No Artist System for this choice yet.</h3><p style="color: #51534F">This is how the house style Diffuse could draw it, with made-up numbers.</p><button type="button" class="out">Clear filters</button></div></div>
+        <div class="s"><p class="cap"><b>Stale</b> · Moments, offline</p><div class="x"><h3 class="h3">You are offline.</h3><p style="color: #51534F">What has already loaded still works: the moments, the filters and the examples. The system below may have changed since you opened this page.</p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Moments</p><div class="x"><h3 class="h3">We can't load the Artist Systems right now.</h3><p style="color: #51534F">This is a fault on our side. The examples below come with the page, so they still work. Your filters are kept.</p><button type="button" class="red">Retry</button></div></div>
+        <div class="s"><p class="cap"><b>Restored</b> · Moments, back from its page</p><div class="x"><div style="box-sizing: border-box; width: 100%; background: #181917; color: #F8F7F2; padding: 14px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-size: 18px; font-weight: 500">I ran a marathon.</span><span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace">Chosen</span></div><p style="font-weight: 600">Showing one Artist System and one example.</p><p class="sm">Same moment, same filters. Focus is on the link used to leave.</p></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Active: does not apply</dt><dd>The card is not one big button. Only its two links can be used.</dd></div>
+        <div><dt>Success: does not apply</dt><dd>Opening a system finishes nothing. The next page is the answer.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s3" class="b">
+      <h2 id="s3" class="h2">3 · Input compatibility row</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Import my file</p><table class="t" style="width: 100%; font-size: 15px; line-height: 22px; border: 1px solid #181917; background: #FFFFFF"><thead><tr><th scope="col" style="width: 20%">File</th><th scope="col" style="width: 44%">What we use</th><th scope="col" style="width: 36%">After the Bend</th></tr></thead><tbody><tr><th scope="row">CSV</th><td>The columns you choose</td><td>Yes, with splits</td></tr><tr><th scope="row">JSON</th><td>The fields you choose</td><td>Yes, with splits</td></tr></tbody></table></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on "Choose a file", above the rows</p><div style="padding: 6px"><button type="button" class="red ring">Choose a file</button></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · the unit of a column is being changed</p><div class="x" style="align-items: stretch"><label for="u1" style="font-size: 14px; line-height: 20px; font-weight: 600">Split time unit</label><select id="u1" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px Inter, system-ui, sans-serif"><option>Seconds</option><option>Minutes:seconds</option><option>Decimal minutes</option></select><p class="cap" style="color: #181917">As we guessed it, row 1 is: kilometre 1, 318 seconds, 5:18</p></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · a GPX file for this system</p><div class="x"><p class="lab bad">Stopped · not supported</p><h3 class="h3">run.gpx has no split times we can use.</h3><p><strong style="font-weight: 600">Can we read it?</strong> Yes.<br><strong style="font-weight: 600">Can After the Bend draw it?</strong> No.</p><button type="button" class="red">Choose a CSV with splits</button></div></div>
+        <div class="s"><p class="cap"><b>Loading</b> · Import my file, by itself for about two seconds</p><div class="x" style="align-items: stretch"><h3 class="h3">Reading race.csv</h3><div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center"><progress value="13" max="21" aria-label="Reading race.csv" style="flex: 1 1 120px; min-width: 0; height: 16px"></progress><span class="cap" style="color: #181917">Row 13 of 21</span><button type="button" class="out">Cancel</button></div></div></div>
+        <div class="s"><p class="cap"><b>Empty</b> · before a file</p><div class="x"><h3 class="h3">Choose a file.</h3><p>After the Bend needs a CSV or JSON file with a time for each kilometre, at least 12 in a row.</p><button type="button" class="red">Choose a file</button></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · checked before reading</p><div class="x"><p class="lab bad">Too large · not read</p><h3 class="h3">export.zip is 84 MB. The limit is 60 MB.</h3><p>Export one activity instead of your whole history. The limit is illustrative.</p><button type="button" class="red">Choose a smaller file</button></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · read unchanged</p><div class="x"><p class="lab ok">Read unchanged</p><h3 class="h3">All 12 split times are used as they are.</h3><p>laps.json writes 5:15 and we read 315 seconds. Same time, same drawing.</p><a class="red" href="Window-1440.dc.html">Choose the moment</a></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Selected: does not apply</dt><dd>A row is information. The person picks a file, not a row.</dd></div>
+        <div><dt>Stale: does not apply</dt><dd>A file is read once, when it is chosen. To use a newer copy the person chooses it again.</dd></div>
+        <div><dt>Restored: does not apply</dt><dd>We do not keep the file. What comes back is the chosen window: see the quality summary.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s4" class="b">
+      <h2 id="s4" class="h2">4 · Mapping legend</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Artist System page</p><div style="display: flex; flex-direction: column; gap: 20px"><div style="border-top: 3px solid #1755C8; padding-top: 12px; display: flex; flex-direction: column; gap: 6px"><span class="lab" style="color: #1755C8">Blue · from the data</span><span style="font-weight: 600; font-size: 18px">Line height</span><span style="color: #51534F">Each kilometre takes the same width. A longer split lifts the line in that part.</span></div><div style="border-top: 3px solid #AA3029; padding-top: 12px; display: flex; flex-direction: column; gap: 6px"><span class="lab bad">Red · from the artist</span><span style="font-weight: 600; font-size: 18px">Colour, texture, line count, curve</span><span style="color: #51534F">Mira Vale chose these. They do not stand for anything you did. The band opens and closes along the sheet, so compare two kilometres at its middle.</span></div></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on the button that changes one value</p><div style="padding: 6px"><button type="button" class="out ring">Make kilometre 7 slower (294 s → 338 s)</button></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · one value is changed</p><div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start"><img src="art/ribbon-changed.svg" alt="The ribbon with a pale blue band over its seventh part, where the line rises to a tall narrow peak." style="display: block; width: 160px; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #181917"><p style="margin: 0; border-left: 3px solid #1755C8; padding-left: 16px">Only kilometre 7 moved: a slower split lifts the line there. Colour and texture did not change; the artist fixed them.</p><button type="button" class="out">Put it back</button></div></div>
+        <div class="s"><p class="cap"><b>Selected</b> · Compare, ribbon is chosen</p><div class="x"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%"><strong class="h3">Ribbon</strong><span style="background: #181917; color: #FFFFFF; font-weight: 600; font-size: 14px; line-height: 20px; padding: 4px 10px">Chosen</span></div><p>Read it left to right. <span style="color: #1755C8; font-weight: 600">A longer split lifts the line.</span></p></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · Artist System page, choices the artist keeps</p><div style="border-top: 3px solid #181917; padding-top: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600; font-size: 18px">Three controls the artist allows</span><span class="sm">Locked by the artist: palette, texture, line count.</span></div></div>
+        <div class="s"><p class="cap"><b>Empty</b> · Import, a column the system does not draw</p><div class="x"><p class="sm">"heart_rate" is not used: After the Bend does not draw it.</p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · Studio, the artist has not set a rule</p><div class="x w"><p class="bad" style="font-size: 14px; line-height: 20px; font-weight: 600">Problem: no rule chosen yet.</p><p class="sm">Suggested: hold the last height and draw that part dashed. Never draw zero: a zero would read as a kilometre run in no time.</p></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Loading: does not apply</dt><dd>The legend is text that comes with the page. It can be read before the picture arrives.</dd></div>
+        <div><dt>Stale: does not apply</dt><dd>A legend belongs to one version. A new version has its own.</dd></div>
+        <div><dt>Success, restored: does not apply</dt><dd>Nothing is submitted here, and the example starts from its own times on every visit.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="s5" class="b">
+      <h2 id="s5" class="h2">5 · Quality summary</h2>
+      <div class="g">
+        <div class="s"><p class="cap"><b>Default</b> · Choose the moment, a gap</p><div class="x w"><p class="lab warn">Gap in this window</p><h3 class="h3">Kilometre 9 is missing, not zero.</h3><p>We do not guess if you paused or lost the signal. Kilometres 10 to 21 have no gap.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="red">Use kilometres 10 to 21</button><button type="button" class="out" style="min-height: 48px">Keep the gap, drawn dashed</button></div><p class="sm">The line then holds the height of kilometre 8.</p></div></div>
+        <div class="s"><p class="cap"><b>Keyboard focus</b> · on the offered window</p><div class="x w"><p class="lab warn">Gap in this window</p><h3 class="h3">Kilometre 9 is missing, not zero.</h3><div style="padding: 6px"><button type="button" class="red ring">Use kilometres 10 to 21</button></div></div></div>
+        <div class="s"><p class="cap"><b>Active</b> · the person is typing 14 to 21</p><div class="x"><div style="display: flex; gap: 12px"><div style="display: flex; flex-direction: column; gap: 4px"><label for="k1" style="font-size: 14px; line-height: 20px; font-weight: 600">Start kilometre</label><input id="k1" type="number" value="14" aria-invalid="true" aria-describedby="k1e" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #7A4B00; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div><div style="display: flex; flex-direction: column; gap: 4px"><label for="k2" style="font-size: 14px; line-height: 20px; font-weight: 600">End kilometre</label><input id="k2" type="number" value="21" aria-describedby="k1e" style="width: 120px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #181917; border-radius: 0; background: #FFFFFF; color: #181917; font: 500 16px/24px 'JetBrains Mono', ui-monospace, monospace"></div></div><h3 class="h3">Too short: 8 kilometres.</h3><p id="k1e">After the Bend draws 12 in a row. Add 4 more.</p></div></div>
+        <div class="s"><p class="cap"><b>Selected</b> · a preset window</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="out" aria-pressed="true">First 12 · has a gap<span style="font-weight: 400; white-space: pre"> · chosen</span></button><button type="button" class="out" aria-pressed="false">Last 12 · no gap</button></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · the window is not 12 kilometres</p><div class="x w"><button type="button" class="off" aria-disabled="true" aria-describedby="q1">Continue</button><p id="q1" class="sm">Continue opens with 12 kilometres in a row.</p></div></div>
+        <div class="s"><p class="cap"><b>Empty</b> · the two numbers make no window</p><div class="x w"><p class="lab warn">Not ready to draw</p><h3 class="h3">This window cannot be read.</h3><p>Use whole kilometres from 1 to 21, with the start before the end.</p></div></div>
+        <div class="s"><p class="cap"><b>Error</b> · one kilometre is in the file twice</p><div class="x"><p class="lab warn">Needs your decision</p><fieldset style="margin: 0; padding: 0; border: 0; width: 100%"><legend class="h3" style="padding: 0; margin-bottom: 8px">Kilometre 14 has two times.</legend><label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Keep the first, 5:11</label><label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #D9D6CC; border-bottom: 1px solid #D9D6CC"><input type="radio" name="dup" style="width: 20px; height: 20px; margin: 0; accent-color: #181917">Keep the second, 5:19</label></fieldset><p class="sm">We do not average or add them. The one you leave out stays in your file.</p></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · the gap is kept</p><div class="x w"><p class="lab warn">Gap kept</p><h3 class="h3">Kilometre 9 is drawn dashed.</h3><p>By the artist's rule, the line holds the height of kilometre 8. No time is made up.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="red" href="Compare-1440.dc.html#gap">Continue</a><button type="button" class="out" style="min-height: 48px">Use 10 to 21 instead</button></div></div></div>
+        <div class="s"><p class="cap"><b>Unavailable</b> · the gap comes first, 9 to 20</p><div class="x w"><p class="lab warn">Gap in this window</p><h3 class="h3">Kilometre 9 is missing, not zero.</h3><p>It comes first here, so the line has no last height to hold. Kilometres 10 to 21 have no gap.</p><button type="button" class="red">Use kilometres 10 to 21</button></div></div>
+        <div class="s"><p class="cap"><b>Success</b> · kilometres 10 to 21</p><div class="x w"><p class="lab ok">No gap in this window</p><h3 class="h3">All 12 kilometres have a time.</h3><p>Kilometre 9 is outside the window and is not used.</p><a class="red" href="Compare-1440.dc.html#mine">Continue</a></div></div>
+        <div class="s"><p class="cap"><b>Restored</b> · the same browser</p><div class="x"><h3 class="h3">Your window is still here.</h3><p>Kilometres 10 to 21 of the race, with After the Bend v1.2. This draft is only on this device, and your browser may clear it.</p></div></div>
+      </div>
+      <dl class="na">
+        <div><dt>Loading: does not apply</dt><dd>The file is fully read in the step before. The words change at once when the window moves.</dd></div>
+        <div><dt>Stale: does not apply</dt><dd>It is always worked out from the file that is open in this browser.</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6591}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('Library-States-1440.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, hold: function () {} };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make on a phone, step 1 of 5 · Choose a source</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#181917}a:hover{color:#AA3029}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1755C8;outline-offset:3px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1755C8;outline-offset:0}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+main{overflow-wrap:break-word}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:#F8F7F2;color:#181917;border:1px solid #181917;padding:12px 16px;font:600 16px/20px Inter,system-ui,sans-serif}.skip:focus{left:8px}main:focus{outline:none}
+</style>
+</helmet>
+<div style="background: #F8F7F2; color: #181917; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 24px">
+  <a href="#main" class="skip">Skip to content</a>
+
+  <div style="background: #181917; color: #F8F7F2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; padding: 8px 16px; text-align: center">Design simulation · the artist, system, prices and orders shown here are fictional</div>
+
+  <header style="border-bottom: 1px solid #D9D6CC">
+    <div style="padding: 0 16px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
+      <a href="Home-320.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; text-decoration: none; min-height: 44px; display: flex; align-items: center">GeneratedArt</a>
+      <button type="button" aria-expanded="{{ menuOpen }}" aria-controls="menu" onClick="{{ toggleMenu }}" style="min-height: 44px; padding: 0 16px; background: #F8F7F2; color: #181917; border: 1px solid #181917; border-radius: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 500">Menu</button>
+    </div>
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <nav id="menu" aria-label="Main" style="border-top: 1px solid #D9D6CC; padding: 8px 16px; display: flex; flex-direction: column">
+      <a href="MakeStart-320.dc.html" aria-current="page" style="padding: 12px 0; text-underline-offset: 6px; font-weight: 600">Make</a>
+      <a href="Moments-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Artist Systems</a>
+      <a href="Edition-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Editions</a>
+      <a href="ArtistHome-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">For artists</a>
+      <a href="Pieces-390.dc.html" style="padding: 12px 0; text-decoration: none; font-weight: 500">Account</a>
+    </nav>
+    </sc-if>
+  </header>
+
+  <main style="padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 24px" id="main" tabindex="-1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #AA3029; text-transform: uppercase; letter-spacing: 0.06em">Step 1 of 5 · Choose a source</p>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">What should it be drawn from?</h1>
+    </div>
+
+    <div style="display: flex; gap: 16px; align-items: center">
+      <img src="art/ribbon.svg" alt="A ribbon of fine lines, orange above and violet below, rising and falling across a cream sheet." style="flex: 0 0 88px; width: 88px; box-sizing: border-box; aspect-ratio: 4 / 5; object-fit: cover; background: #FFFFFF; border: 1px solid #D9D6CC; padding: 6px">
+      <div style="min-width: 0; display: flex; flex-direction: column">
+        <p style="margin: 0">Using <strong style="font-weight: 600">After the Bend v1.2</strong> · <a href="Moments-390.dc.html" style="font-weight: 600; display: inline-block; padding: 10px 0">Change</a></p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">An Artist System by Mira Vale. Drawn by code. The picture is an example.</p>
+      </div>
+    </div>
+
+    <div style="border-bottom: 1px solid #181917">
+      <section aria-labelledby="s-example" style="border-top: 1px solid #181917; padding: 20px 0 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s-example" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Try an example</h2>
+        <p style="margin: 0; color: #51534F">Twelve made-up kilometre times, ready to draw. Nothing is asked of you and nothing leaves this browser. An example cannot be saved, quoted or ordered.</p>
+        <sc-if value="{{ first }}" hint-placeholder-val="{{ true }}"><a href="Compare-390.dc.html" style="background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 12px 16px; min-height: 24px; text-align: center">Try an example</a></sc-if>
+        <sc-if value="{{ own }}" hint-placeholder-val="{{ false }}"><a href="Compare-390.dc.html" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 16px; min-height: 24px; text-align: center">Try an example</a></sc-if>
+      </section>
+      <section id="own" tabindex="-1" aria-labelledby="s-import" style="border-top: 1px solid #181917; padding: 20px 0 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="s-import" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 24px; line-height: 30px">Import my file</h2>
+        <p id="works" style="margin: 0; color: #51534F">A CSV or JSON file with a time for each kilometre, at least 12 in a row. It is read in this browser; it is not sent to us.</p>
+        <sc-if value="{{ first }}" hint-placeholder-val="{{ true }}"><a href="Import-390.dc.html#reading" aria-describedby="works" style="border: 1px solid #181917; text-decoration: none; font-weight: 600; padding: 11px 16px; min-height: 24px; text-align: center">Choose a file</a></sc-if>
+        <sc-if value="{{ own }}" hint-placeholder-val="{{ false }}"><a id="pick" href="Import-390.dc.html#reading" aria-describedby="works" style="border: 1px solid #AA3029; background: #AA3029; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 11px 16px; min-height: 24px; text-align: center">Choose a file</a></sc-if>
+        <p style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; color: #51534F; text-align: center">Simulation: race.csv</p>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">GPX and TCX do not work here: we use only heart rate and time from them.<a href="Import-390.dc.html#types" style="display: block; padding: 12px 0 0">File types, limits and export help</a></p>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 16px">
+      <h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 18px; font-weight: 500; color: #51534F; text-transform: uppercase; letter-spacing: 0.06em">Not open to everyone</h2>
+      <section aria-labelledby="s-wear" style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+        <span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 2px 8px">Invited accounts only</span>
+        <h3 id="s-wear" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Connect a wearable</h3>
+        <p style="margin: 0; color: #51534F">This page asks no device for anything. If you are invited, the next page first shows what would be read, where it goes and when access ends. You can decline.</p>
+        <a href="Import-390.dc.html#invite" style="font-weight: 600; padding: 10px 0">I have an invitation</a>
+      </section>
+      <section aria-labelledby="s-free" style="border-top: 1px solid #D9D6CC; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+        <span style="font: 400 13px/18px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #181917; padding: 2px 8px">Proposed</span>
+        <h3 id="s-free" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Create without a device</h3>
+        <p style="margin: 0; color: #51534F">You would compose the line by hand, with three controls the artist sets out:</p>
+        <ul style="margin: 0; padding-left: 20px"><li>Number of rises</li><li>Place of the highest rise</li><li>Treatment: ribbon or radial</li></ul>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">These are choices about a picture. They would not describe your body or your day. You cannot use this yet.</p>
+      </section>
+    </div>
+
+    <div style="border-top: 1px solid #181917; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">The five steps</h2>
+      <ol style="margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; color: #51534F">
+        <li aria-current="step" style="color: #181917; font-weight: 600">Choose a source · you are here</li>
+        <li>Choose the moment</li>
+        <li>Compare</li>
+        <li>Capture</li>
+        <li>Save privately</li>
+      </ol>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #51534F">You only need to sign in at step 5. An example stops at step 3.</p>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #181917; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #51534F">
+    <span>GeneratedArt · art made from a moment, printed and delivered</span>
+    <span style="display: flex; gap: 0 24px; flex-wrap: wrap"><a href="Orders-320.dc.html" style="padding: 12px 0">Find an order</a><a href="Support-320.dc.html" style="padding: 12px 0">Help</a><a href="Privacy-390.dc.html" style="padding: 12px 0">Data and privacy</a><a href="Checkout-390.dc.html#saleterms" style="padding: 12px 0">Sale terms (draft)</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":2190}}'>
+/* Prototype helper, not product code: hands a link's #part to the next board, because the design viewer opens boards without an address. */
+var GA_HASH=(function(me){var K='ga-proto-nav',LIFE=6000,W=window,got='';function read(v){try{var r=JSON.parse(v||'null');return r&&r.to===me&&Date.now()-r.at<LIFE?r:null}catch(e){return null}}function show(){if(!got){return}var n=0,go=function(){var el=document.getElementById(got);if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');W.scrollTo(0,el.getBoundingClientRect().top+W.scrollY);try{el.focus({preventScroll:true})}catch(e){}}else if(++n<40){W.setTimeout(go,50)}};W.setTimeout(go,80)}function apply(frag){got=String(frag||'');GA_HASH=got?'#'+got:'';var i=W.__gaInst;if(i){var f,s={},k;try{W.__gaMake=1;f=new i.constructor(i.props)}catch(e){}W.__gaMake=0;if(f){for(k in i.state)if(!(k in f.state))s[k]=undefined;for(k in f.state)s[k]=f.state[k];try{i.componentWillUnmount()}catch(e){}i.setState(s);W.setTimeout(function(){try{i.componentDidMount()}catch(e){}},0)}}if(got)show();else W.scrollTo(0,0)}try{got=String(W.location.hash||'').slice(1)}catch(e){}if(!got){try{var r=read(W.sessionStorage.getItem(K));if(r)got=String(r.frag||'')}catch(e){}}if(!W.__gaNav){W.__gaNav=1;document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a||ev.defaultPrevented)return;var h=a.getAttribute('href')||'';if(/^#[\w-]+$/.test(h)){W.setTimeout(function(){var el=document.getElementById(h.slice(1));if(!el)return;if(!el.matches('a,button,input,select,textarea,summary')&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');try{el.focus({preventScroll:true})}catch(e){}},0);return}var m=/^(?:\.\/)?([\w.-]+\.dc\.html)(?:#([\w-]+))?$/.exec(h);if(!m)return;try{W.sessionStorage.setItem(K,JSON.stringify({to:m[1],frag:m[2]||'',at:Date.now()}))}catch(e){}if(m[1]===me)W.setTimeout(function(){apply(m[2])},0)},true);W.addEventListener('storage',function(ev){if(ev.key!==K)return;var r=read(ev.newValue);if(r)apply(r.frag)});show()}return got?'#'+got:''})('MakeStart-320.dc.html');DCLogic=(function(B){return class extends B{constructor(p){super(p);if(!window.__gaMake)window.__gaInst=this}}})(DCLogic);
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+this.state = { menu: false, own: hash === '#own' };
+}
+componentDidMount() {
+var hash = '';
+try { hash = GA_HASH; } catch (e) {}
+if (hash !== '#own') return;
+this.next = setTimeout(function () {
+var row = document.getElementById('own'), pick = document.getElementById('pick');
+if (!row || !pick) return;
+var box = row.getBoundingClientRect(), top = box.top + window.scrollY;
+window.scrollTo(0, Math.max(0, Math.min(top, top + box.height + 16 - window.innerHeight)));
+pick.focus({ preventScroll: true });
+}, 160);
+}
+componentWillUnmount() { clearTimeout(this.next); }
+renderVals() {
+var self = this;
+return {
+own: this.state.own, first: !this.state.own,
+menu: this.state.menu,
+menuOpen: this.state.menu ? 'true' : 'false',
+toggleMenu: function () { self.setState({ menu: !self.state.menu }); }
+};
+}
+}
+</script>
+</body>
+</html>
