@@ -11,7 +11,7 @@ gem 'jekyll', '~>4.4.1'
 # Ruby 3.4 no longer ships csv as an implicitly loadable standard library.
 # Jekyll requires it during startup, so declare it explicitly for Cloudflare
 # Pages/Workers Builds and other clean Ruby environments.
-gem "csv", "~> 3.3"
+gem "csv", "~> 3.4"
 # safe_yaml requires base64, which is also no longer implicit on Ruby 3.4.
 gem "base64", "~> 0.2"
 # Liquid requires bigdecimal. Ruby 3.4 dropped it from the default gems, and
