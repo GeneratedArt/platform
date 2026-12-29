@@ -160,11 +160,12 @@ export function mockRoutes() {
     if (q.redirect_uri !== expected || q.response_type !== "code" || q.code_challenge_method !== "S256" || !q.code_challenge || !q.state) {
       return c.html(page("Mock provider", "<h1>This request is not valid.</h1><p>The redirect address, response type or PKCE parameters do not match.</p>"), 400);
     }
+    const state = q.state;
     const scenario = q.scenario;
     const back = (params: Record<string, string>) => {
       const u = new URL(expected);
       for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-      u.searchParams.set("state", q.state);
+      u.searchParams.set("state", state);
       return u.toString();
     };
     const requested = String(q.scope ?? "").split(" ").filter(Boolean);

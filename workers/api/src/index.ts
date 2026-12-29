@@ -1,3 +1,4 @@
+import { routePath } from "hono/route";
 import { healthBody } from "./lib/health";
 import { healthOpsHandler } from "./lib/healthOps";
 import { Hono } from "hono";
@@ -577,7 +578,7 @@ app.notFound((c) =>
 );
 app.onError((err, c) => {
   const requestId = c.get("requestId");
-  const route = routeTemplate(c.req.routePath);
+  const route = routeTemplate(routePath(c));
   // Consumer routes: name and frames only, in the log and in the tracker;
   // the message can quote what the request carried (REL-510a #40).
   const consumer = isConsumerRoute(c.req.path);
