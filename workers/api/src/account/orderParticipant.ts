@@ -26,7 +26,7 @@
 //     account (unlinkErasedOrders) and the account is released when none
 //     remain. Due means:
 //       - never paid: at once (nothing to reprint, preview keeps nothing);
-//       - paid: REPRINT_WINDOW_DAYS (owner) after delivery/cancellation, the
+//       - paid: REPRINT_WINDOW_DAYS (owner) after delivery, cancellation or a lost dispute, the
 //         same date the deletion preview shows as kept_until;
 //       - and never before orders.contact_erase_after (REL-605 #80 lock).
 //     REPRINT_WINDOW_DAYS unset: the retention rule alerts and calls nothing.
@@ -38,7 +38,7 @@ import { logEvent } from "../lib/log";
 import { requestCancel } from "../orders/cancel";
 import { STATUS_LABELS } from "../orders/list";
 import { eraseContactStatements, UNLINKED_ACCOUNT, unlinkErasedOrders } from "../orders/contact";
-import { TERMINAL_FOR_RETENTION, type OrderStatus } from "../orders/state";
+import { FINISHED_AT_SQL, FINISHED_SQL, NO_ACTIVE_JOB, type OrderStatus } from "../orders/state";
 import { stepMasterCopy } from "../orders/steps";
 import { cancelUnpaid, closeUnpaid } from "../orders/unpaid";
 import { clearTitlesStatement } from "../certificates/issue";
@@ -48,9 +48,6 @@ import type { LedgerSubject } from "./deletion";
 
 const KEPT = ["snapshot", "ordered_master", "delivery_contact", "email"];
 const DAY = 86400;
-/** A job that may still print (a reprint of a delivered order, say) needs the
- *  address and the print file, whatever the order's own dates say. */
-const NO_ACTIVE_JOB = `NOT EXISTS (SELECT 1 FROM production_jobs j WHERE j.order_id = o.id AND j.state NOT IN ('delivered', 'cancelled', 'failed'))`;
 /** SQL over `orders o`: a print of the order whose piece still exists, or is not known to be gone. */
 const PIECE_LEFT = `EXISTS (SELECT 1 FROM order_lines l WHERE l.order_id = o.id AND (l.piece_id IS NULL OR EXISTS (SELECT 1 FROM pieces p WHERE p.id = l.piece_id)))`;
 /** Orders erased per deferred run; the rest wait for the next day. */
@@ -66,6 +63,9 @@ interface OrderLite {
   cancelled_at: number | null;
   delivered_at: number | null;
   updated_at: number;
+  finished: number;
+  still_printing: number;
+  finished_at: number;
   job_state: string | null;
 }
 
@@ -73,6 +73,7 @@ async function ordersOf(env: Env, accountId: string): Promise<OrderLite[]> {
   const r = await env
     .CONSUMER_DB!.prepare(
       `SELECT o.id, o.public_number, o.piece_id, o.status, o.version, o.paid_at, o.cancelled_at, o.delivered_at, o.updated_at,
+              ${FINISHED_SQL} AS finished, ${FINISHED_AT_SQL} AS finished_at, NOT ${NO_ACTIVE_JOB} AS still_printing,
               (SELECT j.state FROM production_jobs j WHERE j.order_id = o.id ORDER BY j.seq DESC LIMIT 1) AS job_state
          FROM orders o WHERE o.account_id = ? ORDER BY o.created_at`,
     )
@@ -99,16 +100,15 @@ function cancellable(o: OrderLite): boolean {
 }
 
 export function orderEffect(env: Env, o: OrderLite): OrderEffect {
-  const terminal = (TERMINAL_FOR_RETENTION as readonly string[]).includes(o.status);
-  if (terminal) {
+  // A print still on its way (a reprint, or after a lost dispute) keeps everything, and no date is known yet.
+  if (o.finished && !o.still_printing) {
     const neverPaid = o.paid_at === null;
-    const at = o.delivered_at ?? o.cancelled_at ?? o.updated_at;
     const days = reprintDays(env);
     return {
       order_ref: o.public_number,
       effect: "already_terminal",
       kept: neverPaid ? [] : KEPT,
-      kept_until: neverPaid || days === null ? null : new Date((at + days * DAY) * 1000).toISOString().slice(0, 10),
+      kept_until: neverPaid || days === null ? null : new Date((o.finished_at + days * DAY) * 1000).toISOString().slice(0, 10),
     };
   }
   if (cancellable(o)) return { order_ref: o.public_number, effect: "cancel_and_refund", kept: o.paid_at === null ? [] : ["snapshot"], kept_until: null };
@@ -163,13 +163,12 @@ export const ordersDeletionParticipant: DeletionParticipant = {
   },
   async deferred(env, { now, reprintWindowDays, dryRun }) {
     const db = env.CONSUMER_DB!;
-    const terminal = TERMINAL_FOR_RETENTION.map((s) => `'${s}'`).join(", ");
     const due = (
       await db
         .prepare(
           `SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id
-            WHERE a.deletion_state = 'pending_orders' AND o.contact_erased_at IS NULL AND o.status IN (${terminal})
-              AND (o.paid_at IS NULL OR COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2)
+            WHERE a.deletion_state = 'pending_orders' AND o.contact_erased_at IS NULL AND ${FINISHED_SQL}
+              AND (o.paid_at IS NULL OR ${FINISHED_AT_SQL} + ?1 <= ?2)
               AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
               AND ${NO_ACTIVE_JOB}
             ORDER BY o.updated_at, o.id LIMIT ?3`,
@@ -257,7 +256,6 @@ export async function eraseIssueText(env: Env): Promise<void> {
  *  file of one deleted piece (#89), unless another print of the order still
  *  needs the same file. The ledger says which are done. */
 async function dueOrderedMasters(env: Env, now: number, reprintWindowDays: number): Promise<{ id: string; object: string }[]> {
-  const terminal = TERMINAL_FOR_RETENTION.map((s) => `'${s}'`).join(", ");
   const r = await env
     .CONSUMER_DB!.prepare(
       `WITH gone AS (
@@ -271,8 +269,8 @@ async function dueOrderedMasters(env: Env, now: number, reprintWindowDays: numbe
          SELECT g.order_id, g.file FROM gone g JOIN orders o ON o.id = g.order_id
           WHERE g.file IS NOT NULL AND ${PIECE_LEFT} AND NOT ${PIECE_LEFT.replace("WHERE", "WHERE l.ordered_master_key = g.file AND")})
        SELECT o.id, due.object FROM due JOIN orders o ON o.id = due.order_id
-        WHERE o.paid_at IS NOT NULL AND o.status IN (${terminal})
-          AND COALESCE(o.delivered_at, o.cancelled_at, o.updated_at) + ?1 <= ?2
+        WHERE o.paid_at IS NOT NULL AND ${FINISHED_SQL}
+          AND ${FINISHED_AT_SQL} + ?1 <= ?2
           AND (o.contact_erase_after IS NULL OR o.contact_erase_after <= ?2)
           AND ${NO_ACTIVE_JOB}
           AND NOT EXISTS (SELECT 1 FROM deletion_ledger l WHERE l.subject_kind = 'r2_object' AND l.subject_id IN (due.object, 'masters/ordered/' || o.id || '/'))
@@ -362,7 +360,8 @@ export async function secureOrderedMasters(env: Env, by: { accountId?: string; p
          JOIN production_jobs j ON j.order_id = o.id
          LEFT JOIN job_fulfilment f ON f.job_id = j.id
         WHERE ${where} AND f.master_copied_at IS NULL
-          AND (o.status IN ('paid', 'in_hold', 'disputed') OR (o.status = 'needs_attention' AND j.state NOT IN ('cancelled', 'failed', 'delivered')))`,
+          AND (o.status IN ('paid', 'in_hold', 'disputed') OR (o.status = 'needs_attention' AND j.state NOT IN ('cancelled', 'failed', 'delivered')))
+          AND NOT (${FINISHED_SQL} AND j.state IN ('cancelled', 'failed', 'delivered'))`,
     )
     .bind(by.pieceId ?? by.accountId)
     .all<{ order_id: string; job_id: string }>();

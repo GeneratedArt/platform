@@ -85,7 +85,7 @@ It induces W1, W2, S1, S2, S5, S6, R1 and R3 with synthetic rows that hold no ad
 
 <a id="workflow_errored"></a>
 ### S5 `workflow_errored` (critical) · source `job_fulfilment`
-**Fires when** the last Workflow run of a job failed and its order is not delivered, cancelled or refunded. The run records its own failure (`end_reason = 'workflow_errored'`, `ended_at` empty). The mark goes when a restarted run reads the supplier, when a run ends, or when the job is resubmitted. An instance that was terminated by hand, or stopped by the platform, leaves no mark.
+**Fires when** the last Workflow run of a job failed and its order is not finished (delivered, cancelled, refunded, or a lost dispute with no print on its way). The run records its own failure (`end_reason = 'workflow_errored'`, `ended_at` empty). The mark goes when a restarted run reads the supplier, when a run ends, or when the job is resubmitted. An instance that was terminated by hand, or stopped by the platform, leaves no mark.
 **First action:** find the `workflow_errored` log line (order id, job id, error code) and read the failing step with `npx wrangler workflows instances describe <workflow name> <instance id>`; the instance id is `job_fulfilment.workflow_instance_id`. Every step can run again safely, so restart the instance once the cause is gone. The sweeper restarts only a job that is still `queued`. No queue lists exactly these orders, so the link opens all orders.
 
 <a id="heartbeat_stale"></a>

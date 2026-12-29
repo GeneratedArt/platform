@@ -32,7 +32,7 @@ import { registerWithdrawEffect } from "../../consent/service";
 import { nowSeconds } from "../session";
 import {
   byIdempotencyKey, countKept, insertSavingStatements, listKept, markKeptStatements, ownedAnyStatus, ownedKept, pieceIdsOf,
-  previewKey, recipeKey, type PieceWithInputs,
+  previewKey, recipeKey, smallPreviewKey, type PieceWithInputs,
 } from "../../db/consumer/pieces";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
@@ -79,8 +79,26 @@ function publicPiece(p: PieceWithInputs, withNumber: boolean) {
   };
 }
 
-/** Finish a `saving` piece from the first missing step. Puts overwrite. */
-async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
+/** Finish a `saving` piece from the first missing step. Puts overwrite. False: the piece was deleted meanwhile, and nothing of it is left. */
+async function completeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<boolean> {
+  try {
+    await storeKeep(env, accountId, pieceId, d, preview);
+  } catch (e) {
+    await clearIfGone(env, pieceId).catch(() => {}); // the save's own error is the one to report
+    throw e;
+  }
+  return !(await clearIfGone(env, pieceId));
+}
+
+/** A delete may have cleared the bucket before the save's puts, and nothing points at the files then. */
+async function clearIfGone(env: Env, pieceId: string): Promise<boolean> {
+  const p = await env.CONSUMER_DB!.prepare("SELECT status FROM pieces WHERE id = ?").bind(pieceId).first<{ status: string }>();
+  if (p && p.status !== "deleting") return false;
+  await env.CONSUMER_BUCKET!.delete([recipeKey(pieceId), previewKey(pieceId), smallPreviewKey(pieceId)]);
+  return true;
+}
+
+async function storeKeep(env: Env, accountId: string, pieceId: string, d: Derived, preview: Uint8Array): Promise<void> {
   const r = d.request;
   const version = writeVersion(env);
   const obj = await encryptRecipe(keys(env)[version], version, pieceId, {
@@ -130,7 +148,7 @@ export async function createPieceHandler(c: Ctx) {
   if (existing) {
     if (existing.kept_number !== d.kept_number) return err(c, 409, "idempotency_conflict");
     if (existing.status === "deleting") return err(c, 409, "idempotency_conflict");
-    if (existing.status === "saving") await completeKeep(env, consumer.accountId, existing.id, d, preview.png);
+    if (existing.status === "saving" && !(await completeKeep(env, consumer.accountId, existing.id, d, preview.png))) return err(c, 409, "idempotency_conflict");
     const done = await ownedKept(db, existing.id, consumer.accountId);
     return c.json({ piece: publicPiece(done!, true) }, 200);
   }
@@ -156,13 +174,17 @@ export async function createPieceHandler(c: Ctx) {
   } catch (e) {
     // A concurrent request with the same key won the UNIQUE claim: resume it.
     const raced = await byIdempotencyKey(db, consumer.accountId, idem);
-    if (!raced) throw e;
+    if (!raced) {
+      const a = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(consumer.accountId).first<{ deletion_state: string }>();
+      if (a?.deletion_state !== "active") return err(c, 401, "unauthenticated"); // deleted while this save was on its way
+      throw e;
+    }
     if (raced.kept_number !== d.kept_number) return err(c, 409, "idempotency_conflict");
-    if (raced.status === "saving") await completeKeep(env, consumer.accountId, raced.id, d, preview.png);
+    if (raced.status === "saving" && !(await completeKeep(env, consumer.accountId, raced.id, d, preview.png))) return err(c, 409, "idempotency_conflict");
     const done = await ownedKept(db, raced.id, consumer.accountId);
     return c.json({ piece: publicPiece(done!, true) }, 200);
   }
-  await completeKeep(env, consumer.accountId, id, d, preview.png);
+  if (!(await completeKeep(env, consumer.accountId, id, d, preview.png))) return err(c, 409, "idempotency_conflict");
   // REL-604a (#41): once per new piece (an idempotent replay above does not count); no id or property.
   emit(env, "piece_kept");
   const piece = await ownedKept(db, id, consumer.accountId);

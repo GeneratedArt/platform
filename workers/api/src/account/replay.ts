@@ -20,7 +20,7 @@ import type { Env } from "../types";
 import { nowSeconds } from "../consumer/session";
 import { deletePiece } from "../consumer/pieces/delete";
 import { eraseOrderContact } from "../orders/contact";
-import { TERMINAL_FOR_RETENTION } from "../orders/state";
+import { FINISHED_SQL } from "../orders/state";
 import { clearTitlesStatement } from "../certificates/issue";
 import { LEDGER_PREFIX, REPLAY_KEY_PREFIX, openRequest, registerDeletionParticipant, runImmediatePhase, type SubjectKind } from "./deletion";
 import { eraseIssueText, ordersDeletionParticipant, secureOrderedMasters } from "./orderParticipant";
@@ -142,9 +142,8 @@ export async function replayDeletionLedger(env: Env, opts: { after: number; exec
     const r = await db.prepare("SELECT account_id FROM identities WHERE id = ?").bind(e.id).first<{ account_id: string }>();
     if (r) accounts.add(r.account_id);
   }
-  const terminal = TERMINAL_FOR_RETENTION.map(() => "?").join(",");
   for (const id of accounts) {
-    const r = await db.prepare(`SELECT id FROM orders WHERE account_id = ? AND status NOT IN (${terminal}) ORDER BY id`).bind(id, ...TERMINAL_FOR_RETENTION).all<{ id: string }>();
+    const r = await db.prepare(`SELECT o.id FROM orders o WHERE o.account_id = ? AND NOT ${FINISHED_SQL} ORDER BY o.id`).bind(id).all<{ id: string }>();
     res.orders_to_review.push(...(r.results ?? []).map((o) => o.id));
   }
   const replayed = new Set(back.filter((e) => e.kind === "piece").map((e) => e.id));

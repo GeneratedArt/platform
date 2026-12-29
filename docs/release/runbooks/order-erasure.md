@@ -1,13 +1,13 @@
 # Order contact erasure and account unlink (REL-309 #77)
 
-S07 owns the order tables. The deletion flow (`src/account/*`, the daily retention run) belongs to S06. This page is the interface between the two. Code: `workers/api/src/orders/contact.ts`. Schema and guards: `migrations-consumer/0047_order_contact_erasure.sql`. Tests: `workers/api/test/orders.contact.test.mjs`.
+S07 owns the order tables. The deletion flow (`src/account/*`, the daily retention run) belongs to S06. This page is the interface between the two. Code: `workers/api/src/orders/contact.ts`. Schema and guards: `migrations-consumer/0047_order_contact_erasure.sql`; `0054_deletion_faults.sql` replaces four of its triggers. Tests: `workers/api/test/orders.contact.test.mjs`.
 
 ## Calls for S06
 
 | Call | When | Result |
 |---|---|---|
 | `requestCancel(env, orderId, "system", "account_deleted:" + orderId, "account_deleted", now)` | Immediate phase, for a paid order whose job has not reached production. | `cancelled`: one refund, no supplier order, one `order_cancelled` mail.<br>`cancel_pending`: submitted; the 5-minute settle or a replay with the same key finishes it.<br>`refused {in_production \| shipped \| delivered \| dispute_open \| …}`: keep the order.<br>`not_paid`: the order was never paid.<br>The same key always settles the same row. |
-| `eraseOrderContact(env, orderId, now)` | Deferred phase. The order is terminal and past `terminal_at + REPRINT_WINDOW_DAYS`, plus any #80 lock. | `erased`, `already_erased`, `not_terminal` or `not_found`. Idempotent.<br>`eraseContactStatements(db, orderId, now)` returns the same writes, for your own batch. |
+| `eraseOrderContact(env, orderId, now)` | Deferred phase. The order is finished (`FINISHED_SQL` in `src/orders/state.ts`: delivered, cancelled, refunded, or a lost dispute with no other one open), no print is on its way, and `FINISHED_AT_SQL + REPRINT_WINDOW_DAYS` has passed, plus any #80 lock. | `erased`, `already_erased`, `not_terminal` or `not_found`. Idempotent.<br>`eraseContactStatements(db, orderId, now)` returns the same writes, for your own batch. |
 | `unlinkErasedOrders(env, accountId)` | After every order of the account is erased. | `{unlinked, remaining}`. When `remaining` is 0, the account row can be deleted. Idempotent. |
 
 Write the `deletion_ledger` row (`order_contact`, order id) yourself, as for every other subject. To make the step exactly-once, put `eraseContactStatements(...)` and `INSERT OR IGNORE INTO deletion_ledger …` in one `db.batch`. If the batch fails part-way, nothing is written, and replaying the whole batch changes nothing. This is tested.
@@ -38,6 +38,8 @@ Instead, an erased order and the quote it was priced from move to the reserved a
 The person's own account row can then be deleted. Their unordered quotes cascade with it (0032). While any order is still linked, deleting the account row fails on the foreign key.
 
 ## Rollback (staging only)
+
+Run `down/0054…` first: it gives the four triggers back as 0047 made them. After both, delete both rows from `d1_migrations`; with only the 0047 row gone, 0047 would run again without 0054, and a lost dispute would keep its contact for good.
 
 `down/0047…` keeps erased contacts erased. Once any order has been unlinked, it refuses before changing anything: its first statement fails a CHECK. That is because the reserved account then holds orders. It runs only while no order is unlinked. After a rollback, delete the `0047_order_contact_erasure.sql` row from `d1_migrations`, so that the next `wrangler d1 migrations apply` runs it again exactly once. `scripts/consumer_updown_local.sh` runs up → down → up on wrangler's local D1.
 

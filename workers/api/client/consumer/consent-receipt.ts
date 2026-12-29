@@ -9,6 +9,8 @@ import { clearLocalDraft } from "./draft-store";
 export interface ConsentRow {
   id: string;
   purpose: "make_artwork" | "keep_recipe" | "print_and_send_to_printer";
+  /** Missing only while an older API answers. */
+  title?: string;
   state: "given" | "withdrawn";
   given_at: number;
   withdrawn_at: number | null;

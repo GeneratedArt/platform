@@ -53,6 +53,7 @@ function view(given: ConsentEventRow, withdrawn: ConsentEventRow | null) {
   return {
     id: given.id,
     purpose: given.purpose,
+    title: textsFor("en")!.find((t) => t.purpose === given.purpose)!.title,
     state: withdrawn ? "withdrawn" : "given",
     given_at: given.created_at,
     withdrawn_at: withdrawn?.created_at ?? null,

@@ -65,7 +65,7 @@ fi
 
 # REL-302 (#44): consent_events is append-only on real D1 too.
 if [ -f migrations-consumer/0006_consent.sql ]; then
-  expect_ok   "seed consent event" "INSERT INTO consent_principals VALUES ('p1', NULL, 1); INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES ('e1','p1','keep_recipe','given','v','h','en',1,'[]','\"\"',1);"
+  expect_ok   "seed consent event" "INSERT INTO consent_principals (id, account_id, created_at) VALUES ('p1', NULL, 1); INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, created_at) VALUES ('e1','p1','keep_recipe','given','v','h','en',1,'[]','\"\"',1);"
   expect_fail "consent_events UPDATE aborts" "UPDATE consent_events SET purpose = 'make_artwork';" "append-only"
   expect_fail "consent_events DELETE aborts" "DELETE FROM consent_events;" "append-only"
   expect_fail "second withdrawal of one event" "INSERT INTO consent_events (id, principal_id, purpose, event_type, policy_version, text_hash, locale, age_declared_18, recipients_json, retention_json, supersedes_id, created_at) VALUES ('w1','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',2), ('w2','p1','keep_recipe','withdrawn','v','h','en',1,'[]','\"\"','e1',3);" "UNIQUE"
@@ -73,7 +73,7 @@ fi
 
 # REL-207 (#73): one append-only disconnect record per attempt.
 if [ -f migrations-consumer/0016_connect_disconnect.sql ]; then
-  expect_ok   "seed connection event" "INSERT INTO consent_principals VALUES ('p7', NULL, 1); INSERT INTO connection_events VALUES ('ce1','p7','att1','connection_revoked','mock','keep',0,'user_disconnect',1);"
+  expect_ok   "seed connection event" "INSERT INTO consent_principals (id, account_id, created_at) VALUES ('p7', NULL, 1); INSERT INTO connection_events VALUES ('ce1','p7','att1','connection_revoked','mock','keep',0,'user_disconnect',1);"
   expect_fail "second connection event for one attempt" "INSERT INTO connection_events VALUES ('ce2','p7','att1','connection_revoked','mock','delete',0,'user_disconnect',2);" "UNIQUE"
   expect_fail "connection_events.choice CHECK" "INSERT INTO connection_events VALUES ('ce3','p7','att3','connection_revoked','mock','maybe',0,'user_disconnect',2);" "CHECK"
   expect_fail "connection_events UPDATE aborts" "UPDATE connection_events SET choice = 'delete';" "append-only"

@@ -2,7 +2,9 @@
 // deleted account go with it, photos included, unless an open dispute on the
 // order needs them. Those stay until the dispute closes; the daily support
 // purge then removes them. The order_issues row of a request holds only its
-// reference: it is closed, so the ops queue keeps no question without text.
+// reference: it is closed, so the ops queue keeps no question without text. A request can
+// also join an older report (handlers.ts): one made on the order page, by a request that is
+// still there, or used by another open request, stays.
 import type { Env } from "../types";
 import type { DeletionParticipant, LedgerSubject } from "../account/deletion";
 
@@ -22,7 +24,9 @@ async function erase(env: Env, where: string, bind: string | number, now: number
     await db.batch([
       db.prepare(`DELETE FROM support_photos WHERE request_id = ?`).bind(r.id),
       db.prepare(`DELETE FROM support_requests WHERE id = ?`).bind(r.id),
-      db.prepare(`UPDATE order_issues SET state = 'closed', closed_reason = 'account_deleted', closed_at = ? WHERE id = ? AND state = 'open'`).bind(now, r.order_issue_id),
+      db.prepare(`UPDATE order_issues SET state = 'closed', closed_reason = 'account_deleted', closed_at = ? WHERE id = ? AND state = 'open' AND idempotency_key LIKE 'support:%'
+           AND NOT EXISTS (SELECT 1 FROM support_requests s WHERE 'support:' || s.id = order_issues.idempotency_key
+              OR (s.order_issue_id = order_issues.id AND s.state IN ('received', 'in_review')))`).bind(now, r.order_issue_id),
     ]);
     gone.push(...photos.map((p) => ({ kind: "support_photo" as const, id: p.id })));
   }

@@ -43,10 +43,11 @@ const JOIN = `SELECT p.*, i.source_class, i.signal_kind, i.duration_band, i.cove
   i.kept_number, i.number_version, i.salt_version, i.recipe_key, i.ciphertext_sha256, i.key_version
   FROM pieces p JOIN piece_inputs i ON i.piece_id = p.id`;
 
+/** No row for an account that is being deleted: the second insert then fails on its foreign key. */
 export function insertSavingStatements(db: D1Database, p: Omit<PieceRow, "status" | "kept_at" | "updated_at">, i: PieceInputRow): D1PreparedStatement[] {
   return [
     db.prepare(`INSERT INTO pieces (id, account_id, status, is_sample, style_id, engine_version, schema_version, preview_key, preview_sha256, preview_w, preview_h, idempotency_key, created_at, kept_at, updated_at)
-      VALUES (?1, ?2, 'saving', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?12)`)
+      SELECT ?1, id, 'saving', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?12 FROM accounts WHERE id = ?2 AND deletion_state = 'active'`)
       .bind(p.id, p.account_id, p.is_sample, p.style_id, p.engine_version, p.schema_version, p.preview_key, p.preview_sha256, p.preview_w, p.preview_h, p.idempotency_key, p.created_at),
     db.prepare(`INSERT INTO piece_inputs (piece_id, source_class, signal_kind, duration_band, coverage_band, point_count, kept_number, number_version, salt_version, recipe_key, ciphertext_sha256, key_version, created_at)
       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)

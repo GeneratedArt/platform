@@ -262,7 +262,7 @@ async function privacyCell(): Promise<HTMLElement> {
     id,
     title,
     counted(rows.length, false, "consent", "consents"),
-    [h("ul", { class: "ga-list ga-acct-consents" }, ...rows.map((c) => h("li", {}, h("span", {}, c.purpose), h("span", { class: "ga-meta" }, c.state === "given" ? "active" : "withdrawn"))))],
+    [h("ul", { class: "ga-list ga-acct-consents" }, ...rows.map((c) => h("li", {}, h("span", {}, c.title ?? "A consent you gave"), h("span", { class: "ga-meta" }, c.state === "given" ? "active" : "withdrawn"))))],
     open,
   );
 }

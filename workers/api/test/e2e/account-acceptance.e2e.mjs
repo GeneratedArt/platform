@@ -167,6 +167,13 @@ if (!pw) {
     }, API);
     assert.deepEqual(given.statuses, [201, 201, 201]);
 
+    // The account home names each consent as it was asked, not by its code word.
+    await page.reload();
+    const home = page.getByRole("region", { name: "Privacy" });
+    await home.getByText("3 consents").waitFor();
+    assert.deepEqual((await home.locator("li > span:first-child").allInnerTexts()).sort(), ["Keep the recipe for this piece", "Make an artwork from one window", "Print and send to the print partner"]);
+    assert.doesNotMatch(await home.innerText(), /_/);
+
     await page.goto("/account/privacy/");
     const rows = page.locator("[data-purpose]");
     await rows.nth(2).waitFor();

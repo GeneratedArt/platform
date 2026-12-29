@@ -26,7 +26,8 @@ export function registerMergeRule(rule: MergeRule): void {
 const IDENT = /^[a-z_]+$/;
 
 export function mergeGuestStatements(db: D1Database, guestId: string, memberId: string): D1PreparedStatement[] {
-  const out: D1PreparedStatement[] = [];
+  // When these consents joined the account: jobs/retention.ts, withdrawn_pieces.
+  const out: D1PreparedStatement[] = [db.prepare("UPDATE consent_principals SET merged_at = unixepoch() WHERE account_id = ?").bind(guestId)];
   for (const r of MERGE_RULES) {
     if (!IDENT.test(r.table) || !IDENT.test(r.column)) throw new Error("bad_merge_rule");
     if (r.mode === "replace_one") {

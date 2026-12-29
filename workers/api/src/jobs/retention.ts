@@ -28,7 +28,7 @@ import { randomId, nowSeconds } from "../consumer/session";
 import { deletePiece } from "../consumer/pieces/delete";
 import { removePieces } from "../account/pieceRemoval";
 import { leftToDelete } from "../db/connect";
-import { DELETION_PARTICIPANTS, openRequest, recordLedger, runImmediatePhase } from "../account/deletion";
+import { DELETION_PARTICIPANTS, openRequest, recordLedger, removeLatePieces, runImmediatePhase } from "../account/deletion";
 
 export const GUEST_IDLE_S = 30 * 86400;
 /** auth_challenges deleted per statement, and statements per run. */
@@ -100,6 +100,8 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
     // keep_recipe was withdrawn, but a payment, an order or an error kept a
     // piece at the time. The account's latest event counts, over all its
     // principals (a merged guest brings its own), as latestEventForAccount does.
+    // Not counted: what a guest withdrew before signing in to this account
+    // (merged_at), and what it had agreed to before that. It was never about these pieces.
     const rows =
       (
         await db
@@ -107,6 +109,9 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
             `SELECT p.id FROM pieces p
               WHERE 'withdrawn' = (SELECT e.event_type FROM consent_events e JOIN consent_principals c ON c.id = e.principal_id
                                     WHERE c.account_id = p.account_id AND e.purpose = 'keep_recipe'
+                                      AND NOT EXISTS (SELECT 1 FROM consent_events w
+                                                       WHERE w.principal_id = c.id AND w.purpose = 'keep_recipe' AND w.event_type = 'withdrawn'
+                                                         AND w.created_at <= c.merged_at AND w.rowid >= e.rowid)
                                     ORDER BY e.created_at DESC, e.rowid DESC LIMIT 1)
               LIMIT 200`,
           )
@@ -133,22 +138,29 @@ export async function runRetention(env: Env, now = nowSeconds()): Promise<Retent
       return 0;
     }
     let n = 0;
+    // A save that began before the deletion can land after it; the order may still take months.
+    const late = (await db.prepare("SELECT id FROM accounts a WHERE deletion_state = 'pending_orders' AND EXISTS (SELECT 1 FROM pieces p WHERE p.account_id = a.id) LIMIT 200").all<{ id: string }>()).results ?? [];
+    let failed: unknown = null;
+    if (!dryRun) await each(late, (a) => removeLatePieces(env, a.id, null, now)).catch((e) => { failed = e; });
+    const released: string[] = [];
     for (const p of withDeferred) {
       const r = await p.deferred!(env, { now, reprintWindowDays: days, dryRun });
       n += r.deleted.length;
       if (dryRun) continue;
       await recordLedger(env, null, r.deleted, now);
-      for (const accountId of r.released) {
-        const pending = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(accountId).first<{ deletion_state: string }>();
-        if (pending?.deletion_state !== "pending_orders") continue;
-        let stillKept = false;
-        for (const q of DELETION_PARTICIPANTS) if (q.keepsAccount && (await q.keepsAccount(env, accountId))) stillKept = true;
-        if (stillKept) continue;
-        await db.prepare("DELETE FROM accounts WHERE id = ?").bind(accountId).run();
-        await recordLedger(env, null, [{ kind: "account", id: accountId }], now);
-        await db.prepare("UPDATE deletion_requests SET state = 'completed', completed_at = ? WHERE account_ref = ? AND state = 'deferred'").bind(now, accountId).run();
-      }
+      released.push(...r.released);
     }
+    await each(released, async (accountId) => {
+      const pending = await db.prepare("SELECT deletion_state FROM accounts WHERE id = ?").bind(accountId).first<{ deletion_state: string }>();
+      if (pending?.deletion_state !== "pending_orders") return;
+      let stillKept = false;
+      for (const q of DELETION_PARTICIPANTS) if (q.keepsAccount && (await q.keepsAccount(env, accountId))) stillKept = true;
+      if (stillKept) return;
+      await db.prepare("DELETE FROM accounts WHERE id = ?").bind(accountId).run();
+      await recordLedger(env, null, [{ kind: "account", id: accountId }], now);
+      await db.prepare("UPDATE deletion_requests SET state = 'completed', completed_at = ? WHERE account_ref = ? AND state = 'deferred'").bind(now, accountId).run();
+    });
+    if (failed) throw failed;
     return n;
   });
 

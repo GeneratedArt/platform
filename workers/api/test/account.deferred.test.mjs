@@ -40,14 +40,17 @@ beforeEach(() => {
   W.registerOrderMailer(async (m) => (mailed.push(m), { ok: true }));
 });
 
+// 0054 replaces triggers of 0047, so it can only follow it.
+const ON_0047 = ["0054_deletion_faults.sql"];
+
 // Schema as deployed before #248: migrations up to 0046.
 function deployed({ upTo = "0046_zzz", ...over } = {}) {
   // Migrated as `wrangler d1 migrations apply` does, with its ledger (S07's
   // #256 helper), so a later applyPending() runs exactly what is pending.
   const db = ledgerDb({ upTo });
   // Migrations newer than 0047 are applied too (the Worker under test may need
-  // their columns), so 0047 is always the one that is pending over live rows.
-  for (const f of readdirSync(consumerMigrationsDir).filter((x) => x.endsWith(".sql") && x > "0047_zzz" && !ledgerNames(db).includes(x)).sort()) {
+  // their columns), so 0047 and what builds on it are pending over live rows.
+  for (const f of readdirSync(consumerMigrationsDir).filter((x) => x.endsWith(".sql") && x > "0047_zzz" && !ON_0047.includes(x) && !ledgerNames(db).includes(x)).sort()) {
     db.raw.exec(readFileSync(join(consumerMigrationsDir, f), "utf8"));
     db.raw.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(f);
   }
@@ -102,7 +105,8 @@ const sansContact = (row) => Object.fromEntries(Object.entries(row).filter(([k])
 const ledger = (t, kind) => t.db.q("SELECT subject_id FROM deletion_ledger WHERE subject_kind = ? ORDER BY subject_id", kind).map((r) => r.subject_id);
 const terminalAt = (t, id) => {
   const o = orderRow(t, id);
-  return o.delivered_at ?? o.cancelled_at ?? o.updated_at;
+  // The simulated clock of a delivery runs ahead; the last delivery counts.
+  return Math.max(o.delivered_at ?? o.cancelled_at ?? o.updated_at, t.db.q("SELECT MAX(delivered_at) d FROM job_fulfilment WHERE order_id = ?", o.id)[0].d ?? 0);
 };
 
 async function submit(t, o) {
@@ -165,7 +169,7 @@ test("deployed-like DB: rows made before 0047; never-submitted orders (unpaid, h
 
   // Migration 0047 over the existing rows.
   const before = t.db.q("SELECT * FROM orders ORDER BY id");
-  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"], "only 0047 is pending");
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql", ...ON_0047], "only 0047 and 0054 are pending");
   assert.deepEqual(applyPending(t.db), [], "a second apply finds nothing");
   assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), before);
   assert.deepEqual(t.db.q("PRAGMA foreign_key_check"), []);
@@ -409,7 +413,7 @@ test("one scheduled run over a ledger-migrated DB: expired challenges swept, pen
   assert.ok(before.includes("0046_certificates.sql") && !before.includes("0047_order_contact_erasure.sql"));
   const ordersBefore = t.db.q("SELECT * FROM orders ORDER BY id");
 
-  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql"]);
+  assert.deepEqual(applyPending(t.db), ["0047_order_contact_erasure.sql", ...ON_0047]);
   assert.deepEqual(t.db.q("SELECT * FROM orders ORDER BY id").map(({ contact_erase_after, contact_erased_at, ...r }) => r), ordersBefore, "0047 keeps every order row");
   assert.equal(t.db.q("SELECT COUNT(*) n FROM auth_challenges")[0].n, 5, "0047 leaves challenges alone");
   // B's order is not under deletion; hold it past this run with the REL-605 lock.
