@@ -323,12 +323,12 @@ async function renderPrivacy(s: SessionView): Promise<void> {
   if (!flags.accountExport) {
     exp.append(
       h("h2", { id: "acct-export", class: "ga-h3" }, "Export your data"),
-      notOpen("Export", "A self-serve download of your data opens with REL-310. Until then, ask through the contact page and we send it within the time the privacy policy states."),
+      notOpen("Export", "Downloading your data here is not available yet. Until then, ask for it through the contact page; a person answers."),
     );
   }
   const del = h("section", { "aria-labelledby": "acct-delete" }, h("h2", { id: "acct-delete", class: "ga-h3" }, "Delete your account"));
   if (!flags.accountDelete) {
-    del.append(notOpen("Delete account", "Deleting the account and its email address opens with REL-309. Until then you can delete each piece and withdraw each consent here."));
+    del.append(notOpen("Delete account", "Deleting the account and its email address here is not available yet. Until then you can delete each piece and withdraw each consent here."));
   } else {
     renderDeleteIntro(del);
   }
@@ -367,6 +367,8 @@ interface Preview {
   orders: { order_ref: string; effect: string; kept: string[]; kept_until: string | null }[];
   kept_always: string[];
   tails: { backups_days: number; logs_days: number };
+  /** Missing only while an older API answers. */
+  reprint_window_days?: number | null;
 }
 
 function idempotencyKey(): string {
@@ -375,13 +377,23 @@ function idempotencyKey(): string {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function renderDeleted(ref: string, tails: Preview["tails"], live: number): void {
+/** Print file, address and email of a finished, paid order stay for the reprint window. */
+const PRINT_DATA = "print file, delivery address and email";
+function finishedOrder(o: Preview["orders"][number]): string {
+  const due = o.kept_until !== null && o.kept_until <= isoDate(Date.now() / 1000);
+  return `${o.order_ref}: its ${PRINT_DATA} ${due ? "are deleted with the next daily clean-up" : o.kept_until ? `stay until ${o.kept_until}, then they are deleted` : "stay for a while after the order, then they are deleted"}.`;
+}
+
+const afterWindow = (days: number | null | undefined) => (days ? `${days} days after the order is finished` : "some time after the order is finished");
+
+function renderDeleted(ref: string, p: Preview, live: number, finished: string[]): void {
   if (!root) return;
   root.replaceChildren(
     h("h1", { class: "ga-h1", tabindex: "-1" }, "Your account is deleted"),
     h("p", {}, "Your pieces, their recipes and previews, your drafts and your email address as a sign-in are gone now."),
-    live > 0 ? h("p", {}, `${live === 1 ? "One order is" : `${live} orders are`} already being made and will be delivered. Its delivery details and print file are deleted after the reprint window.`) : "",
-    h("p", { class: "ga-meta" }, `Backups are overwritten after ${tails.backups_days} days and server logs after ${tails.logs_days} days. A record of each consent stays under a random id that no longer points to you.`),
+    live > 0 ? h("p", {}, `${live === 1 ? "One order is not finished yet and goes on" : `${live} orders are not finished yet and go on`} as usual. The ${PRINT_DATA} are deleted ${afterWindow(p.reprint_window_days)}.`) : "",
+    finished.length ? h("ul", {}, ...finished.map((t) => h("li", {}, t))) : "",
+    h("p", { class: "ga-meta" }, `Backups are overwritten after ${p.tails.backups_days} days and server logs after ${p.tails.logs_days} days. A record of each consent stays under a random id that no longer points to you.`),
     h("p", { class: "ga-meta" }, `Reference: ${ref}`),
     h("a", { class: "ga-btn", href: "/" }, "Go to the home page"),
   );
@@ -402,6 +414,7 @@ function renderDeleteIntro(section: HTMLElement): void {
     const p = pr.data;
     const live = p.orders.filter((o) => o.effect === "finish_then_delete");
     const cancelled = p.orders.filter((o) => o.effect === "cancel_and_refund");
+    const finished = p.orders.filter((o) => o.effect === "already_terminal" && o.kept.includes("ordered_master")).map(finishedOrder);
     const ack = h("input", { type: "checkbox", id: "acct-del-ack" });
     const confirm = h("button", { type: "button", class: "ga-btn ga-btn--danger", disabled: true, "aria-describedby": "acct-del-why" }, "Delete my account");
     const cancel = h("button", { type: "button", class: "ga-btn" }, "Cancel");
@@ -417,13 +430,16 @@ function renderDeleteIntro(section: HTMLElement): void {
         ? h(
             "div",
             { class: "ga-notice ga-notice--warn" },
-            h("h4", { class: "ga-label" }, "Already being made"),
+            h("h4", { class: "ga-label" }, "Not finished yet"),
             h(
               "p",
               {},
-              `${live.map((o) => o.order_ref).join(", ")} ${live.length === 1 ? "is" : "are"} in production, so ${live.length === 1 ? "it" : "they"} will be finished and delivered. Kept until the reprint window ends: the order record, the print file, the delivery contact and the email for that order. After deletion you can still follow it with the order number and your email.`,
+              `${live.map((o) => o.order_ref).join(", ")} ${live.length === 1 ? "has gone to production or is still open. It goes" : "have gone to production or are still open. They go"} on as usual, also without your account. The ${PRINT_DATA} stay until ${afterWindow(p.reprint_window_days)}, then they are deleted. After deletion you can still follow it with the order number and your email.`,
             ),
           )
+        : null,
+      finished.length
+        ? h("div", { class: "ga-notice ga-notice--warn", "data-finished-orders": true }, h("h4", { class: "ga-label" }, "Kept for a while: finished orders"), h("ul", {}, ...finished.map((t) => h("li", {}, t))))
         : null,
       h("h4", { class: "ga-label" }, "Still kept afterwards"),
       h(
@@ -456,7 +472,7 @@ function renderDeleteIntro(section: HTMLElement): void {
       if (r.status === 202 && r.data.deletion_ref) {
         await clearLocalDraft().catch(() => undefined);
         forgetKeepKeys();
-        renderDeleted(r.data.deletion_ref, p.tails, live.length);
+        renderDeleted(r.data.deletion_ref, p, live.length, finished);
         return;
       }
       if (r.status === 403 && r.data.error === "reauth_required") {

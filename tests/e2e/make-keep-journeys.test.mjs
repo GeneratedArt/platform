@@ -95,7 +95,7 @@ for (const engine of ["chromium", "webkit"]) {
       await page.waitForSelector(box);
       await page.check("[data-keep-consent-age]");
       assert.equal(await ownKeep(page).isDisabled(), true, "age alone does not consent");
-      assert.match(await why(page), /Tick both boxes and confirm your age/);
+      assert.match(await why(page), /Tick the box and confirm your age/);
       await page.check(box);
       assert.equal(await ownKeep(page).isDisabled(), false);
       await page.uncheck(box);

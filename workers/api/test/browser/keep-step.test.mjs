@@ -46,7 +46,7 @@ async function member({ consent }) {
   const { cookie } = seedSession(env.CONSUMER_DB, acct);
   if (consent) {
     const t = (await call("GET", "/v1/consents/texts?locale=en", { origin: null })).json;
-    for (const purpose of ["make_artwork", "keep_recipe"]) {
+    for (const purpose of Array.isArray(consent) ? consent : ["make_artwork", "keep_recipe"]) {
       const text = t.texts.find((x) => x.purpose === purpose);
       await quietly(() => call("POST", "/v1/consents", { cookie, body: { purpose, policy_version: t.policy_version, text_hash: text.text_hash, age_18: true, locale: "en" } }));
     }
@@ -182,6 +182,24 @@ for (const name of BROWSERS) {
     assert.equal(posts(sent, "/v1/pieces").length, 1);
     assert.equal(s.pieces().length, 1);
     assert.equal(await page.evaluate(() => window.__kept), s.pieces()[0].id);
+    await ctx.close();
+  });
+
+  test(`${name}: one agreement already given: the other box and the age are asked for, in those words`, async (t) => {
+    const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
+    const s = await member({ consent: ["make_artwork"] });
+    const { page, ctx, sent } = await open(l.browser, s);
+    await mount(page);
+    await page.waitForSelector('[data-keep-consent-purpose="keep_recipe"]');
+    await page.evaluate(() => window.__set("own"));
+    assert.equal(await page.$$eval("[data-keep-consent-purpose]", (e) => e.length), 1);
+    assert.equal(await why(page), "Tick the box and confirm your age to keep this piece.");
+    await page.check('[data-keep-consent-purpose="keep_recipe"]');
+    await page.check("[data-keep-consent-age]");
+    assert.equal(await why(page), "");
+    await page.click("[data-keep-own]");
+    await page.waitForFunction(() => window.__kept);
+    assert.deepEqual(posts(sent, "/v1/consents").map((x) => JSON.parse(x.body).purpose), ["keep_recipe"]);
     await ctx.close();
   });
 

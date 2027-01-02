@@ -42,7 +42,7 @@ import { FINISHED_AT_SQL, FINISHED_SQL, NO_ACTIVE_JOB, type OrderStatus } from "
 import { stepMasterCopy } from "../orders/steps";
 import { cancelUnpaid, closeUnpaid } from "../orders/unpaid";
 import { clearTitlesStatement } from "../certificates/issue";
-import type { DeletionParticipant, OrderEffect } from "./deletion";
+import { reprintDays, type DeletionParticipant, type OrderEffect } from "./deletion";
 import type { ExportSection } from "./export";
 import type { LedgerSubject } from "./deletion";
 
@@ -80,11 +80,6 @@ async function ordersOf(env: Env, accountId: string): Promise<OrderLite[]> {
     .bind(accountId)
     .all<OrderLite>();
   return r.results ?? [];
-}
-
-function reprintDays(env: Env): number | null {
-  const n = Number(env.REPRINT_WINDOW_DAYS);
-  return Number.isInteger(n) && n > 0 ? n : null;
 }
 
 /** Cancelled before production: nothing printed, the order can still go.

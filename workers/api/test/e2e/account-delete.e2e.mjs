@@ -21,7 +21,7 @@ if (!pw) {
   before(async () => (browser = await pw.chromium.launch()));
   after(async () => browser?.close());
   const envFor = () =>
-    makeEnv({ ACCOUNT_DELETE_ENABLED: "1", TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
+    makeEnv({ ACCOUNT_DELETE_ENABLED: "1", REPRINT_WINDOW_DAYS: "60", TURNSTILE_MOCK: "1", MAIL_TRANSPORT: "mock", MAIL_HMAC_KEY: "m".repeat(40), EMAIL_CODE_KEY: "e".repeat(48) });
   const flagOn = (_path, html) => html.replace('data-flag-account-delete="false"', 'data-flag-account-delete="true"');
   const lastCode = (env, email) => /\b(\d{6})\b/.exec(env.CONSUMER_DB.q("SELECT text FROM mail_mock_outbox WHERE to_address = ? AND template = 'sign_in_code' ORDER BY rowid DESC LIMIT 1", email)[0].text)[1];
   const press = async (page, locator, key = "Enter") => {
@@ -98,12 +98,41 @@ if (!pw) {
     await page.goto("/account/privacy/");
     await press(page, page.getByRole("button", { name: "Delete my account…" }));
     await page.locator('[data-variant="liveorder"]').waitFor();
-    await page.getByText(/GA-SYN-7Q2K is in production/).waitFor();
+    await page.getByText(/GA-SYN-7Q2K has gone to production or is still open.* stay until 60 days after the order is finished, then they are deleted/).waitFor();
+    assert.equal(await page.locator("[data-finished-orders]").count(), 0);
     await press(page, page.getByLabel("I understand that this cannot be undone."), "Space");
     await press(page, page.getByRole("button", { name: "Delete my account", exact: true }));
     await page.getByRole("heading", { level: 1, name: "Your account is deleted" }).waitFor();
-    await page.getByText(/One order is already being made/).waitFor();
+    await page.getByText(/One order is not finished yet.* are deleted 60 days after the order is finished/).waitFor();
     assert.equal(env.CONSUMER_DB.q("SELECT deletion_state s FROM accounts WHERE id = ?", acct)[0].s, "pending_orders");
+    await ctx.close();
+  });
+
+  test("finished orders: the dialog and the confirmation name what stays of each and until when; one that keeps nothing is not listed", async () => {
+    const env = envFor();
+    const { ctx } = await routedContext(browser, { worker: mod.default, env, rewrite: flagOn, viewport: { width: 320, height: 900 } });
+    const page = await ctx.newPage();
+    await signIn(page, env, "done@example.com");
+    const accountId = env.CONSUMER_DB.q("SELECT account_id FROM identities WHERE subject = 'done@example.com'")[0].account_id;
+    mod.fx.orders.push(
+      { ref: "GA-SYN-DONE", accountId, stage: "terminal", keptUntil: "2999-02-01", contact: null },
+      { ref: "GA-SYN-PAST", accountId, stage: "terminal", keptUntil: "2020-02-01", contact: null },
+      { ref: "GA-SYN-NONE", accountId, stage: "terminal", contact: null },
+    );
+    await page.goto("/account/privacy/");
+    await press(page, page.getByRole("button", { name: "Delete my account…" }));
+    const rows = [
+      "GA-SYN-DONE: its print file, delivery address and email stay until 2999-02-01, then they are deleted.",
+      "GA-SYN-PAST: its print file, delivery address and email are deleted with the next daily clean-up.",
+    ];
+    await page.locator("[data-finished-orders]").waitFor();
+    assert.deepEqual(await page.locator("[data-finished-orders] li").allTextContents(), rows);
+    assert.equal(await page.locator("[data-variant]").getAttribute("data-variant"), "default", "nothing is under way");
+    await press(page, page.getByLabel("I understand that this cannot be undone."), "Space");
+    await press(page, page.getByRole("button", { name: "Delete my account", exact: true }));
+    await page.getByRole("heading", { level: 1, name: "Your account is deleted" }).waitFor();
+    assert.deepEqual(await page.locator("[data-account-root] li").allTextContents(), rows, "said again once it is done");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await ctx.close();
   });
 }

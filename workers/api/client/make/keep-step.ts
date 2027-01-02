@@ -74,6 +74,8 @@ export const CODE_NEXT = "Next, we email you a 6-digit code. The piece is kept o
 const NO_SIGN_IN = "Email sign-in is not available yet, so a new visitor cannot keep a piece yet. Your piece stays in this browser.";
 export const CLOSED = "Keeping a piece is not available yet.";
 export const TICK_FIRST = "Tick both boxes and confirm your age to keep this piece.";
+/** One of the two agreements was given before, for example when a wearable was connected. */
+export const TICK_ONE = "Tick the box and confirm your age to keep this piece.";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -268,7 +270,7 @@ export function mountKeepStep(host: HTMLElement, src: KeepSource, opts: KeepStep
     lede.textContent = `${sent ? "Keeping sends us a recipe and a picture made from your data" : "Until now your data has stayed in this browser. Keeping is the first step that sends us anything made from it"}, so it needs your agreement${who === "visitor" ? " and an email address" : ""}.`;
     btn.disabled = !!blocker || closed || busy || unticked || addressMissing();
     clear?.off(busy);
-    why.textContent = blocker ?? (closed ? CLOSED : busy ? "" : unticked ? TICK_FIRST : addressMissing() ? ENTER_EMAIL : who === "visitor" ? CODE_NEXT : "");
+    why.textContent = blocker ?? (closed ? CLOSED : busy ? "" : unticked ? (boxes.size > 1 ? TICK_FIRST : TICK_ONE) : addressMissing() ? ENTER_EMAIL : who === "visitor" ? CODE_NEXT : "");
   }
 
   const store = () => (opts.storage !== undefined ? opts.storage : tabStore());
