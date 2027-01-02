@@ -135,13 +135,14 @@ test("redirects: /models/publish/ and the old /models/?new=1 lead to /models/min
 });
 
 test("/models/mine/: an artist sees their own systems and the form; signed out, a way to sign in", async () => {
-  const model = { id: 1, slug: "s", title: "A system", description: "", kind: "code", provider: "mock", latest_price_tokens: null, run_count: 0, owner: null };
+  const model = { id: 1, slug: "s", title: "A system", description: "", kind: "code", provider: "mock", latest_price_tokens: null, run_count: 0, owner: { handle: "synthetic-maker" } };
   for (const signedIn of [true, false]) {
     const { context, page } = await strictPage(mockApi(signedIn ? { "/v1/me": maker, "/v1/models/mine": { status: 200, json: { models: [model] } } } : {}));
     try {
       await page.goto(origin() + "/models/mine/");
       await page.waitForSelector(signedIn ? "#ga-models-mine .ga-model-card" : '#ga-models-signin:not(.d-none) a[href="/connect/"]', { timeout: 8000 });
       assert.equal(await page.isVisible("#ga-models-mine-section"), signedIn);
+      if (signedIn) assert.deepEqual(await page.$$eval(".ga-model-card", (c) => c.map((x) => [...x.querySelectorAll("a")].map((a) => a.textContent))), [["A system", "@synthetic-maker"]], "one card, with a link to the system and one to the artist");
       assert.equal(await page.isVisible("#ga-models-signin"), !signedIn);
       if (signedIn) { await page.goto(origin() + "/models/mine/?new=1"); await page.waitForSelector("#ga-nm-title", { state: "visible", timeout: 8000 }); }
     } finally { await context.close(); }

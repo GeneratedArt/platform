@@ -116,15 +116,15 @@ function renderModelCard(m: ModelSummary): string {
       ? `${m.latest_price_tokens.toLocaleString()} tokens / run`
       : "unpublished";
   return `
-    <a class="ga-model-card" href="/models/detail/?slug=${encodeURIComponent(m.slug)}">
+    <article class="ga-model-card">
       <div class="ga-model-card-body">
         <p class="ga-model-meta">${escapeHtml(KIND_LABELS[m.kind] || m.kind)} · ${escapeHtml(PROVIDER_LABELS[m.provider] || m.provider)}</p>
-        <h3 class="h5 mb-1">${escapeHtml(m.title)}</h3>
+        <h3 class="h5 mb-1"><a class="ga-model-link" href="/models/detail/?slug=${encodeURIComponent(m.slug)}">${escapeHtml(m.title)}</a></h3>
         <p class="small text-muted mb-2">${escapeHtml(m.description || "No description yet.")}</p>
         <p class="ga-model-stats">${escapeHtml(price)} · ${m.run_count} run${m.run_count === 1 ? "" : "s"}</p>
         ${owner}
       </div>
-    </a>`;
+    </article>`;
 }
 
 function renderEmptyModels(): string {

@@ -1,6 +1,6 @@
 /* Artist Systems: the cards on /models/ and /models/mine/. */
 .ga-model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.ga-model-card { display: block; padding: 0; border: 1px solid var(--ga-rule); color: inherit; text-decoration: none; }
+.ga-model-card { position: relative; display: block; padding: 0; border: 1px solid var(--ga-rule); color: inherit; text-decoration: none; }
 .ga-model-card:hover { border-color: var(--ga-ink); }
 .ga-model-card-body { padding: 20px; }
 .ga-model-meta { font-family: var(--ga-font-mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); margin: 0 0 8px; }
@@ -8,3 +8,8 @@
 .ga-model-owner { font-size: 13px; color: var(--ga-ink); border-bottom: 1px solid var(--ga-rule); }
 .ga-empty { border: 1px dashed var(--ga-rule); }
 .btn-group .btn.active { background: var(--ga-ink); color: var(--ga-paper); }
+.ga-page a.ga-model-link:hover { text-decoration: none; }
+.ga-model-link::after { content: ""; position: absolute; inset: 0; } /* the whole card opens the system; the artist's name has its own link */
+.ga-model-link:focus-visible { outline-color: transparent; }
+.ga-model-link:focus-visible::after { outline: 3px solid var(--ga-focus); outline-offset: 3px; }
+.ga-model-owner { position: relative; z-index: 1; }
