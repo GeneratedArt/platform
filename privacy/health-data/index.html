@@ -32,7 +32,7 @@ styles: [/assets/css/ga-objects.css]
       <div class="ga-cell"><span class="ga-label">Before you keep</span><p class="ga-small" style="margin:8px 0 0">{{ C.before_keep }}</p></div>
       <div class="ga-cell ga-unavail"><span class="ga-label">If you connect an account · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.connect }}</p></div>
       <div class="ga-cell ga-unavail"><span class="ga-label">When you keep a piece · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.at_keep }}</p></div>
-      <div class="ga-cell ga-unavail"><span class="ga-label">When you order a print · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ C.at_order }}</p></div>
+      <div class="ga-cell{% unless site.data.ga_release.orders %} ga-unavail{% endunless %}"><span class="ga-label">When you order a print{% unless site.data.ga_release.orders %} · Not open yet{% endunless %}</span><p class="ga-small" style="margin:8px 0 0">{{ C.at_order }} {% include ga/ordering.html %}</p></div>
     </div>
   </section>
 
@@ -83,8 +83,8 @@ styles: [/assets/css/ga-objects.css]
     <h2 class="ga-h4" id="hd-recipients">Who receives what</h2>
     <p>Partners are named here at launch. Until then, by role:</p>
     <ul class="ga-small">
-      <li><b>Print partner</b> — {{ C.at_order }} <span class="ga-label">Not open yet</span></li>
-      <li><b>Payment provider</b> — takes payment on its own page. <span class="ga-label">Not open yet</span></li>
+      <li><b>Print partner</b> — {{ C.at_order }}{% unless site.data.ga_release.orders %} <span class="ga-label">Not open yet</span>{% endunless %}</li>
+      <li><b>Payment provider</b> — takes payment on its own page.{% unless site.data.ga_release.orders %} <span class="ga-label">Not open yet</span>{% endunless %}</li>
       <li><b>Mail provider</b> — your email address and the messages we send you. <span class="ga-label">Not open yet</span></li>
       <li><b>Hosting</b> — runs the site and the database that hold what is described above.</li>
     </ul>

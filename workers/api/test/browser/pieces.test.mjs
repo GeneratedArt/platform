@@ -19,8 +19,10 @@ const api = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = resolve(api, "..", "..");
 const pw = await loadPlaywright();
 const bundle = (await build({ entryPoints: [join(api, "client", "pieces.ts")], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
+/** The sentence Jekyll writes on the page (AS-01, #396). */
+const ORDERING_CLOSED = /^  closed:\n.*\n    sentence: "([^"]+)"/m.exec(readFileSync(join(site, "_data/ga_copy.yml"), "utf8"))[1];
 const css = readFileSync(join(site, "assets/css/ga-pieces.css"), "utf8");
-const body = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "");
+const body = (p) => readFileSync(join(site, p), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/data-ordering-closed="[^"]*"/, `data-ordering-closed="${ORDERING_CLOSED}"`);
 const shell = (p, title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${css}</style>
 <script>window.GA_API_BASE="https://api.test";</script></head><body><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body(p)}<script>${bundle}</script></body></html>`;
 const LIB = shell("pieces/index.html", "Your pieces"), VIEW = shell("pieces/view/index.html", "Your piece");
@@ -85,7 +87,7 @@ for (const name of BROWSERS) {
   test(`${name}: under Make a print: open, closed and unknown are said as the server answers; closed has no link; the piece does not wait`, async (t) => {
     const l = await launch(pw, name); if (l.skip) return t.skip(l.skip); browsers.push(l.browser);
     const png = await storedPreview(l.browser);
-    const OPEN = "You choose the print and check a proof before you pay.", CLOSED = "Printing is not open yet.", UNKNOWN = "The next page shows which prints can be made now.";
+    const OPEN = "You choose the print and check a proof before you pay.", CLOSED = ORDERING_CLOSED, UNKNOWN = "The next page shows which prints can be made now.";
     const on = { PROOFS_ENABLED: "1" };
     const old = await catalogAnswer(on);
     delete old.json.proofs;

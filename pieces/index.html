@@ -7,7 +7,7 @@ surface: consumer
 styles: [/assets/css/ga-pieces.css]
 scripts: [/assets/js/ga-pieces.js]
 ---
-<main id="ga-pieces-library" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}">
+<main id="ga-pieces-library" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}" data-ordering-closed="{{ site.data.ga_copy.ordering.closed.sentence | escape }}">
   <header class="ga-pieces-head">
     <p class="ga-eyebrow">Your pieces</p>
     <h1 id="ga-pieces-heading" class="ga-h1" tabindex="-1">Your pieces</h1>

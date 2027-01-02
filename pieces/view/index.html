@@ -7,7 +7,7 @@ surface: consumer
 styles: [/assets/css/ga-pieces.css]
 scripts: [/assets/js/ga-pieces.js]
 ---
-<main id="ga-piece-view" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}">
+<main id="ga-piece-view" class="ga-pieces" data-view="loading" data-flag-orders="{{ site.data.ga_release.orders }}" data-ordering-closed="{{ site.data.ga_copy.ordering.closed.sentence | escape }}">
   <div data-state="loading"><h1 class="ga-h1" tabindex="-1">Loading your piece…</h1></div>
 
   <article data-state="piece" class="ga-piece" hidden>

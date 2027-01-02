@@ -2,6 +2,7 @@
 # status: live      held today, as described
 #         not_open  the feature that would hold it is not open; the row renders
 #                   "Not open yet" and states what it will hold when it opens
+# opens_with_orders: the row is live as soon as `orders` is on in ga_release.yml
 # deletion: yes | partly | n/a. A later issue flips status instead of rewriting
 # prose; the row text must already be true for the day the flag flips.
 # No row may say "nowhere" or "never" (copy.retired.test.mjs).
@@ -30,6 +31,7 @@ rows:
     deletion_note: retention set before launch
     deletion: partly
     status: not_open
+    opens_with_orders: true
   - what: Your account
     detail: Wallet address, handle, and the profile fields you fill in (name, bio, avatar, cover, links)
     where: our database

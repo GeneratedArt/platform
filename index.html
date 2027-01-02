@@ -158,7 +158,7 @@ scripts: [/assets/js/ga-landing.js]
         </div>
         {%- endfor %}
       </div>
-      <p class="ga-meta" style="margin:16px 0 0">Every object is ordered online and delivered. Casting takes weeks; we say which week before you pay. Ordering opens at launch — until then you can make the piece, see it on every form, and <a href="/objects/">configure the objects</a>.</p>
+      <p class="ga-meta" style="margin:16px 0 0">{% include ga/ordering.html %} You can make the piece, see it on every form, and <a href="/objects/">configure the objects</a>.</p>
     </div>
   </section>
 
@@ -205,7 +205,7 @@ scripts: [/assets/js/ga-landing.js]
       <div>
         <p class="ga-eyebrow"><b>06</b> · Exhibitions</p>
         <h2 class="ga-h2" id="exhibitions-h" style="margin-bottom:16px">Pieces from the platform, shown at events.</h2>
-        <p class="ga-lede" style="margin-bottom:24px;max-width:46ch">Listed here with dates and cities as they are announced. Every object you order is made for you and delivered; exhibitions are where the work meets a room.</p>
+        <p class="ga-lede" style="margin-bottom:24px;max-width:46ch">Listed here with dates and cities as they are announced. Exhibitions are where the work meets a room.</p>
         <div class="ga-list">
           <div class="gl-show"><span class="ga-mono ga-small">—</span><span class="ga-muted">No exhibition is announced yet. The first one will be listed here, with its dates and city, before anywhere else.</span><span></span></div>
         </div>
@@ -225,7 +225,7 @@ scripts: [/assets/js/ga-landing.js]
         <li><span>01</span><span><b>Before you keep.</b> {{ site.data.ga_copy.stage.before_keep }}</span></li>
         <li><span>02</span><span><b>If you connect an account.</b> {{ site.data.ga_copy.stage.connect }} <span class="ga-label">Not open yet</span></span></li>
         <li><span>03</span><span><b>When you keep a piece.</b> {{ site.data.ga_copy.stage.at_keep }} <span class="ga-label">Not open yet</span></span></li>
-        <li><span>04</span><span><b>When you order a print.</b> {{ site.data.ga_copy.stage.at_order }} <span class="ga-label">Not open yet</span></span></li>
+        <li><span>04</span><span><b>When you order a print.</b> {{ site.data.ga_copy.stage.at_order }}{% unless site.data.ga_release.orders %} <span class="ga-label">Not open yet</span>{% endunless %}</span></li>
       </ol>
       <p class="ga-meta" style="margin:20px 0 0;max-width:80ch">The record a collector sees holds a number, an artwork, an object and a token, and no data about a body. <a href="/privacy/">What we hold</a>, in full, and the <a href="/privacy/health-data/">consumer health data policy</a>.</p>
     </div>
