@@ -7,6 +7,16 @@
 # A statement about a capability that is not live sits inside a .ga-unavail
 # block labelled "Not open yet" where it is shown (connect, at_keep, at_order
 # today). Counsel reviews these four before public release (REL-004c, #27).
+# Can a print be ordered? (AS-01, #396.) The only two answers on the site, shown
+# with _includes/ga/ordering.html; `orders` in ga_release.yml picks one. A
+# script reads the closed one from data-ordering-closed on its page.
+ordering:
+  closed:
+    label: "Ordering is closed"
+    sentence: "Ordering a print is closed until the print, your country and the sale terms are confirmed."
+  open:
+    label: "Ordering is open"
+    sentence: "You can order a print of your own piece. You check a proof and see the full price before you pay."
 stage:
   before_keep: "Your data stays in this browser. Nothing derived from it has been sent to us."
   connect: "We ask for read access to one window. Your browser reads it directly; we do not store a token or the data."

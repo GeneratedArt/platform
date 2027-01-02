@@ -216,7 +216,7 @@ async function pieceView(root: HTMLElement, again = false) {
   } else {
     print.href = proofHref(id);
     void printingOpen().then((open) => {
-      if (open === false) cannotPrint(print, printNote, "Printing is not open yet.");
+      if (open === false) cannotPrint(print, printNote, root.dataset.orderingClosed ?? "");
       else printNote.textContent = open ? "You choose the print and check a proof before you pay." : "The next page shows which prints can be made now.";
     });
   }

@@ -224,7 +224,7 @@ function showProofView(view: ProofView) {
   // The page names its checkout (data-checkout) once that page ships (#57);
   // until then an approved proof is kept and the control says so.
   const checkout = cont.dataset.checkout;
-  const block = continueBlock(view, proof, samePrint()) ?? (checkout ? null : "Ordering a print opens soon. Your approved proof is kept for it.");
+  const block = continueBlock(view, proof, samePrint()) ?? (checkout ? null : `${root.dataset.orderingClosed ?? ""} Your approved proof is kept for it.`);
   if (block) { cont.removeAttribute("href"); cont.setAttribute("aria-disabled", "true"); }
   else { cont.href = `${checkout}?proof=${encodeURIComponent(proof!.id)}&piece=${encodeURIComponent(pieceId)}`; cont.setAttribute("aria-disabled", "false"); }
   $("ga-proof-continue-reason")!.textContent = block ?? "";

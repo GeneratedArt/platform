@@ -43,7 +43,7 @@ scripts: [/assets/js/ga-cart.js]
   </section>
   <section data-screen="closed" aria-labelledby="ga-cart-closed-h" hidden>
     <h1 id="ga-cart-closed-h" class="ga-h1" tabindex="-1">The cart is not open yet.</h1>
-    <p>You can order one print at a time from its proof.</p>
+    <p>{% include ga/ordering.html %} The cart is not needed for one print: you start from its proof.</p>
     <p><a class="ga-btn ga-btn--accent" href="/pieces/">Your pieces</a></p>
   </section>
   <section data-screen="failed" aria-labelledby="ga-cart-failed-h" hidden>

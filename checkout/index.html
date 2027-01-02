@@ -56,7 +56,7 @@ scripts: [/assets/js/ga-checkout.js]
   </section>
   <section data-screen="closed" aria-labelledby="ga-co-closed-h" hidden>
     <h1 id="ga-co-closed-h" class="ga-h1" tabindex="-1">Ordering is not open yet.</h1>
-    <div class="ga-notice"><span class="ga-label">Not open yet</span><p>Your piece and its approved proof are saved. When ordering opens, you continue from here.</p></div>
+    <div class="ga-notice"><span class="ga-label">{% include ga/ordering.html part="label" state="closed" %}</span><p>{% include ga/ordering.html state="closed" %} Your piece and its approved proof are saved.</p></div>
     <p><a class="ga-btn" href="/pieces/">Your pieces</a></p>
   </section>
   <section data-screen="failed" aria-labelledby="ga-co-failed-h" hidden>

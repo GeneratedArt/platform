@@ -1,0 +1,9 @@
+{%- comment -%}
+  AS-01 (#396): the one sentence on whether a print can be ordered. Only `orders` in _data/ga_release.yml decides
+  which one is shown; the words are in _data/ga_copy.yml. Do not write another sentence about it on a page.
+  part: "label" for the short form, otherwise the sentence. state: "closed" for a screen that the server opens
+  because it refuses orders; that answer counts, whatever the flag says.
+{%- endcomment -%}
+{%- assign _ordering = site.data.ga_copy.ordering.closed -%}
+{%- if site.data.ga_release.orders and include.state != "closed" -%}{%- assign _ordering = site.data.ga_copy.ordering.open -%}{%- endif -%}
+{%- if include.part == "label" -%}{{ _ordering.label }}{%- else -%}<span data-ordering>{{ _ordering.sentence }}</span>{%- endif -%}

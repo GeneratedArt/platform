@@ -25,8 +25,10 @@ const worker = await loadWorker();
 const Ex = (await import(join(api, "test/helpers/app.mjs"))).loadModule;
 const examples = await Ex("client/engine/examples.ts", "proof-page-examples");
 const bundle = (await build({ entryPoints: [join(api, "client", "proof.ts")], bundle: true, format: "iife", target: "es2020", write: false, logLevel: "silent" })).outputFiles[0].text;
+/** The sentence Jekyll writes on the page (AS-01, #396). */
+const ORDERING_CLOSED = /^  closed:\n.*\n    sentence: "([^"]+)"/m.exec(readFileSync(join(site, "_data/ga_copy.yml"), "utf8"))[1];
 const css = ["assets/css/brand.css", "assets/css/ga-ui.css", "assets/css/ga-pieces.css", "assets/css/ga-proof.css"].map((p) => readFileSync(join(site, p), "utf8")).join("\n");
-const body = readFileSync(join(site, "pieces/proof/index.html"), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "");
+const body = readFileSync(join(site, "pieces/proof/index.html"), "utf8").replace(/^---[\s\S]*?---\n/, "").replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/, "").replace(/data-ordering-closed="[^"]*"/, `data-ordering-closed="${ORDERING_CLOSED}"`);
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make a print</title><style>${css}</style>
 <script>window.GA_API_BASE=${JSON.stringify(API)};</script></head><body class="ga-page"><div id="ga-status" role="status" aria-live="polite"></div><div id="ga-alert" role="alert"></div>${body}<script>${bundle}</script></body></html>`;
 const VARIANTS = readFileSync(join(api, "test/fixtures/masters/variants.sql"), "utf8");
@@ -151,7 +153,7 @@ for (const name of BROWSERS) {
       assert.match(await page.getAttribute("#ga-proof-continue", "href"), new RegExp(`^${checkout}\\?proof=[^&]+&piece=${s.piece.id}$`));
     } else {
       assert.equal(await page.getAttribute("#ga-proof-continue", "aria-disabled"), "true");
-      assert.equal(await page.textContent("#ga-proof-continue-reason"), "Ordering a print opens soon. Your approved proof is kept for it.");
+      assert.equal(await page.textContent("#ga-proof-continue-reason"), `${ORDERING_CLOSED} Your approved proof is kept for it.`);
     }
     const row1 = s.env.CONSUMER_DB.raw.prepare("SELECT * FROM proofs").get();
     assert.ok(row1.approved_at);

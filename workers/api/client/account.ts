@@ -231,7 +231,7 @@ async function piecesCell(): Promise<HTMLElement> {
 /** The newest orders, only read with the `orders` flag on; /orders/ has the full list. */
 async function ordersCell(): Promise<HTMLElement> {
   const id = "acct-orders", title = "Orders";
-  if (!flags.orders) return closedCell(id, title, "Ordering a print opens with the first release. Your orders will be listed here.");
+  if (!flags.orders) return closedCell(id, title, `${main?.dataset.orderingClosed ?? ""} Your orders will be listed here.`);
   const r = await api<{ orders?: OrderSummary[]; next_cursor?: string | null }>("GET", "/v1/orders");
   if (!r.ok && r.status !== 404) return cell(id, title, null, [loadFailed("orders")]);
   const orders = Array.isArray(r.data.orders) ? r.data.orders : [];

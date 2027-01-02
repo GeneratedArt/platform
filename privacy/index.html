@@ -15,7 +15,7 @@ styles: [/assets/css/ga-objects.css]
     <div class="ga-cells ga-cells--220">
       <div class="ga-cell"><span class="ga-label">Before you keep</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.before_keep }}</p></div>
       <div class="ga-cell ga-unavail"><span class="ga-label">At Keep · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.at_keep }}</p></div>
-      <div class="ga-cell ga-unavail"><span class="ga-label">At order · Not open yet</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.at_order }}</p></div>
+      <div class="ga-cell{% unless site.data.ga_release.orders %} ga-unavail{% endunless %}"><span class="ga-label">At order{% unless site.data.ga_release.orders %} · Not open yet{% endunless %}</span><p class="ga-small" style="margin:8px 0 0">{{ site.data.ga_copy.stage.at_order }} {% include ga/ordering.html %}</p></div>
       <div class="ga-cell"><span class="ga-label">Public, if you choose</span><p class="ga-small" style="margin:8px 0 0">The artwork, a window label you write, an optional token. You choose what is published; we do not publish data about a body.</p></div>
       <div class="ga-cell"><span class="ga-label">Fonts and page assets</span><p class="ga-small" style="margin:8px 0 0">Served from this site. Pages do not ask a third-party font host for anything.</p></div>
     </div>
@@ -24,9 +24,9 @@ styles: [/assets/css/ga-objects.css]
   <section aria-labelledby="held-h">
     <h2 class="ga-h4" id="held-h" style="margin-bottom:12px">What we hold, and what we will hold</h2>
     <div class="ga-list">
-      {%- for r in site.data.ga_data_map.rows %}
-      <div class="go-held" data-status="{{ r.status }}">
-        <div><div style="font-weight:500">{{ r.what }}{% if r.status == 'not_open' %} <span class="ga-label" style="margin-left:6px">Not open yet</span>{% endif %}</div><div class="ga-meta" style="margin-top:2px">{{ r.detail }}</div></div>
+      {%- for r in site.data.ga_data_map.rows %}{% assign status = r.status %}{% if r.opens_with_orders and site.data.ga_release.orders %}{% assign status = "live" %}{% endif %}
+      <div class="go-held" data-status="{{ status }}">
+        <div><div style="font-weight:500">{{ r.what }}{% if status == 'not_open' %} <span class="ga-label" style="margin-left:6px">Not open yet</span>{% endif %}</div><div class="ga-meta" style="margin-top:2px">{{ r.detail }}</div></div>
         <span class="ga-meta">{{ r.where }}</span>
         <span class="ga-meta">{{ r.deletion_note }}</span>
         <span class="go-reach {% if r.deletion == 'partly' %}go-bad{% else %}go-ok{% endif %}" style="{% if r.deletion == 'partly' %}color:var(--ga-warn) !important{% endif %}">{% if r.deletion == 'partly' %}partly{% else %}yes{% endif %}</span>

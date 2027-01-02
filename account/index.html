@@ -10,7 +10,7 @@ scripts: [/assets/js/ga-account.js]
 ---
 <main class="ga-wrap ga-main" data-ga-consumer-account="home"
       data-flag-account-delete="{{ site.data.ga_release.account_delete }}"
-      data-flag-orders="{{ site.data.ga_release.orders }}"
+      data-flag-orders="{{ site.data.ga_release.orders }}" data-ordering-closed="{{ site.data.ga_copy.ordering.closed.sentence | escape }}"
       data-flag-connections="{{ site.data.ga_release.connections }}">
   <div data-account-root>
     <h1 class="ga-h1" tabindex="-1">Your account</h1>
