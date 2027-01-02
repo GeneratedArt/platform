@@ -35,8 +35,11 @@
 .ga-page .btn { font-family: var(--ga-font-sans); font-size: 16px; font-weight: 600; min-height: var(--ga-target); border-radius: 0; }
 .ga-page .btn-sm { font-size: 14px; }
 .ga-page a.btn { display: inline-flex; align-items: center; justify-content: center; }
-.ga-page .btn-outline-dark { border-color: var(--ga-ink); color: var(--ga-ink); }
-.ga-page .btn-outline-dark:hover, .ga-page .btn-outline-dark.active { background: var(--ga-ink); color: var(--ga-paper); }
+.ga-page :is(.btn-outline-dark, .btn-outline-primary, .btn-outline-secondary) { border-color: var(--ga-ink); color: var(--ga-ink); }
+.ga-page :is(.btn-outline-dark, .btn-outline-primary, .btn-outline-secondary):is(:hover, :active, .active) { background: var(--ga-ink); border-color: var(--ga-ink); color: var(--ga-paper); }
+.ga-page .btn-link, .ga-page code { color: var(--ga-ink); }
+.ga-page .text-danger { color: var(--ga-err) !important; }
+.ga-page .text-success { color: var(--ga-ok) !important; }
 .ga-page .form-control, .ga-page .form-select { border-color: var(--ga-ink); background-color: var(--ga-sheet); min-height: var(--ga-target); font-size: 16px; }
 .ga-page .form-control:focus, .ga-page .form-select:focus { border-color: var(--ga-ink); box-shadow: none; }
 .ga-page .text-muted { color: var(--ga-mute) !important; }

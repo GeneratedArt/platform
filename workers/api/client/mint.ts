@@ -226,7 +226,7 @@ class MintController {
         mintedEl.textContent = this.project.contract_address ? "—" : "—";
       } else {
         const max = this.chainState.max_supply;
-        const supplyLabel = max && max !== "0" ? max : "open edition";
+        const supplyLabel = max && max !== "0" ? max : "no limit";
         mintedEl.textContent = `${this.chainState.total_minted ?? "0"} / ${supplyLabel}`;
       }
     }

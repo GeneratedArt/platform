@@ -65,11 +65,11 @@ export function accountSlotState(
   const signIn: SlotState = { kind: "sign-in", link: { label: "Account", href: signInHref(pathname) } };
   if (section === "consumer") return consumer === "member" ? member : signIn;
   if (section === "maker") {
-    return maker ? { kind: "maker", handle: maker.handle, link: { label: "Dashboard →", href: "/dashboard/" } }
+    return maker ? { kind: "maker", handle: maker.handle, link: { label: "Overview →", href: "/dashboard/" } }
       : { kind: "sign-in", link: { label: "Artist sign-in", href: CONNECT_PATH } };
   }
   if (consumer === "member") return member;
-  if (maker) return { kind: "maker", handle: maker.handle, link: { label: "Dashboard →", href: "/dashboard/" } };
+  if (maker) return { kind: "maker", handle: maker.handle, link: { label: "Overview →", href: "/dashboard/" } };
   return signIn;
 }
 
@@ -117,8 +117,8 @@ export function renderSlot(state: SlotState, onSignOut?: () => void): void {
     const a = link(state.link, "ga-btn ga-btn--sm");
     a.setAttribute("data-ga-account", "");
     // /make/ changes its address as the draft is saved (?d=, #step-N), so the return path is
-    // read again at the moment of the click.
-    a.addEventListener("click", () => { a.href = signInHref(location.pathname + location.search + location.hash); });
+    // read again at the moment of the click. The artists' sign-in has no such path.
+    if (state.link.href !== CONNECT_PATH) a.addEventListener("click", () => { a.href = signInHref(location.pathname + location.search + location.hash); });
     slot.replaceWith(a);
     return;
   }

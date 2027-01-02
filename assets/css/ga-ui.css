@@ -194,8 +194,8 @@ html:has(.ga-result:not(:empty)) { scroll-padding-top: calc(var(--ga-header) + 8
 /* A question asked in place, such as "Delete your account?". */
 .ga-confirm { border: 1px solid var(--ga-ink); padding: 18px; max-width: 80ch; }
 /* Synthetic preview data. Hatched, labelled, never mixed with real rows. */
-.ga-example { position: relative; border: 1px solid var(--ga-rule); background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(var(--ga-ink-rgb), 0.035) 9px 10px); padding: 34px 18px 18px; }
-.ga-example::before { content: "Example · not real data"; position: absolute; top: 0; left: 0; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; }
+.ga-example { position: relative; border: 1px solid var(--ga-rule); background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(var(--ga-ink-rgb), 0.035) 9px 10px); padding: 0 18px 18px; }
+.ga-example::before { content: "Example · not real data"; display: table; margin: 0 0 11px -18px; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; }
 .ga-example[data-label]::before { content: attr(data-label); }
 
 /* ── Tables & lists ────────────────────────────────────────────────── */
@@ -275,6 +275,7 @@ input[type="range"].ga-range { accent-color: var(--ga-ink); }
 @media (max-width: 1120px) {
   .ga-header[data-ga-section="maker"] .ga-nav { display: none; }
   .ga-header[data-ga-section="maker"] .ga-menu-btn { display: inline-flex; align-items: center; }
+  .ga-header[data-ga-section="maker"].is-open .ga-drawer { display: block; }
 }
 @media (max-width: 600px) {
   .ga-header-in { gap: 12px; }
@@ -292,6 +293,7 @@ input[type="range"].ga-range { accent-color: var(--ga-ink); }
   .ga-header[data-ga-section="maker"] .ga-btn[data-ga-account] { display: none; }
 }
 @media (min-width: 421px) { .ga-drawer .ga-drawer-signin { display: none; } }
+body[data-ga-signed-in="maker"] .ga-drawer .ga-drawer-signin { display: none; }
 @media (max-width: 380px) {
   .ga-header-right > .ga-btn--sm, .ga-menu-btn { padding-left: 10px; padding-right: 10px; }
   .ga-header:has(.ga-bell) .ga-wordmark { font-size: 16px; }

@@ -63,7 +63,7 @@ async function dashboard(root: HTMLElement) {
     : `<p class="ga-meta">No projects yet. <a href="/sandbox/">Start in the sandbox</a> or open the <a href="/dashboard/projects/">projects pipeline</a> to create one.</p>`);
   fill(root, "notifs", !notifs.ok ? fail(notifs.status) : notifs.data.notifications.length
     ? notifs.data.notifications.map((x) => `<div class="mk-row"><span>${esc(x.kind.replace(/_/g, " "))}${x.actor ? " · @" + esc(x.actor.handle) : ""}</span><span class="ga-meta">${when(x.created_at)}</span>${x.read_at ? "" : '<span class="ga-pill">new</span>'}</div>`).join("")
-    : `<p class="ga-meta">Nothing yet. Follow makers from their profiles and their activity arrives here.</p>`);
+    : `<p class="ga-meta">Nothing yet. Follow artists from their profiles and their activity arrives here.</p>`);
 }
 
 async function workspace(root: HTMLElement) {

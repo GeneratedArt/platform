@@ -39,7 +39,7 @@
 .ga-cart-controls .ga-btn { min-height: 44px; }
 .ga-co-msg { max-width: 60ch; }
 /* Focus moves to these: keep them clear of the sticky header. */
-.ga-checkout h1, .ga-checkout .ga-notice { scroll-margin-top: 80px; }
+.ga-checkout h1, .ga-checkout .ga-notice { scroll-margin-top: calc(var(--ga-header) + 16px); }
 #ga-co-earlier-note { margin-bottom: 1rem; }
 #ga-co-summary ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 #ga-co-summary a { display: inline-block; min-height: 32px; padding: 4px 0; }
@@ -88,7 +88,7 @@
 .ga-ord-issues li { border-top: 1px solid var(--ga-rule); padding: .5rem 0; overflow-wrap: anywhere; }
 #ga-ord-fix, #ga-ord-report, #ga-ord-cert, #ga-ord-receipt { margin-top: 2rem; }
 #ga-ord-fix-form { max-width: 40rem; margin-top: 1rem; }
-#ga-order h2, #ga-order figure { scroll-margin-top: 80px; }
+#ga-order h2, #ga-order figure { scroll-margin-top: calc(var(--ga-header) + 16px); }
 /* /support/ (#85) */
 .ga-sp-photos { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
 .ga-sp-photos li { display: grid; grid-template-columns: 72px 1fr auto; gap: .75rem; align-items: center; overflow-wrap: anywhere; }
@@ -115,6 +115,6 @@
 .ga-ord-art img[hidden] { display: none; }
 #ga-ord-cancel { margin-top: 2rem; }
 /* While the cancel dialog is open, its button is the one red action. */
-#ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-pay, #ga-ord-track, #ga-ord-contact):not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
+#ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-pay, #ga-ord-track, #ga-ord-contact):not([disabled]) { background: transparent; border-color: var(--ga-ink); color: var(--ga-ink); }
 .ga-ord-dlg { box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--ga-ink); padding: 1.25rem; background: var(--ga-paper); color: var(--ga-ink); }
 .ga-ord-dlg::backdrop { background: rgba(var(--ga-ink-rgb), 0.5); }

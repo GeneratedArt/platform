@@ -103,14 +103,14 @@ test("/make/ header settles in under a second with ga-auth.js blocked, without a
   await context.close();
 });
 
-test("maker session only: /dashboard/ shows @handle Dashboard →; /make/ shows Account", async () => {
+test("maker session only: /dashboard/ shows @handle Overview →; /make/ shows Account", async () => {
   const api = mockApi({ "GET /v1/me": maker });
   const { context, page, log } = await openPage(browser, { siteOrigin: origin(), api });
   await page.goto(origin() + "/dashboard/");
   await page.waitForFunction(() => document.body.dataset.gaSignedIn === "maker");
   const slot = page.locator("[data-ga-account]");
   assert.equal(await slot.getAttribute("href"), "/dashboard/");
-  assert.match(await slot.textContent(), /@synthetic-maker\s*Dashboard →/);
+  assert.match(await slot.textContent(), /@synthetic-maker\s*Overview →/);
   assert.equal(log.filter((r) => r.path === "/v1/session").length, 0, "maker pages do not read the consumer session");
   await page.goto(origin() + "/make/");
   await settle(page);

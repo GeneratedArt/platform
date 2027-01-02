@@ -85,6 +85,7 @@ test("order page: only the state's own action is red: the address, resume paymen
   assert.deepEqual(await reds(page), ["Save the address"]);
   await page.evaluate(() => { document.getElementById("ga-ord-pay").hidden = false; document.getElementById("ga-ord-cx-dlg").showModal(); });
   assert.deepEqual(await reds(page), ["Cancel the order"], "the open dialog has the only one");
+  assert.ok(await contrast(page, "#ga-ord-pay") >= 4.5, "the one behind it stays readable");
   await context.close();
 });
 

@@ -46,7 +46,7 @@ test("text written by scripts says Artist System, not model or catalogue", () =>
   const dir = join(ROOT, "workers/api/client"), bad = [];
   for (const f of walk(dir, ".ts")) readFileSync(f, "utf8").split("\n").forEach((line, i) => {
     if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
-    for (const m of line.replace(/\$\{[^}]*\}/g, "").matchAll(/>([^<>`"]*\b(?:models?|catalogue|1 of 1)\b[^<>`"]*)</gi)) if (!TECHNICAL.test(m[1])) bad.push(`${relative(dir, f)}:${i + 1}: ${m[1].trim()}`);
+    for (const m of line.replace(/\$\{[^}]*\}/g, "").matchAll(/>([^<>`"]*\b(?:models?|makers?|catalogue|1 of 1|open edition)\b[^<>`"]*)</gi)) if (!TECHNICAL.test(m[1])) bad.push(`${relative(dir, f)}:${i + 1}: ${m[1].trim()}`);
   });
   assert.deepEqual(bad, []);
 });
@@ -143,6 +143,64 @@ test("artists on a phone: the sign-in is in the menu, reached with the keyboard"
   await page.keyboard.press("Enter");
   for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
   assert.deepEqual(await page.evaluate(() => [document.activeElement.textContent, document.activeElement.getAttribute("href")]), ["Artist sign-in", "/connect/"]);
+  await context.close();
+});
+
+test("Artist sign-in leads to the wallet sign-in when it is pressed", async () => {
+  const { page, context } = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, api: mockApi({}) });
+  await page.goto(`http://${PROD_HOST}:${site.port}/dashboard/`);
+  await settle(page, 400);
+  await page.click("[data-ga-account]");
+  await page.waitForURL("**/connect/");
+  await context.close();
+});
+
+test("the menu opens at every width that shows its button; signed in, it does not ask an artist to sign in", async () => {
+  for (const [path, routes] of [["/dashboard/", { "GET /v1/me": artist }], ["/make/", {}]]) {
+    const { page, context } = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, api: mockApi(routes) });
+    await page.goto(`http://${PROD_HOST}:${site.port}${path}`);
+    await settle(page, 400);
+    for (const width of [320, 390, 768, 1020, 1021, 1024, 1120, 1121, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const folded = await page.isVisible("[data-ga-menu]");
+      assert.equal(await page.isVisible(".ga-nav"), !folded, `${path} ${width}: the menu or its button`);
+      if (!folded) continue;
+      await page.click("[data-ga-menu]");
+      assert.equal(await page.isVisible("#ga-drawer nav a"), true, `${path} ${width}: open`);
+      assert.equal(await page.isVisible(".ga-drawer-signin"), false, `${path} ${width}`);
+      await page.click("[data-ga-menu]");
+      assert.equal(await page.isVisible("#ga-drawer"), false, `${path} ${width}: closed`);
+    }
+    await context.close();
+  }
+});
+
+test("For artists lands below the header, also from the open menu of the same page", async () => {
+  const { page, context } = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width: 390, height: 844 }, api: mockApi({}) });
+  const clear = () => page.evaluate(() => document.getElementById("for-artists").getBoundingClientRect().top - document.querySelector(".ga-header").getBoundingClientRect().bottom);
+  await page.goto(`http://${PROD_HOST}:${site.port}/how/#for-artists`);
+  await settle(page);
+  assert.ok(await clear() >= 0);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.click("[data-ga-menu]");
+  await page.click('#ga-drawer a[href="/how/#for-artists"]');
+  await page.waitForTimeout(200);
+  assert.equal(await page.getAttribute("[data-ga-menu]", "aria-expanded"), "false");
+  assert.ok(await clear() >= 0, "the closed menu covers nothing");
+  await context.close();
+});
+
+test("no page is wider than a screen of 320", { timeout: 120_000 }, async () => {
+  const { page, context } = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width: 320, height: 700 }, api: mockApi({}) });
+  const wide = [];
+  for (const [p, html] of pages()) {
+    if (/http-equiv="refresh"/.test(html)) continue;
+    await page.goto(`http://${PROD_HOST}:${site.port}/${p.replace(/index\.html$/, "")}`);
+    await page.waitForTimeout(100);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) wide.push(`${p}: ${over}`);
+  }
+  assert.deepEqual(wide, []);
   await context.close();
 });
 

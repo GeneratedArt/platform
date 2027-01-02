@@ -7,6 +7,7 @@
 .go-panel > * + * { border-top: 1px solid var(--ga-rule); }
 .go-ok { color: var(--ga-ok) !important; } .go-bad { color: var(--ga-err) !important; }
 .go-check { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 18px; font-size: 14px; }
+@media (max-width: 360px) { .go-check { grid-template-columns: 18px minmax(0, 1fr); } .go-check > :nth-child(3) { grid-column: 2; } }
 .go-check + .go-check { border-top: 1px solid var(--ga-rule); }
 .go-mark { font-family: var(--ga-font-mono); font-weight: 700; }
 .go-mark.is-ok { color: var(--ga-ok); } .go-mark.is-bad { color: var(--ga-err); }

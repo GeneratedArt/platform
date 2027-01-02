@@ -79,7 +79,7 @@ footer:
       - { label: Sandbox, url: /sandbox/ }
       - { label: Briefs, url: /briefs/ }
       - { label: Embed, url: /embed/ }
-      - { label: Dashboard, url: /dashboard/ }
+      - { label: Overview, url: /dashboard/ }
       - { label: Workspace, url: /workspace/ }
       - { label: AI on the platform, url: /ai/ }
       - { label: Render tokens, url: /wallet/ }
