@@ -37,7 +37,7 @@ async function toCapture(page) {
   await page.waitForSelector(".gk-cap");
 }
 
-test("step 5 prices only the print, from GET /v1/catalog; the other forms say preview and not in our catalogue; no catalogue, no invented price", async () => {
+test("step 5 prices only the print, from GET /v1/catalog; the other forms say preview and not for sale; no catalogue, no invented price", async () => {
   for (const [catalog, price] of [[CATALOG, /45/], [{ status: 503, json: { error: "unavailable" } }, /Price unavailable/]]) {
     const { context, page, log } = await openMake(browser, site, { routes: { guest: true, "GET /v1/catalog": catalog } });
     await importOwn(page, CSV());
@@ -58,7 +58,7 @@ test("step 5 prices only the print, from GET /v1/catalog; the other forms say pr
     assert.ok(others.length >= 1, "a form other than the print is listed");
     for (const t of others) {
       assert.match(t, /Preview · cannot be ordered/);
-      assert.match(t, /not in our catalogue/);
+      assert.match(t, /not for sale/);
       assert.doesNotMatch(t, /€|EUR|\$|£/, "no price on a preview form");
     }
     assert.ok(log.some((r) => r.method === "GET" && r.path === "/v1/catalog"), "the price comes from the catalogue");

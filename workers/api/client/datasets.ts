@@ -137,7 +137,7 @@ class LibraryPage {
       const data = await fetchJson<{ datasets: Dataset[] }>(`${this.cfg.apiBase}/v1/datasets/mine`);
       el.innerHTML = data.datasets.length
         ? data.datasets.map(renderDatasetCard).join("")
-        : `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-2">No datasets yet. Your source material stays private, and so does a model trained from it until you share it by link.</p></div>`;
+        : `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-2">No datasets yet. Your source material stays private, and so does a system trained from it until you share it by link.</p></div>`;
     } catch (err) {
       el.innerHTML = `<div class="alert alert-danger">Failed to load: ${escapeHtml(String(err))}</div>`;
     }
@@ -287,7 +287,7 @@ class DetailPage {
     const when = new Date(j.created_at * 1000).toLocaleString();
     let statusLine: string;
     if (j.status === "succeeded" && j.model_id) {
-      statusLine = `<a href="/models/detail/?slug=${j.model_id}">View model →</a>`;
+      statusLine = `<a href="/models/detail/?slug=${j.model_id}">View system →</a>`;
     } else if (j.status === "failed") {
       statusLine = `Failed (${escapeHtml(j.error_code || "unknown")}) — ${j.price_tokens} tokens refunded`;
     } else {

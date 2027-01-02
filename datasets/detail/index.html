@@ -6,7 +6,7 @@ title: "Dataset — GeneratedArt"
 meta_title: "Dataset — GeneratedArt"
 meta_description: |
   A dataset on GeneratedArt — curated images and video, and the AI art
-  models trained from it.
+  systems trained from it.
 ---
 
 {% comment %}
@@ -40,7 +40,7 @@ meta_description: |
 
         <div id="ga-dataset-items" class="ga-dataset-item-grid mb-8"></div>
 
-        <h2 class="h5 mb-1">Train a model</h2>
+        <h2 class="h5 mb-1">Train a system</h2>
         <p id="ga-train-min-hint" class="small text-muted mb-3">Needs at least 5 items to train.</p>
         <form id="ga-train-form" class="mb-8">
           <div id="ga-train-error" class="alert alert-danger d-none small" role="alert"></div>
@@ -59,7 +59,7 @@ meta_description: |
             </div>
           </div>
           <div class="mb-3">
-            <label for="ga-train-render-price" class="form-label small">Price the resulting model charges per render (tokens)</label>
+            <label for="ga-train-render-price" class="form-label small">Price the resulting system charges per render (tokens)</label>
             <input type="number" min="0" step="1" value="25" class="form-control rounded-0" id="ga-train-render-price" style="max-width: 160px;" />
           </div>
           <button type="submit" id="ga-train-submit" class="btn btn-accent rounded-0" disabled>Train</button>
@@ -76,7 +76,7 @@ meta_description: |
 </section>
 
 <style>
-  .ga-dataset-meta { font-family: var(--ga-font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); margin: 0 0 8px; }
+  .ga-dataset-meta { font-family: var(--ga-font-mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); margin: 0 0 8px; }
   .ga-dataset-dropzone { border: 1px dashed var(--ga-rule); padding: 32px; text-align: center; cursor: pointer; color: var(--ga-mute); }
   .ga-dataset-dropzone.ga-dragover { border-color: var(--ga-accent); color: var(--ga-ink); }
   .ga-dataset-item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
@@ -86,7 +86,7 @@ meta_description: |
   .ga-item-flag { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; font-size: 10px; background: rgba(var(--ga-accent-rgb), 0.85); color: var(--ga-paper); padding: 2px 4px; }
   .ga-item-delete { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: 0; background: rgba(var(--ga-ink-rgb), 0.6); color: var(--ga-paper); line-height: 1; cursor: pointer; }
   .ga-training-job-list li.ga-training-job { padding: 12px 0; border-bottom: 1px dashed var(--ga-rule); font-size: 13px; }
-  .ga-job-status { font-family: var(--ga-font-mono); font-size: 11px; text-transform: uppercase; color: var(--ga-mute); }
+  .ga-job-status { font-family: var(--ga-font-mono); font-size: 13px; text-transform: uppercase; color: var(--ga-mute); }
   .ga-job-status-succeeded { color: var(--ga-status-positive); }
   .ga-job-status-failed { color: var(--ga-accent); }
 </style>

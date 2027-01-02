@@ -77,6 +77,7 @@ const CASES = [
   ["/galleries/show/?slug=x", "GAGalleries", "mountDetail", { rootEl: "ga-galleries-root" }],
   ["/mint/?id=1", "GAMint", "start", {}],
   ["/models/", "GAModels", "mount", { rootEl: "ga-models-root" }, ["mode"], "catalogue"],
+  ["/models/mine/", "GAModels", "mount", { rootEl: "ga-models-root" }, ["mode"], "mine"],
   ["/models/detail/?id=1", "GAModels", "mount", { rootEl: "ga-model-detail-root" }, ["mode"], "detail"],
   ["/p/?id=1", "GAProjectDetail", "mount", { rootEl: "ga-project-root" }],
   ["/search/?q=x", "GASearch", "mount", { rootEl: "ga-search-root" }],
@@ -117,19 +118,35 @@ test("signed-out handlers still swap the root for the signed-out block (wallet, 
   } finally { await context.close(); }
 });
 
-test("redirect stubs: /models/mine/ and /models/publish/ (query kept)", async () => {
+test("redirects: /models/publish/ and the old /models/?new=1 lead to /models/mine/ (query kept)", async () => {
   const { context, page } = await strictPage();
   try {
-    await page.goto(origin() + "/models/mine/");
-    await page.waitForFunction(() => location.href.endsWith("/models/#ga-models-mine-section"), null, { timeout: 8000 });
-    // A signed-out visitor is then sent on from /models/?new=1 to /connect/,
+    // A signed-out visitor is then sent on from /models/mine/?new=1 to /connect/,
     // so check the navigation itself rather than where it ends.
     const seen = [];
     page.on("framenavigated", (f) => { if (f === page.mainFrame()) seen.push(f.url()); });
-    await page.goto(origin() + "/models/publish/?from=sketch&id=3");
-    for (let i = 0; i < 80 && !seen.some((u) => u.endsWith("/models/?new=1&from=sketch&id=3")); i++) await page.waitForTimeout(100);
-    assert.ok(seen.some((u) => u.endsWith("/models/?new=1&from=sketch&id=3")), JSON.stringify(seen));
+    for (const from of ["/models/publish/?from=sketch&id=3", "/models/?new=1&from=sketch&id=3"]) {
+      seen.length = 0;
+      await page.goto(origin() + from);
+      for (let i = 0; i < 80 && !seen.some((u) => u.endsWith("/models/mine/?new=1&from=sketch&id=3")); i++) await page.waitForTimeout(100);
+      assert.ok(seen.some((u) => u.endsWith("/models/mine/?new=1&from=sketch&id=3")), JSON.stringify(seen));
+    }
   } finally { await context.close(); }
+});
+
+test("/models/mine/: an artist sees their own systems and the form; signed out, a way to sign in", async () => {
+  const model = { id: 1, slug: "s", title: "A system", description: "", kind: "code", provider: "mock", latest_price_tokens: null, run_count: 0, owner: { handle: "synthetic-maker" } };
+  for (const signedIn of [true, false]) {
+    const { context, page } = await strictPage(mockApi(signedIn ? { "/v1/me": maker, "/v1/models/mine": { status: 200, json: { models: [model] } } } : {}));
+    try {
+      await page.goto(origin() + "/models/mine/");
+      await page.waitForSelector(signedIn ? "#ga-models-mine .ga-model-card" : '#ga-models-signin:not(.d-none) a[href="/connect/"]', { timeout: 8000 });
+      assert.equal(await page.isVisible("#ga-models-mine-section"), signedIn);
+      if (signedIn) assert.deepEqual(await page.$$eval(".ga-model-card", (c) => c.map((x) => [...x.querySelectorAll("a")].map((a) => a.textContent))), [["A system", "@synthetic-maker"]], "one card, with a link to the system and one to the artist");
+      assert.equal(await page.isVisible("#ga-models-signin"), !signedIn);
+      if (signedIn) { await page.goto(origin() + "/models/mine/?new=1"); await page.waitForSelector("#ga-nm-title", { state: "visible", timeout: 8000 }); }
+    } finally { await context.close(); }
+  }
 });
 
 test("/connect/ page script runs: session shown for a signed-in maker; Connect answers without a wallet", async () => {

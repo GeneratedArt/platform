@@ -25,7 +25,7 @@
  *                              string (missing or bad → 0)
  *
  * And a redirect stub:
- *   <div hidden data-ga-redirect="/models/?new=1" data-ga-redirect-keep-query></div>
+ *   <div hidden data-ga-redirect="/models/mine/?new=1" data-ga-redirect-keep-query></div>
  *
  * `apiBase` is always window.GA_API_BASE, set by ga-boot.js in <head>.
  */

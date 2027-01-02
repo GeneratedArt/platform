@@ -42,9 +42,9 @@ function learn(root: HTMLElement) {
 function sandbox(root: HTMLElement) {
   const frame = $<HTMLIFrameElement>("iframe[data-preview]", root)!, code = $<HTMLTextAreaElement>("textarea[data-code]", root)!;
   const seedEl = $("[data-seed]", root)!, status = $("[data-status]", root)!;
-  let seed = Number(new URLSearchParams(location.search).get("seed")) || 4821, timer = 0, ready = false;
-  const run = () => { if (!ready) return; frame.contentWindow?.postMessage({ type: "studio:setSrc", code: code.value, seed }, "*"); status.textContent = "running · seed " + seed; status.className = "ga-meta"; };
-  frame.addEventListener("load", () => { ready = true; run(); });
+  let seed = Number(new URLSearchParams(location.search).get("seed")) || 4821, timer = 0;
+  const run = () => { frame.contentWindow?.postMessage({ type: "studio:setSrc", code: code.value, seed }, "*"); status.textContent = "running · seed " + seed; status.className = "ga-meta"; };
+  frame.addEventListener("load", run);
   window.addEventListener("message", (e) => {
     if (e.source !== frame.contentWindow || !e.data || typeof e.data !== "object") return;
     if (e.data.type === "studio:error") { status.textContent = String(e.data.message).split("\n")[0]; status.className = "ga-meta go-err"; }
@@ -53,6 +53,7 @@ function sandbox(root: HTMLElement) {
   $("[data-newseed]", root)!.addEventListener("click", () => { seed = Math.floor(Math.random() * 1e6); seedEl.textContent = String(seed); run(); });
   $("[data-reset]", root)!.addEventListener("click", () => { code.value = $<HTMLTemplateElement>("template[data-starter]", root)!.innerHTML.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(); run(); });
   seedEl.textContent = String(seed);
+  run(); // the frame can have loaded before this script; if it has not, its load event runs the sketch
   // "Keep it": carry the sketch to /studio/new/ in this tab (REL-601, #95).
   $<HTMLAnchorElement>("a[data-keep]", root)?.addEventListener("click", (e) => {
     const r = saveKept(tabStore(), code.value, seed);

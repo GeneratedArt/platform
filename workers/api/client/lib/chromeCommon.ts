@@ -7,12 +7,14 @@ export function menu(): void {
   const header = document.querySelector<HTMLElement>("[data-ga-header]");
   const btn = document.querySelector<HTMLButtonElement>("[data-ga-menu]");
   if (!header || !btn) return;
-  btn.addEventListener("click", () => {
-    const open = !header.classList.contains("is-open");
+  const show = (open: boolean) => {
     header.classList.toggle("is-open", open);
     btn.setAttribute("aria-expanded", String(open));
     btn.textContent = open ? "Close" : "Menu";
-  });
+  };
+  btn.addEventListener("click", () => show(!header.classList.contains("is-open")));
+  // A link can lead to a place on this page: the open menu would cover it.
+  document.getElementById("ga-drawer")?.addEventListener("click", (e) => { if ((e.target as Element).closest("a")) show(false); });
 }
 
 export function searchShortcut(): void {

@@ -8,36 +8,35 @@
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 600; font-display: swap; src: url("/assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
   /* Type */
   --ga-font-mono: ui-monospace, "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
+  --ga-font-display: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --ga-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
-  /* Color — one ink, one paper, one accent */
-  --ga-paper:  #FAFAF7;
-  --ga-ink:    #0A0A0A;
-  --ga-accent: #E63946;
-  /* Accent as text (numerals, eyebrow marks, small links): #E63946 is 3.99:1
-     on paper and fails 4.5:1 below large-text sizes, so text uses this
-     deeper red (5.42:1). Fills, borders and marks keep --ga-accent. */
-  --ga-accent-text: #C8202F;
-  --ga-rule:   rgba(10, 10, 10, 0.12);
-  /* 0.66 on paper is about 6.4:1 (REL-602); 0.55 failed 4.5:1 at 12-14 px.
-     Nothing lighter than --ga-mute is used for text. */
-  --ga-mute:   rgba(10, 10, 10, 0.66);
+  /* Colour: one ink, one paper, one accent (docs/design/artist-systems/HANDOFF.md).
+     This block and the state colours at the top of ga-ui.css are the only place
+     with colour values; pages, page styles and client code use the names. */
+  --ga-paper:  #F8F7F2;
+  --ga-band:   #EFEDE5; /* a tinted section, a disabled control, the ground behind a picture */
+  --ga-sheet:  #FFFFFF; /* a field, a table, a sheet of paper */
+  --ga-ink:    #181917;
+  --ga-accent: #AA3029;
+  --ga-on-accent: #FFFFFF; /* 6.7:1 on the accent */
+  --ga-accent-text: #AA3029; /* small captions; 6.3:1 on paper */
+  --ga-rule:   #D9D6CC;
+  --ga-mute:   #51534F; /* secondary text, 7.3:1 on paper; nothing lighter is used for text */
+  --ga-focus:  #1755C8;
 
-  /* RGB triplets of the above, for one-off translucent washes (status
-     backgrounds, overlays) that need an opacity brand.css doesn't already
-     name — kept traceable to the same ink/accent rather than inventing a
-     new literal per page. */
-  --ga-ink-rgb:    10, 10, 10;
-  --ga-accent-rgb: 230, 57, 70;
+  /* RGB triplets of the above, for washes that need an opacity. */
+  --ga-ink-rgb:    24, 25, 23;
+  --ga-accent-rgb: 170, 48, 41;
 
-  /* Semantic status color, separate from the one accent — used for
-     positive/credit states (wallet ledger, training-job success) so the
-     accent stays reserved for CTAs and active nav. */
-  --ga-status-positive: #1a7f37;
+  /* Positive and credit states (wallet ledger, training jobs), never decoration. */
+  --ga-status-positive: #1E5E3A;
 
   /* Spacing — 8pt grid */
   --ga-1: 8px;  --ga-2: 16px; --ga-3: 24px; --ga-4: 32px;
@@ -51,6 +50,11 @@
   --ga-type-xl:  28px;
   --ga-type-2xl: 40px;
   --ga-type-3xl: 64px;
+  /* Headings: 56/60, 32/38, 24/30 and 20/26 on a desktop; 34/38, 24/30 and the same two on a phone. */
+  --ga-type-h1: clamp(34px, 5vw + 8px, 56px);
+  --ga-type-h2: clamp(24px, 1vw + 20px, 32px);
+  --ga-type-h3: 24px;
+  --ga-type-h4: 20px;
 
   /* Borders */
   --ga-border: 1px solid var(--ga-rule);
@@ -69,7 +73,7 @@ html, body {
 
 h1, h2, h3, h4, h5, h6,
 .display-1, .display-2, .display-3, .display-4 {
-  font-family: var(--ga-font-sans);
+  font-family: var(--ga-font-display);
   color: var(--ga-ink);
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -138,7 +142,7 @@ hr, .border, .border-top, .border-bottom, .border-left, .border-right {
 .btn-accent, .btn-accent:link {
   background-color: var(--ga-accent) !important;
   border: 1px solid var(--ga-accent) !important;
-  color: var(--ga-ink) !important;
+  color: var(--ga-on-accent) !important;
   text-decoration: none;
 }
 
@@ -161,7 +165,7 @@ hr, .border, .border-top, .border-bottom, .border-left, .border-right {
 .btn-accent:hover, .btn-accent:focus {
   background-color: var(--ga-accent) !important;
   border-color: var(--ga-accent) !important;
-  color: var(--ga-ink) !important;
+  color: var(--ga-on-accent) !important;
   opacity: 0.9;
   text-decoration: none;
 }
@@ -211,7 +215,7 @@ hr, .border, .border-top, .border-bottom, .border-left, .border-right {
 }
 
 .ga-hero h1 {
-  font-family: var(--ga-font-sans);
+  font-family: var(--ga-font-display);
   font-size: clamp(40px, 6vw, var(--ga-type-3xl));
   line-height: 1.05;
   font-weight: 600;

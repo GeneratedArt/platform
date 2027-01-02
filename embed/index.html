@@ -13,7 +13,7 @@ scripts: [/assets/js/ga-site.js]
     <label class="ga-field"><span class="ga-label">Project number</span><input class="ga-input" name="id" inputmode="numeric" placeholder="e.g. 12" required /></label>
     <label class="ga-field"><span class="ga-label">Seed</span><input class="ga-input" name="seed" inputmode="numeric" value="0" /></label>
     <label class="ga-field"><span class="ga-label">Size</span><select class="ga-input" name="size"><option>400</option><option selected>600</option><option>800</option></select></label>
-    <button class="ga-btn ga-btn--ink" type="submit" style="align-self:end;margin-bottom:16px">Build the embed</button>
+    <button class="ga-btn ga-btn--ink" type="submit" style="align-self:end;margin-bottom:16px;min-height:var(--ga-target);padding-top:9px;padding-bottom:9px">Build the embed</button>
   </form>
   <p class="ga-meta" data-embed-note></p>
   <div class="ga-split" data-embed-out hidden>
@@ -27,5 +27,5 @@ scripts: [/assets/js/ga-site.js]
 </main>
 <style>
   .gs-embed-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 16px; max-width: 820px; }
-  .gs-embed-preview { width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--ga-rule); background: #F5F3EE; }
+  .gs-embed-preview { width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--ga-rule); background: var(--ga-band); }
 </style>

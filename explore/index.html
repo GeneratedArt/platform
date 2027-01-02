@@ -3,11 +3,11 @@ layout: ga
 legacy_grid: true
 permalink: /explore/
 title: "Explore — GeneratedArt"
-meta_title: "Explore AI art models and code sketches"
+meta_title: "Explore published work"
 meta_description: |
   Browse code sketches from artists on GeneratedArt. Recent uploads,
   trending pieces from the last seven days, and curator-featured work — no
-  account required. Looking for AI art models instead? See /models/.
+  account required. Artist Systems have their own page.
 ---
 
 
@@ -15,11 +15,11 @@ meta_description: |
   <div class="container py-10 py-md-12">
     <header class="mb-6 d-flex flex-wrap justify-content-between align-items-end gap-3">
       <div>
-        <p class="ga-eyebrow">Collect</p>
+        <p class="ga-eyebrow">Published work</p>
         <h1 class="ga-h1">Explore</h1>
-        <p class="ga-lede" style="margin:0">Work published on the platform — recent, trending and curator-featured. No account required. <a href="/models/">AI art models</a> have their own catalogue.</p>
+        <p class="ga-lede" style="margin:0">Work published on the platform — recent, trending and curator-featured. No account required. <a href="/models/">Artist Systems</a> have their own page.</p>
       </div>
-      <a href="/models/" class="btn btn-outline-dark rounded-0">Browse AI art models →</a>
+      <a href="/models/" class="btn btn-outline-dark rounded-0">Artist Systems →</a>
     </header>
     <div id="ga-explore-root"></div>
   </div>
@@ -27,7 +27,7 @@ meta_description: |
 
 <style>
   .ga-explore-tabs {
-    display: flex; gap: 24px;
+    display: flex; flex-wrap: wrap; gap: 0 24px;
     border-bottom: 1px solid var(--ga-rule);
     margin-bottom: 24px;
   }
@@ -42,7 +42,7 @@ meta_description: |
     border-bottom: 2px solid transparent;
     cursor: pointer;
   }
-  .ga-explore-tab.is-active { color: var(--ga-ink); border-bottom-color: var(--ga-accent); }
+  .ga-explore-tab.is-active { color: var(--ga-ink); border-bottom-color: var(--ga-ink); }
   .ga-explore-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -58,7 +58,7 @@ meta_description: |
   .ga-explore-card:hover { border-color: var(--ga-ink); text-decoration: none; color: var(--ga-ink); }
   .ga-explore-cover {
     aspect-ratio: 1 / 1;
-    background: #EEE;
+    background: var(--ga-band);
     border-bottom: 1px solid var(--ga-rule);
     display: flex; align-items: center; justify-content: center;
     overflow: hidden;

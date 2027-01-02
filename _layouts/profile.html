@@ -126,7 +126,7 @@ layout: ga
     white-space: pre-wrap;
   }
   .ga-profile-stats {
-    display: flex; gap: 24px;
+    display: flex; flex-wrap: wrap; gap: 4px 24px;
     font-size: 14px; color: var(--ga-mute);
     margin-bottom: 12px;
   }
@@ -162,7 +162,7 @@ layout: ga
   }
   .ga-profile-card-cover {
     aspect-ratio: 1 / 1;
-    background: #EEE;
+    background: var(--ga-band);
     border-bottom: 1px solid var(--ga-rule);
     display: flex; align-items: center; justify-content: center;
     overflow: hidden;
@@ -177,7 +177,7 @@ layout: ga
   }
   .ga-profile-card-body { padding: 16px; }
   .ga-profile-card-body h3 { font-size: 16px; margin: 0 0 4px; }
-  .ga-profile-card-body p { font-size: 12px; color: var(--ga-mute); margin: 0; font-family: var(--ga-font-mono); letter-spacing: 0.04em; }
+  .ga-profile-card-body p { font-size: 13px; color: var(--ga-mute); margin: 0; font-family: var(--ga-font-mono); letter-spacing: 0.04em; }
   .ga-profile-empty {
     border: 1px dashed var(--ga-rule);
     padding: 32px; text-align: center;

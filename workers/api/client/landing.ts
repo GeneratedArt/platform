@@ -11,6 +11,7 @@
  */
 import { BioArt } from "./art/bioart";
 import { mountMoments, prefersStill } from "./art/mount";
+import { colours } from "./lib/colours";
 
 type Series = ReturnType<typeof BioArt.series>;
 type SeriesDef = {
@@ -19,7 +20,7 @@ type SeriesDef = {
   shape: (t: number, i: number) => number;
 };
 
-const INK = "#0A0A0A", PAPER = "#FAFAF7", MUTE = "rgba(10,10,10,0.55)", RULE = "rgba(10,10,10,0.12)", RED = "#E63946";
+const C = colours(), INK = C.ink, PAPER = C.paper, MUTE = C.mute, RULE = C.rule, RED = C.accent;
 const PX_MM = 3.7795;
 const hex = (n: number) => "0x" + (n >>> 0).toString(16).padStart(8, "0");
 
@@ -62,7 +63,7 @@ function ctx(cv: HTMLCanvasElement) {
 }
 function trace(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, sig: Series, p: number, hi: number) {
   const s = sig.samples, n = s.length, nb = sig.bins.length, upto = Math.max(2, Math.floor(n * p));
-  if (hi >= 0) { c.fillStyle = "rgba(10,10,10,0.05)"; c.fillRect(x + (hi / nb) * w, y, w / nb, h); }
+  if (hi >= 0) { c.fillStyle = C.ink_(0.05); c.fillRect(x + (hi / nb) * w, y, w / nb, h); }
   c.strokeStyle = RULE; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w, y + h); c.stroke();
   for (let b = 1; b < nb; b++) { c.beginPath(); c.moveTo(x + (b / nb) * w, y + h - 4); c.lineTo(x + (b / nb) * w, y + h); c.stroke(); }
   c.strokeStyle = INK; c.beginPath();
@@ -134,7 +135,7 @@ function paintObjects() {
       c.drawImage(art, x + pw * 0.1, y + ph * 0.1, pw * 0.8, pw * 0.8); c.fillStyle = MUTE; c.font = "9px 'JetBrains Mono', monospace"; c.fillText("50 × 70 cm · 1:10", x, y + ph + 22);
     } else if (id === "token") {
       const Sq = Math.min(w, h) - 44, x = (w - Sq) / 2, y = 8;
-      c.drawImage(art, x, y, Sq, Sq); c.strokeStyle = INK; c.strokeRect(x, y, Sq, Sq); c.fillStyle = MUTE; c.fillText("1 of 1 · from " + hex(S.night.seed), x, y + Sq + 18);
+      c.drawImage(art, x, y, Sq, Sq); c.strokeStyle = INK; c.strokeRect(x, y, Sq, Sq); c.fillStyle = MUTE; c.fillText("token · from " + hex(S.night.seed), x, y + Sq + 18);
     }
   });
 }
@@ -222,18 +223,18 @@ function readout() {
 // ── mark boot ─────────────────────────────────────────────────────────────
 function bootMark() {
   const host = root?.querySelector('[data-mark="hud"]');
-  const rect = host?.querySelector("rect[data-boot-rect]"), glyphs = host?.querySelector("g[data-glyphs]"), blob = host?.querySelector("path[data-blob]");
+  const rect = host?.querySelector("rect[data-boot-rect]"), glyphs = host?.querySelector("g[data-glyphs]"), blob = host?.querySelector<SVGElement>("path[data-blob]");
   if (!rect || !glyphs || !blob || still) return;
-  blob.setAttribute("fill", INK);
+  blob.style.fill = INK;
   const start = performance.now(), D = 820, steps = [0, 0.07, 0.11, 0.22, 0.26, 0.41, 0.47, 0.63, 0.7, 0.86, 0.9, 1];
   const step = (now: number) => {
     const p = Math.min(1, (now - start) / D);
     let h = 0; for (let i = 0; i < steps.length; i++) if (p >= i / (steps.length - 1)) h = steps[i];
     rect.setAttribute("height", String(Math.round(h * 500)));
     glyphs.setAttribute("opacity", String(p >= 1 ? 1 : p < 0.55 && Math.floor(p * 23) % 5 === 0 ? 0.55 : 1));
-    if (p >= 0.86) blob.setAttribute("fill", RED);
+    if (p >= 0.86) blob.style.fill = RED;
     if (p < 1) requestAnimationFrame(step);
-    else { rect.setAttribute("height", "500"); glyphs.setAttribute("opacity", "1"); blob.setAttribute("fill", RED); }
+    else { rect.setAttribute("height", "500"); glyphs.setAttribute("opacity", "1"); blob.style.fill = RED; }
   };
   requestAnimationFrame(step);
 }

@@ -7,7 +7,7 @@ scripts: [/assets/js/ga-site.js]
 ---
 {%- capture starter %}{% include ga/sandbox-starter.js %}{% endcapture -%}
 <main class="ga-wrap ga-main" data-ga-sandbox>
-  <p class="ga-eyebrow">For makers · Sandbox</p>
+  <p class="ga-eyebrow">For artists · Sandbox</p>
   <div class="ga-head" style="margin-bottom:18px">
     <div><h1 class="ga-h1" style="margin:0">Write a sketch. Nothing is saved.</h1></div>
     <div class="ga-row ga-row--tight">
@@ -39,7 +39,7 @@ scripts: [/assets/js/ga-site.js]
   .gs-editor { display: flex; flex-direction: column; border-right: 1px solid var(--ga-rule); }
   .gs-editor textarea { flex: 1; min-height: 480px; border: 0; resize: none; padding: 14px; font-family: var(--ga-font-mono); font-size: 13px; line-height: 1.55; background: var(--ga-paper); color: var(--ga-ink); tab-size: 2; }
   .gs-editor textarea:focus { outline: none; }
-  .gs-stage { display: flex; flex-direction: column; background: #F5F3EE; }
+  .gs-stage { display: flex; flex-direction: column; background: var(--ga-band); }
   .gs-stage iframe { flex: 1; width: 100%; min-height: 420px; border: 0; }
   .go-err { color: var(--ga-err) !important; }
   @media (max-width: 860px) { .gs-sandbox { grid-template-columns: 1fr; } .gs-editor { border-right: 0; border-bottom: 1px solid var(--ga-rule); } .gs-editor textarea { min-height: 320px; } }

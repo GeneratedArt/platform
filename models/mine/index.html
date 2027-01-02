@@ -1,14 +1,82 @@
 ---
 layout: ga
-title: My models — GeneratedArt
-meta_title: My models — GeneratedArt
-meta_description: The models you publish, their runs and earnings.
+legacy_grid: true
+legacy_js: true
+styles: [/assets/css/ga-models.css]
+title: My systems — GeneratedArt
+meta_title: My systems — GeneratedArt
+meta_description: The Artist Systems you publish, their versions and runs.
 ---
-<main class="ga-wrap ga-main">
-  <p class="ga-eyebrow"><a href="/models/">Models</a> / Mine</p>
-  <h1 class="ga-h1">My models</h1>
-  <p class="ga-lede">Your models are listed on the models page when you are signed in, and in the <a href="/workspace/#models">workspace</a>.</p>
-  <a class="ga-btn ga-btn--ink" href="/models/#ga-models-mine-section">Open my models</a>
-</main>
-<div hidden data-ga-redirect="/models/#ga-models-mine-section"></div>
+<section class="wrapper">
+  <div class="container py-12 py-md-14">
+   <div id="ga-models-root">
+    <header class="mb-8 pb-4" style="border-bottom:1px solid var(--ga-rule);">
+      <h1 class="h2 mb-1">My systems</h1>
+      <p class="text-muted mb-0">Your Artist Systems. Not sure which kind to make? <a href="/models/new/">Compare the kinds</a>.</p>
+    </header>
+
+    <div id="ga-models-signin" class="ga-notice d-none"><span class="ga-label">Artist sign-in</span><p>Sign in to see your systems and to publish one. <a href="/connect/">Sign in with your wallet</a>.</p></div>
+
+    <div id="ga-models-mine-section" class="d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 pb-3" style="border-bottom:1px solid var(--ga-rule);">
+        <p class="text-muted mb-0">A new system is private: only you see it. Only the studio adds systems to the public list.</p>
+        <button type="button" class="btn btn-accent rounded-0" data-bs-toggle="modal" data-bs-target="#ga-new-model-modal">
+          Publish a system
+        </button>
+      </div>
+      <div id="ga-models-mine" class="ga-model-grid">
+        <div class="text-center p-4 text-muted">Loading…</div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="ga-new-model-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0">
+          <div class="modal-header">
+            <h2 class="h5 modal-title">Publish a system</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="ga-new-model-form">
+            <div class="modal-body">
+              <div id="ga-new-model-error" class="alert alert-danger d-none small" role="alert"></div>
+              <div class="mb-3">
+                <label for="ga-nm-title" class="form-label small">Title</label>
+                <input type="text" required maxlength="100" class="form-control rounded-0" id="ga-nm-title" />
+              </div>
+              <div class="mb-3">
+                <label for="ga-nm-description" class="form-label small">Description</label>
+                <textarea class="form-control rounded-0" id="ga-nm-description" maxlength="2000" rows="3"></textarea>
+              </div>
+              <div class="row">
+                <div class="col-6 mb-3">
+                  <label for="ga-nm-kind" class="form-label small">Kind</label>
+                  <select class="form-select rounded-0" id="ga-nm-kind">
+                    <option value="code" selected>Code</option>
+                    <option value="image">Image</option>
+                  </select>
+                </div>
+                <div class="col-6 mb-3">
+                  <label for="ga-nm-provider" class="form-label small">Provider</label>
+                  <select class="form-select rounded-0" id="ga-nm-provider">
+                    <option value="anthropic" selected>Code model</option>
+                    <option value="workers_ai">Image model</option>
+                    <option value="fal_custom">Custom-trained (image)</option>
+                  </select>
+                </div>
+              </div>
+              <p class="small text-muted mb-0">You add a provider model id, a price and, for custom-trained weights, what they were trained on, on the next screen. A new system is private: only you see it. Only the studio adds systems to the public list.</p>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-accent rounded-0">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+   </div>
+  </div>
+</section>
+
+<script type="module" src="{{ '/assets/js/ga-models.js' | relative_url }}"></script>
+<div hidden data-ga-mount="GAModels" data-ga-mount-target="ga-models-root" data-ga-mount-mode="mine"></div>
 <script type="module" src="{{ '/assets/js/ga-mount.js' | relative_url }}"></script>
