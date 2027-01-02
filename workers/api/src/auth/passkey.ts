@@ -34,6 +34,7 @@ import { hashSessionToken, issueSessionCookie, nowSeconds, prepareSession, rando
 import { insertSessionStmt, revokeSessionStmt } from "../db/consumer";
 import { mergeGuestStatements } from "../consumer/merge";
 import { SIGN_IN_HOOKS } from "../consumer/emailAuth";
+import { emit } from "../analytics/emit";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 
@@ -185,6 +186,8 @@ export async function registerVerifyHandler(c: Ctx) {
     if (/UNIQUE/i.test(String((err as Error)?.message))) return c.json({ error: "credential_exists" }, 409);
     throw err;
   }
+  // #41, #88: the account's first passkey. A further device is not an upgrade.
+  if ((count?.n ?? 0) === 0) emit(env, "account_upgraded", { method: "passkey" });
   return c.json({ id, label, device_type: info.credentialDeviceType, backed_up: info.credentialBackedUp, created_at: now }, 201);
 }
 

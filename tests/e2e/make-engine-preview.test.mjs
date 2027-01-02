@@ -72,6 +72,22 @@ for (const engine of ["chromium", "webkit"]) {
       await context.close();
     });
 
+    test("render_completed (#41): one event for each drawing shown, with the style alone; coming back to it adds none", async () => {
+      const { context, page, log } = await openMake(browser, site, { host, routes: { guest: true }, reducedMotion: "reduce" });
+      const sent = () => log.filter((r) => r.path === "/v1/events").map((r) => JSON.parse(r.body)).filter((e) => e.event === "render_completed");
+      await importOwn(page, CSV);
+      await painted(page);
+      assert.deepEqual(sent(), [], "the small previews of step 2 are not counted");
+      for (const style of ["flow", "flow", "geo"]) {
+        await toStep3(page, style);
+        await settle(page, 200);
+        await page.click('[data-go="2"]');
+        await page.waitForSelector('[data-step="2"]:not([hidden])');
+      }
+      assert.deepEqual(sent(), [{ event: "render_completed", props: { style: "flow" } }, { event: "render_completed", props: { style: "geo" } }]);
+      await context.close();
+    });
+
     test("own data, live: paused part-way, the picture stands still and is the capture", async () => {
       const { context, page } = await openMake(browser, site, { host, routes: { guest: true }, deviceScaleFactor: 2 });
       await importOwn(page, CSV);
