@@ -1,6 +1,6 @@
 # Decision packet · REL-004b (#26) · release gate G1
 
-**For:** the owner. **Prepared:** 2026-12-09, session 07. **Updated:** 2026-12-23, S01. **Status:** four answers given on 2026-12-23 (below); nothing signed.
+**For:** the owner. **Prepared:** 2026-12-09, session 07. **Updated:** 2027-01-02, S01. **Status:** four answers given on 2026-12-23 (below); nothing signed.
 This packet lists what must be chosen, the recommended default, and which tickets change
 if the choice differs. It is not the record: signatures go into `docs/release/decisions.json`
 (append-only, schema and check script per #26), signed by the owner. Account creation
@@ -9,6 +9,7 @@ LEG-) refer to [`claims-register.json`](claims-register.json); none is re-graded
 
 **Start here.** Three answers unblock the most work: I1 and I2 below (they open staging and a safe
 first production deploy), and S2 (the payment and supplier sandbox accounts).
+For Artist Systems and Editions, the first seven rows of [section 3b](#3b--artist-systems-and-editions) unblock the most.
 
 ## Answered by the owner, not yet signed
 
@@ -89,6 +90,62 @@ Commands for each item are in the linked document. Nobody runs them before the i
 | Budget and timing for Google verification and assessment | #31 | #31, #87 |
 | Consent to one live staff run | G3b | #74 |
 | Staging hostnames | #23 | #23 |
+
+## 3b · Artist Systems and Editions
+
+The designs leave 23 decisions open ([list 3](../design/artist-systems/DECISIONS.md#3-open-decisions)),
+and two of the designers' assumptions need your word as well. The build is tracked in #424.
+**Nothing here is answered yet.** None of it holds up staging or the first production deploy.
+
+The recommendations are S01's, made on 2027-01-02 after checking the code on `main`. Numbers are
+those of list 3, written A1 to A23 so that they are not mixed up with D1 to D16. No rate, amount or
+period from a board is used as a recommendation.
+
+### Answer these first
+
+They hold back most of the buyer's side. One "yes" to all seven is enough to start.
+
+| # | Choose | Recommended | Why | If you choose differently | Blocks |
+|---|---|---|---|---|---|
+| A14 | Where a released version is recorded, and how long an old one can be drawn | In a table of its own in the consumer database, which the database itself refuses to change or delete. Piece, proof, order and certificate store its id. An old version can be drawn as long as one kept piece or one unfinished order uses it, or a print file made with it is still kept. Older pieces say "no version recorded" | Today's model versions are in the maker database, and are deleted together with the maker's account. An order cannot depend on that | A time limit means that a kept piece can one day no longer be printed. The page would have to say so before saving | #398, #420, and through #398 most of steps 1 to 3 |
+| A13 | A new engine version in which one changed split moves one part | Yes, as version 2 next to version 1, which stays as it is. Variation and colours are fixed by the artist. In the example, the scale stays that of the unchanged run. A saved recipe is still scaled to the run's own fastest and slowest kilometre | Version 1 takes variation and colour from the whole recipe, so one change redraws everything | **Do not use a fixed, public pace scale instead.** With it, the stored recipe could be turned back into real kilometre times, which changes D3 and D4 and needs counsel | #400, #407 (the live change), #418 |
+| A23 | How a missing kilometre is stored | A second recipe format with the position of the gap, for example "the 4th of 12", and no time. At first one gap for each piece, and never the first kilometre. Version 1 recipes stay valid | A recipe is only a list of heights, so the gap is lost on saving and the piece is drawn differently later | Without it, the button "Keep the gap" has to go. This adds one field to D4, so counsel should see it (#27) | #401, #409 (the kept gap), #418 |
+| A15 | Shape of the picture | 3 : 4, as on `main` | It is the shape of the 30 × 40 cm sheet (D6). The picture fills the sheet, without white borders. Drawing, still and print file already work this way | 4 : 5 needs borders or a cut, a rule for each artist, and changes to the proof and the print file. The boards' "Fit" and "Fill" exist only for that | #402, #410, #413 |
+| A16 | Web addresses | New: `/systems/` with one page for each system, and `/editions/` for the print. `/explore/` and `/galleries/` keep their address and move from the buyers' menu to the makers' part. `/objects/` stays as a preview | Short, the same words as the menu, and no existing link breaks. The boards suggest `/moments/model/…`, but "model" is the word that decision 2 replaces | Any other address works if it is chosen before the pages are public. Later it needs redirects | #397 (addresses only), #406, #407, #413 |
+| Assumption 4 | May a person take back a deletion until the end of the day? | No. The recipe goes at once, as you answered for D13 and as the code does. The page asks once more before it deletes | Taking it back means keeping health-related data after the person asked us to delete it | A waiting state on the server, new wording, and a changed D13 | #412, #415 |
+| Assumption 17 | Who publishes a version | The artist, and only a version that the studio has approved. The studio can put it on hold at any time, but cannot publish for the artist | Both have agreed to exactly the same version. What was approved cannot change between approval and publishing | Keeping today's rule (only a studio admin publishes) is less work; then the artist's agreement has to be recorded in another way | #420 |
+
+### Needed before orders open
+
+Some of these are already in this packet under another number (D6, D7, D8, D12, E1 to E3, and section 3). One answer counts for both.
+
+| # | Choose | Recommended | Blocks |
+|---|---|---|---|
+| A4 | Numbering, number of copies, and what a replacement does to a certificate | No numbers and no count, as in the designs' decision 5. A replacement print gets its own certificate. The old one then says "replaced", without naming the new one | #403, #413 |
+| A5 | How long other records are kept (part of D12) | Support photos and messages to the studio: 60 days after the case is closed, the same period as the print file. Exports: 7 days, as in the code. Order, payment and artist records: the legal period, which counsel names. Partner copies: the shortest period that their contract allows | #415, #416, #419 |
+| A6 | Supplier, print site, paper, trimmed size, and who approves a sample | Supplier and product as in D7 and D6. You and the artist both approve the sample. Paper and trimmed size are published only after that | #413, #419 |
+| A7 | Tax and duties | Start only in countries where the buyer pays no duties on delivery, and show prices with tax included (D8). Counsel confirms the wording (#27) | #414, #422 |
+| A8 | Seller, countries and currency | This is E1 to E3. Start with one seller, one currency and a short list of countries | #413, #414 |
+| A9 | Sale terms, returns, damage, cancellation | Cancel with a full refund until production starts (D13). Damaged, wrong or lost: the buyer chooses a new print or the money back. Whether a change of mind is accepted for a made-to-order print: counsel | #414, #415 |
+| A10 | Support channels and answer times | The form and email. No phone or post. Show no answer time until the team has kept one for a month | #415, #416 |
+| A12 | A second person for refunds | Not needed for the first release. Only an admin can refund, never more than was paid, and every refund is in the audit log. Decide again once three people work in operations. This replaces the designers' assumption 1 | #423 |
+| A17 | A piece without any data | Not in the first release. People without a device can use the example | #408 (that way in only) |
+| A18 | Ordering after a system is retired | Pieces already kept can still be ordered, unless the rights were withdrawn. No new pieces. This has to be in the artist's terms (A1) | #412 |
+
+### Needed for the artist's side
+
+| # | Choose | Recommended | Blocks |
+|---|---|---|---|
+| A19 | Who reviews systems and rights, and who stands in | You review both, and one named person stands in. If neither is there, the release waits. **We need the name** | #416, #419, #420, #423 |
+| A1 | Artist terms | One written contract for each artist, drafted by counsel. Starting point: the artist keeps the rights and gives a non-exclusive licence for prints of released versions; a replacement print earns nothing extra; a refund takes the share back | #421, #422, any commission |
+| A2 | Rate and basis of the artist's share | Basis: the print price after discount, without shipping and tax. **The rate is yours to set with the artist; we recommend none.** The 20% and the 70 / 30 on the boards are made up | #421, #422 |
+| A3 | The odd cent when a share is split | Round each part down, then give the left-over cents to the largest remainders; if equal, to the first name in the agreement. A refund uses the same rule | #422 |
+| A20 | Payout service, identity and tax setup, threshold, hold reasons | Choose it after A1 and A2, and look first at the payment provider from D8. Until then no payout page is built | #422 |
+| A21 | May a system be agreed in the product while its terms are open? | No. The simulation step stays in the prototype | #421 |
+| A22 | How many artists before artist events are sent | Send none of the four artist events in the first release. Decide again at 20 artists with a live version. The 20 is our judgement, not a legal figure | #404 (artist events only) |
+| A11 | Names in the operations menu | "Queue" as the first page, and "Reconcile" as a part of each order. The addresses under `/admin/` stay | #423 |
+
+Until an answer is given, nobody starts the part that waits for it. Parts of #404 and #408 do not wait.
 
 ## 4 · Physical sample (G8, #83)
 
