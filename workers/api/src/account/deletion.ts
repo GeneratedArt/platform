@@ -85,10 +85,16 @@ async function putLedgerObjects(env: Env, subjects: LedgerSubject[], now: number
   }
 }
 
+/** REPRINT_WINDOW_DAYS (owner): null while unset, and then nothing deferred is erased. */
+export function reprintDays(env: Env): number | null {
+  const n = Number(env.REPRINT_WINDOW_DAYS);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 export async function previewDeletion(env: Env, accountId: string) {
   const orders: OrderEffect[] = [];
   for (const p of DELETION_PARTICIPANTS) if (p.slot === "orders" && p.preview) orders.push(...(await p.preview(env, accountId)));
-  return { deleted_now: [...DELETED_NOW], orders, kept_always: [...KEPT_ALWAYS], tails: { ...TAILS } };
+  return { deleted_now: [...DELETED_NOW], orders, kept_always: [...KEPT_ALWAYS], tails: { ...TAILS }, reprint_window_days: reprintDays(env) };
 }
 
 interface RequestRow {

@@ -52,7 +52,7 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await page.isChecked('[data-keep-consent-purpose="keep_recipe"]'), false);
       assert.equal(await page.isChecked("[data-keep-consent-age]"), false, "the age box starts unticked");
       assert.equal(await ownKeep(page).isDisabled(), true);
-      assert.match(await why(page), /Tick both boxes and confirm your age/);
+      assert.match(await why(page), /Tick the box and confirm your age/);
       await page.check('[data-keep-consent-purpose="keep_recipe"]');
       assert.equal(await ownKeep(page).isDisabled(), true, "still waits for the age box");
       await page.check("[data-keep-consent-age]");

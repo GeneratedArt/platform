@@ -5,7 +5,7 @@ import worker from "../../src/index";
 import { registerDeletionParticipant } from "../../src/account/deletion";
 import { runRetention } from "../../src/jobs/retention";
 
-type Order = { ref: string; accountId: string; stage: "queued" | "in_production" | "terminal"; terminalAt?: number; contact: string | null };
+type Order = { ref: string; accountId: string; stage: "queued" | "in_production" | "terminal"; terminalAt?: number; /** What the preview says for a finished, paid order. */ keptUntil?: string; contact: string | null };
 export const fx = {
   pieces: new Map<string, string[]>(), // accountId → piece ids
   orders: [] as Order[],
@@ -23,8 +23,8 @@ registerDeletionParticipant({
       .map((o) => ({
         order_ref: o.ref,
         effect: o.stage === "queued" ? "cancel_and_refund" : o.stage === "terminal" ? "already_terminal" : "finish_then_delete",
-        kept: o.stage === "in_production" ? ["snapshot", "ordered_master", "delivery_contact", "email"] : [],
-        kept_until: null,
+        kept: o.stage === "in_production" || o.keptUntil ? ["snapshot", "ordered_master", "delivery_contact", "email"] : [],
+        kept_until: o.keptUntil ?? null,
       }));
   },
   async immediate(_env, { accountId }) {

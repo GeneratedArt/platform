@@ -197,7 +197,7 @@ registerDeletionParticipant({
 
 **Orders participant (registered, `src/account/orderParticipant.ts`).** S06 reads S07's order tables and changes status only through `transitionStatements`.
 
-- **Preview:**
+- **Preview** (`GET /v1/account/deletion-preview`; `reprint_window_days` is the window in days, or `null` while it is unset). The page names every order that is not finished, and every finished one that keeps its print file and contact, with its date:
   - `awaiting_payment`, or `paid`/`in_hold`/`needs_attention` with the job still `queued`/`held` (never sent to the supplier; for `needs_attention` this is the supplier refusing the address at submit) → `cancel_and_refund`.
   - A finished order (`delivered`, `cancelled`, `refunded`, or a lost dispute with no other dispute open; `FINISHED_SQL` in `src/orders/state.ts`) → `already_terminal`, with `kept_until` = the date it finished (`FINISHED_AT_SQL`) + `REPRINT_WINDOW_DAYS`, or `null` while that is unset. While a print of it is still on its way: `finish_then_delete`, no date.
   - Anything else → `finish_then_delete`.

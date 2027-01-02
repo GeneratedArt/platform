@@ -142,6 +142,7 @@ test("delete with both participants: pieces go, the paid order in the hold is ca
   const today = new Date().toISOString().slice(0, 10);
   assert.ok(effects.already_terminal?.kept_until > today, "delivered order kept until terminal + REPRINT_WINDOW_DAYS");
   assert.ok(effects.already_terminal.kept.includes("snapshot"), "the order snapshot is a kept record");
+  assert.equal(preview.json.reprint_window_days, Number(t.env.REPRINT_WINDOW_DAYS), "how long an unfinished order keeps its print file and address");
 
   const { result: r, lines } = await captureLogs(() => del(t));
   assert.equal(r.status, 202, r.text);
