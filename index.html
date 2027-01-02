@@ -6,7 +6,7 @@ meta_title: GeneratedArt — your moment, made into bio-AI art
 meta_description: >-
   Bring a moment from your life — a night, a race, a climb, a song. Its
   pulse paints a bio-AI artwork, shown on jewellery, cloth, a print or an
-  optional on-chain edition.
+  optional on-chain token.
 styles: [/assets/css/ga-landing.css]
 scripts: [/assets/js/ga-landing.js]
 ---
@@ -33,11 +33,11 @@ scripts: [/assets/js/ga-landing.js]
             <span>pendant, silver, 26 mm</span>
           </div>
           <nav class="gl-chip gl-hudnav" aria-label="Main">
-            <a href="/moments/">Moments</a>
-            <a href="/make/">Make a piece</a>
-            <a href="/explore/">Explore</a>
-            <a href="/models/">For makers</a>
-            <a href="/account/">Sign in</a>
+            <a href="/make/">Make</a>
+            <a href="/models/">Artist Systems</a>
+            <a href="/explore/">Editions</a>
+            <a href="/how/#for-artists">For artists</a>
+            <a href="/account/">Account</a>
           </nav>
         </div>
       </div>
@@ -62,9 +62,9 @@ scripts: [/assets/js/ga-landing.js]
               <div><dt>Category</dt><dd>bio-AI · sleep · one night</dd></div>
               <div><dt>Source</dt><dd>one night · 461 minutes · the label is the owner's</dd></div>
               <div><dt>Number</dt><dd><span data-seed="night">…</span> · one-way · cannot be reversed</dd></div>
-              <div><dt>Rendered by</dt><dd>our models · they rendered, they did not decide</dd></div>
+              <div><dt>Rendered by</dt><dd>our styles · they drew, they did not decide</dd></div>
               <div><dt>Artwork</dt><dd>redrawn from its recipe · pinned when ordered</dd></div>
-              <div><dt>On-chain</dt><dd>optional · minted only if the owner turns the edition on</dd></div>
+              <div><dt>On-chain</dt><dd>optional · minted only if the owner turns the token on</dd></div>
               <div><dt>Object</dt><dd>pendant · 26 mm · silver</dd></div>
             </dl>
           </div>
@@ -95,7 +95,7 @@ scripts: [/assets/js/ga-landing.js]
       </div>
       <div class="gl-turn-legend">
         <span><span class="gl-ink">the signal</span> · <span data-src-trace>heart rate, once a minute</span> · <span data-src-axis>23:40 → 07:21</span></span>
-        <span><span class="gl-ink">the art</span> · our models paint from the series · its level sets the stroke, its variation the turbulence</span>
+        <span><span class="gl-ink">the art</span> · the style paints from the series · its level sets the stroke, its variation the turbulence</span>
         <span><span class="gl-ink">the object</span> · <span data-src-object>pendant · 26 mm · silver</span> · real size</span>
       </div>
       <canvas class="gl-turn" data-art="turn" role="img" aria-label="The example series drawn as a trace, the artwork painted from it, and the object it becomes, drawn at its real size"></canvas>
@@ -132,7 +132,7 @@ scripts: [/assets/js/ga-landing.js]
         <p class="gl-aside">One night, one number, one artwork — and every object below is made from exactly it. Jewellery and cloth are drawn at their real size.</p>
       </div>
       <div class="gl-rulebar">
-        <span><b class="ga-num">bio-AI</b> · example night</span><span>number <span class="gl-ink" data-seed="night">…</span></span><span>→ jewellery · fashion · print · edition</span>
+        <span><b class="ga-num">bio-AI</b> · example night</span><span>number <span class="gl-ink" data-seed="night">…</span></span><span>→ jewellery · fashion · print · token</span>
       </div>
 
       <h3 class="ga-h4 gl-subhead">Jewellery · 1 : 1</h3>
@@ -149,7 +149,7 @@ scripts: [/assets/js/ga-landing.js]
 
       <h3 class="ga-h4 gl-subhead">Fashion</h3>
       <div class="ga-cells ga-cells--220">
-        {%- assign cloth = "scarf|Scarf|1 : 20|jacquard merino · 200 × 70 cm · woven, not printed;garment|Printed garment|1 : 20|silk crêpe · the artwork across the front;knit|Knit|1 : 10|merino · 4 mm stitch · colours quantised to the yarn set;print|Print, framed|1 : 10|pigment on cotton rag · 50 × 70 cm · oak frame;token|Edition|on-chain|token · 1 of 1 · the artwork itself, owned · optional" | split: ";" %}
+        {%- assign cloth = "scarf|Scarf|1 : 20|jacquard merino · 200 × 70 cm · woven, not printed;garment|Printed garment|1 : 20|silk crêpe · the artwork across the front;knit|Knit|1 : 10|merino · 4 mm stitch · colours quantised to the yarn set;print|Print, framed|1 : 10|pigment on cotton rag · 50 × 70 cm · oak frame;token|Token|on-chain|the artwork itself, owned · optional" | split: ";" %}
         {%- for j in cloth %}{% assign f = j | split: "|" %}
         <div class="ga-cell gl-obj">
           <div class="gl-obj-head"><span class="gl-obj-title">{{ f[1] }}</span><span class="ga-meta">{{ f[2] }}</span></div>
@@ -168,7 +168,7 @@ scripts: [/assets/js/ga-landing.js]
       <div style="max-width:60ch;margin-bottom:36px">
         <p class="ga-eyebrow"><b>05</b> · Collections</p>
         <h2 class="ga-h2" id="collections-h" style="margin-bottom:14px">Instead, make your own collection.</h2>
-        <p class="ga-lede" style="margin-bottom:22px">One moment makes one piece. Bring the same kind of moment again — every month, every race, every night that mattered — and the pieces sit together as a series from your life. The same models, the same mapping, so the through-line is yours. A collection stays open: the next piece joins when the next moment has happened.</p>
+        <p class="ga-lede" style="margin-bottom:22px">One moment makes one piece. Bring the same kind of moment again — every month, every race, every night that mattered — and the pieces sit together as a series from your life. The same style, the same mapping, so the through-line is yours. A collection stays open: the next piece joins when the next moment has happened.</p>
         <a class="ga-btn ga-btn--accent" href="/make/">Start a collection</a>
       </div>
       {%- assign months = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug" | split: "," %}

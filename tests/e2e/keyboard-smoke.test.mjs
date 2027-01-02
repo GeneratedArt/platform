@@ -42,7 +42,7 @@ const focused = (page) =>
     return {
       tag: a.tagName.toLowerCase(),
       text: (a.getAttribute("aria-label") || a.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40),
-      inMainNav: !!a.closest('nav[aria-label="Main"]'),
+      inMainNav: !!a.closest('nav[aria-label="Main"], nav[aria-label="Artists"]'),
       inContent: !!a.closest("#ga-content, main"),
       index: [...document.querySelectorAll("a[href],button,input,select,textarea,[tabindex]:not([tabindex='-1'])")].indexOf(a),
     };

@@ -34,7 +34,7 @@
 .gk-box .ga-radio input { width: 24px; height: 24px; margin: 0; accent-color: var(--ga-ink); }
 .gk-box .ga-radio label { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .gk-box .ga-radio .ga-meta { grid-column: 2; margin: 0 0 8px; }
-.gk-connect h3[tabindex="-1"]:focus { outline: 2px solid var(--ga-accent); outline-offset: 4px; }
+.gk-connect h3[tabindex="-1"]:focus { outline: 3px solid var(--ga-focus); outline-offset: 4px; }
 .gk-connect-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .gk-connect .ga-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; white-space: normal; text-align: center; max-width: 100%; box-sizing: border-box; }
 .gk-connect .ga-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }

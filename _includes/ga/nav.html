@@ -1,46 +1,49 @@
 {%- comment -%}
-  Site header. Consumer side first (moments → make → objects), the maker
-  tools behind "For makers". The bell from ga-feed mounts into
+  Site header. Two menus: artists' working pages have the artists' menu, every
+  other page the buyers' (_data/ga_nav.yml). The bell from ga-feed mounts into
   .navbar-other .navbar-nav; ga-chrome fills the account slot.
 {%- endcomment -%}
 {%- assign here = page.url -%}
 {%- assign nav = site.data.ga_nav -%}
-{%- assign items = nav.main -%}
 {%- comment -%} Section (REL-107, #49): consumer | maker | shared. {%- endcomment -%}
 {%- assign section = "shared" -%}
 {%- for p in nav.maker_paths -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "maker" -%}{%- endif -%}{%- endfor -%}
-{%- for item in items -%}{%- if item.audience == "makers" -%}{%- for p in item.match -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "maker" -%}{%- endif -%}{%- endfor -%}{%- endif -%}{%- endfor -%}
 {%- for p in nav.consumer_paths -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign section = "consumer" -%}{%- endif -%}{%- endfor -%}
 {%- if page.surface == "consumer" -%}{%- assign section = "consumer" -%}{%- endif -%}
-{%- if section == "maker" -%}{%- assign signin = nav.account.maker_sign_in -%}{%- else -%}{%- assign signin = nav.account.sign_in -%}{%- endif -%}
+{%- if section == "maker" -%}{%- assign signin = nav.account.maker_sign_in -%}{%- assign items = nav.artists -%}{%- assign menu = "Artists" -%}{%- else -%}{%- assign signin = nav.account.sign_in -%}{%- assign items = nav.buyers -%}{%- assign menu = "Main" -%}{%- endif -%}
 <header class="ga-header" data-ga-header data-ga-section="{{ section }}">
   <div class="ga-wrap ga-header-in">
     <div class="ga-header-left">
-      <a href="/" class="ga-markicon" aria-label="GeneratedArt — home">{% include ga/mark.html %}</a>
-      <nav class="ga-nav" aria-label="Main">
+      <a href="/" class="ga-wordmark" aria-label="GeneratedArt{% if section == "maker" %} Studio{% endif %} — home">GeneratedArt{% if section == "maker" %} <span>Studio</span>{% endif %}</a>
+      <nav class="ga-nav" aria-label="{{ menu }}">
         {%- for item in items %}
         {%- assign active = false -%}
-        {%- for p in item.match -%}{%- if here contains p -%}{%- assign active = true -%}{%- endif -%}{%- endfor %}
+        {%- for p in item.match -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign active = true -%}{%- endif -%}{%- endfor -%}
+        {%- for p in item.not -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign active = false -%}{%- endif -%}{%- endfor %}
         <a href="{{ item.url }}"{% if active %} aria-current="page"{% endif %}>{{ item.label }}</a>
         {%- endfor %}
       </nav>
     </div>
     <div class="ga-header-right navbar-other">
-      <a class="ga-search-link" href="/search/"><span>Search artists, pieces</span><kbd>⌘K</kbd></a>
+      <a class="ga-search-link" href="/search/"><span>Search</span><kbd>⌘K</kbd></a>
       <ul class="navbar-nav"></ul>
       <nav class="ga-member" data-ga-member aria-label="Your account" hidden></nav>
-      <a class="ga-btn ga-btn--ink ga-btn--sm" href="{{ signin.url }}" data-ga-account>{{ signin.label }}</a>
+      <a class="ga-btn ga-btn--sm" href="{{ signin.url }}" data-ga-account>{{ signin.label }}</a>
       <button type="button" class="ga-menu-btn" data-ga-menu aria-expanded="false" aria-controls="ga-drawer">Menu</button>
     </div>
   </div>
   <div class="ga-drawer" id="ga-drawer">
-    <nav class="ga-wrap" aria-label="Main, small screens">
+    <nav class="ga-wrap" aria-label="{{ menu }}, small screens">
       {%- for item in items %}
       {%- assign active = false -%}
-      {%- for p in item.match -%}{%- if here contains p -%}{%- assign active = true -%}{%- endif -%}{%- endfor %}
+      {%- for p in item.match -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign active = true -%}{%- endif -%}{%- endfor -%}
+        {%- for p in item.not -%}{%- assign head = here | slice: 0, p.size -%}{%- if head == p -%}{%- assign active = false -%}{%- endif -%}{%- endfor %}
       <a href="{{ item.url }}"{% if active %} aria-current="page"{% endif %}>{{ item.label }}</a>
       {%- endfor %}
       <a href="/search/">Search</a>
+      {%- if section == "maker" %}
+      <a class="ga-drawer-signin" href="{{ signin.url }}">{{ signin.label }}</a>
+      {%- endif %}
     </nav>
     <nav class="ga-wrap ga-drawer-member" data-ga-member-drawer aria-label="Your account, small screens" hidden></nav>
   </div>

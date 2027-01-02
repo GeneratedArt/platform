@@ -4,7 +4,7 @@
 @media (min-width: 900px) { .ga-co-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); } }
 .ga-co-side { border: 1px solid var(--ga-rule); padding: 1rem 1.25rem; }
 .ga-co-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .375rem 1rem; margin: 0 0 1rem; }
-.ga-co-dl dt { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ga-mute); padding-top: .2em; }
+.ga-co-dl dt { font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ga-mute); padding-top: .2em; }
 .ga-co-dl dd { margin: 0; overflow-wrap: anywhere; }
 .ga-co-help { font-size: 13px; color: var(--ga-mute); margin: .375rem 0 0; }
 .ga-co-error { font-size: 13px; color: var(--ga-err); margin: .375rem 0 0; }
@@ -43,17 +43,17 @@
 #ga-co-earlier-note { margin-bottom: 1rem; }
 #ga-co-summary ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 #ga-co-summary a { display: inline-block; min-height: 32px; padding: 4px 0; }
-.ga-notice:focus { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
+.ga-notice:focus { outline: 3px solid var(--ga-focus); outline-offset: 2px; }
 
 /* order pages */
 .ga-ord-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin: 0 0 1rem; }
-.ga-ord-pill { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--ga-ink); padding: 3px 8px; }
+.ga-ord-pill { font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--ga-ink); padding: 3px 8px; }
 .ga-ord-timeline { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1rem; border-top: 1px solid var(--ga-ink); }
 .ga-ord-timeline li { counter-increment: step; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .625rem 0; border-bottom: 1px solid var(--ga-rule); }
-.ga-ord-timeline li::before { content: counter(step, decimal-leading-zero); font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); grid-row: span 2; }
+.ga-ord-timeline li::before { content: counter(step, decimal-leading-zero); font-family: var(--ga-font-mono); font-size: 13px; color: var(--ga-mute); grid-row: span 2; }
 .ga-ord-timeline li[aria-current="step"] { font-weight: 700; }
 .ga-ord-timeline li[aria-current="step"]::before { color: var(--ga-ink); }
-.ga-ord-step-state { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ga-mute); font-weight: 400; }
+.ga-ord-step-state { font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ga-mute); font-weight: 400; }
 .ga-ord-step-detail { grid-column: 2; font-size: 13px; color: var(--ga-mute); font-weight: 400; margin: 0; }
 .ga-ord-band { border: 1px solid var(--ga-ink); padding: .5rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; }
 /* /orders/view/#receipt: the receipt alone */
@@ -85,14 +85,14 @@
 .ga-radio label { min-height: 24px; font-weight: 600; }
 .ga-radio .ga-co-help { grid-column: 2; margin: 0; }
 .ga-ord-issues { list-style: none; padding: 0; margin: 0 0 1rem; }
-.ga-ord-issues li { border-top: 1px solid var(--ga-line); padding: .5rem 0; overflow-wrap: anywhere; }
+.ga-ord-issues li { border-top: 1px solid var(--ga-rule); padding: .5rem 0; overflow-wrap: anywhere; }
 #ga-ord-fix, #ga-ord-report, #ga-ord-cert, #ga-ord-receipt { margin-top: 2rem; }
 #ga-ord-fix-form { max-width: 40rem; margin-top: 1rem; }
 #ga-order h2, #ga-order figure { scroll-margin-top: 80px; }
 /* /support/ (#85) */
 .ga-sp-photos { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
 .ga-sp-photos li { display: grid; grid-template-columns: 72px 1fr auto; gap: .75rem; align-items: center; overflow-wrap: anywhere; }
-.ga-sp-photos img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--ga-line); }
+.ga-sp-photos img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--ga-rule); }
 .ga-sp-next { padding-left: 1.25rem; margin: 0 0 1rem; }
 .ga-sp-next li { margin: 0 0 .5rem; }
 /* #68: order list, artwork and the cancel dialog */
@@ -116,5 +116,5 @@
 #ga-ord-cancel { margin-top: 2rem; }
 /* While the cancel dialog is open, its button is the one red action. */
 #ga-order:has(#ga-ord-cx-dlg[open]) :is(#ga-ord-fix-send, #ga-ord-pay, #ga-ord-track, #ga-ord-contact):not([disabled]) { background: transparent; border-color: var(--ga-ink); font-weight: 400; }
-.ga-ord-dlg { box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--ga-ink); padding: 1.25rem; background: var(--ga-paper, #fff); color: var(--ga-ink, #000); }
-.ga-ord-dlg::backdrop { background: rgb(0 0 0 / .5); }
+.ga-ord-dlg { box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--ga-ink); padding: 1.25rem; background: var(--ga-paper); color: var(--ga-ink); }
+.ga-ord-dlg::backdrop { background: rgba(var(--ga-ink-rgb), 0.5); }

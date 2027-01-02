@@ -44,8 +44,9 @@ import { ensureGuest } from "./consumer/session";
 import { mountConnectPanel, type ConnectPanel } from "./connect/panel";
 import { hasReturnParam } from "./connect/flow";
 import { signInHref } from "./lib/accountSlot";
+import { colours } from "./lib/colours";
 
-const INK = "#0A0A0A", MUTE = "rgba(10,10,10,0.66)", RULE = "rgba(10,10,10,0.12)";
+const COLOUR = colours(), INK = COLOUR.ink, MUTE = COLOUR.mute, RULE = COLOUR.rule;
 const PX_MM = 3.7795;
 const hex = (n: number) => "0x" + (n >>> 0).toString(16).padStart(8, "0");
 const fmt = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
@@ -82,7 +83,7 @@ const FORM_DEFS = [
   { id: "cuff", title: "Cuff", scale: "1 : 1", spec: "58 mm · enamel on 316L steel", lead: "5 weeks", groups: [["alloy", ["steel", "925 silver"]], ["width", ["18 mm", "24 mm"]]] as [string, string[]][] },
   { id: "ring", title: "Ring", scale: "1 : 1", spec: "6 mm band · EU 54", lead: "5 weeks", groups: [["alloy", ["925 silver", "18k gold"]], ["size", ["EU 52", "EU 54", "EU 56"]]] as [string, string[]][] },
   { id: "print", title: "Print", scale: "1 : 10", spec: "giclée on cotton rag · 30 × 40 cm · unframed", lead: "set at the quote", groups: [] as [string, string[]][] },
-  { id: "edition", title: "Edition", scale: "1 : 1 px", spec: "token · 1 of 1 · on Base", lead: "at launch", groups: [] as [string, string[]][] },
+  { id: "edition", title: "Token", scale: "1 : 1 px", spec: "token · on Base", lead: "at launch", groups: [] as [string, string[]][] },
 ];
 
 // ── state ─────────────────────────────────────────────────────────────────
@@ -608,12 +609,12 @@ function drawForm(cv: HTMLCanvasElement, img: HTMLImageElement) {
   const disc = (cx: number, cy: number, d: number, fill: string) => { c.fillStyle = fill; c.beginPath(); c.arc(cx, cy, d / 2, 0, 6.29); c.fill(); c.save(); c.beginPath(); c.arc(cx, cy, d / 2 - 2.2, 0, 6.29); c.clip(); cover(cx - d / 2, cy - d / 2, d, d); c.restore(); };
   c.font = "10px 'JetBrains Mono', monospace";
   if (id === "pendant") { const d = 26 * PX_MM; c.strokeStyle = "#8F8F8A"; c.lineWidth = 1; c.beginPath(); c.arc(w / 2, h / 2 - d / 2 - 12, 4, 0, 6.29); c.stroke(); disc(w / 2, h / 2, d, "#C9C9C4"); ruler(w / 2 - d / 2, h / 2 + d / 2 + 26, 30); }
-  else if (id === "cuff") { const D = 58 * PX_MM, cx = w / 2, cy = h / 2 - 8; c.save(); c.beginPath(); c.arc(cx, cy, D / 2, 0, 6.29); c.arc(cx, cy, D / 2 - 18 * PX_MM * 0.35, 0, 6.29, true); c.clip(); c.fillStyle = "#B9BCC0"; c.fillRect(0, 0, w, h); c.save(); c.beginPath(); c.arc(cx, cy, D / 2 - 2, 0, 6.29); c.arc(cx, cy, D / 2 - 18 * PX_MM * 0.35 + 2, 0, 6.29, true); c.clip(); cover(cx - D / 2, cy - D / 2, D, D); c.restore(); c.restore(); c.fillStyle = "#FAFAF7"; c.fillRect(cx - 14, cy + D / 2 - 30, 28, 40); ruler(cx - D / 2, cy + D / 2 + 22, 60); }
+  else if (id === "cuff") { const D = 58 * PX_MM, cx = w / 2, cy = h / 2 - 8; c.save(); c.beginPath(); c.arc(cx, cy, D / 2, 0, 6.29); c.arc(cx, cy, D / 2 - 18 * PX_MM * 0.35, 0, 6.29, true); c.clip(); c.fillStyle = "#B9BCC0"; c.fillRect(0, 0, w, h); c.save(); c.beginPath(); c.arc(cx, cy, D / 2 - 2, 0, 6.29); c.arc(cx, cy, D / 2 - 18 * PX_MM * 0.35 + 2, 0, 6.29, true); c.clip(); cover(cx - D / 2, cy - D / 2, D, D); c.restore(); c.restore(); c.fillStyle = COLOUR.paper; c.fillRect(cx - 14, cy + D / 2 - 30, 28, 40); ruler(cx - D / 2, cy + D / 2 + 22, 60); }
   else if (id === "ring") { const D = 20 * PX_MM, cx = w / 2, cy = h / 2 - 8, band = 6 * PX_MM; c.save(); c.beginPath(); c.arc(cx, cy, D / 2 + band / 2, 0, 6.29); c.arc(cx, cy, D / 2 - band / 2, 0, 6.29, true); c.clip(); c.fillStyle = "#C9C9C4"; c.fillRect(0, 0, w, h); c.save(); c.beginPath(); c.arc(cx, cy, D / 2 + band / 2 - 1.5, 0, 6.29); c.arc(cx, cy, D / 2 - band / 2 + 1.5, 0, 6.29, true); c.clip(); cover(cx - D / 2 - band, cy - D / 2 - band, D + band * 2, D + band * 2); c.restore(); c.restore(); ruler(cx - D / 2 - band / 2, cy + D / 2 + band / 2 + 22, 30); }
-  else if (id === "scarf") { const W = (200 * PX_MM) / 20 * 2.2, H = (70 * PX_MM) / 20 * 2.2, x = (w - W) / 2, y = (h - H) / 2 - 10; for (let i = 0; i < 3; i++) cover(x + (i * W) / 3, y, W / 3, H); c.strokeStyle = RULE; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(x + (i * W) / 3, y); c.lineTo(x + (i * W) / 3, y + H); c.stroke(); } c.strokeStyle = "rgba(10,10,10,0.35)"; c.strokeRect(x, y, W, H); c.fillStyle = MUTE; c.fillText("200 × 70 cm · repeat joins ruled", x, y + H + 16); }
-  else if (id === "garment") { const Sz = 22, cx = w / 2, top = 30; c.strokeStyle = "rgba(10,10,10,0.35)"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 3.5 * Sz, top + Sz); c.lineTo(cx - 2.2 * Sz, top); c.lineTo(cx - 0.8 * Sz, top); c.quadraticCurveTo(cx, top + 0.8 * Sz, cx + 0.8 * Sz, top); c.lineTo(cx + 2.2 * Sz, top); c.lineTo(cx + 3.5 * Sz, top + Sz); c.lineTo(cx + 2.6 * Sz, top + 2.4 * Sz); c.lineTo(cx + 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx + 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx - 2.6 * Sz, top + 2.4 * Sz); c.closePath(); c.stroke(); cover(cx - (((30 * PX_MM) / 20) * 2.2) / 2 * 1.7, top + 2.8 * Sz, (30 * PX_MM) / 10, (40 * PX_MM) / 10); c.fillStyle = MUTE; c.fillText("panel 30 × 40 cm · 1:10", cx - 2.1 * Sz, top + 9 * Sz + 16); }
+  else if (id === "scarf") { const W = (200 * PX_MM) / 20 * 2.2, H = (70 * PX_MM) / 20 * 2.2, x = (w - W) / 2, y = (h - H) / 2 - 10; for (let i = 0; i < 3; i++) cover(x + (i * W) / 3, y, W / 3, H); c.strokeStyle = RULE; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(x + (i * W) / 3, y); c.lineTo(x + (i * W) / 3, y + H); c.stroke(); } c.strokeStyle = COLOUR.ink_(0.35); c.strokeRect(x, y, W, H); c.fillStyle = MUTE; c.fillText("200 × 70 cm · repeat joins ruled", x, y + H + 16); }
+  else if (id === "garment") { const Sz = 22, cx = w / 2, top = 30; c.strokeStyle = COLOUR.ink_(0.35); c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 3.5 * Sz, top + Sz); c.lineTo(cx - 2.2 * Sz, top); c.lineTo(cx - 0.8 * Sz, top); c.quadraticCurveTo(cx, top + 0.8 * Sz, cx + 0.8 * Sz, top); c.lineTo(cx + 2.2 * Sz, top); c.lineTo(cx + 3.5 * Sz, top + Sz); c.lineTo(cx + 2.6 * Sz, top + 2.4 * Sz); c.lineTo(cx + 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx + 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 9 * Sz); c.lineTo(cx - 2.1 * Sz, top + 2.1 * Sz); c.lineTo(cx - 2.6 * Sz, top + 2.4 * Sz); c.closePath(); c.stroke(); cover(cx - (((30 * PX_MM) / 20) * 2.2) / 2 * 1.7, top + 2.8 * Sz, (30 * PX_MM) / 10, (40 * PX_MM) / 10); c.fillStyle = MUTE; c.fillText("panel 30 × 40 cm · 1:10", cx - 2.1 * Sz, top + 9 * Sz + 16); }
   else if (id === "print") { const W = (30 * PX_MM) / 10 * 1.6, H = (40 * PX_MM) / 10 * 1.6, x = (w - W) / 2, y = (h - H) / 2 - 8; c.fillStyle = "#F6F5F0"; c.fillRect(x, y, W, H); c.strokeStyle = RULE; c.strokeRect(x, y, W, H); cover(x + 10, y + 10, W - 20, H - 20); c.fillStyle = MUTE; c.font = "10px 'JetBrains Mono', monospace"; c.fillText("30 × 40 cm · unframed · 1:10", x, y + H + 18); }
-  else if (id === "edition") { const Sq = Math.min(w, h) - 56, x = (w - Sq) / 2, y = 10; c.strokeStyle = INK; c.strokeRect(x, y, Sq, Sq); cover(x + 1, y + 1, Sq - 2, Sq - 2); c.fillStyle = MUTE; c.fillText("token · 1 of 1 · 1:1 px", x, y + Sq + 18); }
+  else if (id === "edition") { const Sq = Math.min(w, h) - 56, x = (w - Sq) / 2, y = 10; c.strokeStyle = INK; c.strokeRect(x, y, Sq, Sq); cover(x + 1, y + 1, Sq - 2, Sq - 2); c.fillStyle = MUTE; c.fillText("token · 1:1 px", x, y + Sq + 18); }
 }
 
 // ── step 5 ────────────────────────────────────────────────────────────────
@@ -668,8 +669,8 @@ function renderOrderInner() {
     return `
     <div class="ga-box" style="margin-bottom:14px">
       <div class="ga-row" style="justify-content:space-between;align-items:baseline"><span class="ga-h4">${esc(isPrint ? printName(f) : f.title)}</span><span class="ga-mono" ${isPrint ? `data-print-price tabindex="-1"` : ""}>${isPrint ? esc(printPrice()) : "Preview · cannot be ordered"}</span></div>
-      <div class="ga-meta" style="margin:4px 0 12px">${esc(f.lead)} · ${esc(f.spec)}${isPrint ? "" : " · not in our catalogue"}</div>
-      ${isPrint && catalogState.state === "done" && !catalogState.result.ok ? `<div class="ga-unavail" style="margin-bottom:12px" data-catalog-down><span class="ga-label">Print options are not available right now</span>We could not read our catalogue, so no price is shown. Your capture is not affected.<div class="ga-actions" style="margin-top:10px"><button type="button" class="ga-btn ga-btn--sm" data-catalog-retry data-focus-key="catalog-retry">Retry</button></div></div>` : ""}
+      <div class="ga-meta" style="margin:4px 0 12px">${esc(f.lead)} · ${esc(f.spec)}${isPrint ? "" : " · not for sale"}</div>
+      ${isPrint && catalogState.state === "done" && !catalogState.result.ok ? `<div class="ga-unavail" style="margin-bottom:12px" data-catalog-down><span class="ga-label">Print options are not available right now</span>We could not read our prices, so no price is shown. Your capture is not affected.<div class="ga-actions" style="margin-top:10px"><button type="button" class="ga-btn ga-btn--sm" data-catalog-retry data-focus-key="catalog-retry">Retry</button></div></div>` : ""}
       ${f.groups.map(([label, opts]) => `<div class="ga-row ga-row--tight" style="margin-bottom:8px"><span class="ga-label" style="width:64px">${esc(label)}</span>${opts.map((o, k) => { const cur = S.opts[f.id + ":" + label] ?? opts[0]; return `<button type="button" class="ga-seg" data-opt="${f.id}:${esc(label)}" data-val="${esc(o)}" data-focus-key="opt:${f.id}:${esc(label)}:${esc(o)}" aria-pressed="${cur === o || (!S.opts[f.id + ":" + label] && k === 0)}">${esc(o)}</button>`; }).join("")}</div>`).join("")}
     </div>`;
   }).join("") : `<div class="ga-unavail" style="margin-bottom:14px"><span class="ga-label">No objects chosen</span>Go back a step and pick the forms you want to see more of.</div>`;
@@ -677,7 +678,7 @@ function renderOrderInner() {
   $("[data-catalog-retry]", root!)?.addEventListener("click", () => void retryCatalog());
   const hasPrint = items.some((f) => f.id === "print");
   $("[data-lines]", root!)!.innerHTML = items.map((f) => `<span>${esc(f.title.toLowerCase())}</span><span>${f.id === "print" ? esc(printPrice()) : "preview"}</span>`).join("")
-    + (S.nft ? `<span>edition · wallet</span><span>at launch</span>` : "")
+    + (S.nft ? `<span>token · wallet</span><span>at launch</span>` : "")
     + (hasPrint ? `<span>shipping</span><span>set at the quote</span><span class="gk-total">total</span><span class="gk-total">set at the quote</span>` : "");
   const sw = $<HTMLButtonElement>("[data-nft]", root!)!; sw.setAttribute("aria-checked", String(S.nft));
   $("[data-nft-more]", root!)!.hidden = !S.nft;

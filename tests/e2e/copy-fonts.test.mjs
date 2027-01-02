@@ -10,6 +10,7 @@ const API = "https://api.generatedart.com";
 const FONTS = [
   "inter-latin-400-normal.woff2", "inter-latin-500-normal.woff2", "inter-latin-600-normal.woff2",
   "jetbrains-mono-latin-400-normal.woff2", "jetbrains-mono-latin-500-normal.woff2", "jetbrains-mono-latin-700-normal.woff2",
+  "space-grotesk-latin-600-normal.woff2", "space-grotesk-latin-700-normal.woff2",
 ];
 
 let browser, site;
@@ -17,7 +18,7 @@ before(async () => { site = await serveSite(); browser = await launch(); });
 after(async () => { await browser?.close(); await site?.close(); });
 const origin = () => `http://${PROD_HOST}:${site.port}`;
 
-test("the six font files are served from /assets/fonts/ as woff2", async () => {
+test("the eight font files are served from /assets/fonts/ as woff2", async () => {
   for (const f of FONTS) {
     const r = await fetch(`http://127.0.0.1:${site.port}/assets/fonts/${f}`);
     assert.equal(r.status, 200, f);
@@ -39,6 +40,7 @@ for (const path of ["/", "/make/", "/privacy/", "/privacy/health-data/", "/verif
     assert.equal(await page.evaluate(() => document.fonts.check('400 16px "Inter"')), true);
     const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")));
     assert.ok(loaded.includes("Inter"), `Inter loaded on ${path}`);
+    assert.ok(loaded.includes("Space Grotesk"), `headings in Space Grotesk on ${path}`);
     assert.ok(siteLog.some((r) => r.path.startsWith("/assets/fonts/")), "fonts fetched from the site");
     await context.close();
   });

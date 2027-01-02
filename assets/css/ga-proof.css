@@ -1,26 +1,26 @@
 /* REL-308 (#54): print option, placement and proof. Loaded after ga-pieces.css. */
 .ga-proof-layout { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .ga-proof-thumb { margin: 0; }
-.ga-proof-thumb-art { aspect-ratio: 3 / 4; background: #f1eee7; }
+.ga-proof-thumb-art { aspect-ratio: 3 / 4; background: var(--ga-band); }
 .ga-proof-thumb-art img { width: 100%; height: auto; display: block; }
 .ga-option-list { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; }
 .ga-option-list legend { font-weight: 600; margin-bottom: .5rem; }
-.ga-option-card { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 1rem; border: 1px solid var(--ga-rule, #d9d6cf); min-height: 44px; cursor: pointer; }
+.ga-option-card { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 1rem; border: 1px solid var(--ga-rule); min-height: 44px; cursor: pointer; }
 .ga-option-card input { margin-top: .3rem; width: 1.25rem; height: 1.25rem; }
 .ga-option-pill { display: inline-block; padding: 0 .5rem; border: 1px solid currentColor; font-size: .8125rem; }
 .ga-proof-notice { padding: .75rem 1rem; border: 1px solid currentColor; }
-.ga-proof-notopen { padding: .75rem 1rem; border: 1px dashed var(--ga-rule, #b9b5ab); margin: 1rem 0; }
-.ga-sheet { position: relative; aspect-ratio: 3 / 4; width: 100%; max-width: 28rem; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--ga-rule, #d9d6cf); }
+.ga-proof-notopen { padding: .75rem 1rem; border: 1px dashed var(--ga-rule); margin: 1rem 0; }
+.ga-sheet { position: relative; aspect-ratio: 3 / 4; width: 100%; max-width: 28rem; overflow: hidden; background: var(--ga-sheet); box-shadow: 0 0 0 1px var(--ga-rule); }
 /* A placement: the part inside the trim over a faint copy of the whole artwork. */
-.ga-sheet-stage { max-width: 28rem; padding: clamp(1.25rem, 6vw, 2.5rem); overflow: hidden; background: #f1eee7; }
+.ga-sheet-stage { max-width: 28rem; padding: clamp(1.25rem, 6vw, 2.5rem); overflow: hidden; background: var(--ga-band); }
 .ga-sheet-stage .ga-sheet { overflow: visible; background: none; box-shadow: none; }
 .ga-sheet-ghost { opacity: .3; }
-.ga-sheet-clip { position: absolute; inset: 0; overflow: hidden; background: #fff; }
+.ga-sheet-clip { position: absolute; inset: 0; overflow: hidden; background: var(--ga-sheet); }
 .ga-sheet-legend { list-style: none; margin: .75rem 0 0; padding: 0; font-size: .875rem; }
 .ga-sheet-legend li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; padding: .25rem 0; }
-.ga-sheet-legend li::before { content: ""; margin-top: .65em; border-top: 2px solid #111; }
+.ga-sheet-legend li::before { content: ""; margin-top: .65em; border-top: 2px solid var(--ga-ink); }
 .ga-sheet-legend [data-line="safe"]::before { border-top-style: dashed; }
-.ga-sheet-legend [data-line="faint"]::before { height: .75rem; margin-top: .3em; border: 1px solid var(--ga-rule, #d9d6cf); background: #f1eee7; }
+.ga-sheet-legend [data-line="faint"]::before { height: .75rem; margin-top: .3em; border: 1px solid var(--ga-rule); background: var(--ga-band); }
 .ga-proof-preview { margin: 0; }
 #ga-proof-poll { margin-bottom: 1rem; }
 .ga-proof-preview figcaption, .ga-proof-pair figcaption { margin-top: .5rem; font-size: .875rem; }
@@ -30,13 +30,13 @@
 .ga-sheet-art { position: absolute; }
 .ga-sheet-art img { display: block; width: 100%; height: 100%; }
 .ga-sheet-full { inset: 0; }
-.ga-sheet-trim { position: absolute; inset: 0; border: 2px solid #111; pointer-events: none; }
-.ga-sheet-safe { position: absolute; border: 2px dashed #111; pointer-events: none; }
+.ga-sheet-trim { position: absolute; inset: 0; border: 2px solid var(--ga-ink); pointer-events: none; }
+.ga-sheet-safe { position: absolute; border: 2px dashed var(--ga-ink); pointer-events: none; }
 .ga-sheet[data-guides]:not([data-guides~="trim"]) .ga-sheet-trim { display: none; }
 .ga-sheet[data-guides]:not([data-guides~="safe"]) .ga-sheet-safe { display: none; }
 .ga-place-controls fieldset { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .5rem; }
 .ga-place-controls legend { font-weight: 600; margin-bottom: .375rem; }
-.ga-place-readout { padding: .75rem 1rem; background: #f1eee7; }
+.ga-place-readout { padding: .75rem 1rem; background: var(--ga-band); }
 .ga-proof-progress li[data-done="true"]::marker { content: "✓  "; }
 .ga-proof-progress li[aria-current="step"] { font-weight: 700; }
 .ga-proof-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 28rem)); gap: 1.5rem; margin: 1rem 0; }

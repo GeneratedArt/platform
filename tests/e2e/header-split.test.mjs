@@ -19,25 +19,25 @@ const origin = () => `http://${PROD_HOST}:${site.port}`;
 const built = (p) => readFileSync(join(SITE_DIR, p, "index.html"), "utf8");
 const accountLink = (html) => html.match(/<a [^>]*data-ga-account[^>]*>[^<]*<\/a>/)?.[0] || "";
 
-test("build: consumer and shared pages link Sign in to /account/; maker pages link Maker sign-in to /connect/", () => {
+test("build: consumer and shared pages link Account to /account/; artists' pages link Artist sign-in to /connect/", () => {
   // The landing page has no site header; its HUD nav carries the link.
-  assert.match(built(""), /<nav class="gl-chip gl-hudnav"[\s\S]*?<a href="\/account\/">Sign in<\/a>/);
-  for (const p of ["make", "privacy", "moments", "explore"]) {
+  assert.match(built(""), /<nav class="gl-chip gl-hudnav"[\s\S]*?<a href="\/account\/">Account<\/a>/);
+  for (const p of ["make", "privacy", "moments", "explore", "models", "models/detail"]) {
     const a = accountLink(built(p));
     assert.match(a, /href="\/account\/"/, p);
-    assert.match(a, />Sign in</, p);
+    assert.match(a, />Account</, p);
   }
-  for (const p of ["models", "dashboard", "datasets", "connect"]) {
+  for (const p of ["models/mine", "dashboard", "datasets", "connect"]) {
     const a = accountLink(built(p));
     assert.match(a, /href="\/connect\/"/, p);
-    assert.match(a, />Maker sign-in</, p);
+    assert.match(a, />Artist sign-in</, p);
   }
   assert.match(built("make"), /data-ga-section="consumer"/);
-  assert.match(built("models"), /data-ga-section="maker"/);
+  assert.match(built("models/mine"), /data-ga-section="maker"/);
   assert.match(built("privacy"), /data-ga-section="shared"/);
 });
 
-test("link crawl: consumer pages have no /connect/ link outside the footer's For makers column", () => {
+test("link crawl: consumer pages have no /connect/ link outside the footer's For artists column", () => {
   for (const p of ["", "moments", "make", "make/how", "objects", "orders", "verify", "privacy"]) {
     const html = built(p).replace(/<footer[\s\S]*<\/footer>/, "");
     assert.doesNotMatch(html, /href="\/connect\/"/, p || "/");
@@ -79,12 +79,12 @@ for (const width of [1440, 390, 320]) {
 }
 
 for (const [name, reply] of [["guest", guest], ["401", unauth]]) {
-  test(`${name} on /make/: Sign in to /account/ with next, and no member links`, async () => {
+  test(`${name} on /make/: Account leads to /account/ with next, and no member links`, async () => {
     const { context, page } = await openPage(browser, { siteOrigin: origin(), api: mockApi({ "GET /v1/session": reply }) });
     await page.goto(origin() + "/make/?x=1#y");
     await settle(page);
     const a = page.locator("[data-ga-account]");
-    assert.equal(await a.textContent(), "Sign in");
+    assert.equal(await a.textContent(), "Account");
     assert.equal(await a.getAttribute("href"), "/account/?return_to=%2Fmake%2F");
     assert.equal(await page.locator("[data-ga-member] a").count(), 0);
     assert.equal(await page.locator("[data-ga-member-drawer] a").count(), 0);
@@ -103,7 +103,7 @@ test("/make/ header settles in under a second with ga-auth.js blocked, without a
   await context.close();
 });
 
-test("maker session only: /dashboard/ shows @handle Dashboard →; /make/ shows Sign in", async () => {
+test("maker session only: /dashboard/ shows @handle Dashboard →; /make/ shows Account", async () => {
   const api = mockApi({ "GET /v1/me": maker });
   const { context, page, log } = await openPage(browser, { siteOrigin: origin(), api });
   await page.goto(origin() + "/dashboard/");
@@ -114,7 +114,7 @@ test("maker session only: /dashboard/ shows @handle Dashboard →; /make/ shows 
   assert.equal(log.filter((r) => r.path === "/v1/session").length, 0, "maker pages do not read the consumer session");
   await page.goto(origin() + "/make/");
   await settle(page);
-  assert.equal(await page.locator("[data-ga-account]").textContent(), "Sign in");
+  assert.equal(await page.locator("[data-ga-account]").textContent(), "Account");
   await context.close();
 });
 
@@ -135,7 +135,7 @@ test("member signs out from the drawer: POST /v1/session/logout, signed-out head
   await signOut.waitFor({ state: "visible" });
   await signOut.click();
   await page.waitForFunction(() => !document.body.dataset.gaSignedIn);
-  await page.waitForFunction(() => document.querySelector("[data-ga-account]")?.textContent === "Sign in");
+  await page.waitForFunction(() => document.querySelector("[data-ga-account]")?.textContent === "Account");
   await page.waitForFunction(() => /Signed out/.test(document.getElementById("ga-status")?.textContent || ""));
   const post = log.find((r) => r.method === "POST" && r.path === "/v1/session/logout");
   assert.ok(post && post.headers.origin, "logout carries Origin");
@@ -164,13 +164,13 @@ async function openAccount(logout, viewport = { width: 1440, height: 900 }) {
 }
 async function assertSignedOut(page) {
   await page.waitForFunction(() => !document.body.dataset.gaSignedIn, null, { timeout: 3000 });
-  assert.equal(await page.locator("[data-ga-account]").textContent(), "Sign in");
+  assert.equal(await page.locator("[data-ga-account]").textContent(), "Account");
   assert.equal(await page.locator("[data-ga-member] a").count(), 0, "no member links left in the header");
   assert.equal(await page.locator("[data-account-signout]").count(), 0, "the account is no longer shown");
   assert.equal(await page.locator("main input[type=email]").count(), 1, "the page offers sign-in");
 }
 
-test("member signs out on /account/: the header turns to Sign in as well, with no member links", async () => {
+test("member signs out on /account/: the header turns to the signed-out Account as well, with no member links", async () => {
   const { context, page } = await openAccount(() => ({ status: 204, json: {} }));
   await page.locator("[data-account-signout]").click();
   await assertSignedOut(page);

@@ -5,7 +5,7 @@ meta_title: Make a piece from your moment — GeneratedArt
 meta_description: >-
   Bring a moment — a file you export, or try an example — choose a style, watch
   the piece render in your browser, capture the instant you want, and see it
-  on jewellery, cloth, a print and an optional edition.
+  on jewellery, cloth, a print and an optional token.
 styles: [/assets/css/ga-make.css, /assets/css/ga-window-picker.css, /assets/css/ga-connect.css]
 scripts: [/assets/js/ga-make.js]
 surface: consumer
@@ -108,7 +108,7 @@ surface: consumer
   <section class="ga-wrap ga-main" data-step="2" aria-labelledby="gk-h2" hidden>
     <p class="ga-eyebrow"><b>02</b> · Choose a style</p>
     <h1 class="ga-h1" id="gk-h2" tabindex="-1" data-step-title="Choose a painter, not a setting">Choose a painter, not a setting.</h1>
-    <p class="ga-lede" data-style-lede>Each of our models is shown by what it makes. This preview renders in your browser and costs nothing; the render-token price applies when ordering opens, and is stated here before you click.</p>
+    <p class="ga-lede" data-style-lede>Each style is shown by what it makes. This preview renders in your browser and costs nothing; the render-token price applies when ordering opens, and is stated here before you click.</p>
     <div class="ga-cells ga-cells--300" data-styles></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="3">Render with <span data-style-name>Thread</span> · preview</button>
@@ -178,7 +178,7 @@ surface: consumer
     <div class="ga-cells ga-cells--300" data-forms></div>
     <div class="ga-row" style="margin-top:28px">
       <button type="button" class="ga-btn ga-btn--accent" data-next="5">Choose and pay · <span data-sel-count>3 forms</span></button>
-      <span class="ga-meta">The print is priced from our catalogue on the next screen; the other forms are previews. A wallet only appears if you want the edition.</span>
+      <span class="ga-meta">The price of the print is on the next screen; the other forms are previews. A wallet only appears if you want the token.</span>
     </div>
   </section>
 
@@ -186,18 +186,18 @@ surface: consumer
   <section class="ga-wrap ga-main" data-step="5" aria-labelledby="gk-h5" hidden>
     <p class="ga-eyebrow"><b>05</b> · Choose and pay</p>
     <h1 class="ga-h1" id="gk-h5" tabindex="-1" data-step-title="One order, two legs">One order, two legs.</h1>
-    <p class="ga-lede">Card for anything made and delivered. The edition is an optional second leg, minted alongside — a wallet appears only if you turn it on.</p>
-    <div class="ga-notice ga-notice--warn" style="margin-bottom:24px"><span class="ga-label">Ordering opens at launch</span><p>Card checkout and production are not live yet, so nothing on this screen can be bought today and nothing will be charged. Only the print has a price, read from our catalogue; shipping and the total are set at the quote. You can keep your capture now — download it below.</p></div>
+    <p class="ga-lede">Card for anything made and delivered. The token is an optional second leg, minted alongside — a wallet appears only if you turn it on.</p>
+    <div class="ga-notice ga-notice--warn" style="margin-bottom:24px"><span class="ga-label">Ordering opens at launch</span><p>Card checkout and production are not live yet, so nothing on this screen can be bought today and nothing will be charged. Only the print has a price, read from our price list; shipping and the total are set at the quote. You can keep your capture now — download it below.</p></div>
     <div class="ga-split">
       <div class="ga-split-main">
         <div data-items></div>
         <div class="ga-panel ga-panel-pad">
           <div class="ga-row" style="justify-content:space-between;align-items:flex-start">
-            <div><div class="ga-h4">Also mint the edition</div><div class="ga-meta" style="margin-top:4px">1 of 1 · on Base · the token points at this capture's number</div></div>
-            <button type="button" class="ga-switch" role="switch" aria-checked="false" data-nft aria-label="Also mint the edition"></button>
+            <div><div class="ga-h4">Also mint a token</div><div class="ga-meta" style="margin-top:4px">On Base · the token points at this capture's number</div></div>
+            <button type="button" class="ga-switch" role="switch" aria-checked="false" data-nft aria-label="Also mint a token"></button>
           </div>
           <div data-nft-more hidden style="margin-top:14px">
-            <div class="ga-unavail"><span class="ga-label">Minting a moment edition is not open yet</span>It will need a wallet for this leg only; the card order never depends on it.</div>
+            <div class="ga-unavail"><span class="ga-label">Minting a token is not open yet</span>It will need a wallet for this leg only; the card order never depends on it.</div>
           </div>
         </div>
       </div>
@@ -206,7 +206,7 @@ surface: consumer
         <div class="ga-panel-pad ga-kv" data-lines></div>
         <div class="ga-panel-pad">
           <button type="button" class="ga-btn ga-btn--block" disabled aria-disabled="true">Checkout opens at launch</button>
-          <div class="ga-meta" style="margin-top:8px">Print price from our catalogue, as charged. Shipping and the final total are set at the quote, for your address. Other forms are previews and cannot be ordered.</div>
+          <div class="ga-meta" style="margin-top:8px">Print price as charged. Shipping and the final total are set at the quote, for your address. Other forms are previews and cannot be ordered.</div>
           <div class="ga-unavail" style="margin-top:10px"><span class="ga-label">Not open yet</span>{{ site.data.ga_copy.stage.at_order }}</div>
           <button type="button" class="ga-btn ga-btn--block" style="margin-top:14px" data-download>Download your capture (PNG)</button>
         </div>

@@ -191,12 +191,12 @@ if (!chromium) {
     await page.getByRole("button", { name: "Enter your email address again" }).waitFor();
     await page.getByLabel("6-digit code").fill(second);
     const header = page.locator("[data-ga-header]");
-    await header.getByRole("link", { name: "Sign in" }).waitFor();
+    await header.getByRole("link", { name: "Account" }).waitFor();
+    assert.equal(await header.getByRole("link", { name: "Your pieces" }).count(), 0, "signed out");
     await page.getByRole("button", { name: "Verify" }).click();
     await page.getByRole("heading", { level: 1, name: "Your account" }).waitFor();
     await header.getByRole("link", { name: "Account", exact: true }).waitFor();
-    assert.equal(await header.getByRole("link", { name: "Sign in" }).count(), 0, "no reload needed");
-    await header.getByRole("link", { name: "Your pieces" }).waitFor();
+    await header.getByRole("link", { name: "Your pieces" }).waitFor(); // no reload needed
     await ctx.close();
   });
 

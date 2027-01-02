@@ -6,12 +6,12 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 
-const BRAND_PAPER = "#FAFAF7";
-const BRAND_INK = "#0A0A0A";
-const BRAND_ACCENT = "#E63946";
-const BRAND_RULE = "rgba(10, 10, 10, 0.12)";
-const BRAND_MUTE = "rgba(10, 10, 10, 0.55)";
-const BRAND_SELECT = "rgba(230, 57, 70, 0.18)";
+const BRAND_PAPER = "var(--ga-paper)";
+const BRAND_INK = "var(--ga-ink)";
+const BRAND_ACCENT = "var(--ga-accent)";
+const BRAND_RULE = "var(--ga-rule)";
+const BRAND_MUTE = "var(--ga-mute)";
+const BRAND_SELECT = "rgba(var(--ga-accent-rgb), 0.18)";
 
 const brandEditorTheme = EditorView.theme(
   {
@@ -33,14 +33,14 @@ const brandEditorTheme = EditorView.theme(
       color: BRAND_MUTE,
       borderRight: `1px solid ${BRAND_RULE}`,
     },
-    ".cm-activeLine": { backgroundColor: "rgba(10, 10, 10, 0.03)" },
+    ".cm-activeLine": { backgroundColor: "rgba(var(--ga-ink-rgb), 0.03)" },
     ".cm-activeLineGutter": {
-      backgroundColor: "rgba(10, 10, 10, 0.04)",
+      backgroundColor: "rgba(var(--ga-ink-rgb), 0.04)",
       color: BRAND_INK,
     },
-    ".cm-selectionMatch": { backgroundColor: "rgba(230, 57, 70, 0.12)" },
+    ".cm-selectionMatch": { backgroundColor: "rgba(var(--ga-accent-rgb), 0.12)" },
     ".cm-matchingBracket, .cm-nonmatchingBracket": {
-      backgroundColor: "rgba(230, 57, 70, 0.18)",
+      backgroundColor: "rgba(var(--ga-accent-rgb), 0.18)",
       outline: "none",
     },
     ".cm-tooltip": {
@@ -75,7 +75,7 @@ const brandHighlightStyle = HighlightStyle.define([
   { tag: t.link, color: BRAND_ACCENT, textDecoration: "underline" },
   { tag: t.heading, fontWeight: "700", color: BRAND_INK },
   { tag: [t.atom, t.bool, t.special(t.variableName)], color: BRAND_ACCENT },
-  { tag: [t.processingInstruction, t.string, t.inserted], color: "#1f6feb" },
+  { tag: [t.processingInstruction, t.string, t.inserted], color: "var(--ga-focus)" },
   { tag: t.invalid, color: BRAND_ACCENT, textDecoration: "underline" },
 ]);
 

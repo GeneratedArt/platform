@@ -9,8 +9,8 @@ const m = await import("data:text/javascript;base64," + Buffer.from(outputFiles[
 
 const MAKER = { handle: "synthetic" };
 const expect = {
-  consumer: { none: "sign-in:Sign in", guest: "sign-in:Sign in", member: "member" },
-  maker: { none: "sign-in:Maker sign-in", signed: "maker" },
+  consumer: { none: "sign-in:Account", guest: "sign-in:Account", member: "member" },
+  maker: { none: "sign-in:Artist sign-in", signed: "maker" },
 };
 const brief = (s) => (s.kind === "sign-in" ? `sign-in:${s.link.label}` : s.kind);
 
@@ -21,8 +21,8 @@ test("all section × consumer × maker combinations", () => {
         const got = m.accountSlotState({ section, consumer, maker, pathname: "/make/" });
         let want;
         if (section === "consumer") want = expect.consumer[consumer];
-        else if (section === "maker") want = maker ? "maker" : "sign-in:Maker sign-in";
-        else want = consumer === "member" ? "member" : maker ? "maker" : "sign-in:Sign in";
+        else if (section === "maker") want = maker ? "maker" : "sign-in:Artist sign-in";
+        else want = consumer === "member" ? "member" : maker ? "maker" : "sign-in:Account";
         assert.equal(brief(got), want, `${section}/${consumer}/${maker ? "maker" : "-"}`);
       }
     }
@@ -31,7 +31,7 @@ test("all section × consumer × maker combinations", () => {
 
 test("links and URLs per state", () => {
   const signIn = m.accountSlotState({ section: "consumer", consumer: "guest", maker: MAKER, pathname: "/make/" });
-  assert.deepEqual(signIn.link, { label: "Sign in", href: "/account/?return_to=%2Fmake%2F" });
+  assert.deepEqual(signIn.link, { label: "Account", href: "/account/?return_to=%2Fmake%2F" });
   const member = m.accountSlotState({ section: "shared", consumer: "member", maker: null });
   assert.deepEqual(member.links, [{ label: "Your pieces", href: "/pieces/" }, { label: "Orders", href: "/orders/" }]);
   assert.deepEqual(member.account, { label: "Account", href: "/account/" });
@@ -40,7 +40,7 @@ test("links and URLs per state", () => {
   assert.equal(maker.handle, "synthetic");
   assert.equal(maker.link.href, "/dashboard/");
   const makerOut = m.accountSlotState({ section: "maker", consumer: "member", maker: null });
-  assert.deepEqual(makerOut.link, { label: "Maker sign-in", href: "/connect/" });
+  assert.deepEqual(makerOut.link, { label: "Artist sign-in", href: "/connect/" });
 });
 
 test("next carries the pathname only, never a query, fragment or other origin", () => {

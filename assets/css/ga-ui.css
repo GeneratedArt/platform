@@ -5,23 +5,24 @@
 
 :root {
   --ga-rule-strong: var(--ga-ink);
-  --ga-rule-inv: rgba(250, 250, 247, 0.16);
-  --ga-mute-inv: rgba(250, 250, 247, 0.60);
-  --ga-mute-2: rgba(10, 10, 10, 0.35); /* borders and fills only, never text */
+  --ga-rule-inv: rgba(248, 247, 242, 0.16);
+  --ga-mute-inv: rgba(248, 247, 242, 0.70);
+  --ga-mute-2: rgba(var(--ga-ink-rgb), 0.35); /* borders and fills only, never text */
   --ga-target: 44px; /* minimum target size at every width (REL-602) */
-  --ga-wash: rgba(10, 10, 10, 0.04);
+  --ga-wash: rgba(var(--ga-ink-rgb), 0.04);
   /* Semantic: state only, never decoration */
-  --ga-ok: #1F6F4A;
-  --ga-warn: #8A5800; /* 5.8:1 on paper; #A76A00 was 4.1:1 */
-  --ga-err: #8C1D18;
+  --ga-ok: #1E5E3A;
+  --ga-warn: #7A4B00;
+  --ga-err: #AA3029;
   --ga-radius-pill: 9999px;
   --ga-dur: 150ms;
   --ga-ease: cubic-bezier(0.2, 0, 0, 1);
-  --ga-max: 1392px;
+  --ga-max: 1328px; /* 1280 and two gutters */
   --ga-gutter: 24px;
+  --ga-header: 72px;
 }
 @media (prefers-reduced-motion: reduce) { :root { --ga-dur: 0ms; } }
-@media (max-width: 600px) { :root { --ga-gutter: 16px; } }
+@media (max-width: 600px) { :root { --ga-gutter: 16px; --ga-header: 60px; } }
 
 .ga-page {
   margin: 0;
@@ -39,7 +40,7 @@
 .ga-page button { font-family: inherit; }
 .ga-page img, .ga-page canvas, .ga-page svg { max-width: 100%; }
 .ga-page a { color: var(--ga-ink); text-decoration: none; }
-.ga-page a:hover { color: var(--ga-ink); text-decoration: underline; text-decoration-color: rgba(10,10,10,0.25); text-underline-offset: 3px; }
+.ga-page a:hover { color: var(--ga-ink); text-decoration: underline; text-decoration-color: var(--ga-mute-2); text-underline-offset: 3px; }
 /* A link without a class of its own in <main> or in a paragraph is a text link: underlined at rest.
    Menus and the step bar have marks of their own; buttons, cards, chips and the rest carry a class. */
 .ga-page :is(main, p) a:not([class], nav a, .ga-checkout-steps a) { text-decoration: underline; text-underline-offset: 3px; }
@@ -50,13 +51,17 @@
 .ga-checkout-steps li { color: var(--ga-mute); }
 .ga-checkout-steps [aria-current="step"] { color: var(--ga-ink); }
 .ga-page .ga-checkout-steps a { display: inline-flex; align-items: center; min-height: var(--ga-target); text-decoration: underline; text-decoration-color: var(--ga-mute); text-underline-offset: .25em; }
-.ga-checkout-step { display: none; margin: 0 0 1.5rem; padding-bottom: .75rem; border-bottom: 1px solid var(--ga-rule); font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.ga-checkout-step { display: none; margin: 0 0 1.5rem; padding-bottom: .75rem; border-bottom: 1px solid var(--ga-rule); font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
 @media (max-width: 600px) { .ga-checkout-steps { display: none; } .ga-checkout-step { display: block; } }
-.ga-page h1, .ga-page h2, .ga-page h3, .ga-page h4 { color: var(--ga-ink); font-family: var(--ga-font-sans); }
-.ga-page :focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 2px; }
+.ga-page h1, .ga-page h2, .ga-page h3, .ga-page h4 { color: var(--ga-ink); font-family: var(--ga-font-display); }
+.ga-page :focus-visible { outline: 3px solid var(--ga-focus); outline-offset: 3px; }
+/* On a field the ring touches the edge, so that it stays off the label. */
+.ga-page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):focus-visible { outline-offset: 0; }
 /* Headings and regions that receive focus programmatically (tabindex=-1)
    keep a visible ring too, so a sighted keyboard user sees where focus went. */
-.ga-page [tabindex="-1"]:focus-visible { outline: 2px solid var(--ga-ink); outline-offset: 4px; }
+.ga-page [tabindex="-1"]:focus-visible { outline: 3px solid var(--ga-focus); outline-offset: 4px; }
+.ga-page :is(h1, h2, h3)[tabindex="-1"] { width: fit-content; max-width: 100%; } /* the ring is as wide as the words */
+.ga-page :is(input[type="checkbox"], input[type="radio"], progress) { accent-color: var(--ga-ink); }
 /* The `hidden` attribute must always win. Components such as the
    notifications drawer give themselves a display value and toggle
    `hidden`; Bootstrap's reboot used to provide this rule, and the ga layout
@@ -65,9 +70,9 @@
 .ga-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Skip link: first Tab stop on every ga page; hidden until focused, then a
    full-size ink button in the top-left corner above the sticky header. */
-.ga-skip { position: absolute; left: 8px; top: 8px; z-index: 100; transform: translateY(-200%); min-height: var(--ga-target); display: inline-flex; align-items: center; padding: 0 18px; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.ga-skip { position: absolute; left: 8px; top: 8px; z-index: 100; transform: translateY(-200%); min-height: var(--ga-target); display: inline-flex; align-items: center; padding: 0 18px; background: var(--ga-ink); color: var(--ga-paper); font-size: 16px; font-weight: 600; }
 .ga-page a.ga-skip, .ga-page a.ga-skip:hover { color: var(--ga-paper); text-decoration: none; }
-.ga-skip:focus, .ga-skip:focus-visible { transform: none; outline: 2px solid var(--ga-accent); outline-offset: 2px; }
+.ga-skip:focus, .ga-skip:focus-visible { transform: none; outline: 3px solid var(--ga-focus); outline-offset: 3px; }
 #ga-content:focus { outline: none; }
 
 /* ── Layout ─────────────────────────────────────────────────────────── */
@@ -94,16 +99,16 @@
 
 /* ── Type ───────────────────────────────────────────────────────────── */
 .ga-mono { font-family: var(--ga-font-mono); }
-.ga-eyebrow { font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ga-mute); margin: 0 0 14px; }
+.ga-eyebrow { font-family: var(--ga-font-mono); font-size: 13px; line-height: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ga-mute); margin: 0 0 16px; }
 .ga-eyebrow b, .ga-num { color: var(--ga-accent-text); font-weight: 700; }
-.ga-label { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ga-mute); }
-.ga-meta { font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.ga-label { font-family: var(--ga-font-mono); font-size: 13px; line-height: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ga-mute); }
+.ga-meta { font-family: var(--ga-font-mono); font-size: 13px; line-height: 18px; color: var(--ga-mute); }
 .ga-meta strong, .ga-meta .ga-ink { color: var(--ga-ink); font-weight: 400; }
-.ga-h1 { font-size: clamp(32px, 4vw, 40px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 12px; text-wrap: balance; }
-.ga-h2 { font-size: clamp(30px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; margin: 0; text-wrap: balance; }
-.ga-h3 { font-size: 28px; letter-spacing: -0.01em; font-weight: 600; margin: 0 0 10px; }
-.ga-h4 { font-size: 20px; font-weight: 600; margin: 0; }
-.ga-lede { font-size: 16px; color: var(--ga-mute); max-width: 62ch; margin: 0 0 28px; text-wrap: pretty; }
+.ga-h1 { font-family: var(--ga-font-display); font-size: var(--ga-type-h1); line-height: calc(1em + 4px); letter-spacing: -0.02em; font-weight: 700; margin: 0 0 16px; text-wrap: balance; }
+.ga-h2 { font-family: var(--ga-font-display); font-size: var(--ga-type-h2); line-height: calc(1em + 6px); letter-spacing: 0; font-weight: 600; margin: 0; text-wrap: balance; }
+.ga-h3 { font-family: var(--ga-font-display); font-size: var(--ga-type-h3); line-height: 30px; letter-spacing: 0; font-weight: 600; margin: 0 0 10px; }
+.ga-h4 { font-family: var(--ga-font-display); font-size: var(--ga-type-h4); line-height: 26px; font-weight: 600; margin: 0; }
+.ga-lede { font-size: 18px; line-height: 28px; color: var(--ga-mute); max-width: 62ch; margin: 0 0 28px; text-wrap: pretty; }
 .ga-note { font-size: 15px; color: var(--ga-mute); max-width: 72ch; margin: 12px 0 0; text-wrap: pretty; }
 .ga-small { font-size: 14px; }
 .ga-muted { color: var(--ga-mute); }
@@ -111,31 +116,31 @@
 /* ── Buttons ────────────────────────────────────────────────────────── */
 .ga-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
-  min-height: var(--ga-target); padding: 13px 22px; border: 1px solid var(--ga-ink); background: transparent; color: var(--ga-ink);
-  cursor: pointer; text-decoration: none; line-height: 1.2; transition: opacity var(--ga-dur) var(--ga-ease);
+  font-family: var(--ga-font-sans); font-size: 16px; font-weight: 600;
+  min-height: 48px; padding: 11px 24px; border: 1px solid var(--ga-ink); background: transparent; color: var(--ga-ink);
+  cursor: pointer; text-decoration: none; line-height: 1.5; transition: opacity var(--ga-dur) var(--ga-ease);
 }
 .ga-page a.ga-btn:hover { text-decoration: none; }
-.ga-btn--accent, .ga-page a.ga-btn--accent { background: var(--ga-accent); border-color: var(--ga-accent); color: var(--ga-ink); font-weight: 700; } /* ink on accent 4.75:1 */
+.ga-btn--accent, .ga-page a.ga-btn--accent { background: var(--ga-accent); border-color: var(--ga-accent); color: var(--ga-on-accent); }
 .ga-btn--ink, .ga-page a.ga-btn--ink { background: var(--ga-ink); border-color: var(--ga-ink); color: var(--ga-paper); }
-.ga-btn--danger, .ga-page a.ga-btn--danger { border-color: var(--ga-err); color: var(--ga-err); font-weight: 700; }
+.ga-btn--danger, .ga-page a.ga-btn--danger { border-color: var(--ga-err); color: var(--ga-err); }
 /* Only the fill fades: fading the ink with it brought the text to 4.24:1. */
-.ga-btn--accent:hover, .ga-page a.ga-btn--accent:hover { background: rgba(var(--ga-accent-rgb), 0.9); color: var(--ga-ink); }
+.ga-btn--accent:hover, .ga-page a.ga-btn--accent:hover { background: rgba(var(--ga-accent-rgb), 0.9); color: var(--ga-on-accent); }
 .ga-btn--ink:hover { opacity: 0.9; color: var(--ga-paper); }
-.ga-btn--sm { padding: 8px 14px; font-size: 11px; letter-spacing: 0.06em; }
+.ga-btn--sm { white-space: nowrap; min-height: var(--ga-target); padding: 8px 16px; font-size: 14px; }
 .ga-btn--block { width: 100%; }
-.ga-page a.ga-btn[aria-disabled="true"], .ga-btn[disabled], .ga-btn[aria-disabled="true"] { background: transparent; border: 1px dashed var(--ga-mute); color: var(--ga-mute); cursor: not-allowed; opacity: 1; font-weight: 400; }
+.ga-page a.ga-btn[aria-disabled="true"], .ga-btn[disabled], .ga-btn[aria-disabled="true"] { background: var(--ga-band); border: 1px dashed var(--ga-mute); color: var(--ga-mute); cursor: not-allowed; opacity: 1; }
 .ga-btn--quiet[disabled], .ga-btn--quiet[aria-disabled="true"] { background: transparent; border-color: var(--ga-rule); color: var(--ga-mute); }
-.ga-link-btn { background: none; border: 0; padding: 0; min-height: var(--ga-target); font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-ink); text-decoration: underline; text-decoration-color: var(--ga-mute-2); text-underline-offset: 4px; cursor: pointer; }
+.ga-link-btn { background: none; border: 0; padding: 0; min-height: var(--ga-target); font-family: var(--ga-font-sans); font-size: 14px; font-weight: 600; color: var(--ga-ink); text-decoration: underline; text-decoration-color: var(--ga-mute-2); text-underline-offset: 4px; cursor: pointer; }
 .ga-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .ga-row--tight { gap: 8px; }
 
 /* ── Chips & toggles ───────────────────────────────────────────────── */
-.ga-chip { display: inline-block; border: 1px solid rgba(10,10,10,0.25); border-radius: var(--ga-radius-pill); padding: 5px 12px; font-family: var(--ga-font-mono); font-size: 11px; background: transparent; color: var(--ga-ink); }
+.ga-chip { display: inline-block; border: 1px solid var(--ga-mute-2); border-radius: var(--ga-radius-pill); padding: 5px 12px; font-family: var(--ga-font-mono); font-size: 13px; background: transparent; color: var(--ga-ink); }
 button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); display: inline-flex; align-items: center; }
 .ga-chip--lg { padding: 8px 16px; font-family: var(--ga-font-sans); font-size: 14px; }
-.ga-chip[aria-pressed="true"], .ga-chip.is-on { background: var(--ga-accent); border-color: var(--ga-accent); color: var(--ga-ink); }
-.ga-seg { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ga-target); min-width: var(--ga-target); background: transparent; border: 1px solid var(--ga-rule); color: var(--ga-ink); padding: 6px 12px; font-family: var(--ga-font-mono); font-size: 11px; cursor: pointer; }
+.ga-chip[aria-pressed="true"], .ga-chip.is-on { background: var(--ga-ink); border-color: var(--ga-ink); color: var(--ga-paper); }
+.ga-seg { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ga-target); min-width: var(--ga-target); background: transparent; border: 1px solid var(--ga-rule); color: var(--ga-ink); padding: 6px 12px; font-family: var(--ga-font-mono); font-size: 13px; cursor: pointer; }
 .ga-seg[aria-pressed="true"] { background: var(--ga-ink); border-color: var(--ga-ink); color: var(--ga-paper); }
 .ga-seg[disabled] { color: var(--ga-mute); border-style: dashed; cursor: not-allowed; }
 .ga-switch { width: 52px; height: var(--ga-target); border: 0; background: transparent; position: relative; cursor: pointer; flex-shrink: 0; padding: 0; }
@@ -145,7 +150,7 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-switch[aria-checked="true"]::after { left: 27px; background: var(--ga-paper); }
 .ga-switch[disabled] { cursor: not-allowed; }
 .ga-switch[disabled]::before { border-style: dashed; }
-.ga-pill { display: inline-block; border: 1px solid var(--ga-ink); border-radius: var(--ga-radius-pill); padding: 2px 9px; font-family: var(--ga-font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ga-pill { display: inline-block; border: 1px solid var(--ga-ink); border-radius: var(--ga-radius-pill); padding: 2px 9px; font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
 .ga-pill--fill { background: var(--ga-ink); color: var(--ga-paper); }
 
 /* ── Panels, notices, states ───────────────────────────────────────── */
@@ -153,7 +158,7 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
 .ga-panel > * + * { border-top: 1px solid var(--ga-rule); }
 .ga-panel-pad { padding: 14px 18px; }
 .ga-box { border: 1px solid var(--ga-rule); padding: 20px 22px; }
-.ga-kv { display: grid; grid-template-columns: 1fr minmax(0, max-content); gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 12px; }
+.ga-kv { display: grid; grid-template-columns: 1fr minmax(0, max-content); gap: 6px 14px; font-family: var(--ga-font-mono); font-size: 13px; }
 /* A 64-character hash or an id must wrap inside a 320px screen, not widen the page. */
 .ga-kv > * { min-width: 0; overflow-wrap: anywhere; }
 /* The label column is never narrower than its longest word; the value beside it wraps instead. */
@@ -171,7 +176,7 @@ button.ga-chip, a.ga-chip { cursor: pointer; min-height: var(--ga-target); displ
    display: none), or its first message would not be announced. */
 .ga-result { margin: 32px 0 0; background: var(--ga-paper); }
 /* What is scrolled to, such as a control reached with Tab, stays clear of the header and of the line. */
-html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
+html:has(.ga-result:not(:empty)) { scroll-padding-top: calc(var(--ga-header) + 8px); }
 @media (min-height: 480px) {
   .ga-result { position: sticky; bottom: 0; z-index: 30; }
   html:has(.ga-result:not(:empty)) { scroll-padding-bottom: 240px; }
@@ -189,28 +194,28 @@ html:has(.ga-result:not(:empty)) { scroll-padding-top: 68px; }
 /* A question asked in place, such as "Delete your account?". */
 .ga-confirm { border: 1px solid var(--ga-ink); padding: 18px; max-width: 80ch; }
 /* Synthetic preview data. Hatched, labelled, never mixed with real rows. */
-.ga-example { position: relative; border: 1px solid var(--ga-rule); background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(10,10,10,0.035) 9px 10px); padding: 34px 18px 18px; }
-.ga-example::before { content: "Example · not real data"; position: absolute; top: 0; left: 0; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; }
+.ga-example { position: relative; border: 1px solid var(--ga-rule); background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(var(--ga-ink-rgb), 0.035) 9px 10px); padding: 34px 18px 18px; }
+.ga-example::before { content: "Example · not real data"; position: absolute; top: 0; left: 0; background: var(--ga-ink); color: var(--ga-paper); font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; }
 .ga-example[data-label]::before { content: attr(data-label); }
 
 /* ── Tables & lists ────────────────────────────────────────────────── */
 .ga-list { border-top: 1px solid var(--ga-ink); }
 .ga-list > * { border-bottom: 1px solid var(--ga-rule); }
 .ga-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.ga-table th { text-align: left; font-family: var(--ga-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; padding: 8px 12px; border-bottom: 1px solid var(--ga-ink); }
+.ga-table th { text-align: left; font-family: var(--ga-font-mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; padding: 8px 12px; border-bottom: 1px solid var(--ga-ink); }
 .ga-table td { padding: 10px 12px; border-bottom: 1px solid var(--ga-rule); font-variant-numeric: tabular-nums; }
 
 /* ── Forms ─────────────────────────────────────────────────────────── */
 .ga-field { display: block; margin-bottom: 16px; }
 .ga-field > .ga-label, .ga-label:has(+ .ga-input) { display: block; margin-bottom: 6px; }
 .ga-form > .ga-label { margin-top: 12px; } /* first in its form, right under the heading */
-.ga-input { width: 100%; border: 1px solid var(--ga-ink); background: var(--ga-paper); color: var(--ga-ink); padding: 10px 12px; font: inherit; font-size: 14px; border-radius: 0; }
+.ga-input { width: 100%; border: 1px solid var(--ga-ink); background: var(--ga-sheet); color: var(--ga-ink); padding: 9px 12px; font: inherit; font-size: 16px; border-radius: 0; }
 select.ga-input, input.ga-input { min-height: var(--ga-target); }
 .ga-input[aria-invalid="true"] { border-color: var(--ga-err); border-width: 2px; }
 .ga-input[disabled] { border: 1px dashed var(--ga-mute); color: var(--ga-mute); opacity: 1; cursor: not-allowed; }
 .ga-drop { display: block; border: 1px dashed var(--ga-mute-2); padding: 28px; text-align: center; color: var(--ga-mute); cursor: pointer; }
-.ga-drop.is-over { border-color: var(--ga-accent); color: var(--ga-ink); }
-input[type="range"].ga-range { accent-color: var(--ga-accent); }
+.ga-drop.is-over { border-color: var(--ga-ink); color: var(--ga-ink); }
+input[type="range"].ga-range { accent-color: var(--ga-ink); }
 
 /* ── Canvas frames ─────────────────────────────────────────────────── */
 .ga-frame { border: 1px solid var(--ga-rule); display: block; width: 100%; }
@@ -223,45 +228,79 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 
 /* ── Header ────────────────────────────────────────────────────────── */
 .ga-header { position: sticky; top: 0; z-index: 40; background: var(--ga-paper); border-bottom: 1px solid var(--ga-rule); }
-.ga-header-in { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.ga-header-in { min-height: var(--ga-header); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .ga-header-left { display: flex; align-items: center; gap: 36px; min-width: 0; }
-.ga-nav { display: flex; align-items: center; gap: 24px; }
-.ga-nav a { font-size: 14px; font-weight: 500; padding: 19px 0; border-bottom: 2px solid transparent; color: var(--ga-mute); white-space: nowrap; }
+.ga-wordmark { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ga-target); font-family: var(--ga-font-display); font-weight: 700; font-size: 22px; white-space: nowrap; }
+.ga-page a.ga-wordmark:hover { text-decoration: none; }
+.ga-wordmark span { font-weight: 600; color: var(--ga-mute); }
+.ga-nav { display: flex; align-items: center; gap: 8px; }
+.ga-nav a { font-size: 16px; font-weight: 500; padding: 12px 12px 9px; border-bottom: 3px solid transparent; color: var(--ga-ink); white-space: nowrap; }
 .ga-page .ga-nav a:hover { color: var(--ga-ink); text-decoration: none; }
-.ga-nav a[aria-current="page"] { color: var(--ga-ink); border-bottom-color: var(--ga-accent); }
+.ga-nav a[aria-current="page"] { font-weight: 600; border-bottom-color: var(--ga-ink); }
 .ga-header-right { display: flex; align-items: center; gap: 14px; }
 .ga-header-right .navbar-nav { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; gap: 10px; }
-.ga-search-link { display: flex; align-items: center; gap: 8px; border: 1px solid var(--ga-rule); min-height: var(--ga-target); padding: 7px 12px; min-width: 180px; font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.ga-search-link { display: flex; align-items: center; gap: 8px; border: 1px solid var(--ga-rule); min-height: var(--ga-target); padding: 7px 12px; min-width: 180px; font-family: var(--ga-font-mono); font-size: 13px; color: var(--ga-mute); }
 .ga-page a.ga-search-link:hover { text-decoration: none; border-color: var(--ga-ink); color: var(--ga-mute); }
 .ga-search-link kbd { margin-left: auto; font-family: var(--ga-font-mono); font-size: 10px; border: 1px solid var(--ga-rule); padding: 0 4px; background: none; color: var(--ga-mute); }
 .ga-account { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--ga-ink); min-height: var(--ga-target); padding: 6px 14px 6px 10px; }
 .ga-page a.ga-account:hover { text-decoration: none; }
 .ga-account-dot { width: 22px; height: 22px; border-radius: 9999px; background: var(--ga-ink); display: block; }
-.ga-account-handle { font-size: 14px; font-weight: 500; }
+.ga-account-handle { font-size: 14px; font-weight: 500; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-account .ga-label { white-space: nowrap; }
+.ga-header[data-ga-section="maker"] .ga-account .ga-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* its menu has Overview */
 /* Member links beside the account slot (REL-107, #49); drawer-only at 600 px and below. */
 .ga-member { display: inline-flex; align-items: center; gap: 4px; }
-.ga-member[hidden], .ga-drawer-member[hidden] { display: none; }
+.ga-member[hidden], .ga-drawer .ga-drawer-member[hidden] { display: none; }
 .ga-member a { display: inline-flex; align-items: center; min-height: var(--ga-target); padding: 0 10px; font-size: 14px; }
-.ga-member a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ga-accent); }
-.ga-drawer-member { display: flex; flex-direction: column; padding: 0 0 16px; }
+.ga-member a[aria-current="page"] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 8px; }
+.ga-drawer .ga-drawer-member { display: flex; flex-direction: column; padding: 0 var(--ga-gutter) 16px; }
 .ga-drawer-btn { display: flex; align-items: center; min-height: var(--ga-target); padding: 10px 0; border: 0; border-bottom: 1px solid var(--ga-rule); background: none; font: inherit; font-size: 16px; text-align: left; cursor: pointer; color: var(--ga-ink); }
 @media (max-width: 600px) { .ga-member { display: none !important; } }
-.ga-menu-btn { display: none; background: none; border: 1px solid var(--ga-rule); min-height: var(--ga-target); min-width: var(--ga-target); padding: 7px 12px; font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.ga-menu-btn { display: none; background: none; border: 1px solid var(--ga-ink); min-height: var(--ga-target); min-width: var(--ga-target); padding: 7px 16px; font-family: var(--ga-font-sans); font-size: 16px; font-weight: 500; color: var(--ga-ink); cursor: pointer; }
 .ga-drawer { display: none; border-top: 1px solid var(--ga-rule); }
-.ga-drawer nav { display: flex; flex-direction: column; padding: 8px 0 16px; }
+.ga-drawer nav { display: flex; flex-direction: column; padding: 8px var(--ga-gutter) 16px; }
 .ga-drawer a { display: flex; align-items: center; min-height: var(--ga-target); padding: 10px 0; border-bottom: 1px solid var(--ga-rule); font-size: 16px; }
-.ga-drawer a[aria-current="page"] { color: var(--ga-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--ga-accent); padding-left: 12px; }
-@media (max-width: 1080px) { .ga-search-link { min-width: 0; } .ga-search-link span { display: none; } .ga-nav { gap: 18px; } }
-@media (max-width: 900px) {
+.ga-drawer a[aria-current="page"] { color: var(--ga-ink); font-weight: 600; border-left: 3px solid var(--ga-ink); padding-left: 12px; }
+@media (max-width: 1320px) { .ga-search-link { min-width: 0; } .ga-search-link kbd { display: none; } }
+@media (max-width: 1180px) { .ga-header-left { gap: 20px; } .ga-nav { gap: 0; } .ga-nav a { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 1020px) {
   .ga-nav, .ga-search-link { display: none; }
   .ga-menu-btn { display: inline-flex; align-items: center; }
   .ga-header.is-open .ga-drawer { display: block; }
 }
-@media (max-width: 420px) { .ga-account-handle { display: none; } }
+/* The artists' menu has six entries and folds earlier. */
+.ga-header[data-ga-section="maker"] .ga-search-link { min-width: 0; }
+.ga-header[data-ga-section="maker"] .ga-search-link kbd { display: none; }
+@media (max-width: 1240px) { .ga-header[data-ga-section="maker"] .ga-search-link { display: none; } } /* Search is in the footer too */
+@media (max-width: 1120px) {
+  .ga-header[data-ga-section="maker"] .ga-nav { display: none; }
+  .ga-header[data-ga-section="maker"] .ga-menu-btn { display: inline-flex; align-items: center; }
+}
+@media (max-width: 600px) {
+  .ga-header-in { gap: 12px; }
+  .ga-header-right { gap: 8px; }
+  .ga-wordmark { font-size: 20px; }
+  .ga-wordmark span { display: none; }
+}
+@media (max-width: 700px) {
+  /* The mark alone; its name stays for a screen reader. */
+  .ga-account { padding: 6px 10px; gap: 0; }
+  .ga-account-handle, .ga-account .ga-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 420px) {
+  /* Artist sign-in is the last entry of the menu there. */
+  .ga-header[data-ga-section="maker"] .ga-btn[data-ga-account] { display: none; }
+}
+@media (min-width: 421px) { .ga-drawer .ga-drawer-signin { display: none; } }
+@media (max-width: 380px) {
+  .ga-header-right > .ga-btn--sm, .ga-menu-btn { padding-left: 10px; padding-right: 10px; }
+  .ga-header:has(.ga-bell) .ga-wordmark { font-size: 16px; }
+  .ga-header:has(.ga-bell) :is(.ga-header-in, .ga-header-right) { gap: 4px; }
+}
 
 /* ── Footer ────────────────────────────────────────────────────────── */
-.ga-footer { border-top: 1px solid var(--ga-rule); background: var(--ga-paper); }
-.ga-footer-in { padding-top: 28px; padding-bottom: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; font-family: var(--ga-font-mono); font-size: 12px; color: var(--ga-mute); }
+.ga-footer { border-top: 1px solid var(--ga-ink); background: var(--ga-paper); }
+.ga-footer-in { padding-top: 28px; padding-bottom: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; font-size: 14px; line-height: 20px; color: var(--ga-mute); }
 .ga-footer-cols { display: flex; gap: 40px; flex-wrap: wrap; }
 .ga-footer-col { display: flex; flex-direction: column; gap: 0; }
 .ga-footer-col > a { display: flex; align-items: center; min-height: var(--ga-target); }
@@ -296,7 +335,7 @@ input[type="range"].ga-range { accent-color: var(--ga-accent); }
 .ga-acct-actions { margin-top: auto; padding-top: 20px; }
 .ga-acct-cell .ga-list { list-style: none; margin: 0; padding: 0; border-top-color: var(--ga-rule); }
 .ga-acct-cell .ga-list > li { padding: 8px 0; overflow-wrap: anywhere; }
-.ga-acct-consents > li { display: flex; justify-content: space-between; gap: 12px; font-family: var(--ga-font-mono); font-size: 12px; }
+.ga-acct-consents > li { display: flex; justify-content: space-between; gap: 12px; font-family: var(--ga-font-mono); font-size: 13px; }
 .ga-acct-newest { list-style: none; margin: 0; padding: 0; }
 .ga-acct-newest > li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start; }
 .ga-acct-newest p { margin-top: 10px; }

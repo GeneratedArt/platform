@@ -1,5 +1,5 @@
 /**
- * /models/ — public catalogue + "my models" + publish flow.
+ * /models/ — the public list; /models/mine/ — the artist's own list and the publish form.
  * /models/detail/?slug=X — one model: provenance, versions, publish a
  * new version (owner-only), and the render form (everyone, gated by
  * visibility/price).
@@ -14,7 +14,7 @@ import { profileUrl } from "./lib/links";
 interface ModelsConfig {
   apiBase: string;
   rootEl: HTMLElement;
-  mode: "catalogue" | "detail";
+  mode: "catalogue" | "mine" | "detail";
 }
 
 interface Owner {
@@ -128,7 +128,7 @@ function renderModelCard(m: ModelSummary): string {
 }
 
 function renderEmptyModels(): string {
-  return `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-0">No models yet.</p></div>`;
+  return `<div class="ga-empty p-6 text-center"><p class="small text-muted mb-0">No systems yet.</p></div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -149,12 +149,18 @@ class CataloguePage {
     }
     const mineSection = cfg.rootEl.querySelector<HTMLElement>("#ga-models-mine-section");
     if (mineSection) mineSection.classList.toggle("d-none", !this.isAuthed);
+    cfg.rootEl.querySelector("#ga-models-signin")?.classList.toggle("d-none", this.isAuthed);
+    // An address from before the two pages were split.
+    if (!mineSection && new URLSearchParams(window.location.search).get("new") === "1") {
+      window.location.replace(`/models/mine/${window.location.search}`);
+      return;
+    }
 
     await this.loadCatalogue();
     if (this.isAuthed) await this.loadMine();
     this.attachEvents();
-    // /models/publish/ lands here with ?new=1: open the publish form for
-    // signed-in makers; everyone else is sent to sign in first.
+    // /models/publish/ leads to /models/mine/?new=1: open the publish form for
+    // signed-in artists; everyone else is sent to sign in first.
     if (new URLSearchParams(window.location.search).get("new") === "1") {
       if (!this.isAuthed) { window.location.href = "/connect/"; return; }
       const modalEl = cfg.rootEl.querySelector<HTMLElement>("#ga-new-model-modal");
@@ -216,7 +222,7 @@ class CataloguePage {
         window.location.href = `/models/detail/?slug=${encodeURIComponent(data.model.slug)}`;
       } catch (err) {
         if (errEl) {
-          errEl.textContent = `Couldn't create model: ${String(err)}`;
+          errEl.textContent = `Couldn't create the system: ${String(err)}`;
           errEl.classList.remove("d-none");
         }
       }
@@ -240,7 +246,7 @@ class DetailPage {
     const params = new URLSearchParams(window.location.search);
     this.slug = params.get("slug") || "";
     if (!this.slug) {
-      cfg.rootEl.innerHTML = `<p class="text-muted">Bad URL — model pages look like /models/detail/?slug=your-model.</p>`;
+      cfg.rootEl.innerHTML = `<p class="text-muted">This address is not complete. Choose a system from the list of Artist Systems.</p>`;
       return;
     }
 
@@ -258,7 +264,7 @@ class DetailPage {
       this.model = data.model;
       this.versions = data.versions;
     } catch (err) {
-      cfg.rootEl.innerHTML = `<p class="text-muted">Model not found: ${escapeHtml(String(err))}</p>`;
+      cfg.rootEl.innerHTML = `<p class="text-muted">System not found: ${escapeHtml(String(err))}</p>`;
       return;
     }
 
@@ -301,10 +307,10 @@ class DetailPage {
     if (providerHint) {
       providerHint.textContent =
         m.provider === "fal_custom"
-          ? "This is a custom-trained model — base model, training method, and weights_ref are required."
+          ? "This system is custom-trained: base model, training method, and weights_ref are required."
           : m.provider === "anthropic"
             ? "Provider model id for the code model."
-            : "Provider model id from the image-model catalogue.";
+            : "Provider model id of the image model.";
     }
     root.querySelectorAll<HTMLElement>(".ga-fal-only").forEach((el) =>
       el.classList.toggle("d-none", m.provider !== "fal_custom"),
@@ -412,7 +418,7 @@ class DetailPage {
 const GAModels = {
   async mount(cfg: ModelsConfig) {
     installClientErrorReporter({ apiBase: cfg.apiBase, page: `models-${cfg.mode}` });
-    if (cfg.mode === "catalogue") await new CataloguePage().mount(cfg);
+    if (cfg.mode !== "detail") await new CataloguePage().mount(cfg);
     else await new DetailPage().mount(cfg);
   },
 };

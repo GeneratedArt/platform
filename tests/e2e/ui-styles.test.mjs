@@ -12,7 +12,7 @@ before(async () => { site = await serveSite(); browser = await launch(); });
 after(async () => { await browser?.close(); await site?.close(); });
 
 const WIDTHS = [1440, 390, 320];
-const ACCENT = "rgb(230, 57, 70)", INK = "rgb(10, 10, 10)", ERR = "rgb(140, 29, 24)", CLEAR = "rgba(0, 0, 0, 0)";
+const ACCENT = "rgb(170, 48, 41)", INK = "rgb(24, 25, 23)", ERR = "rgb(170, 48, 41)", MUTE = "rgb(81, 83, 79)", BAND = "rgb(239, 237, 229)", FOCUS = "rgb(23, 85, 200)", CLEAR = "rgba(0, 0, 0, 0)";
 /** The built page. `script: false`: as delivered, so a state can be shown by its own `hidden` attribute. */
 async function open(path, { script = true, width = 1440, routes } = {}) {
   const o = await openPage(browser, { siteOrigin: `http://${PROD_HOST}:${site.port}`, viewport: { width, height: 900 }, api: mockApi(routes) });
@@ -103,7 +103,7 @@ test("a shipped order: Track the parcel is the one red button, 44 px and inside 
   }
 });
 
-test("red button: ink text stays at 4.5:1 or more on hover and focus; focus has the 2 px ink ring; disabled is dashed with mute text, as a button and as a link", async () => {
+test("red button: white text stays at 4.5:1 or more on hover and focus; focus has the 3 px blue ring; disabled is a dashed band with mute text, as a button and as a link", async () => {
   const { page, context } = await open("/cart/", { script: false });
   await page.evaluate(() => document.querySelectorAll("main [data-screen]").forEach((n) => { n.hidden = n.dataset.screen !== "cart"; }));
   const go = page.locator("#ga-cart-go");
@@ -114,9 +114,9 @@ test("red button: ink text stays at 4.5:1 or more on hover and focus; focus has 
   assert.ok(hovered >= 4.5, `hover is ${hovered.toFixed(2)}:1`);
   await page.keyboard.press("Tab");
   await go.focus();
-  assert.deepEqual(await css(page, "#ga-cart-go", "outlineStyle", "outlineWidth", "outlineColor", "outlineOffset"), { outlineStyle: "solid", outlineWidth: "2px", outlineColor: INK, outlineOffset: "2px" });
+  assert.deepEqual(await css(page, "#ga-cart-go", "outlineStyle", "outlineWidth", "outlineColor", "outlineOffset"), { outlineStyle: "solid", outlineWidth: "3px", outlineColor: FOCUS, outlineOffset: "3px" });
   await go.evaluate((n) => n.setAttribute("aria-disabled", "true"));
-  const off = { backgroundColor: CLEAR, borderTopStyle: "dashed", color: "rgba(10, 10, 10, 0.66)", opacity: "1" };
+  const off = { backgroundColor: BAND, borderTopStyle: "dashed", color: MUTE, opacity: "1" };
   assert.deepEqual(await css(page, "#ga-cart-go", ...Object.keys(off)), off, "a link that is off is not red, also under the pointer");
   await context.close();
 
@@ -135,7 +135,7 @@ test("Delete piece is in the error colour with readable text, and dashed when it
   assert.deepEqual(await css(page, "#ga-delete-confirm", "color", "borderTopColor", "backgroundColor"), { color: ERR, borderTopColor: ERR, backgroundColor: CLEAR });
   assert.ok(await contrast(page, "#ga-delete-confirm") >= 4.5);
   await page.evaluate(() => { document.getElementById("ga-delete-confirm").disabled = true; });
-  assert.deepEqual(await css(page, "#ga-delete-confirm", "borderTopStyle", "color"), { borderTopStyle: "dashed", color: "rgba(10, 10, 10, 0.66)" });
+  assert.deepEqual(await css(page, "#ga-delete-confirm", "borderTopStyle", "color"), { borderTopStyle: "dashed", color: MUTE });
   await context.close();
 });
 
@@ -156,6 +156,7 @@ test("/make/: one red button in every state of the import path, and back on step
   await page.waitForSelector('[data-step="1"]:not([hidden])');
   assert.equal(await page.isDisabled('[data-next="2"]'), false);
   assert.deepEqual(await reds(page), ["Make the artwork"], "the open picker's button; Continue is outlined");
+  assert.ok(await contrast(page, '[data-next="2"]') >= 4.5, "the outlined one stays readable");
   await page.click("[data-change-window]");
   await page.waitForSelector(".gk-file-label");
   assert.deepEqual(await reds(page), ["Choose a file"], "Choose another file was pressed");
@@ -176,6 +177,7 @@ test("/make/ step 3: Capture, then See it on things until the boxes are ticked, 
   await page.check('[data-keep-consent-purpose="keep_recipe"]');
   await page.check("[data-keep-consent-age]");
   assert.deepEqual(await reds(page), ["Keep this piece"]);
+  assert.ok(await contrast(page, '[data-next="4"]') >= 4.5, "the outlined one stays readable");
   await ownKeep(page).click();
   await page.waitForSelector("#ga-keep-retry:not([hidden])");
   await page.waitForFunction(() => !document.querySelector("[data-keep-own]").disabled);
@@ -195,15 +197,15 @@ test("/make/ step 3, sign-in ended while keeping: Sign in comes first and is the
   await context.close();
 });
 
-test("the header's own button stays ink", async () => {
+test("the header's own button is outlined, never red", async () => {
   const { page, context } = await open("/orders/", { script: false });
-  assert.equal((await css(page, ".ga-header [data-ga-account]", "backgroundColor")).backgroundColor, INK);
+  assert.deepEqual(await css(page, ".ga-header [data-ga-account]", "backgroundColor", "borderTopColor"), { backgroundColor: CLEAR, borderTopColor: INK });
   await context.close();
 });
 
 // ── Fields ──────────────────────────────────────────────────────────────
 
-test("text fields: ink border at rest, a 2 px ring on focus, also on an invalid field with its error border; disabled is dashed", async () => {
+test("text fields: ink border at rest, a 3 px ring on focus, also on an invalid field with its error border; disabled is dashed", async () => {
   for (const [path, attr, state, ids] of [
     ["/support/", "data-view-only", "form", ["ga-sp-description"]],
     ["/orders/view/", "data-view-only", "order", ["ga-ord-rp-text", "ga-ord-cert-input"]],
@@ -216,12 +218,12 @@ test("text fields: ink border at rest, a 2 px ring on focus, also on an invalid 
       const sel = `#${id}`;
       assert.deepEqual(await css(page, sel, "borderTopColor", "borderTopStyle", "borderTopWidth", "outlineStyle"), { borderTopColor: INK, borderTopStyle: "solid", borderTopWidth: "1px", outlineStyle: "none" }, `${sel} at rest`);
       await page.click(sel);
-      const ring = { outlineStyle: "solid", outlineWidth: "2px", outlineColor: INK, outlineOffset: "2px" };
+      const ring = { outlineStyle: "solid", outlineWidth: "3px", outlineColor: FOCUS, outlineOffset: "0px" };
       assert.deepEqual(await css(page, sel, ...Object.keys(ring)), ring, `${sel} focused with the pointer`);
       await page.locator(sel).evaluate((n) => n.setAttribute("aria-invalid", "true"));
       assert.deepEqual(await css(page, sel, "borderTopColor", ...Object.keys(ring)), { borderTopColor: ERR, ...ring }, `${sel} invalid and focused`);
       await page.locator(sel).evaluate((n) => { n.removeAttribute("aria-invalid"); n.disabled = true; });
-      assert.deepEqual(await css(page, sel, "borderTopStyle", "color"), { borderTopStyle: "dashed", color: "rgba(10, 10, 10, 0.66)" }, `${sel} disabled`);
+      assert.deepEqual(await css(page, sel, "borderTopStyle", "color"), { borderTopStyle: "dashed", color: MUTE }, `${sel} disabled`);
     }
     await context.close();
   }
@@ -236,7 +238,7 @@ test("sign-in and order lookup: every field is 44 px with an ink border; a refus
   await page.fill("#ga-signin-email", "no");
   await page.click("form .ga-btn--accent");
   await page.waitForSelector('#ga-signin-email[aria-invalid="true"]:focus');
-  assert.deepEqual(await css(page, "#ga-signin-email", "borderTopColor", "outlineWidth", "outlineStyle"), { borderTopColor: ERR, outlineWidth: "2px", outlineStyle: "solid" });
+  assert.deepEqual(await css(page, "#ga-signin-email", "borderTopColor", "outlineWidth", "outlineStyle"), { borderTopColor: ERR, outlineWidth: "3px", outlineStyle: "solid" });
   await context.close();
   const look = await open("/orders/lookup/");
   for (const id of ["#lookup-number", "#lookup-email"]) {
@@ -246,7 +248,7 @@ test("sign-in and order lookup: every field is 44 px with an ink border; a refus
   await look.context.close();
   const search = await open("/search/");
   await search.page.click("#ga-search-input");
-  assert.deepEqual(await css(search.page, "#ga-search-input", "borderTopColor", "outlineStyle", "outlineWidth"), { borderTopColor: INK, outlineStyle: "solid", outlineWidth: "2px" });
+  assert.deepEqual(await css(search.page, "#ga-search-input", "borderTopColor", "outlineStyle", "outlineWidth"), { borderTopColor: INK, outlineStyle: "solid", outlineWidth: "3px" });
   await search.context.close();
 });
 

@@ -81,10 +81,10 @@ async function workspace(root: HTMLElement) {
     : `<p class="ga-meta">No training runs. Train from a dataset with at least five items.</p>`);
   fill(root, "renders", !jobs.ok ? fail(jobs.status) : jobs.data.jobs.length
     ? jobs.data.jobs.map((j) => `<div class="mk-row"><span><b>Render #${j.id}</b><span class="ga-meta"> · ${esc(j.output_kind || "")}</span></span><span class="ga-meta">${n(j.price_tokens)} tokens · ${when(j.created_at)}</span>${pill(j.status)}</div>`).join("")
-    : `<p class="ga-meta">No renders yet. Run a model from its page in the <a href="/models/">catalogue</a>.</p>`);
+    : `<p class="ga-meta">No renders yet. Run a system from its page in <a href="/models/">Artist Systems</a>.</p>`);
   fill(root, "models", !models.ok ? fail(models.status) : models.data.models.length
     ? models.data.models.map((m) => `<a class="mk-row" href="/models/detail/?slug=${encodeURIComponent(m.slug)}"><span><b>${esc(m.title)}</b><span class="ga-meta"> · ${esc(m.kind)}</span></span><span></span>${pill(m.status || "published")}</a>`).join("")
-    : `<p class="ga-meta">No models. <a href="/models/new/">Start one</a>.</p>`);
+    : `<p class="ga-meta">No systems. <a href="/models/new/">Start one</a>.</p>`);
   fill(root, "datasets", !datasets.ok ? fail(datasets.status) : datasets.data.datasets.length
     ? datasets.data.datasets.map((d) => `<a class="mk-row" href="/datasets/detail/?slug=${encodeURIComponent(d.slug)}"><span><b>${esc(d.title)}</b></span><span class="ga-meta">${n(d.item_count)} items · ${when(d.updated_at)}</span><span class="ga-pill">private</span></a>`).join("")
     : `<p class="ga-meta">No datasets. <a href="/datasets/">Create one</a> — they stay private.</p>`);

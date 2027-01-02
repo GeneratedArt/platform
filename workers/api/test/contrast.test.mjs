@@ -43,8 +43,10 @@ const pairs = [
   ["warn text on paper", token(ui, "ga-warn"), paper],
   ["ok text on paper", token(ui, "ga-ok"), paper],
   ["err text on paper", token(ui, "ga-err"), paper],
-  ["ink text on accent (primary button)", ink, accent],
+  ["white text on accent (primary button)", token(brand, "ga-on-accent"), accent],
   ["paper text on ink (skip link, ink button)", paper, ink],
+  ["mute text on band (disabled button)", token(brand, "ga-mute"), token(brand, "ga-band")],
+  ["focus ring on paper", token(brand, "ga-focus"), paper],
   ["accent-as-text on paper (numerals, eyebrow marks)", token(brand, "ga-accent-text"), paper],
 ];
 
@@ -55,12 +57,12 @@ for (const [name, fg, bg] of pairs) {
   });
 }
 
-test("accent buttons use ink text, not paper (paper on accent is below 4.5:1)", () => {
-  assert.ok(contrast(paper, accent) < 4.5, "sanity: paper on accent is the failing pair");
+test("accent buttons use the white made for them, not ink (ink on accent is below 4.5:1)", () => {
+  assert.ok(contrast(ink, accent) < 4.5, "sanity: ink on accent is the failing pair");
   const rule = ui.match(/\.ga-btn--accent, \.ga-page a\.ga-btn--accent \{([^}]*)\}/);
-  assert.ok(rule && /color:\s*var\(--ga-ink\)/.test(rule[1]), "ga-btn--accent text colour is ink");
+  assert.ok(rule && /color:\s*var\(--ga-on-accent\)/.test(rule[1]), "ga-btn--accent text colour");
   const legacy = brand.match(/\.btn-accent, \.btn-accent:link \{([^}]*)\}/);
-  assert.ok(legacy && /color:\s*var\(--ga-ink\)/.test(legacy[1]), ".btn-accent text colour is ink");
+  assert.ok(legacy && /color:\s*var\(--ga-on-accent\)/.test(legacy[1]), ".btn-accent text colour");
 });
 
 test("--ga-mute-2 is never used as a text colour", () => {

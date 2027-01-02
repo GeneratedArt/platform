@@ -23,7 +23,7 @@ permalink: "/:title"
 
 # Brand contact + theme-color (per Task #1 brief)
 email: "hello@generatedart.com"
-theme_color: "#0A0A0A"
+theme_color: "#181917"
 github_url: "https://github.com/generatedart"
 
 # No plugins are enabled. jekyll-feed, jekyll-paginate-v2 and jekyll-archives

@@ -9,7 +9,7 @@
 .ga-page .space20 { height: 20px; } .ga-page .space30 { height: 30px; } .ga-page .space60 { height: 60px; }
 .ga-page .letter-spacing-1 { letter-spacing: 0.08em; }
 .ga-page .display-7 { font-size: 20px; font-weight: 600; }
-.ga-page .widget-title { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ga-mute); }
+.ga-page .widget-title { font-family: var(--ga-font-mono); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ga-mute); }
 .ga-page .text-left { text-align: left; }
 .ga-page .mr-auto { margin-right: auto; }
 .ga-page .py-6 { padding-top: 24px !important; padding-bottom: 24px !important; }
@@ -32,10 +32,12 @@
 .ga-page .gy-8 { --bs-gutter-y: 2rem; }
 /* Bootstrap defaults that fight the design system */
 .ga-page .container { max-width: var(--ga-max); padding-left: var(--ga-gutter); padding-right: var(--ga-gutter); }
-.ga-page .btn { font-family: var(--ga-font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 0; }
+.ga-page .btn { font-family: var(--ga-font-sans); font-size: 16px; font-weight: 600; min-height: var(--ga-target); border-radius: 0; }
+.ga-page .btn-sm { font-size: 14px; }
+.ga-page a.btn { display: inline-flex; align-items: center; justify-content: center; }
 .ga-page .btn-outline-dark { border-color: var(--ga-ink); color: var(--ga-ink); }
 .ga-page .btn-outline-dark:hover, .ga-page .btn-outline-dark.active { background: var(--ga-ink); color: var(--ga-paper); }
-.ga-page .form-control, .ga-page .form-select { border-color: var(--ga-rule); background-color: var(--ga-paper); }
+.ga-page .form-control, .ga-page .form-select { border-color: var(--ga-ink); background-color: var(--ga-sheet); min-height: var(--ga-target); font-size: 16px; }
 .ga-page .form-control:focus, .ga-page .form-select:focus { border-color: var(--ga-ink); box-shadow: none; }
 .ga-page .text-muted { color: var(--ga-mute) !important; }
 .ga-page .alert { border-radius: 0; }
@@ -50,13 +52,13 @@
 
 /* Headings and components rendered by the API-backed clients, mapped onto
    the design system: hairline cells, mono labels, pill badges, no radius. */
-.ga-page .wrapper h1.h2, .ga-page .wrapper h1.display-7, .ga-page .wrapper h1.display-4 { font-size: clamp(30px, 4vw, 40px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; }
-.ga-page .wrapper h2.h4, .ga-page .wrapper h2.h5 { font-family: var(--ga-font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ga-mute); font-weight: 400; }
+.ga-page .wrapper h1.h2, .ga-page .wrapper h1.display-7, .ga-page .wrapper h1.display-4 { font-size: var(--ga-type-h1); line-height: calc(1em + 4px); letter-spacing: -0.02em; font-weight: 700; }
+.ga-page .wrapper h2.h4, .ga-page .wrapper h2.h5 { font-size: var(--ga-type-h3); line-height: 30px; font-weight: 600; }
 .ga-page .card { border: 1px solid var(--ga-rule); border-radius: 0; background: var(--ga-paper); }
 .ga-page .card:hover { border-color: var(--ga-ink); }
 .ga-page .badge { border-radius: 9999px; font-family: var(--ga-font-mono); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; background: transparent !important; color: var(--ga-ink) !important; border: 1px solid var(--ga-ink); }
 .ga-page .table { --bs-table-bg: transparent; font-size: 14px; }
-.ga-page .table th { font-family: var(--ga-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; border-bottom-color: var(--ga-ink); }
+.ga-page .table th { font-family: var(--ga-font-mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ga-mute); font-weight: 400; border-bottom-color: var(--ga-ink); }
 .ga-page .alert { border: 1px solid var(--ga-ink); border-left-width: 3px; background: transparent; color: var(--ga-ink); }
 .ga-page .alert-danger { border-color: var(--ga-err); } .ga-page .alert-success { border-color: var(--ga-ok); } .ga-page .alert-warning { border-color: var(--ga-warn); }
-.ga-page .btn-accent[disabled] { background: transparent !important; border: 1px dashed var(--ga-mute) !important; color: var(--ga-mute) !important; opacity: 1; }
+.ga-page .btn-accent[disabled] { background: var(--ga-band) !important; border: 1px dashed var(--ga-mute) !important; color: var(--ga-mute) !important; opacity: 1; }

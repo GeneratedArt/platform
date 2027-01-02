@@ -15,7 +15,7 @@ robots: noindex, nofollow
       <div>
         <p class="ga-eyebrow">Collect · Feed</p>
         <h1 class="ga-h1">Feed</h1>
-        <p class="ga-lede" style="margin:0">Recent activity from the makers you follow, in order. No algorithm.</p>
+        <p class="ga-lede" style="margin:0">Recent activity from the artists you follow, in order. No algorithm.</p>
       </div>
       <a href="/explore/" class="btn btn-sm btn-outline-secondary">Explore</a>
     </header>
@@ -49,16 +49,16 @@ robots: noindex, nofollow
 <style>
   .ga-feed-list { margin: 0; padding: 0; }
   .ga-feed-item { border-bottom: 1px solid var(--ga-rule); padding: 14px 0; }
-  .ga-feed-item-unread { background: rgba(255, 215, 0, 0.06); }
+  .ga-feed-item-unread { background: var(--ga-band); }
   .ga-feed-link { display: flex; gap: 12px; align-items: flex-start; color: inherit; text-decoration: none; }
   .ga-feed-avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; object-fit: cover; }
   .ga-feed-avatar-fallback {
     display: inline-flex; align-items: center; justify-content: center;
-    background: var(--ga-rule, #eee); font-size: 12px; font-weight: 600;
+    background: var(--ga-band); font-size: 12px; font-weight: 600;
   }
   .ga-feed-body { flex: 1 1 auto; min-width: 0; }
   .ga-feed-text { line-height: 1.4; }
-  .ga-feed-time { display: block; font-size: 12px; color: var(--ga-mute, #888); margin-top: 4px; }
+  .ga-feed-time { display: block; font-size: 12px; color: var(--ga-mute); margin-top: 4px; }
   .ga-feed-empty { text-align: center; padding: 60px 0; }
   .ga-feed-suggestions li { padding: 10px 0; display: flex; gap: 10px; align-items: center; justify-content: center; }
 </style>

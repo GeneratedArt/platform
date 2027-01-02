@@ -1,31 +1,50 @@
 # Site navigation for the `ga` layout. Every url here must resolve to a page
 # in the build (the link crawl in verification checks it).
-main:
-  - label: Moments
-    url: /moments/
-    match: [/moments/]
-  - label: Make a piece
+# Two menus (docs/design/artist-systems/DECISIONS.md, row 7). An entry without
+# a page of its own leads to the nearest one; new addresses wait for decision 16.
+# The fifth entry of the buyers' menu, Account, is the account slot.
+buyers:
+  - label: Make
     url: /make/
     match: [/make/]
-  - label: Explore
+  - label: Artist Systems
+    url: /models/
+    match: [/models/]
+  - label: Editions
     url: /explore/
     match: [/explore/, /p/, /t/]
-  - label: Galleries
-    url: /galleries/
-    match: [/galleries/]
-  - label: For makers
-    url: /models/
-    audience: makers
-    match: [/models/, /datasets/, /studio/, /dashboard/, /wallet/, /workspace/, /ai/, /learn/, /sandbox/]
+  - label: For artists
+    url: /how/#for-artists
+    match: []
+artists:
+  - label: Overview
+    url: /dashboard/
+    match: [/dashboard/, /workspace/]
+    not: [/dashboard/projects/, /dashboard/profile/]
+  - label: My systems
+    url: /models/mine/
+    match: [/models/mine/, /models/new/, /datasets/]
+  - label: Studio
+    url: /dashboard/projects/
+    match: [/dashboard/projects/, /studio/, /sandbox/]
+  - label: Releases
+    url: /models/publish/
+    match: [/models/publish/]
+  - label: Earnings
+    url: /wallet/
+    match: [/wallet/]
+  - label: Settings
+    url: /dashboard/profile/
+    match: [/dashboard/profile/]
 # Header sections (REL-107, #49). nav.html sets <header data-ga-section> from
 # these: a page is "consumer" if it has `surface: consumer` or its url starts
-# with a consumer path; "maker" if its url starts with a maker path or with a
-# `match` prefix of the item marked `audience: makers`; otherwise "shared".
+# with a consumer path; "maker" if its url starts with a maker path; otherwise
+# "shared". Maker pages have the artists' menu, all others the buyers'.
 consumer_paths: [/make/, /account/, /pieces/, /orders/, /checkout/, /cart/, /support/]
-maker_paths: [/briefs/, /feed/, /mint/, /embed/, /galleries/new/, /galleries/edit/, /connect/, /admin/]
+maker_paths: [/models/mine/, /models/new/, /models/publish/, /datasets/, /studio/, /dashboard/, /wallet/, /workspace/, /ai/, /learn/, /sandbox/, /briefs/, /feed/, /mint/, /embed/, /galleries/new/, /galleries/edit/, /connect/, /admin/]
 account:
-  sign_in: { label: Sign in, url: /account/ }
-  maker_sign_in: { label: Maker sign-in, url: /connect/ }
+  sign_in: { label: Account, url: /account/ }
+  maker_sign_in: { label: Artist sign-in, url: /connect/ }
   pieces: { label: Your pieces, url: /pieces/ }
   orders: { label: Orders, url: /orders/ }
   account: { label: Account, url: /account/ }
@@ -43,16 +62,17 @@ footer:
       - { label: Returns and damage, url: /returns/ }
       - { label: Shipping and duties, url: /shipping/ }
       - { label: Support, url: /support/ }
-  - title: Collect
+  - title: Explore
     links:
-      - { label: Explore, url: /explore/ }
+      - { label: Artist Systems, url: /models/ }
+      - { label: Editions, url: /explore/ }
       - { label: Galleries, url: /galleries/ }
       - { label: Drops, url: /drops/ }
       - { label: Events, url: /events/ }
       - { label: Search, url: /search/ }
-  - title: For makers
+  - title: For artists
     links:
-      - { label: Models, url: /models/ }
+      - { label: My systems, url: /models/mine/ }
       - { label: Datasets, url: /datasets/ }
       - { label: Projects, url: /dashboard/projects/ }
       - { label: Learn, url: /learn/ }
@@ -62,7 +82,7 @@ footer:
       - { label: Dashboard, url: /dashboard/ }
       - { label: Workspace, url: /workspace/ }
       - { label: AI on the platform, url: /ai/ }
-      - { label: Wallet, url: /wallet/ }
+      - { label: Render tokens, url: /wallet/ }
   - title: GeneratedArt
     links:
       - { label: How it works, url: /how/ }

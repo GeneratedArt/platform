@@ -42,7 +42,7 @@ rows:
     deletion_note: ends when you sign out
     deletion: yes
     status: live
-  - what: What you publish as a maker
+  - what: What you publish as an artist
     detail: Projects and their code, captures, galleries, briefs, follows
     where: our database and storage · public pages
     deletion_note: deletable on request · minted tokens stay
