@@ -36,6 +36,7 @@ import {
 } from "./session";
 import { insertAccountStmt, insertSessionStmt, revokeSessionStmt } from "../db/consumer";
 import { mergeGuestStatements } from "./merge";
+import { emit } from "../analytics/emit";
 
 type Ctx = Context<{ Bindings: Env; Variables: AuthVariables }>;
 
@@ -249,6 +250,8 @@ export async function emailVerifyHandler(c: Ctx) {
   // #77) asks of members: it is valid for 10 minutes on this session.
   await db.prepare("UPDATE sessions SET reauth_at = ? WHERE id_hash = ?").bind(now, outcome.session.idHash).run();
   issueSessionCookie(c, outcome.session);
+  // #41: a guest became a member. Signing in to an existing account is not an upgrade.
+  if (outcome.upgraded) emit(env, "account_upgraded", { method: "email_code" });
   for (const hook of SIGN_IN_HOOKS) {
     c.executionCtx.waitUntil(
       hook(env, { accountId: outcome.accountId, email, upgraded: outcome.upgraded, merged: outcome.merged }).catch(() => {}),

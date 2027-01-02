@@ -36,7 +36,7 @@ import { attachMakeDraft, type DraftSnapshot, type MakeDraft } from "./consumer/
 import { validateDraft, type LocalDraft } from "./consumer/draft-store";
 import { clearDevice, clearedText, type Cleared } from "./consumer/clear-device";
 import { track, type BrowserEvent } from "./lib/events";
-import { ENGINE_VERSION as ENGINE_V1, context2d } from "./engine/v1/index";
+import { ENGINE_VERSION as ENGINE_V1, context2d, isStyleId } from "./engine/v1/index";
 import { renderKeepCapture, renderKeepCaptureInSlices } from "./make/keep-capture";
 import { paintStylePreviews, previewPalette, previewSeed, startPlayer, type PreviewPlayer } from "./make/engine-preview";
 import { EXAMPLES, exampleById } from "./engine/examples";
@@ -473,7 +473,11 @@ function startGen() {
   gen.paused = false; gen.shownAt = performance.now();
   gen.player = startPlayer(cv, points, st.id, { still, periodS: gen.period });
   const player = gen.player;
-  void player?.settled().then(() => { if (gen.player === player) cv.dataset.painter = st.id; });
+  void player?.settled().then(() => {
+    if (gen.player !== player) return;
+    cv.dataset.painter = st.id;
+    renderCompleted(st.id, previewSeed(points, st.id));
+  });
   setText("[data-gen-seed]", hex(previewSeed(points, st.id)) + (w.example ? " · example" : " · local preview"));
   const scrub = $<HTMLInputElement>("[data-scrub]", root!)!; scrub.max = String(gen.period); scrub.value = still ? String(gen.period) : "0";
   $("[data-pause]", root!)!.textContent = "Pause";
@@ -484,6 +488,13 @@ function startGen() {
   cv.setAttribute("aria-label", `The piece, ${st.name}${w.example ? " · example" : ""}`);
   gen.announcedReady = false;
   gen.timer = window.setInterval(tickGen, 250); tickGen();
+}
+/** `render_completed` (#41): the style only, once per drawing on this page. Coming back to step 3 is not a new one. */
+const counted = new Set<number>();
+function renderCompleted(style: string, seed: number) {
+  if (!isStyleId(style) || counted.has(seed)) return;
+  counted.add(seed);
+  track("render_completed", { style });
 }
 function stopGen() { gen.player?.stop(); gen.player = null; delete genCanvas().dataset.painter; clearInterval(gen.timer); }
 /** Capture time of the frame on screen, in ms: whole engine frames, so a capture is that very frame. */
